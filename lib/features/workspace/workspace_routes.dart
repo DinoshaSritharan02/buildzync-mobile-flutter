@@ -1,0 +1,52 @@
+import 'package:go_router/go_router.dart';
+import '../../app/routes/route_paths.dart';
+import 'presentation/project_workspace_shell.dart';
+
+/// Workspace Routes for Dev6 (Active Project Features: OWN-SCR-017..033)
+/// Dev6 can register or extend child routes here without modifying Dev5's root router.
+final List<RouteBase> workspaceRoutes = [
+  GoRoute(
+    path: RoutePaths.workspace,
+    builder: (context, state) {
+      final projectId = state.pathParameters['projectId'] ?? 'default-project';
+      return ProjectWorkspaceShell(projectId: projectId);
+    },
+    routes: [
+      GoRoute(
+        path: 'overview',
+        builder: (context, state) {
+          final projectId = state.pathParameters['projectId'] ?? 'default-project';
+          return ProjectWorkspaceShell(projectId: projectId, initialTabIndex: 0);
+        },
+      ),
+      GoRoute(
+        path: 'progress',
+        builder: (context, state) {
+          final projectId = state.pathParameters['projectId'] ?? 'default-project';
+          return ProjectWorkspaceShell(projectId: projectId, initialTabIndex: 1);
+        },
+      ),
+      GoRoute(
+        path: 'documents',
+        builder: (context, state) {
+          final projectId = state.pathParameters['projectId'] ?? 'default-project';
+          return ProjectWorkspaceShell(projectId: projectId, initialTabIndex: 2);
+        },
+      ),
+      GoRoute(
+        path: 'finance',
+        builder: (context, state) {
+          final projectId = state.pathParameters['projectId'] ?? 'default-project';
+          return ProjectWorkspaceShell(projectId: projectId, initialTabIndex: 3);
+        },
+      ),
+      GoRoute(
+        path: 'actions',
+        builder: (context, state) {
+          final projectId = state.pathParameters['projectId'] ?? 'default-project';
+          return ProjectWorkspaceShell(projectId: projectId, initialTabIndex: 4);
+        },
+      ),
+    ],
+  ),
+];

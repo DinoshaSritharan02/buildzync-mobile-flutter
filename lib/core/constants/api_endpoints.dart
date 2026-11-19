@@ -1,0 +1,42 @@
+/// API Endpoint definitions for BuildZync Mobile based on API Contract v2.4.
+abstract final class ApiEndpoints {
+  // Base API Version
+  static const String apiVersion = '/v1';
+  static const String defaultBaseUrl = 'https://api.buildzync.com$apiVersion';
+
+  // Auth & Identity (Dev1)
+  static const String authGoogleAttempts = '$apiVersion/auth/google/attempts';
+  static const String authGoogleExchange = '$apiVersion/auth/google/exchange';
+  static const String authGoogleOnboarding = '$apiVersion/auth/google/onboarding/complete';
+  static const String authSignIn = '$apiVersion/auth/sign-in';
+  static const String authSessionRefresh = '$apiVersion/auth/session/refresh';
+  static const String authSignOut = '$apiVersion/auth/sign-out';
+
+  // Owner Projects & Drafts (Dev1)
+  static const String ownerProjects = '$apiVersion/owner/projects';
+  static String ownerProject(String projectId) => '$apiVersion/owner/projects/$projectId';
+  static String ownerProjectTenders(String projectId) => '$apiVersion/owner/projects/$projectId/tenders';
+  static String ownerProjectBids(String projectId, String tenderId) =>
+      '$apiVersion/owner/projects/$projectId/tenders/$tenderId/bids-comparison';
+
+  // Agreements & Activation (Dev1)
+  static String ownerAgreementSign(String agreementId) => '$apiVersion/owner/agreements/$agreementId/sign';
+
+  // Contractor Discovery (Dev1)
+  static const String contractorDirectory = '$apiVersion/contractors/directory';
+  static String contractorProfile(String contractorId) => '$apiVersion/contractors/$contractorId';
+
+  // Active Workspace Projections (Dev2 / Dev6)
+  static String workspaceOverview(String projectId) => '$apiVersion/owner/projects/$projectId/workspace/overview';
+  static String workspaceProgress(String projectId) => '$apiVersion/owner/projects/$projectId/workspace/progress';
+  static String workspaceDocuments(String projectId) => '$apiVersion/owner/projects/$projectId/workspace/documents';
+  static String workspaceClaims(String projectId) => '$apiVersion/owner/projects/$projectId/workspace/claims';
+  static String workspaceDecisions(String projectId) => '$apiVersion/owner/projects/$projectId/workspace/decisions';
+  static String workspaceVariations(String projectId) => '$apiVersion/owner/projects/$projectId/workspace/variations';
+
+  // Owner Task Quality Inspection (Dev2 / Dev6)
+  static String flagTaskDefect(String projectId, String milestoneId, String taskId) =>
+      '$apiVersion/owner/projects/$projectId/milestones/$milestoneId/tasks/$taskId/flag-defect';
+  static String acceptTask(String projectId, String milestoneId, String taskId) =>
+      '$apiVersion/owner/projects/$projectId/milestones/$milestoneId/tasks/$taskId/accept';
+}
