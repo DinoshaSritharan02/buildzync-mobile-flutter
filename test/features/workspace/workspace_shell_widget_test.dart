@@ -23,7 +23,7 @@ void main() {
       // Check Project Hero Header
       expect(find.text('Modern 3-Story Luxury Residence'), findsOneWidget);
       expect(find.text('PrimeBuild Construction Ltd'), findsOneWidget);
-      expect(find.text('ACTIVE'), findsOneWidget);
+      expect(find.text('Active'), findsOneWidget);
       expect(find.text('Havelock Road, Colombo 05'), findsOneWidget);
 
       // Check 5 Tabs

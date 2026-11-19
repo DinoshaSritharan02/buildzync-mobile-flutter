@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../../../shared/theme/app_tokens.dart';
-import '../../../../shared/widgets/bz_button.dart';
 
 /// Reusable Missing-Data & Error View for Active Project Workspace (Dev6)
 /// Renders when a project is not found, network fails, or unexpected errors occur.
@@ -59,10 +58,12 @@ class WorkspaceErrorView extends StatelessWidget {
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: AppTokens.space24),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            Wrap(
+              spacing: AppTokens.space12,
+              runSpacing: AppTokens.space12,
+              alignment: WrapAlignment.center,
               children: [
-                if (onBack != null) ...[
+                if (onBack != null)
                   OutlinedButton.icon(
                     onPressed: onBack,
                     icon: const Icon(Icons.arrow_back, size: 16),
@@ -79,14 +80,22 @@ class WorkspaceErrorView extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(width: AppTokens.space12),
-                ],
                 if (onRetry != null)
-                  BzButton(
-                    label: 'Try Again',
+                  ElevatedButton.icon(
                     onPressed: onRetry,
-                    icon: Icons.refresh,
-                    variant: BzButtonVariant.primary,
+                    icon: const Icon(Icons.refresh, size: 16),
+                    label: const Text('Try Again'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTokens.navyPrimary,
+                      foregroundColor: AppTokens.textOnNavy,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppTokens.space16,
+                        vertical: AppTokens.space12,
+                      ),
+                    ),
                   ),
               ],
             ),

@@ -9,8 +9,8 @@ void main() {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
-      final future = container.read(workspaceProjectProvider('proj-colombo-residence-01').future);
-      final project = await future;
+      final project =
+          await container.read(workspaceProjectProvider('proj-colombo-residence-01').future);
 
       expect(project.id, equals('proj-colombo-residence-01'));
       expect(project.status, equals('ACTIVE'));
@@ -21,10 +21,15 @@ void main() {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
-      expect(
-        () => container.read(workspaceProjectProvider('missing-project-123').future),
-        throwsA(isA<NotFoundException>()),
-      );
+      final sub = container.listen(workspaceProjectProvider('missing-project-123'), (_, _) {});
+      addTearDown(sub.close);
+
+      // Wait a microtask for the future to finish
+      await Future<void>.delayed(Duration.zero);
+
+      final state = container.read(workspaceProjectProvider('missing-project-123'));
+      expect(state.hasError, isTrue);
+      expect(state.error, isA<NotFoundException>());
     });
 
     test('workspaceMilestonesProvider loads milestone list', () async {
