@@ -2,34 +2,151 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/auth/domain/auth_state.dart';
 import '../../features/auth/presentation/auth_screen.dart';
+import '../../features/auth/presentation/language_selection_screen.dart';
+import '../../features/auth/presentation/owner_onboarding_screen.dart';
+import '../../features/auth/presentation/providers/auth_providers.dart';
+import '../../features/auth/presentation/start_screen.dart';
 import '../../features/auth/presentation/welcome_screen.dart';
 import '../../features/discovery/presentation/contractor_directory_screen.dart';
+import '../../features/profile/presentation/owner_profile_screen.dart';
 import '../../features/projects/presentation/my_projects_screen.dart';
 import '../../features/workspace/workspace_routes.dart';
 import 'route_paths.dart';
 
-/// Riverpod provider for GoRouter configuration
+/// Listenable adapter enabling GoRouter to re-evaluate route guards on auth state changes.
+class AuthRouterListenable extends ChangeNotifier {
+  AuthRouterListenable(Ref ref) {
+    ref.listen<AuthState>(authNotifierProvider, (previous, next) {
+      notifyListeners();
+    });
+  }
+}
+
+final authRouterListenableProvider = Provider<AuthRouterListenable>((ref) {
+  return AuthRouterListenable(ref);
+});
+
+/// Riverpod provider for GoRouter configuration with protected navigation guards (M1-06).
 final routerProvider = Provider<GoRouter>((ref) {
+  final listenable = ref.watch(authRouterListenableProvider);
+
   return GoRouter(
     initialLocation: RoutePaths.welcome,
+    refreshListenable: listenable,
     debugLogDiagnostics: false,
+    redirect: (context, state) {
+      final authState = ref.read(authNotifierProvider);
+      final location = state.uri.path;
+
+      final isUnauthenticated =
+          authState is AuthUnauthenticated || authState is AuthError;
+      final isOnboardingRequired = authState is AuthOnboardingRequired;
+      final isAuthenticated = authState is AuthAuthenticated;
+
+      final isStartRoute = location == RoutePaths.start;
+      final isWelcomeRoute =
+          location == RoutePaths.welcome || location == RoutePaths.welcomeAlias;
+      final isLanguageRoute = location == RoutePaths.languageSelection ||
+          location == RoutePaths.languageAlias;
+      final isAuthRoute = location == RoutePaths.auth;
+      final isContractorDirectoryRoute =
+          location == RoutePaths.contractorDirectory ||
+              location == RoutePaths.exploreAlias;
+      final isOnboardingRoute = location == RoutePaths.onboarding;
+
+      final isPublicRoute = isStartRoute ||
+          isWelcomeRoute ||
+          isAuthRoute ||
+          isLanguageRoute ||
+          isContractorDirectoryRoute;
+
+      // 1. If onboarding is required, force navigation to /onboarding
+      if (isOnboardingRequired) {
+        return isOnboardingRoute ? null : RoutePaths.onboarding;
+      }
+
+      // 2. If unauthenticated, redirect away from protected routes to /auth with intendedRoute
+      if (isUnauthenticated) {
+        if (!isPublicRoute) {
+          return Uri(
+            path: RoutePaths.auth,
+            queryParameters: {'intendedRoute': state.uri.toString()},
+          ).toString();
+        }
+        return null;
+      }
+
+      // 3. If authenticated, prevent landing on auth or onboarding screens
+      if (isAuthenticated) {
+        if (isAuthRoute || isOnboardingRoute) {
+          final intendedRoute = state.uri.queryParameters['intendedRoute'];
+          if (intendedRoute != null &&
+              intendedRoute.isNotEmpty &&
+              intendedRoute.startsWith('/')) {
+            return intendedRoute;
+          }
+          return RoutePaths.myProjects;
+        }
+      }
+
+      return null;
+    },
     routes: [
       // Pre-Active & Onboarding Routes (Dev5 Owned)
+      GoRoute(
+        path: RoutePaths.start,
+        builder: (context, state) => const StartScreen(),
+      ),
       GoRoute(
         path: RoutePaths.welcome,
         builder: (context, state) => const WelcomeScreen(),
       ),
       GoRoute(
+        path: RoutePaths.welcomeAlias,
+        builder: (context, state) => const WelcomeScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.languageSelection,
+        builder: (context, state) => const LanguageSelectionScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.languageAlias,
+        builder: (context, state) => const LanguageSelectionScreen(),
+      ),
+      GoRoute(
         path: RoutePaths.auth,
-        builder: (context, state) => const AuthScreen(),
+        builder: (context, state) => AuthScreen(
+          initialMode: state.uri.queryParameters['mode'] ?? 'login',
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.onboarding,
+        builder: (context, state) => const OwnerOnboardingScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.profile,
+        builder: (context, state) => const OwnerProfileScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.account,
+        builder: (context, state) => const OwnerProfileScreen(),
       ),
       GoRoute(
         path: RoutePaths.myProjects,
         builder: (context, state) => const MyProjectsScreen(),
       ),
       GoRoute(
+        path: RoutePaths.myProjectsAlias,
+        builder: (context, state) => const MyProjectsScreen(),
+      ),
+      GoRoute(
         path: RoutePaths.contractorDirectory,
+        builder: (context, state) => const ContractorDirectoryScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.exploreAlias,
         builder: (context, state) => const ContractorDirectoryScreen(),
       ),
 
