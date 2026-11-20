@@ -1,0 +1,170 @@
+import 'dart:async';
+import '../../../core/errors/problem_details.dart';
+import '../domain/auth_state.dart';
+import '../domain/onboarding_ticket.dart';
+import '../domain/user_session.dart';
+import 'auth_repository.dart';
+
+/// Test double / Fake adapter for [AuthRepository].
+/// Enables deterministic unit and widget tests without live network or Google credentials.
+class FakeAuthRepository implements AuthRepository {
+  bool simulateExistingUser = true;
+  bool simulateNewUser = false;
+  bool simulateCancel = false;
+  bool simulateNetworkError = false;
+  bool simulateInvalidCredentials = false;
+
+  Completer<AuthState>? pendingAuthCompleter;
+  UserSession? currentSession;
+
+  FakeAuthRepository({
+    this.simulateExistingUser = true,
+    this.simulateNewUser = false,
+    this.simulateCancel = false,
+    this.simulateNetworkError = false,
+    this.currentSession,
+  });
+
+  @override
+  Future<AuthState> initiateGoogleAuth({String? returnRoute}) async {
+    if (pendingAuthCompleter != null) {
+      return pendingAuthCompleter!.future;
+    }
+    await Future<void>.value();
+
+    if (simulateCancel) {
+      return const AuthError(
+        ProblemDetails(
+          type: 'urn:buildzync:auth:google-cancelled',
+          title: 'Google Sign-In Cancelled',
+          status: 400,
+          detail: 'User closed the Google account selection dialog.',
+        ),
+      );
+    }
+
+    if (simulateNetworkError) {
+      return const AuthError(
+        ProblemDetails(
+          type: 'urn:buildzync:error:network',
+          title: 'Network Communication Error',
+          status: 503,
+          detail: 'Failed to reach Google OIDC verification endpoint.',
+        ),
+      );
+    }
+
+    if (simulateNewUser) {
+      return const AuthOnboardingRequired(
+        OnboardingTicket(
+          ticketId: 'ticket-new-owner-colombo-42',
+          email: 'new.owner@example.com',
+          suggestedName: 'Sunil Perera',
+        ),
+      );
+    }
+
+    // Default: Authenticated existing owner
+    final session = currentSession ??
+        UserSession(
+          userId: 'user-owner-colombo-001',
+          email: 'sunil.perera@buildzync.lk',
+          fullName: 'Sunil Perera',
+          phoneNumber: '+94771234567',
+          district: 'Colombo',
+          preferredLanguage: 'en',
+          accessToken: 'bz_test_jwt_access_token_mock',
+          refreshToken: 'bz_test_jwt_refresh_token_mock',
+          expiresAt: DateTime.now().add(const Duration(hours: 8)),
+          userCategory: 'OWNER',
+        );
+
+    currentSession = session;
+    return AuthAuthenticated(session);
+  }
+
+  @override
+  Future<AuthState> signInWithEmail(String email, String password) async {
+    await Future<void>.value();
+
+    if (simulateInvalidCredentials) {
+      return const AuthError(
+        ProblemDetails(
+          type: 'urn:buildzync:auth:invalid-credentials',
+          title: 'Invalid Credentials',
+          status: 401,
+          detail: 'Invalid email or password provided.',
+        ),
+      );
+    }
+
+    final session = UserSession(
+      userId: 'user-owner-email-002',
+      email: email,
+      fullName: 'Sunil Perera',
+      phoneNumber: '+94771234567',
+      district: 'Colombo',
+      preferredLanguage: 'en',
+      accessToken: 'bz_email_auth_token_mock',
+      expiresAt: DateTime.now().add(const Duration(hours: 8)),
+      userCategory: 'OWNER',
+    );
+
+    currentSession = session;
+    return AuthAuthenticated(session);
+  }
+
+  @override
+  Future<AuthState> completeOnboarding({
+    required String ticketId,
+    required String fullName,
+    required String phoneNumber,
+    required String district,
+    required String consentVersion,
+    String preferredLanguage = 'en',
+  }) async {
+    await Future<void>.value();
+
+    if (simulateNetworkError) {
+      return const AuthError(
+        ProblemDetails(
+          type: 'urn:buildzync:error:network',
+          title: 'Network Error',
+          status: 503,
+          detail: 'Could not submit onboarding details.',
+        ),
+      );
+    }
+
+    final session = UserSession(
+      userId: 'user-new-owner-verified-001',
+      email: 'new.owner@example.com',
+      fullName: fullName,
+      phoneNumber: phoneNumber,
+      district: district,
+      preferredLanguage: preferredLanguage,
+      accessToken: 'bz_onboarded_session_jwt_mock',
+      refreshToken: 'bz_onboarded_refresh_token_mock',
+      expiresAt: DateTime.now().add(const Duration(hours: 12)),
+      userCategory: 'OWNER',
+    );
+
+    currentSession = session;
+    return AuthAuthenticated(session);
+  }
+
+  @override
+  Future<AuthState> restoreSession() async {
+    await Future<void>.value();
+    if (currentSession != null && !currentSession!.isExpired) {
+      return AuthAuthenticated(currentSession!);
+    }
+    return const AuthUnauthenticated();
+  }
+
+  @override
+  Future<void> signOut() async {
+    await Future<void>.value();
+    currentSession = null;
+  }
+}

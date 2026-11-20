@@ -4,19 +4,36 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:buildzync_mobile_flutter/app/app.dart';
 import 'package:buildzync_mobile_flutter/app/routes/app_router.dart';
 import 'package:buildzync_mobile_flutter/app/routes/route_paths.dart';
+import 'package:buildzync_mobile_flutter/features/auth/data/fake_auth_repository.dart';
+import 'package:buildzync_mobile_flutter/features/auth/domain/user_session.dart';
+import 'package:buildzync_mobile_flutter/features/auth/presentation/providers/auth_providers.dart';
+import 'package:buildzync_mobile_flutter/features/profile/data/profile_repository.dart';
+import 'package:buildzync_mobile_flutter/features/profile/presentation/providers/profile_providers.dart';
 
 void main() {
-  group('GoRouter & Navigation Tests (Dev5 & Dev6 Integration Seam)', () {
-    testWidgets('navigates from WelcomeScreen to AuthScreen', (tester) async {
+  group('GoRouter & Protected Navigation Route Guard Tests (M1-06)', () {
+    late FakeAuthRepository fakeAuthRepo;
+    late FakeProfileRepository fakeProfileRepo;
+
+    setUp(() {
+      fakeAuthRepo = FakeAuthRepository();
+      fakeProfileRepo = FakeProfileRepository();
+    });
+
+    testWidgets('unauthenticated user navigates from WelcomeScreen to AuthScreen', (tester) async {
       await tester.pumpWidget(
-        const ProviderScope(
-          child: BuildZyncApp(),
+        ProviderScope(
+          overrides: [
+            authRepositoryProvider.overrideWithValue(fakeAuthRepo),
+            profileRepositoryProvider.overrideWithValue(fakeProfileRepo),
+          ],
+          child: const BuildZyncApp(),
         ),
       );
+      await tester.pumpAndSettle();
 
       expect(find.text('BUILDZYNC'), findsOneWidget);
 
-      // Tap 'Get Started (Sign In / Register)' button
       final getStartedBtn = find.text('Get Started (Sign In / Register)');
       expect(getStartedBtn, findsOneWidget);
       await tester.tap(getStartedBtn);
@@ -28,8 +45,14 @@ void main() {
       expect(find.text('Sign In with Email'), findsOneWidget);
     });
 
-    testWidgets('navigates directly to Dev6 Workspace with tab bar', (tester) async {
-      final container = ProviderContainer();
+    testWidgets('unauthenticated user attempting to access /projects is redirected to /auth', (tester) async {
+      final container = ProviderContainer(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(fakeAuthRepo),
+          profileRepositoryProvider.overrideWithValue(fakeProfileRepo),
+        ],
+      );
+
       final router = container.read(routerProvider);
 
       await tester.pumpWidget(
@@ -40,8 +63,119 @@ void main() {
           ),
         ),
       );
+      await tester.pumpAndSettle();
 
-      // Navigate to Dev6 workspace route directly
+      // Attempt to access protected route
+      router.go(RoutePaths.myProjects);
+      await tester.pumpAndSettle();
+
+      // Should be redirected to /auth
+      expect(find.text('Sign In / Register'), findsOneWidget);
+      expect(find.text('Continue with Google'), findsOneWidget);
+    });
+
+    testWidgets('unauthenticated user attempting to access Dev6 workspace is redirected to /auth', (tester) async {
+      final container = ProviderContainer(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(fakeAuthRepo),
+          profileRepositoryProvider.overrideWithValue(fakeProfileRepo),
+        ],
+      );
+
+      final router = container.read(routerProvider);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(
+            routerConfig: router,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Attempt to access Dev6 workspace route directly without auth
+      router.go(RoutePaths.workspace.replaceFirst(':projectId', 'proj-colombo-residence-01'));
+      await tester.pumpAndSettle();
+
+      // Verification: Guard intercepted and redirected to AuthScreen
+      expect(find.text('Sign In / Register'), findsOneWidget);
+      expect(find.text('Continue with Google'), findsOneWidget);
+    });
+
+    testWidgets('user in AuthOnboardingRequired state is redirected to /onboarding', (tester) async {
+      fakeAuthRepo.simulateNewUser = true;
+      final container = ProviderContainer(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(fakeAuthRepo),
+          profileRepositoryProvider.overrideWithValue(fakeProfileRepo),
+        ],
+      );
+
+      final router = container.read(routerProvider);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(
+            routerConfig: router,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Initiate Google sign in resulting in onboarding required
+      await container.read(authNotifierProvider.notifier).signInWithGoogle();
+      await tester.pumpAndSettle();
+
+      // Should be redirected to Owner Onboarding Screen
+      expect(find.text('Complete Profile'), findsOneWidget);
+      expect(find.text('Verified Google Identity'), findsOneWidget);
+      expect(find.text('Complete Onboarding'), findsOneWidget);
+    });
+
+    testWidgets('authenticated user can access My Projects and Dev6 Workspace', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final authenticatedSession = UserSession(
+        userId: 'owner-authenticated-01',
+        email: 'authenticated.owner@buildzync.lk',
+        fullName: 'Sunil Perera',
+        accessToken: 'bz_valid_jwt_mock',
+        expiresAt: DateTime.now().add(const Duration(hours: 4)),
+      );
+      fakeAuthRepo.currentSession = authenticatedSession;
+
+      final container = ProviderContainer(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(fakeAuthRepo),
+          profileRepositoryProvider.overrideWithValue(fakeProfileRepo),
+        ],
+      );
+
+      final router = container.read(routerProvider);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(
+            routerConfig: router,
+          ),
+        ),
+      );
+      await container.read(authNotifierProvider.notifier).restoreSession();
+      await tester.pumpAndSettle();
+
+      // Navigate to My Projects
+      router.go(RoutePaths.myProjects);
+      await tester.pumpAndSettle();
+
+      expect(find.text('My Projects'), findsOneWidget);
+      expect(find.text('Active Projects'), findsOneWidget);
+
+      // Navigate to Dev6 workspace
       router.go(RoutePaths.workspace.replaceFirst(':projectId', 'proj-colombo-residence-01'));
       await tester.pumpAndSettle();
 
@@ -53,6 +187,53 @@ void main() {
       expect(find.text('Documents'), findsOneWidget);
       expect(find.text('Finance'), findsOneWidget);
       expect(find.text('Actions'), findsOneWidget);
+    });
+
+    testWidgets('sign out immediately redirects user away from protected workspace', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final authenticatedSession = UserSession(
+        userId: 'owner-authenticated-01',
+        email: 'authenticated.owner@buildzync.lk',
+        fullName: 'Sunil Perera',
+        accessToken: 'bz_valid_jwt_mock',
+        expiresAt: DateTime.now().add(const Duration(hours: 4)),
+      );
+      fakeAuthRepo.currentSession = authenticatedSession;
+
+      final container = ProviderContainer(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(fakeAuthRepo),
+          profileRepositoryProvider.overrideWithValue(fakeProfileRepo),
+        ],
+      );
+
+      final router = container.read(routerProvider);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(
+            routerConfig: router,
+          ),
+        ),
+      );
+      await container.read(authNotifierProvider.notifier).restoreSession();
+      await tester.pumpAndSettle();
+
+      router.go(RoutePaths.myProjects);
+      await tester.pumpAndSettle();
+      expect(find.text('My Projects'), findsOneWidget);
+
+      // Sign out
+      await container.read(authNotifierProvider.notifier).signOut();
+      await tester.pumpAndSettle();
+
+      // User must be ejected to auth screen
+      expect(find.text('Sign In / Register'), findsOneWidget);
+      expect(find.text('Continue with Google'), findsOneWidget);
     });
   });
 }

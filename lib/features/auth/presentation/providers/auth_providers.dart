@@ -1,0 +1,89 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/network/dio_client.dart';
+import '../../../../core/storage/secure_storage_service.dart';
+import '../../data/auth_remote_data_source.dart';
+import '../../data/auth_repository.dart';
+import '../../data/auth_repository_impl.dart';
+import '../../domain/auth_state.dart';
+
+/// Provider for the remote data source
+final authRemoteDataSourceProvider = Provider<AuthRemoteDataSource>((ref) {
+  final dio = ref.watch(dioProvider);
+  return AuthRemoteDataSource(dio);
+});
+
+/// Provider for AuthRepository. Can be overridden in tests with FakeAuthRepository.
+final authRepositoryProvider = Provider<AuthRepository>((ref) {
+  final remoteSource = ref.watch(authRemoteDataSourceProvider);
+  final storageService = ref.watch(secureStorageProvider);
+  return AuthRepositoryImpl(remoteSource, storageService);
+});
+
+/// Notifier managing reactive authentication session states for BuildZync Owner App.
+class AuthNotifier extends Notifier<AuthState> {
+  @override
+  AuthState build() {
+    return const AuthUnauthenticated();
+  }
+
+  AuthRepository get _repository => ref.read(authRepositoryProvider);
+
+  /// Attempts to restore previously persisted session.
+  Future<void> restoreSession() async {
+    state = const AuthAuthenticating(message: 'Restoring session...');
+    final result = await _repository.restoreSession();
+    state = result;
+  }
+
+  /// Initiates Google OIDC Authentication flow.
+  Future<void> signInWithGoogle({String? returnRoute}) async {
+    state = const AuthAuthenticating(message: 'Connecting to Google...');
+    final result = await _repository.initiateGoogleAuth(returnRoute: returnRoute);
+    state = result;
+  }
+
+  /// Signs in using registered email & password credentials.
+  Future<void> signInWithEmail(String email, String password) async {
+    state = const AuthAuthenticating(message: 'Verifying credentials...');
+    final result = await _repository.signInWithEmail(email, password);
+    state = result;
+  }
+
+  /// Submits first-time Owner onboarding profile details.
+  Future<void> submitOnboarding({
+    required String ticketId,
+    required String fullName,
+    required String phoneNumber,
+    required String district,
+    required String consentVersion,
+    String preferredLanguage = 'en',
+  }) async {
+    state = const AuthAuthenticating(message: 'Creating Owner account...');
+    final result = await _repository.completeOnboarding(
+      ticketId: ticketId,
+      fullName: fullName,
+      phoneNumber: phoneNumber,
+      district: district,
+      consentVersion: consentVersion,
+      preferredLanguage: preferredLanguage,
+    );
+    state = result;
+  }
+
+  /// Signs out and clears credentials.
+  Future<void> signOut() async {
+    state = const AuthAuthenticating(message: 'Signing out...');
+    await _repository.signOut();
+    state = const AuthUnauthenticated();
+  }
+
+  /// Clears error state back to unauthenticated.
+  void clearError() {
+    if (state is AuthError) {
+      state = const AuthUnauthenticated();
+    }
+  }
+}
+
+/// Main Riverpod provider exposing the authentication state to the entire application.
+final authNotifierProvider = NotifierProvider<AuthNotifier, AuthState>(AuthNotifier.new);
