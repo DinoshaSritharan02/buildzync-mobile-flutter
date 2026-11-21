@@ -4,7 +4,7 @@ import 'package:buildzync_mobile_flutter/core/errors/exceptions.dart';
 import 'package:buildzync_mobile_flutter/features/workspace/presentation/providers/workspace_providers.dart';
 
 void main() {
-  group('Workspace Providers (Dev6 M0-14) Tests', () {
+  group('Workspace Providers (Dev6 M0-14 & M4-07) Tests', () {
     test('workspaceProjectProvider loads ActiveProjectModel on success', () async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
@@ -15,6 +15,7 @@ void main() {
       expect(project.id, equals('proj-colombo-residence-01'));
       expect(project.status, equals('ACTIVE'));
       expect(project.milestones, isNotEmpty);
+      expect(project.notices, isNotEmpty);
     });
 
     test('workspaceProjectProvider yields AsyncError on missing project', () async {
@@ -42,6 +43,32 @@ void main() {
       expect(milestones.length, equals(5));
       expect(milestones[0].title, equals('Foundation & Substructure'));
       expect(milestones[2].tasks.length, equals(3));
+    });
+
+    test('workspaceNoticesProvider loads project notices list', () async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      final notices =
+          await container.read(workspaceNoticesProvider('proj-colombo-residence-01').future);
+
+      expect(notices.length, equals(3));
+      expect(notices[0].category, equals('Quality'));
+      expect(notices[1].category, equals('Milestone'));
+      expect(notices[2].category, equals('Finance'));
+    });
+
+    test('workspaceMilestoneFilterProvider changes state properly', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      expect(container.read(workspaceMilestoneFilterProvider), equals(MilestoneFilterOption.all));
+
+      container.read(workspaceMilestoneFilterProvider.notifier).setFilter(MilestoneFilterOption.inProgress);
+      expect(container.read(workspaceMilestoneFilterProvider), equals(MilestoneFilterOption.inProgress));
+
+      container.read(workspaceMilestoneFilterProvider.notifier).setFilter(MilestoneFilterOption.accepted);
+      expect(container.read(workspaceMilestoneFilterProvider), equals(MilestoneFilterOption.accepted));
     });
   });
 }

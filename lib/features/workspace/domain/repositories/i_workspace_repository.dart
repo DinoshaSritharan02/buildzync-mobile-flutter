@@ -12,4 +12,7 @@ abstract interface class IWorkspaceRepository {
 
   /// Fetches a specific task detail by [projectId] and [taskId].
   Future<ActiveTaskModel> getTaskDetail(String projectId, String taskId);
+
+  /// Fetches published notices and activity updates for an active project.
+  Future<List<ActiveProjectNotice>> getProjectNotices(String projectId);
 }

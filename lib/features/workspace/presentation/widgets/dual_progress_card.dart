@@ -1,0 +1,216 @@
+import 'package:flutter/material.dart';
+
+import '../../../../shared/theme/app_tokens.dart';
+
+/// Dual Progress Overview Card (OWN-SCR-018)
+/// Details the exact split between contractor-reported progress and owner-accepted progress.
+class DualProgressCard extends StatelessWidget {
+  final double reportedProgress;
+  final double acceptedProgress;
+
+  const DualProgressCard({
+    super.key,
+    required this.reportedProgress,
+    required this.acceptedProgress,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final clampedReported = reportedProgress.clamp(0.0, 1.0);
+    final clampedAccepted = acceptedProgress.clamp(0.0, 1.0);
+    final reportedPct = (clampedReported * 100).round();
+    final acceptedPct = (clampedAccepted * 100).round();
+    final deltaPct = (clampedReported - clampedAccepted) * 100;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppTokens.surfaceWhite,
+        borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+        border: Border.all(color: AppTokens.borderLight),
+        boxShadow: AppTokens.shadowSm,
+      ),
+      padding: const EdgeInsets.all(AppTokens.space16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Row(
+                children: [
+                  Icon(
+                    Icons.trending_up,
+                    size: 18,
+                    color: AppTokens.navyPrimary,
+                  ),
+                  SizedBox(width: AppTokens.space8),
+                  Text(
+                    'Progress Breakdown',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                      color: AppTokens.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+              if (deltaPct > 0)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppTokens.space8,
+                    vertical: AppTokens.space2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTokens.amberLight,
+                    borderRadius: BorderRadius.circular(AppTokens.radiusFull),
+                  ),
+                  child: Text(
+                    '+${deltaPct.round()}% Pending Review',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: AppTokens.amberDark,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: AppTokens.space16),
+
+          // Dual Column Gauge
+          Row(
+            children: [
+              // Contractor Reported
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.all(AppTokens.space12),
+                  decoration: BoxDecoration(
+                    color: AppTokens.constructionOrangeLight.withValues(alpha: 0.3),
+                    borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                    border: Border.all(color: AppTokens.constructionOrange.withValues(alpha: 0.3)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(Icons.engineering_outlined, size: 14, color: AppTokens.constructionOrange),
+                          SizedBox(width: AppTokens.space4),
+                          Text(
+                            'Reported',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppTokens.textSecondary,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppTokens.space4),
+                      Text(
+                        '$reportedPct%',
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                          color: AppTokens.constructionOrange,
+                        ),
+                      ),
+                      const SizedBox(height: AppTokens.space2),
+                      const Text(
+                        'Site execution logged',
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: AppTokens.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppTokens.space12),
+
+              // Owner Accepted
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.all(AppTokens.space12),
+                  decoration: BoxDecoration(
+                    color: AppTokens.emeraldLight.withValues(alpha: 0.3),
+                    borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                    border: Border.all(color: AppTokens.emerald.withValues(alpha: 0.3)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(Icons.verified_outlined, size: 14, color: AppTokens.emeraldDark),
+                          SizedBox(width: AppTokens.space4),
+                          Text(
+                            'Accepted',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppTokens.textSecondary,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppTokens.space4),
+                      Text(
+                        '$acceptedPct%',
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                          color: AppTokens.emeraldDark,
+                        ),
+                      ),
+                      const SizedBox(height: AppTokens.space2),
+                      const Text(
+                        'Inspected & sign-off',
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: AppTokens.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppTokens.space12),
+
+          // Informational caption per BuildZync business invariant
+          Container(
+            padding: const EdgeInsets.all(AppTokens.space8),
+            decoration: BoxDecoration(
+              color: AppTokens.surfaceSecondary,
+              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+            ),
+            child: const Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.info_outline,
+                  size: 14,
+                  color: AppTokens.textSecondary,
+                ),
+                SizedBox(width: AppTokens.space6),
+                Expanded(
+                  child: Text(
+                    'Contractor reports on-site completion. Progress is formally accepted only after Owner milestone inspection.',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: AppTokens.textSecondary,
+                      height: 1.3,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
