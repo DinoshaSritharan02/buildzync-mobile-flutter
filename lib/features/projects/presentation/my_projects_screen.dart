@@ -23,6 +23,11 @@ class MyProjectsScreen extends StatelessWidget {
         showBackButton: false,
         actions: [
           IconButton(
+            icon: const Icon(Icons.person_outline),
+            tooltip: 'Account & Profile',
+            onPressed: () => context.push(RoutePaths.profile),
+          ),
+          IconButton(
             icon: const Icon(Icons.add_circle_outline),
             onPressed: () {
               ScaffoldMessenger.of(context).showSnackBar(
