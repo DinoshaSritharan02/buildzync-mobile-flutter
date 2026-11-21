@@ -25,3 +25,34 @@ final workspaceMilestonesProvider =
   final repository = ref.watch(workspaceRepositoryProvider);
   return repository.getMilestones(projectId);
 });
+
+/// FutureProvider that fetches notices for a given [projectId].
+final workspaceNoticesProvider =
+    FutureProvider.family<List<ActiveProjectNotice>, String>((ref, projectId) async {
+  final repository = ref.watch(workspaceRepositoryProvider);
+  return repository.getProjectNotices(projectId);
+});
+
+/// Milestone Filter Enum for WBS Section
+enum MilestoneFilterOption {
+  all,
+  inProgress,
+  accepted,
+  pending,
+}
+
+/// Notifier for filtering milestones in the overview and progress tabs (Riverpod 3.x).
+class MilestoneFilterNotifier extends Notifier<MilestoneFilterOption> {
+  @override
+  MilestoneFilterOption build() => MilestoneFilterOption.all;
+
+  void setFilter(MilestoneFilterOption option) {
+    state = option;
+  }
+}
+
+/// NotifierProvider for milestone filter option.
+final workspaceMilestoneFilterProvider =
+    NotifierProvider<MilestoneFilterNotifier, MilestoneFilterOption>(
+  MilestoneFilterNotifier.new,
+);

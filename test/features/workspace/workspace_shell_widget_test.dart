@@ -7,8 +7,15 @@ import 'package:buildzync_mobile_flutter/features/workspace/presentation/provide
 import 'package:buildzync_mobile_flutter/mock/fixtures/active_project_fixture.dart';
 
 void main() {
-  group('ProjectWorkspaceShell Widget (Dev6 M0-14) Tests', () {
+  group('ProjectWorkspaceShell Widget (Dev6 M4-07 & M0-14) Tests', () {
     testWidgets('renders Active Project data, hero header, and 5 tabs', (tester) async {
+      tester.view.physicalSize = const Size(1200, 3600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
       await tester.pumpWidget(
         const ProviderScope(
           child: MaterialApp(
@@ -21,7 +28,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Check Project Hero Header
-      expect(find.text('Modern 3-Story Luxury Residence'), findsOneWidget);
+      expect(find.text('Modern 3-Story Luxury Residence'), findsWidgets);
       expect(find.text('PrimeBuild Construction Ltd'), findsOneWidget);
       expect(find.text('Active'), findsOneWidget);
       expect(find.text('Havelock Road, Colombo 05'), findsOneWidget);
@@ -33,10 +40,227 @@ void main() {
       expect(find.text('Finance'), findsOneWidget);
       expect(find.text('Actions'), findsOneWidget);
 
-      // Check Overview tab contents (Milestones)
-      expect(find.text('Project Milestones'), findsOneWidget);
+      // Check M4-07 Executive Overview Sections
+      expect(find.text('Progress Breakdown'), findsOneWidget);
+      expect(find.text('Financial Health'), findsOneWidget);
+      expect(find.text('Active Stage'), findsOneWidget);
+      expect(find.text('Quick Jump Actions'), findsOneWidget);
+      expect(find.text('WBS & Milestones'), findsOneWidget);
+      expect(find.text('Project Notices & Alerts'), findsOneWidget);
+    });
+
+    testWidgets('renders DualProgressCard and FinancialKpiCard with correct LKR formatting', (tester) async {
+      tester.view.physicalSize = const Size(1200, 3600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: ProjectWorkspaceShell(projectId: 'proj-colombo-residence-01'),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      // Dual progress percentage labels
+      expect(find.text('42%'), findsWidgets);
+      expect(find.text('35%'), findsWidgets);
+      expect(find.text('+7% Pending Review'), findsOneWidget);
+
+      // Financial KPIs
+      expect(find.text('Approved Contract'), findsOneWidget);
+      expect(find.text('Verified Paid'), findsOneWidget);
+      expect(find.text('Remaining Balance'), findsOneWidget);
+      expect(find.text('LKR 34,500,000.00'), findsOneWidget);
+      expect(find.text('LKR 12,000,000.00'), findsOneWidget);
+      expect(find.text('LKR 22,500,000.00'), findsOneWidget);
+    });
+
+    testWidgets('renders Active Stage Card with task details and target date', (tester) async {
+      tester.view.physicalSize = const Size(1200, 3600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: ProjectWorkspaceShell(projectId: 'proj-colombo-residence-01'),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      // Current stage: First Floor Superstructure
+      expect(find.text('PHASE 03'), findsWidgets);
+      expect(find.text('First Floor Superstructure'), findsWidgets);
+      expect(find.text('Target: 30 Nov 2026'), findsWidgets);
+      expect(find.text('1 Issue Flagged'), findsWidgets);
+      expect(find.text('View Tasks'), findsOneWidget);
+    });
+
+    testWidgets('taps on View Tasks jumps to Progress tab', (tester) async {
+      tester.view.physicalSize = const Size(1200, 3600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: ProjectWorkspaceShell(projectId: 'proj-colombo-residence-01'),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      // Tap View Tasks in Active Stage card
+      await tester.tap(find.text('View Tasks'));
+      await tester.pumpAndSettle();
+
+      // Progress tab should now be visible with M5 notice banner
+      expect(find.text('Site Evidence Inspection & Quality Sign-Off'), findsOneWidget);
+    });
+
+    testWidgets('quick actions grid navigates across workspace tabs', (tester) async {
+      tester.view.physicalSize = const Size(1200, 3600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: ProjectWorkspaceShell(projectId: 'proj-colombo-residence-01'),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      // Tap Drawings & Vault
+      await tester.tap(find.text('Drawings & Vault'));
+      await tester.pumpAndSettle();
+      expect(find.text('Controlled Drawing & Document Vault'), findsOneWidget);
+
+      // Switch back to Overview
+      await tester.tap(find.text('Overview'));
+      await tester.pumpAndSettle();
+
+      // Tap Milestone Claims
+      await tester.tap(find.text('Milestone Claims'));
+      await tester.pumpAndSettle();
+      expect(find.text('Milestone Claims & External Payment Proofs'), findsOneWidget);
+
+      // Switch back to Overview
+      await tester.tap(find.text('Overview'));
+      await tester.pumpAndSettle();
+
+      // Tap Finish Decisions
+      await tester.tap(find.text('Finish Decisions'));
+      await tester.pumpAndSettle();
+      expect(find.text('Owner Decision Centre & Project Actions'), findsOneWidget);
+    });
+
+    testWidgets('WBS Milestones expand/collapse reveals tasks and flagged issue discrepancy reason', (tester) async {
+      tester.view.physicalSize = const Size(1200, 3600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: ProjectWorkspaceShell(projectId: 'proj-colombo-residence-01'),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      // Milestone 3 is auto-expanded in default state
+      expect(find.text('Brick Masonry & Conduit Layout'), findsOneWidget);
+      expect(find.textContaining('Discrepancy in conduit alignment near DB panel'), findsOneWidget);
+
+      // Tap on Foundation & Substructure milestone to expand it
+      await tester.tap(find.text('Foundation & Substructure'));
+      await tester.pumpAndSettle();
+
+      // Foundation tasks now visible
+      expect(find.text('Site Clearing & Bulk Excavation'), findsOneWidget);
+      expect(find.text('Reinforced Concrete Footings'), findsOneWidget);
+    });
+
+    testWidgets('WBS filter chips filter milestones by status', (tester) async {
+      tester.view.physicalSize = const Size(1200, 3600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: ProjectWorkspaceShell(projectId: 'proj-colombo-residence-01'),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      // Tap Accepted filter
+      await tester.tap(find.text('Accepted (2)'));
+      await tester.pumpAndSettle();
+
+      // Only accepted milestones shown
       expect(find.text('Foundation & Substructure'), findsOneWidget);
       expect(find.text('Ground Floor Superstructure'), findsOneWidget);
+
+      // Tap Pending filter
+      await tester.tap(find.text('Pending (2)'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Roofing & MEP Rough-in'), findsOneWidget);
+      expect(find.text('Finishes, Fixtures & External'), findsOneWidget);
+    });
+
+    testWidgets('renders Project Notices section with quality, milestone and finance notices', (tester) async {
+      tester.view.physicalSize = const Size(1200, 3600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: ProjectWorkspaceShell(projectId: 'proj-colombo-residence-01'),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      expect(find.text('Quality Rework Notice: Milestone 3'), findsOneWidget);
+      expect(find.text('Upcoming Milestone Target Date'), findsOneWidget);
+      expect(find.text('Payment Acknowledged & Reconciled'), findsOneWidget);
     });
 
     testWidgets('renders missing-data error view when project is not found', (tester) async {
@@ -83,43 +307,17 @@ void main() {
       await tester.pumpAndSettle();
 
       // Project data now visible
-      expect(find.text('Modern 3-Story Luxury Residence'), findsOneWidget);
-    });
-
-    testWidgets('switching tabs renders corresponding tab views', (tester) async {
-      await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
-            home: ProjectWorkspaceShell(projectId: 'proj-colombo-residence-01'),
-          ),
-        ),
-      );
-
-      await tester.pumpAndSettle();
-
-      // Tap Progress Tab
-      await tester.tap(find.text('Progress'));
-      await tester.pumpAndSettle();
-      expect(find.text('Progress & Quality Inspections'), findsOneWidget);
-      expect(find.text('Assigned to Dev6 (OWN-SCR-019..020)'), findsOneWidget);
-
-      // Tap Documents Tab
-      await tester.tap(find.text('Documents'));
-      await tester.pumpAndSettle();
-      expect(find.text('Drawings & Documents Vault'), findsOneWidget);
-
-      // Tap Finance Tab
-      await tester.tap(find.text('Finance'));
-      await tester.pumpAndSettle();
-      expect(find.text('Milestone Claims & Bank Proofs'), findsOneWidget);
-
-      // Tap Actions Tab
-      await tester.tap(find.text('Actions'));
-      await tester.pumpAndSettle();
-      expect(find.text('Finish Selections & Variations'), findsOneWidget);
+      expect(find.text('Modern 3-Story Luxury Residence'), findsWidgets);
     });
 
     testWidgets('empty milestones renders empty fallback message', (tester) async {
+      tester.view.physicalSize = const Size(1200, 3600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
       final emptyProject = ActiveProjectModel(
         id: 'proj-empty-milestones',
         title: 'Empty Milestones Project',
@@ -135,6 +333,7 @@ void main() {
         startDate: DateTime(2026, 1, 1),
         targetCompletionDate: DateTime(2026, 12, 31),
         milestones: const [],
+        notices: const [],
       );
 
       final customRepo = MockWorkspaceRepository(
@@ -154,7 +353,8 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      expect(find.text('No milestones scheduled for this project.'), findsOneWidget);
+      expect(find.text('No active construction stage scheduled.'), findsOneWidget);
+      expect(find.text('No milestones matching selected filter.'), findsOneWidget);
     });
   });
 }
