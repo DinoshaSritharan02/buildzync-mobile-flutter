@@ -80,7 +80,8 @@ class MyProjectsScreen extends ConsumerWidget {
             BzCard(
               onTap: () {
                 context.go(
-                  RoutePaths.workspace.replaceFirst(':projectId', activeProject.id),
+                  RoutePaths.workspace
+                      .replaceFirst(':projectId', activeProject.id),
                 );
               },
               child: Column(
@@ -119,8 +120,9 @@ class MyProjectsScreen extends ConsumerWidget {
                       Text(
                         activeProject.siteLocation,
                         style: const TextStyle(
-                            fontSize: AppTokens.fontSizeCaption,
-                            color: AppTokens.textMuted),
+                          fontSize: AppTokens.fontSizeCaption,
+                          color: AppTokens.textMuted,
+                        ),
                       ),
                     ],
                   ),
@@ -138,7 +140,7 @@ class MyProjectsScreen extends ConsumerWidget {
                       Text(
                         'Value: ${Formatters.formatLkr(activeProject.contractAmountMinorUnits)}',
                         style: const TextStyle(
-                          fontSize: 13,
+                          fontSize: AppTokens.fontSizeSecondaryBody,
                           fontWeight: FontWeight.w600,
                           color: AppTokens.navyPrimary,
                         ),
@@ -148,7 +150,7 @@ class MyProjectsScreen extends ConsumerWidget {
                           Text(
                             'Open Workspace',
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: AppTokens.fontSizeCaption,
                               fontWeight: FontWeight.w600,
                               color: AppTokens.infoBlue,
                             ),
@@ -241,7 +243,9 @@ class MyProjectsScreen extends ConsumerWidget {
                 }
 
                 return Column(
-                  children: drafts.map((draft) => _buildDraftCard(context, draft)).toList(),
+                  children: drafts
+                      .map((draft) => _buildDraftCard(context, draft))
+                      .toList(),
                 );
               },
               loading: () => const Center(
