@@ -26,7 +26,7 @@ class BzButton extends StatelessWidget {
     this.isLoading = false,
     this.icon,
     this.width,
-    this.height = 48.0,
+    this.height = 50.0,
   });
 
   @override
@@ -78,7 +78,7 @@ class BzButton extends StatelessWidget {
                 label,
                 style: TextStyle(
                   color: foregroundColor,
-                  fontSize: 15,
+                  fontSize: AppTokens.fontSizeButton,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 0.2,
                 ),

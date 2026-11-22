@@ -2,7 +2,7 @@
 abstract final class ApiEndpoints {
   // Base API Version
   static const String apiVersion = '/v1';
-  static const String defaultBaseUrl = 'https://api.buildzync.com$apiVersion';
+  static const String defaultBaseUrl = 'https://api.buildzync.com';
 
   // Auth & Identity (Dev1)
   static const String authGoogleAttempts = '$apiVersion/auth/google/attempts';

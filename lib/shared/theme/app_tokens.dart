@@ -52,6 +52,21 @@ abstract final class AppTokens {
   static const double space40 = 40.0;
   static const double space48 = 48.0;
 
+  // Typography Size Tokens (sp)
+  static const double fontSizeDisplay = 32.0;
+  static const double fontSizeMainHeading = 25.0;
+  static const double fontSizeSectionHeading = 20.0;
+  static const double fontSizeCardTitle = 17.5;
+  static const double fontSizePrimaryBody = 15.5;
+  static const double fontSizeSecondaryBody = 14.5;
+  static const double fontSizeButton = 15.5;
+  static const double fontSizeInput = 15.5;
+  static const double fontSizeFormLabel = 14.5;
+  static const double fontSizeNavigation = 13.5;
+  static const double fontSizeCaption = 13.0;
+  static const double fontSizeBadge = 12.5;
+  static const double fontSizeMicro = 12.0;
+
   // Radius Tokens
   static const double radiusSm = 4.0;
   static const double radiusMd = 8.0;
