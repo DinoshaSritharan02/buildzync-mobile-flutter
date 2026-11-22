@@ -43,7 +43,7 @@ class MyProjectsScreen extends StatelessWidget {
           const Text(
             'Active Projects',
             style: TextStyle(
-              fontSize: 18,
+              fontSize: AppTokens.fontSizeSectionHeading,
               fontWeight: FontWeight.bold,
               color: AppTokens.textPrimary,
             ),
@@ -67,7 +67,7 @@ class MyProjectsScreen extends StatelessWidget {
                       child: Text(
                         activeProject.title,
                         style: const TextStyle(
-                          fontSize: 16,
+                          fontSize: AppTokens.fontSizeCardTitle,
                           fontWeight: FontWeight.bold,
                           color: AppTokens.textPrimary,
                         ),
@@ -80,7 +80,7 @@ class MyProjectsScreen extends StatelessWidget {
                 Text(
                   '${activeProject.contractorName} (${activeProject.contractorGrade})',
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: AppTokens.fontSizeSecondaryBody,
                     color: AppTokens.textSecondary,
                   ),
                 ),
@@ -91,7 +91,7 @@ class MyProjectsScreen extends StatelessWidget {
                     const SizedBox(width: AppTokens.space4),
                     Text(
                       activeProject.siteLocation,
-                      style: const TextStyle(fontSize: 12, color: AppTokens.textMuted),
+                      style: const TextStyle(fontSize: AppTokens.fontSizeCaption, color: AppTokens.textMuted),
                     ),
                   ],
                 ),
@@ -137,7 +137,7 @@ class MyProjectsScreen extends StatelessWidget {
           const Text(
             'Tenders & Drafts',
             style: TextStyle(
-              fontSize: 18,
+              fontSize: AppTokens.fontSizeSectionHeading,
               fontWeight: FontWeight.bold,
               color: AppTokens.textPrimary,
             ),
@@ -155,7 +155,7 @@ class MyProjectsScreen extends StatelessWidget {
                     Text(
                       'Kandy Holiday Bungalow',
                       style: TextStyle(
-                        fontSize: 15,
+                        fontSize: AppTokens.fontSizeCardTitle,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -165,13 +165,13 @@ class MyProjectsScreen extends StatelessWidget {
                 const SizedBox(height: AppTokens.space4),
                 const Text(
                   'Peradeniya, Kandy • 3 Bids Received',
-                  style: TextStyle(fontSize: 12, color: AppTokens.textSecondary),
+                  style: TextStyle(fontSize: AppTokens.fontSizeCaption, color: AppTokens.textSecondary),
                 ),
                 const SizedBox(height: AppTokens.space12),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Est. Budget: LKR 18.5M', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
+                    const Text('Est. Budget: LKR 18.5M', style: TextStyle(fontSize: AppTokens.fontSizeSecondaryBody, fontWeight: FontWeight.w500)),
                     TextButton(
                       onPressed: () {},
                       child: const Text('Review Quotes'),

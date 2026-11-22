@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'app_tokens.dart';
+import 'app_typography.dart';
 
 /// Centralized Material 3 Theme for BuildZync Project Owner App.
+/// Integrates [AppTypography] and [AppTokens] to deliver balanced, legible typography
+/// optimized for Android mobile displays and projector mirroring during viva presentations.
 abstract final class AppTheme {
   static ThemeData get light {
     final colorScheme = ColorScheme.light(
@@ -31,19 +34,21 @@ abstract final class AppTheme {
       useMaterial3: true,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppTokens.backgroundLight,
-      appBarTheme: const AppBarTheme(
+      fontFamily: AppTypography.fontFamily,
+      fontFamilyFallback: AppTypography.fontFamilyFallback,
+      textTheme: AppTypography.textTheme,
+      appBarTheme: AppBarTheme(
         backgroundColor: AppTokens.navyPrimary,
         foregroundColor: AppTokens.textOnNavy,
         elevation: 0,
         centerTitle: false,
-        systemOverlayStyle: SystemUiOverlayStyle(
+        systemOverlayStyle: const SystemUiOverlayStyle(
           statusBarColor: Colors.transparent,
           statusBarIconBrightness: Brightness.light,
         ),
-        titleTextStyle: TextStyle(
+        titleTextStyle: AppTypography.sectionHeading.copyWith(
           color: AppTokens.textOnNavy,
-          fontSize: 18,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
         ),
       ),
       cardTheme: CardThemeData(
@@ -60,7 +65,7 @@ abstract final class AppTheme {
           backgroundColor: AppTokens.navyPrimary,
           foregroundColor: AppTokens.textOnNavy,
           elevation: 0,
-          minimumSize: const Size.fromHeight(48),
+          minimumSize: const Size.fromHeight(50),
           padding: const EdgeInsets.symmetric(
             horizontal: AppTokens.space24,
             vertical: AppTokens.space12,
@@ -68,16 +73,13 @@ abstract final class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppTokens.radiusMd),
           ),
-          textStyle: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-          ),
+          textStyle: AppTypography.buttonLabel,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppTokens.navyPrimary,
-          minimumSize: const Size.fromHeight(48),
+          minimumSize: const Size.fromHeight(50),
           side: const BorderSide(color: AppTokens.borderMedium, width: 1.5),
           padding: const EdgeInsets.symmetric(
             horizontal: AppTokens.space24,
@@ -86,10 +88,7 @@ abstract final class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppTokens.radiusMd),
           ),
-          textStyle: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-          ),
+          textStyle: AppTypography.buttonLabel,
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -97,7 +96,7 @@ abstract final class AppTheme {
         fillColor: AppTokens.surfaceWhite,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppTokens.space16,
-          vertical: AppTokens.space12,
+          vertical: 14,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppTokens.radiusMd),
@@ -115,8 +114,53 @@ abstract final class AppTheme {
           borderRadius: BorderRadius.circular(AppTokens.radiusMd),
           borderSide: const BorderSide(color: AppTokens.dangerRed),
         ),
-        labelStyle: const TextStyle(color: AppTokens.textSecondary),
-        hintStyle: const TextStyle(color: AppTokens.textMuted),
+        labelStyle: AppTypography.formLabel.copyWith(
+          color: AppTokens.textSecondary,
+        ),
+        floatingLabelStyle: AppTypography.formLabel.copyWith(
+          color: AppTokens.navyPrimary,
+        ),
+        hintStyle: AppTypography.secondaryBody.copyWith(
+          color: AppTokens.textMuted,
+        ),
+        helperStyle: AppTypography.caption.copyWith(
+          color: AppTokens.textMuted,
+        ),
+        errorStyle: AppTypography.caption.copyWith(
+          color: AppTokens.dangerRed,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTokens.radiusXl),
+        ),
+        titleTextStyle: AppTypography.sectionHeading.copyWith(
+          color: AppTokens.textPrimary,
+          fontWeight: FontWeight.w700,
+        ),
+        contentTextStyle: AppTypography.primaryBody.copyWith(
+          color: AppTokens.textSecondary,
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        ),
+        contentTextStyle: AppTypography.secondaryBody.copyWith(
+          color: Colors.white,
+        ),
+      ),
+      tabBarTheme: TabBarThemeData(
+        labelColor: AppTokens.navyPrimary,
+        unselectedLabelColor: AppTokens.textSecondary,
+        labelStyle: AppTypography.titleSmall.copyWith(
+          fontWeight: FontWeight.w700,
+        ),
+        unselectedLabelStyle: AppTypography.titleSmall.copyWith(
+          fontWeight: FontWeight.w500,
+        ),
       ),
       dividerTheme: const DividerThemeData(
         color: AppTokens.borderLight,

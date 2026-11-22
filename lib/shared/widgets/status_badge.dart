@@ -33,7 +33,7 @@ class StatusBadge extends StatelessWidget {
         _formatStatus(status),
         style: TextStyle(
           color: textColor,
-          fontSize: fontSize ?? 12,
+          fontSize: fontSize ?? AppTokens.fontSizeBadge,
           fontWeight: FontWeight.w600,
           letterSpacing: 0.2,
         ),

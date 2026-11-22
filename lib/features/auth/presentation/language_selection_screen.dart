@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/routes/route_paths.dart';
 import '../../../core/localization/locale_provider.dart';
 import '../../../shared/theme/app_colors.dart';
+import '../../../shared/theme/app_typography.dart';
 import '../../../shared/widgets/app_background.dart';
 import '../../../shared/widgets/buildzync_button.dart';
 
@@ -144,7 +145,7 @@ class LanguageSelectionScreen extends ConsumerWidget {
                                 'Language',
                                 style: TextStyle(
                                   color: Colors.white,
-                                  fontSize: 11,
+                                  fontSize: AppTypography.fontSizeBadge,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -168,7 +169,7 @@ class LanguageSelectionScreen extends ConsumerWidget {
                         const Text(
                           'PREFERRED LANGUAGE',
                           style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: AppTypography.fontSizeCaption,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 1.3,
                             color: AppColors.primary,
@@ -178,7 +179,7 @@ class LanguageSelectionScreen extends ConsumerWidget {
                         const Text(
                           'Select Your Language',
                           style: TextStyle(
-                            fontSize: 25,
+                            fontSize: AppTypography.fontSizeMainHeading,
                             fontWeight: FontWeight.w800,
                             color: AppColors.navy,
                             letterSpacing: -0.4,
@@ -188,7 +189,7 @@ class LanguageSelectionScreen extends ConsumerWidget {
                         const Text(
                           'Choose how BuildZync communicates across tenders, milestones, and site approvals.',
                           style: TextStyle(
-                            fontSize: 13.5,
+                            fontSize: AppTypography.fontSizeSecondaryBody,
                             color: AppColors.textSecondary,
                             height: 1.4,
                           ),
@@ -251,7 +252,7 @@ class LanguageSelectionScreen extends ConsumerWidget {
                                       child: Text(
                                         opt.badge,
                                         style: TextStyle(
-                                          fontSize: 15,
+                                          fontSize: AppTypography.fontSizeButton,
                                           fontWeight: FontWeight.w800,
                                           color: isSelected
                                               ? Colors.white
@@ -268,7 +269,7 @@ class LanguageSelectionScreen extends ConsumerWidget {
                                           Text(
                                             opt.nativeTitle,
                                             style: const TextStyle(
-                                              fontSize: 16,
+                                              fontSize: AppTypography.fontSizeCardTitle,
                                               fontWeight: FontWeight.w800,
                                               color: AppColors.navy,
                                             ),
@@ -277,7 +278,7 @@ class LanguageSelectionScreen extends ConsumerWidget {
                                           Text(
                                             opt.subtitle,
                                             style: const TextStyle(
-                                              fontSize: 12.5,
+                                              fontSize: AppTypography.fontSizeCaption,
                                               color: AppColors.textSecondary,
                                             ),
                                           ),
@@ -285,7 +286,7 @@ class LanguageSelectionScreen extends ConsumerWidget {
                                           Text(
                                             opt.previewTagline,
                                             style: TextStyle(
-                                              fontSize: 11.5,
+                                              fontSize: AppTypography.fontSizeBadge,
                                               color: isSelected
                                                   ? AppColors.primaryDark
                                                   : AppColors.textMuted,

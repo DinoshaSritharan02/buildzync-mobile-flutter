@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/routes/route_paths.dart';
 import '../../../core/localization/locale_provider.dart';
 import '../../../shared/theme/app_colors.dart';
+import '../../../shared/theme/app_typography.dart';
 import '../../../shared/widgets/app_background.dart';
 import '../../../shared/widgets/buildzync_button.dart';
 import '../../auth/presentation/owner_onboarding_screen.dart';
@@ -47,7 +48,7 @@ class OwnerProfileScreen extends ConsumerWidget {
           title: const Text(
             'Account & Profile',
             style: TextStyle(
-              fontSize: 18,
+              fontSize: AppTypography.fontSizeSectionHeading,
               fontWeight: FontWeight.w700,
               color: Colors.white,
             ),
@@ -71,7 +72,7 @@ class OwnerProfileScreen extends ConsumerWidget {
                     const Text(
                       'Failed to load profile details',
                       style: TextStyle(
-                        fontSize: 16,
+                        fontSize: AppTypography.fontSizeCardTitle,
                         fontWeight: FontWeight.bold,
                         color: AppColors.navy,
                       ),
@@ -82,7 +83,7 @@ class OwnerProfileScreen extends ConsumerWidget {
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         color: AppColors.textSecondary,
-                        fontSize: 13,
+                        fontSize: AppTypography.fontSizeSecondaryBody,
                       ),
                     ),
                     const SizedBox(height: 24),
@@ -316,7 +317,7 @@ class _AuthenticatedProfileContent extends ConsumerWidget {
                             ? profile.name.substring(0, 1).toUpperCase()
                             : 'O',
                         style: const TextStyle(
-                          fontSize: 26,
+                          fontSize: 28,
                           fontWeight: FontWeight.w800,
                           color: AppColors.primary,
                         ),
@@ -349,7 +350,7 @@ class _AuthenticatedProfileContent extends ConsumerWidget {
                       Text(
                         profile.name,
                         style: const TextStyle(
-                          fontSize: 19,
+                          fontSize: AppTypography.fontSizeSectionHeading,
                           fontWeight: FontWeight.w800,
                           color: AppColors.navy,
                           letterSpacing: -0.2,
@@ -379,12 +380,16 @@ class _AuthenticatedProfileContent extends ConsumerWidget {
                               color: AppColors.success,
                             ),
                             SizedBox(width: 4),
-                            Text(
-                              'Verified Project Owner',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.success,
+                            Flexible(
+                              child: Text(
+                                'Verified Project Owner',
+                                style: TextStyle(
+                                  fontSize: AppTypography.fontSizeBadge,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.success,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
                           ],
@@ -395,7 +400,7 @@ class _AuthenticatedProfileContent extends ConsumerWidget {
                         profile.email,
                         style: const TextStyle(
                           color: AppColors.textSecondary,
-                          fontSize: 12.5,
+                          fontSize: AppTypography.fontSizeSecondaryBody,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -429,12 +434,15 @@ class _AuthenticatedProfileContent extends ConsumerWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Profile Information',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.navy,
+                    const Expanded(
+                      child: Text(
+                        'Profile Information',
+                        style: TextStyle(
+                          fontSize: AppTypography.fontSizeCardTitle,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.navy,
+                        ),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     TextButton.icon(
@@ -495,12 +503,15 @@ class _AuthenticatedProfileContent extends ConsumerWidget {
                       size: 20,
                     ),
                     SizedBox(width: 8),
-                    Text(
-                      'Language Settings',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.navy,
+                    Expanded(
+                      child: Text(
+                        'Language Settings',
+                        style: TextStyle(
+                          fontSize: AppTypography.fontSizeCardTitle,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.navy,
+                        ),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ],
@@ -555,27 +566,30 @@ class _AuthenticatedProfileContent extends ConsumerWidget {
         children: [
           Icon(icon, size: 18, color: AppColors.textMuted),
           const SizedBox(width: 12),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textMuted,
-                  fontWeight: FontWeight.w500,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: AppTypography.fontSizeCaption,
+                    color: AppColors.textMuted,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                value,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.navy,
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  style: const TextStyle(
+                    fontSize: AppTypography.fontSizePrimaryBody,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.navy,
+                  ),
+                  overflow: TextOverflow.ellipsis,
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
@@ -613,7 +627,7 @@ class _AuthenticatedProfileContent extends ConsumerWidget {
                   Text(
                     title,
                     style: TextStyle(
-                      fontSize: 14.5,
+                      fontSize: AppTypography.fontSizeButton,
                       fontWeight: FontWeight.w700,
                       color: isSelected ? AppColors.navy : AppColors.textPrimary,
                     ),
@@ -621,7 +635,7 @@ class _AuthenticatedProfileContent extends ConsumerWidget {
                   Text(
                     subtitle,
                     style: const TextStyle(
-                      fontSize: 12,
+                      fontSize: AppTypography.fontSizeCaption,
                       color: AppColors.textSecondary,
                     ),
                   ),

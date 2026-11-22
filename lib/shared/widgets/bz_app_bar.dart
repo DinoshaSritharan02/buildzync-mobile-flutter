@@ -21,11 +21,12 @@ class BzAppBar extends StatelessWidget implements PreferredSizeWidget {
     return AppBar(
       title: Text(
         title,
-        style: const TextStyle(
-          color: AppTokens.textOnNavy,
-          fontSize: 18,
-          fontWeight: FontWeight.w600,
-        ),
+        style: Theme.of(context).appBarTheme.titleTextStyle ??
+            const TextStyle(
+              color: AppTokens.textOnNavy,
+              fontSize: AppTokens.fontSizeSectionHeading,
+              fontWeight: FontWeight.w700,
+            ),
       ),
       backgroundColor: AppTokens.navyPrimary,
       foregroundColor: AppTokens.textOnNavy,

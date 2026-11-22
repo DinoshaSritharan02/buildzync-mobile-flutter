@@ -81,7 +81,7 @@ class ContractorDirectoryScreen extends StatelessWidget {
                 child: Text(
                   name,
                   style: const TextStyle(
-                    fontSize: 16,
+                    fontSize: AppTokens.fontSizeCardTitle,
                     fontWeight: FontWeight.bold,
                     color: AppTokens.textPrimary,
                   ),
@@ -93,7 +93,7 @@ class ContractorDirectoryScreen extends StatelessWidget {
           const SizedBox(height: AppTokens.space4),
           Text(
             district,
-            style: const TextStyle(fontSize: 12, color: AppTokens.textSecondary),
+            style: const TextStyle(fontSize: AppTokens.fontSizeCaption, color: AppTokens.textSecondary),
           ),
           const SizedBox(height: AppTokens.space12),
           Row(
@@ -106,7 +106,7 @@ class ContractorDirectoryScreen extends StatelessWidget {
               const SizedBox(width: AppTokens.space4),
               Text(
                 rating.toString(),
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTokens.fontSizeSecondaryBody),
               ),
             ],
           ),
@@ -124,7 +124,7 @@ class ContractorDirectoryScreen extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color),
+        style: TextStyle(fontSize: AppTokens.fontSizeBadge, fontWeight: FontWeight.w600, color: color),
       ),
     );
   }

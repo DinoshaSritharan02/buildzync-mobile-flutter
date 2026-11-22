@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/routes/route_paths.dart';
 import '../../../shared/theme/app_colors.dart';
+import '../../../shared/theme/app_typography.dart';
 import '../../../shared/widgets/app_background.dart';
 import '../../../shared/widgets/buildzync_button.dart';
 import '../../../shared/widgets/google_sign_in_button.dart';
@@ -101,7 +102,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             },
           ),
           title: Row(
-            mainAxisSize: MainAxisSize.min,
             children: [
               Image.asset(
                 'assets/brand/buildzync_logo.png',
@@ -117,17 +117,21 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              const Text(
-                'Sign In / Register',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
+              const Expanded(
+                child: Text(
+                  'Sign In / Register',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: AppTypography.fontSizeButton,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
           ),
-          centerTitle: true,
+          centerTitle: false,
+          titleSpacing: 0,
         ),
         body: AppBackground(
           blueprintOpacity: 0.08,
@@ -169,30 +173,29 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               // Portal Badge
-                              Row(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 9,
-                                      vertical: 4,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.primaryLight,
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: Text(
-                                      isLogin
-                                          ? 'PROJECT OWNER PORTAL'
-                                          : 'NEW PROJECT OWNER',
-                                      style: const TextStyle(
-                                        color: AppColors.primary,
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w700,
-                                        letterSpacing: 0.8,
-                                      ),
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primaryLight,
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    isLogin
+                                        ? 'PROJECT OWNER PORTAL'
+                                        : 'NEW PROJECT OWNER',
+                                    style: const TextStyle(
+                                      color: AppColors.primary,
+                                      fontSize: AppTypography.fontSizeBadge,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 0.8,
                                     ),
                                   ),
-                                ],
+                                ),
                               ),
                               const SizedBox(height: 10),
 
@@ -200,7 +203,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               const Text(
                                 'Welcome to BuildZync',
                                 style: TextStyle(
-                                  fontSize: 24,
+                                  fontSize: AppTypography.fontSizeMainHeading,
                                   fontWeight: FontWeight.w800,
                                   color: AppColors.navy,
                                   letterSpacing: -0.3,
@@ -213,7 +216,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                     : 'Start managing your home building project with full transparency.',
                                 style: const TextStyle(
                                   color: AppColors.textSecondary,
-                                  fontSize: 13.5,
+                                  fontSize: AppTypography.fontSizeSecondaryBody,
                                   height: 1.4,
                                 ),
                               ),
@@ -245,7 +248,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                           style: TextStyle(
                                             color: AppColors.primaryDark,
                                             fontWeight: FontWeight.w600,
-                                            fontSize: 13,
+                                            fontSize: AppTypography.fontSizeCaption,
                                           ),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
@@ -270,23 +273,33 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               const Row(
                                 children: [
                                   Expanded(
+                                    flex: 1,
                                     child: Divider(
                                       color: AppColors.cardBorder,
                                       thickness: 1,
                                     ),
                                   ),
-                                  Padding(
-                                    padding: EdgeInsets.symmetric(horizontal: 14),
-                                    child: Text(
-                                      'or continue with email',
-                                      style: TextStyle(
-                                        color: AppColors.textMuted,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w500,
+                                  Flexible(
+                                    flex: 3,
+                                    child: Padding(
+                                      padding:
+                                          EdgeInsets.symmetric(horizontal: 8),
+                                      child: Text(
+                                        'or continue with email',
+                                        style: TextStyle(
+                                          color: AppColors.textMuted,
+                                          fontSize:
+                                              AppTypography.fontSizeCaption,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                        textAlign: TextAlign.center,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
                                   ),
                                   Expanded(
+                                    flex: 1,
                                     child: Divider(
                                       color: AppColors.cardBorder,
                                       thickness: 1,
@@ -457,7 +470,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                     'Forgot password?',
                                     style: TextStyle(
                                       color: AppColors.primary,
-                                      fontSize: 13,
+                                      fontSize: AppTypography.fontSizeSecondaryBody,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
@@ -496,7 +509,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                               style: const TextStyle(
                                                 fontWeight: FontWeight.bold,
                                                 color: AppColors.error,
-                                                fontSize: 13,
+                                                fontSize: AppTypography.fontSizeSecondaryBody,
                                               ),
                                             ),
                                             if (authState.error.detail != null)
@@ -504,7 +517,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                                 authState.error.detail!,
                                                 style: const TextStyle(
                                                   color: AppColors.error,
-                                                  fontSize: 12,
+                                                  fontSize: AppTypography.fontSizeCaption,
                                                 ),
                                               ),
                                           ],
@@ -560,7 +573,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                             'Explore Contractors as Guest',
                             style: TextStyle(
                               color: AppColors.textSecondary,
-                              fontSize: 13,
+                              fontSize: AppTypography.fontSizeSecondaryBody,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -583,7 +596,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           const Text(
                             '256-bit SSL encrypted • BuildZync SafeGuard',
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: AppTypography.fontSizeMicro,
                               color: AppColors.textMuted,
                               fontWeight: FontWeight.w500,
                             ),
@@ -633,8 +646,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 child: Text(
                   'Sign In',
                   style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 14.5,
+                    fontFamily: AppTypography.fontFamily,
+                    fontSize: AppTypography.fontSizeButton,
                     fontWeight: isLogin ? FontWeight.w700 : FontWeight.w500,
                     color: isLogin ? AppColors.navy : AppColors.textSecondary,
                   ),
@@ -664,8 +677,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 child: Text(
                   'Create Account',
                   style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 14.5,
+                    fontFamily: AppTypography.fontFamily,
+                    fontSize: AppTypography.fontSizeButton,
                     fontWeight: !isLogin ? FontWeight.w700 : FontWeight.w500,
                     color: !isLogin ? AppColors.navy : AppColors.textSecondary,
                   ),

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../shared/theme/app_colors.dart';
+import '../../../shared/theme/app_typography.dart';
 import '../../../shared/widgets/app_background.dart';
 import '../../../shared/widgets/buildzync_button.dart';
 import '../../../shared/widgets/google_sign_in_button.dart';
@@ -118,7 +119,6 @@ class _OwnerOnboardingScreenState extends ConsumerState<OwnerOnboardingScreen> {
           elevation: 0,
           automaticallyImplyLeading: false,
           title: Row(
-            mainAxisSize: MainAxisSize.min,
             children: [
               Image.asset(
                 'assets/brand/buildzync_logo.png',
@@ -134,17 +134,21 @@ class _OwnerOnboardingScreenState extends ConsumerState<OwnerOnboardingScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              const Text(
-                'Complete Profile',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
+              const Expanded(
+                child: Text(
+                  'Complete Profile',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: AppTypography.fontSizeButton,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
           ),
-          centerTitle: true,
+          centerTitle: false,
+          titleSpacing: 16,
         ),
         body: AppBackground(
           blueprintOpacity: 0.08,
@@ -182,35 +186,34 @@ class _OwnerOnboardingScreenState extends ConsumerState<OwnerOnboardingScreen> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               // Step & Portal Tag
-                              Row(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 9,
-                                      vertical: 4,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.primaryLight,
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: const Text(
-                                      'STEP 1 OF 1: OWNER IDENTITY',
-                                      style: TextStyle(
-                                        color: AppColors.primary,
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w700,
-                                        letterSpacing: 0.8,
-                                      ),
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primaryLight,
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: const Text(
+                                    'STEP 1 OF 1: OWNER IDENTITY',
+                                    style: TextStyle(
+                                      color: AppColors.primary,
+                                      fontSize: AppTypography.fontSizeBadge,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 0.8,
                                     ),
                                   ),
-                                ],
+                                ),
                               ),
                               const SizedBox(height: 10),
 
                               const Text(
                                 'Welcome to BuildZync!',
                                 style: TextStyle(
-                                  fontSize: 24,
+                                  fontSize: AppTypography.fontSizeMainHeading,
                                   fontWeight: FontWeight.w800,
                                   color: AppColors.navy,
                                   letterSpacing: -0.3,
@@ -221,7 +224,7 @@ class _OwnerOnboardingScreenState extends ConsumerState<OwnerOnboardingScreen> {
                                 'Please provide your legal contact details for construction contracts, tenders, and official digital sign-offs.',
                                 style: TextStyle(
                                   color: AppColors.textSecondary,
-                                  fontSize: 13,
+                                  fontSize: AppTypography.fontSizeSecondaryBody,
                                   height: 1.4,
                                 ),
                               ),
@@ -250,7 +253,7 @@ class _OwnerOnboardingScreenState extends ConsumerState<OwnerOnboardingScreen> {
                                             'Verified Google Identity',
                                             style: TextStyle(
                                               fontWeight: FontWeight.w700,
-                                              fontSize: 12,
+                                              fontSize: AppTypography.fontSizeCaption,
                                               color: AppColors.success,
                                             ),
                                           ),
@@ -258,7 +261,7 @@ class _OwnerOnboardingScreenState extends ConsumerState<OwnerOnboardingScreen> {
                                           Text(
                                             email,
                                             style: const TextStyle(
-                                              fontSize: 13.5,
+                                              fontSize: AppTypography.fontSizePrimaryBody,
                                               fontWeight: FontWeight.w600,
                                               color: AppColors.navy,
                                             ),
@@ -429,7 +432,7 @@ class _OwnerOnboardingScreenState extends ConsumerState<OwnerOnboardingScreen> {
                               const Text(
                                 'Preferred Language',
                                 style: TextStyle(
-                                  fontSize: 13,
+                                  fontSize: AppTypography.fontSizeFormLabel,
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.navy,
                                 ),
@@ -487,7 +490,7 @@ class _OwnerOnboardingScreenState extends ConsumerState<OwnerOnboardingScreen> {
                                         child: Text(
                                           'I agree to the BuildZync Terms of Service and Privacy Policy (v1.0), and consent to binding digital contractor agreements.',
                                           style: TextStyle(
-                                            fontSize: 12.5,
+                                            fontSize: AppTypography.fontSizeSecondaryBody,
                                             color: AppColors.textSecondary,
                                             height: 1.35,
                                           ),
@@ -504,7 +507,7 @@ class _OwnerOnboardingScreenState extends ConsumerState<OwnerOnboardingScreen> {
                                   'You must agree to the platform terms to continue.',
                                   style: TextStyle(
                                     color: AppColors.error,
-                                    fontSize: 12,
+                                    fontSize: AppTypography.fontSizeCaption,
                                   ),
                                 ),
                               ],
@@ -558,7 +561,7 @@ class _OwnerOnboardingScreenState extends ConsumerState<OwnerOnboardingScreen> {
           child: Text(
             label,
             style: TextStyle(
-              fontSize: 13,
+              fontSize: AppTypography.fontSizeSecondaryBody,
               fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
               color: isSelected ? AppColors.primary : AppColors.navy,
             ),

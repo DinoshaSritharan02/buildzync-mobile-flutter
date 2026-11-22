@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_tokens.dart';
 
 /// Accurate 4-color Google 'G' vector logo
 class GoogleLogoPainter extends CustomPainter {
@@ -84,7 +85,7 @@ class GoogleSignInButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 48,
+      height: 50,
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
@@ -119,14 +120,18 @@ class GoogleSignInButton extends StatelessWidget {
                 else ...[
                   const GoogleLogoWidget(size: 20),
                   const SizedBox(width: 12),
-                  Text(
-                    text,
-                    style: const TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF1F2937),
-                      letterSpacing: 0.1,
+                  Flexible(
+                    child: Text(
+                      text,
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: AppTokens.fontSizeButton,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF1F2937),
+                        letterSpacing: 0.1,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ],
