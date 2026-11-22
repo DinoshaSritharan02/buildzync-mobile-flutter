@@ -1,0 +1,1029 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/utils/formatters.dart';
+import '../../../../mock/fixtures/active_project_fixture.dart';
+import '../../../../shared/theme/app_tokens.dart';
+import 'providers/workspace_providers.dart';
+import 'widgets/ai_visual_milestone_card.dart';
+import 'widgets/modern_photo_viewer_modal.dart';
+import 'widgets/workspace_error_view.dart';
+import 'widgets/workspace_loading_view.dart';
+
+/// Milestone Detail & Task Photo Verification Screen (`OWN-SCR-020`)
+///
+/// Implements M5-09:
+/// - Phase/stage context & planned target dates
+/// - Published task inspection cards with site photo thumbnails
+/// - Security rule: Private/unpublished supervisor draft tasks are absent or shielded
+/// - Tap-to-zoom interactive photo inspection (0.9x–4.0x)
+/// - Accept Work action with confirmation dialog & versioned decision
+/// - Flag Issue action with bottom sheet & mandatory note validation
+/// - Gated Milestone Quality Sign-Off (unlocked ONLY when all tasks are accepted)
+/// - Advisory AI Visual Pre-Check card with disclaimer
+class MilestoneDetailScreen extends ConsumerStatefulWidget {
+  final String projectId;
+  final String milestoneId;
+
+  const MilestoneDetailScreen({
+    super.key,
+    required this.projectId,
+    required this.milestoneId,
+  });
+
+  @override
+  ConsumerState<MilestoneDetailScreen> createState() => _MilestoneDetailScreenState();
+}
+
+class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
+  void _openPhotoViewer({
+    required List<String> photos,
+    required int initialIndex,
+    required String taskTitle,
+    String? subtitle,
+    DateTime? date,
+  }) {
+    ModernPhotoViewerModal.show(
+      context,
+      imagePath: photos[initialIndex],
+      imagePaths: photos,
+      initialIndex: initialIndex,
+      title: '$taskTitle · Photo #${initialIndex + 1}',
+      subtitle: subtitle,
+      date: date != null ? Formatters.formatDateShort(date) : null,
+    );
+  }
+
+  void _confirmAcceptTask(ActiveTaskModel task) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.check_circle_outline, color: AppTokens.emeraldDark, size: 22),
+            SizedBox(width: AppTokens.space8),
+            Text('Accept Task Work'),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Are you sure you want to verify and accept "${task.title}"?',
+              style: const TextStyle(fontSize: 13, color: AppTokens.textPrimary),
+            ),
+            const SizedBox(height: AppTokens.space8),
+            const Text(
+              'This certifies that you have reviewed the uploaded site verification photos and accept the completed quality for this task.',
+              style: TextStyle(fontSize: 11.5, color: AppTokens.textSecondary),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTokens.emeraldDark,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () async {
+              Navigator.of(ctx).pop();
+              final success = await ref.read(workspaceInspectionNotifierProvider.notifier).acceptTask(
+                    projectId: widget.projectId,
+                    milestoneId: widget.milestoneId,
+                    taskId: task.id,
+                    version: task.version,
+                  );
+
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      success
+                          ? 'Task "${task.title}" verified and accepted.'
+                          : 'Failed to accept task. Please try again.',
+                    ),
+                    backgroundColor: success ? AppTokens.emeraldDark : AppTokens.dangerRed,
+                  ),
+                );
+              }
+            },
+            child: const Text('Confirm Accept'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openFlagIssueModal(ActiveTaskModel task) {
+    final titleCtrl = TextEditingController(text: 'Defect: ${task.title}');
+    final noteCtrl = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppTokens.radiusXl)),
+      ),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(
+          left: AppTokens.space20,
+          right: AppTokens.space20,
+          top: AppTokens.space24,
+          bottom: MediaQuery.of(ctx).viewInsets.bottom + AppTokens.space24,
+        ),
+        child: Form(
+          key: formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Flag Task Quality Issue',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                          color: AppTokens.navyPrimary,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close, color: AppTokens.textMuted),
+                      onPressed: () => Navigator.pop(ctx),
+                    ),
+                  ],
+                ),
+                Text(
+                  'Task: ${task.title}',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppTokens.constructionOrange,
+                  ),
+                ),
+                const SizedBox(height: AppTokens.space6),
+                const Text(
+                  'Contractor PM will see this defect on the task card and dispatch a rectification instruction to the site team.',
+                  style: TextStyle(fontSize: 11.5, color: AppTokens.textSecondary),
+                ),
+                const SizedBox(height: AppTokens.space16),
+                TextFormField(
+                  controller: titleCtrl,
+                  decoration: InputDecoration(
+                    labelText: 'Issue Title *',
+                    filled: true,
+                    fillColor: AppTokens.surfaceSecondary,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                      borderSide: const BorderSide(color: AppTokens.borderLight),
+                    ),
+                  ),
+                  validator: (val) {
+                    if (val == null || val.trim().isEmpty) {
+                      return 'Please enter an issue title';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: AppTokens.space12),
+                TextFormField(
+                  controller: noteCtrl,
+                  maxLines: 3,
+                  decoration: InputDecoration(
+                    labelText: 'Defect / Rectification Note *',
+                    hintText: 'Describe what needs to be rectified based on the site photos...',
+                    filled: true,
+                    fillColor: AppTokens.surfaceSecondary,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                      borderSide: const BorderSide(color: AppTokens.borderLight),
+                    ),
+                  ),
+                  validator: (val) {
+                    if (val == null || val.trim().isEmpty) {
+                      return 'Please enter a detailed rectification note';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: AppTokens.space20),
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTokens.amberDark,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: AppTokens.space12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                    ),
+                  ),
+                  onPressed: () async {
+                    if (!formKey.currentState!.validate()) return;
+                    Navigator.pop(ctx);
+
+                    final success = await ref.read(workspaceInspectionNotifierProvider.notifier).flagIssue(
+                          projectId: widget.projectId,
+                          milestoneId: widget.milestoneId,
+                          taskId: task.id,
+                          version: task.version,
+                          issueTitle: titleCtrl.text.trim(),
+                          issueNote: noteCtrl.text.trim(),
+                        );
+
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            success
+                                ? 'Issue flagged to Contractor PM for task rectification.'
+                                : 'Failed to flag issue. Please try again.',
+                          ),
+                          backgroundColor: success ? AppTokens.amberDark : AppTokens.dangerRed,
+                        ),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.report_problem_rounded, size: 16),
+                  label: const Text(
+                    'Send Defect to Contractor PM',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _confirmAcceptMilestoneQuality(ActiveMilestoneModel ms) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.verified, color: AppTokens.emeraldDark, size: 22),
+            SizedBox(width: AppTokens.space8),
+            Text('Sign Off Milestone Quality'),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Formally sign off on quality acceptance for "${ms.title}"?',
+              style: const TextStyle(fontSize: 13, color: AppTokens.textPrimary),
+            ),
+            const SizedBox(height: AppTokens.space8),
+            const Text(
+              'All published tasks in this milestone have been verified and accepted. This records owner quality certification for this construction stage.',
+              style: TextStyle(fontSize: 11.5, color: AppTokens.textSecondary),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTokens.emeraldDark,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () async {
+              Navigator.of(ctx).pop();
+              final success = await ref
+                  .read(workspaceInspectionNotifierProvider.notifier)
+                  .acceptMilestoneQuality(
+                    projectId: widget.projectId,
+                    milestoneId: widget.milestoneId,
+                  );
+
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      success
+                          ? 'Milestone "${ms.title}" formally accepted and certified!'
+                          : 'Failed to sign off milestone. Please ensure all tasks are accepted.',
+                    ),
+                    backgroundColor: success ? AppTokens.emeraldDark : AppTokens.dangerRed,
+                  ),
+                );
+              }
+            },
+            child: const Text('Confirm Sign-Off'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final queryKey = MilestoneQueryKey(projectId: widget.projectId, milestoneId: widget.milestoneId);
+    final milestoneAsync = ref.watch(workspaceMilestoneDetailProvider(queryKey));
+
+    return Scaffold(
+      backgroundColor: AppTokens.backgroundLight,
+      appBar: AppBar(
+        backgroundColor: AppTokens.navyPrimary,
+        elevation: 0,
+        title: milestoneAsync.when(
+          data: (ms) => Text(
+            ms.title,
+            style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+          ),
+          loading: () => const Text('Loading Milestone...', style: TextStyle(color: Colors.white)),
+          error: (_, _) => const Text('Milestone Inspection', style: TextStyle(color: Colors.white)),
+        ),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+      ),
+      body: milestoneAsync.when(
+        loading: () => const WorkspaceLoadingView(message: 'Loading milestone evidence and site photos...'),
+        error: (err, _) => WorkspaceErrorView(
+          title: 'Unable to Load Milestone',
+          message: err.toString(),
+          onRetry: () => ref.invalidate(workspaceMilestoneDetailProvider(queryKey)),
+          onBack: () => Navigator.of(context).maybePop(),
+        ),
+        data: (ms) => _buildContent(ms),
+      ),
+    );
+  }
+
+  Widget _buildContent(ActiveMilestoneModel ms) {
+    final publishedTasks = ms.tasks.where((t) => t.publishedToOwner).toList();
+    final acceptedCount = publishedTasks.where((t) => t.ownerAccepted).length;
+    final isMilestoneAccepted = ms.status == 'Accepted';
+    final isEligibleForSignOff = ms.isEligibleForQualitySignOff;
+
+    return RefreshIndicator(
+      color: AppTokens.navyPrimary,
+      onRefresh: () async {
+        ref.invalidate(workspaceMilestoneDetailProvider(
+          MilestoneQueryKey(projectId: widget.projectId, milestoneId: widget.milestoneId),
+        ));
+        await ref.read(workspaceMilestoneDetailProvider(
+          MilestoneQueryKey(projectId: widget.projectId, milestoneId: widget.milestoneId),
+        ).future);
+      },
+      child: ListView(
+        padding: const EdgeInsets.all(AppTokens.space16),
+        children: [
+          // 1. Status Header Card
+          _buildMilestoneHeaderCard(ms),
+          const SizedBox(height: AppTokens.space16),
+
+          // 2. Published Tasks Header & Cards
+          _buildTasksSectionHeader(
+            acceptedCount: acceptedCount,
+            publishedCount: publishedTasks.length,
+            totalCount: ms.tasks.length,
+          ),
+          const SizedBox(height: AppTokens.space12),
+
+          if (publishedTasks.isEmpty)
+            _buildEmptyTasksCard()
+          else
+            ...publishedTasks.map((task) => _buildTaskCard(task, ms)),
+
+          const SizedBox(height: AppTokens.space16),
+
+          // 3. AI Visual Milestone Pre-Check Card
+          AiVisualMilestoneCard(
+            milestone: ms,
+            photoCount: ms.totalPhotosCount,
+            approvedTasksCount: acceptedCount,
+            totalTasksCount: ms.tasks.length,
+          ),
+          const SizedBox(height: AppTokens.space20),
+
+          // 4. Milestone Quality Acceptance Action Section
+          _buildMilestoneQualitySignOffSection(
+            ms: ms,
+            isMilestoneAccepted: isMilestoneAccepted,
+            isEligible: isEligibleForSignOff,
+            acceptedCount: acceptedCount,
+            totalCount: publishedTasks.length,
+          ),
+          const SizedBox(height: AppTokens.space32),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMilestoneHeaderCard(ActiveMilestoneModel ms) {
+    final phaseLabel = ms.phase ?? 'PHASE ${ms.order.toString().padLeft(2, '0')}';
+    final targetDateStr = ms.targetDate != null ? Formatters.formatDateShort(ms.targetDate!) : 'Scheduled';
+
+    Color badgeBg;
+    Color badgeColor;
+    String statusTitle;
+    IconData statusIcon;
+
+    switch (ms.status) {
+      case 'Accepted':
+        badgeBg = AppTokens.emeraldLight;
+        badgeColor = AppTokens.emeraldDark;
+        statusTitle = 'Accepted';
+        statusIcon = Icons.check_circle_rounded;
+        break;
+      case 'Reported':
+        badgeBg = AppTokens.infoBlueLight;
+        badgeColor = AppTokens.infoBlue;
+        statusTitle = 'Pending Verification';
+        statusIcon = Icons.pending_actions_rounded;
+        break;
+      case 'Blocked':
+        badgeBg = AppTokens.dangerRedLight;
+        badgeColor = AppTokens.dangerRed;
+        statusTitle = 'Blocked';
+        statusIcon = Icons.warning_amber_rounded;
+        break;
+      case 'InProgress':
+      default:
+        badgeBg = AppTokens.surfaceSecondary;
+        badgeColor = AppTokens.navyPrimary;
+        statusTitle = 'In Progress';
+        statusIcon = Icons.trending_up;
+        break;
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(AppTokens.space16),
+      decoration: BoxDecoration(
+        color: AppTokens.surfaceWhite,
+        borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+        border: Border.all(color: AppTokens.borderLight),
+        boxShadow: AppTokens.shadowSm,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Milestone Stage: $phaseLabel',
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppTokens.textSecondary,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppTokens.space8,
+                  vertical: AppTokens.space4,
+                ),
+                decoration: BoxDecoration(
+                  color: badgeBg,
+                  borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(statusIcon, size: 12, color: badgeColor),
+                    const SizedBox(width: AppTokens.space4),
+                    Text(
+                      statusTitle,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.bold,
+                        color: badgeColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppTokens.space8),
+          Text(
+            ms.title,
+            style: const TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.bold,
+              color: AppTokens.navyPrimary,
+            ),
+          ),
+          const SizedBox(height: AppTokens.space8),
+          Row(
+            children: [
+              const Icon(Icons.calendar_today_outlined, size: 13, color: AppTokens.textMuted),
+              const SizedBox(width: AppTokens.space6),
+              Text(
+                'Planned Target: $targetDateStr',
+                style: const TextStyle(fontSize: 12, color: AppTokens.textSecondary),
+              ),
+              if (ms.acceptedDate != null) ...[
+                const SizedBox(width: AppTokens.space12),
+                const Icon(Icons.verified_rounded, size: 13, color: AppTokens.emeraldDark),
+                const SizedBox(width: AppTokens.space4),
+                Text(
+                  'Accepted: ${Formatters.formatDateShort(ms.acceptedDate!)}',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppTokens.emeraldDark,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTasksSectionHeader({
+    required int acceptedCount,
+    required int publishedCount,
+    required int totalCount,
+  }) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        const Text(
+          'Tasks & Site Evidence Inspection',
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.bold,
+            color: AppTokens.navyPrimary,
+          ),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppTokens.space8,
+            vertical: AppTokens.space2,
+          ),
+          decoration: BoxDecoration(
+            color: AppTokens.surfaceSecondary,
+            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+          ),
+          child: Text(
+            '$acceptedCount / $publishedCount Accepted',
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+              color: AppTokens.navyPrimary,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildEmptyTasksCard() {
+    return Container(
+      padding: const EdgeInsets.all(AppTokens.space24),
+      decoration: BoxDecoration(
+        color: AppTokens.surfaceWhite,
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        border: Border.all(color: AppTokens.borderLight),
+      ),
+      child: const Center(
+        child: Column(
+          children: [
+            Icon(Icons.hourglass_empty_rounded, size: 36, color: AppTokens.textMuted),
+            SizedBox(height: AppTokens.space8),
+            Text(
+              'No published tasks ready for owner inspection yet.',
+              style: TextStyle(fontSize: 13, color: AppTokens.textSecondary),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTaskCard(ActiveTaskModel task, ActiveMilestoneModel ms) {
+    final hasOpenIssue = task.ownerIssueStatus == 'Open';
+
+    Color cardBorder = AppTokens.borderLight;
+    if (task.ownerAccepted) {
+      cardBorder = AppTokens.emeraldDark.withValues(alpha: 0.4);
+    } else if (hasOpenIssue) {
+      cardBorder = AppTokens.dangerRed.withValues(alpha: 0.4);
+    } else if (task.verificationPhotos.isNotEmpty) {
+      cardBorder = AppTokens.navyPrimary.withValues(alpha: 0.3);
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: AppTokens.space12),
+      padding: const EdgeInsets.all(14.0),
+      decoration: BoxDecoration(
+        color: AppTokens.surfaceWhite,
+        borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+        border: Border.all(color: cardBorder, width: 1.2),
+        boxShadow: AppTokens.shadowSm,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Task Title & Status Pill
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      task.title,
+                      style: const TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.bold,
+                        color: AppTokens.navyPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: AppTokens.space4),
+                    Text(
+                      task.assigneeName,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: AppTokens.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppTokens.space8),
+              _buildTaskInspectionBadge(task, hasOpenIssue),
+            ],
+          ),
+
+          // Completion Note
+          if (task.completionNote != null && task.completionNote!.isNotEmpty) ...[
+            const SizedBox(height: 10.0),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(AppTokens.space8),
+              decoration: BoxDecoration(
+                color: AppTokens.surfaceSecondary,
+                borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                border: Border.all(color: AppTokens.borderLight),
+              ),
+              child: Text(
+                task.completionNote!,
+                style: const TextStyle(fontSize: 11.5, color: AppTokens.textPrimary, height: 1.3),
+              ),
+            ),
+          ],
+
+          // Site Verification Photos Horizontal Thumbnails
+          if (task.verificationPhotos.isNotEmpty) ...[
+            const SizedBox(height: AppTokens.space12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Site Verification Photos (${task.verificationPhotos.length})',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: AppTokens.navyPrimary,
+                  ),
+                ),
+                const Text(
+                  'Tap photo to inspect 🔍',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: AppTokens.constructionOrange,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppTokens.space8),
+            SizedBox(
+              height: 94,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: task.verificationPhotos.length,
+                separatorBuilder: (_, _) => const SizedBox(width: AppTokens.space8),
+                itemBuilder: (context, idx) {
+                  final photoPath = task.verificationPhotos[idx];
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                    onTap: () => _openPhotoViewer(
+                      photos: task.verificationPhotos,
+                      initialIndex: idx,
+                      taskTitle: task.title,
+                      subtitle: task.completionNote,
+                      date: task.completedAt,
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                      child: SizedBox(
+                        width: 130,
+                        height: 94,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            Image.asset(
+                              photoPath,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => Container(
+                                color: AppTokens.surfaceSecondary,
+                                child: const Icon(
+                                  Icons.image_not_supported_outlined,
+                                  color: AppTokens.textMuted,
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              bottom: 4,
+                              left: 4,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppTokens.space6,
+                                  vertical: AppTokens.space2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.65),
+                                  borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                                ),
+                                child: Text(
+                                  'Photo #${idx + 1} 🔍',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+
+          // Flagged Defect Alert Box
+          if (hasOpenIssue && task.ownerIssueNote != null) ...[
+            const SizedBox(height: 10.0),
+            Container(
+              padding: const EdgeInsets.all(10.0),
+              decoration: BoxDecoration(
+                color: AppTokens.dangerRedLight,
+                borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                border: Border.all(color: AppTokens.dangerRed.withValues(alpha: 0.3)),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.report_problem_rounded, color: AppTokens.dangerRed, size: 16),
+                  const SizedBox(width: AppTokens.space6),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'DEFECT FLAGGED TO CONTRACTOR PM',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                            color: AppTokens.dangerRed,
+                          ),
+                        ),
+                        const SizedBox(height: AppTokens.space2),
+                        Text(
+                          task.ownerIssueNote!,
+                          style: const TextStyle(fontSize: 11.5, color: AppTokens.textPrimary),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+
+          // Action Buttons: Accept Work / Flag Issue
+          const SizedBox(height: AppTokens.space12),
+          if (!task.ownerAccepted)
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTokens.emeraldDark,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 10.0),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                      ),
+                    ),
+                    onPressed: () => _confirmAcceptTask(task),
+                    icon: const Icon(Icons.check_circle_outline, size: 16),
+                    label: const Text(
+                      'Accept Task',
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppTokens.space8),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppTokens.amberDark,
+                    side: const BorderSide(color: AppTokens.amberDark),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppTokens.space12,
+                      vertical: 10.0,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                    ),
+                  ),
+                  onPressed: () => _openFlagIssueModal(task),
+                  icon: const Icon(Icons.report_problem_outlined, size: 16),
+                  label: const Text(
+                    'Flag Issue',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            )
+          else
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10.0,
+                vertical: AppTokens.space8,
+              ),
+              decoration: BoxDecoration(
+                color: AppTokens.emeraldLight,
+                borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                border: Border.all(color: AppTokens.emeraldDark.withValues(alpha: 0.3)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.verified_rounded, size: 16, color: AppTokens.emeraldDark),
+                  const SizedBox(width: AppTokens.space6),
+                  Expanded(
+                    child: Text(
+                      task.ownerAcceptedAt != null
+                          ? 'Site photos verified & task accepted on ${Formatters.formatDateShort(task.ownerAcceptedAt!)}'
+                          : 'Site photos verified & task accepted by Owner',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.bold,
+                        color: AppTokens.emeraldDark,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTaskInspectionBadge(ActiveTaskModel task, bool hasOpenIssue) {
+    if (task.ownerAccepted) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: AppTokens.space6, vertical: AppTokens.space2),
+        decoration: BoxDecoration(
+          color: AppTokens.emeraldLight,
+          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        ),
+        child: const Text(
+          'Accepted by Owner',
+          style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTokens.emeraldDark),
+        ),
+      );
+    }
+    if (hasOpenIssue) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: AppTokens.space6, vertical: AppTokens.space2),
+        decoration: BoxDecoration(
+          color: AppTokens.dangerRedLight,
+          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        ),
+        child: const Text(
+          'Issue Raised',
+          style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTokens.dangerRed),
+        ),
+      );
+    }
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: AppTokens.space6, vertical: AppTokens.space2),
+      decoration: BoxDecoration(
+        color: AppTokens.infoBlueLight,
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+      ),
+      child: const Text(
+        'Inspect Photos',
+        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTokens.infoBlue),
+      ),
+    );
+  }
+
+  Widget _buildMilestoneQualitySignOffSection({
+    required ActiveMilestoneModel ms,
+    required bool isMilestoneAccepted,
+    required bool isEligible,
+    required int acceptedCount,
+    required int totalCount,
+  }) {
+    if (isMilestoneAccepted) {
+      return Container(
+        padding: const EdgeInsets.all(14.0),
+        decoration: BoxDecoration(
+          color: AppTokens.emeraldLight,
+          borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+          border: Border.all(color: AppTokens.emeraldDark.withValues(alpha: 0.3)),
+        ),
+        child: const Row(
+          children: [
+            Icon(Icons.check_circle_rounded, color: AppTokens.emeraldDark, size: 22),
+            SizedBox(width: 10.0),
+            Expanded(
+              child: Text(
+                'This milestone is formally accepted and certified by the Project Owner.',
+                style: TextStyle(
+                  color: AppTokens.emeraldDark,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 12.5,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!isEligible) ...[
+          Container(
+            padding: const EdgeInsets.all(AppTokens.space12),
+            decoration: BoxDecoration(
+              color: AppTokens.amberLight,
+              borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+              border: Border.all(color: AppTokens.amberDark.withValues(alpha: 0.3)),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.info_outline, color: AppTokens.amberDark, size: 16),
+                const SizedBox(width: AppTokens.space8),
+                Expanded(
+                  child: Text(
+                    'All published tasks in this milestone must be inspected and accepted ($acceptedCount/$totalCount completed) before formal stage quality sign-off.',
+                    style: const TextStyle(fontSize: 11.5, color: AppTokens.textPrimary),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10.0),
+        ],
+        ElevatedButton.icon(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: isEligible ? AppTokens.emeraldDark : AppTokens.borderLight,
+            foregroundColor: isEligible ? Colors.white : AppTokens.textMuted,
+            padding: const EdgeInsets.symmetric(vertical: 14.0),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+            ),
+            elevation: isEligible ? 2 : 0,
+          ),
+          onPressed: isEligible ? () => _confirmAcceptMilestoneQuality(ms) : null,
+          icon: const Icon(Icons.verified_rounded, size: 18),
+          label: Text(
+            isEligible
+                ? 'Accept Milestone Work & Sign Off'
+                : 'Accept All Tasks First ($acceptedCount/$totalCount)',
+            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
+          ),
+        ),
+      ],
+    );
+  }
+}
+

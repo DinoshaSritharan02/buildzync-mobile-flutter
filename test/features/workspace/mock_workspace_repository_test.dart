@@ -95,5 +95,146 @@ void main() {
       expect(project.currentActiveMilestone!.title, equals('First Floor Superstructure'));
       expect(project.currentActiveMilestone!.flaggedTasksCount, equals(1));
     });
+
+    group('Dev6 M5-09 Milestone Inspection & Site Photos Tests', () {
+      test('getMilestoneDetail returns milestone and strictly shields unpublished supervisor drafts', () async {
+        final milestone = await repository.getMilestoneDetail('proj-colombo-residence-01', 'ms-03');
+
+        expect(milestone.id, equals('ms-03'));
+        expect(milestone.title, equals('First Floor Superstructure'));
+
+        // All returned tasks must have publishedToOwner == true
+        expect(milestone.tasks.every((t) => t.publishedToOwner), isTrue);
+
+        // Verify that unpublished draft task (task-04-unpublished-draft) is shielded/absent
+        expect(milestone.tasks.any((t) => t.id == 'task-04-unpublished-draft'), isFalse);
+
+        // Verify site verification photos are present on published tasks
+        final taskWithPhotos = milestone.tasks.firstWhere((t) => t.id == 'task-02');
+        expect(taskWithPhotos.verificationPhotos, isNotEmpty);
+      });
+
+      test('getMilestoneDetail throws NotFoundException for non-existent milestone', () async {
+        expect(
+          () => repository.getMilestoneDetail('proj-colombo-residence-01', 'ms-non-existent'),
+          throwsA(isA<NotFoundException>()),
+        );
+      });
+
+      test('getMilestoneDetail throws ForbiddenException for unauthorized project', () async {
+        expect(
+          () => repository.getMilestoneDetail('unauthorized-project-403', 'ms-03'),
+          throwsA(isA<ForbiddenException>()),
+        );
+      });
+
+      test('acceptTaskWork successfully marks published task as accepted', () async {
+        final initial = await repository.getMilestoneDetail('proj-colombo-residence-01', 'ms-03');
+        final targetTask = initial.tasks.firstWhere((t) => t.id == 'task-02');
+        expect(targetTask.ownerAccepted, isFalse);
+
+        final updated = await repository.acceptTaskWork(
+          projectId: 'proj-colombo-residence-01',
+          milestoneId: 'ms-03',
+          taskId: 'task-02',
+          version: targetTask.version,
+        );
+
+        expect(updated.ownerAccepted, isTrue);
+        expect(updated.ownerAcceptedAt, isNotNull);
+        expect(updated.version, equals(targetTask.version + 1));
+        expect(updated.ownerIssueStatus, isNull);
+      });
+
+      test('acceptTaskWork throws ConflictException on optimistic lock version mismatch', () async {
+        expect(
+          () => repository.acceptTaskWork(
+            projectId: 'proj-colombo-residence-01',
+            milestoneId: 'ms-03',
+            taskId: 'task-02',
+            version: 999, // stale version
+          ),
+          throwsA(isA<ConflictException>()),
+        );
+      });
+
+      test('acceptTaskWork throws ForbiddenException when attempting to accept unpublished draft task', () async {
+        expect(
+          () => repository.acceptTaskWork(
+            projectId: 'proj-colombo-residence-01',
+            milestoneId: 'ms-03',
+            taskId: 'task-04-unpublished-draft',
+            version: 1,
+          ),
+          throwsA(isA<ForbiddenException>()),
+        );
+      });
+
+      test('flagTaskIssue successfully records defect note and marks issue open', () async {
+        final initial = await repository.getMilestoneDetail('proj-colombo-residence-01', 'ms-03');
+        final targetTask = initial.tasks.firstWhere((t) => t.id == 'task-02');
+
+        final updated = await repository.flagTaskIssue(
+          projectId: 'proj-colombo-residence-01',
+          milestoneId: 'ms-03',
+          taskId: 'task-02',
+          version: targetTask.version,
+          issueTitle: 'Rebar pitch deviation',
+          issueNote: 'Rebar tie spacing is 250mm instead of specified 150mm on column C3.',
+        );
+
+        expect(updated.ownerIssueStatus, equals('Open'));
+        expect(updated.ownerIssueNote, contains('Rebar tie spacing is 250mm'));
+        expect(updated.ownerAccepted, isFalse);
+        expect(updated.version, equals(targetTask.version + 1));
+      });
+
+      test('flagTaskIssue rejects empty issue title or empty defect note', () async {
+        expect(
+          () => repository.flagTaskIssue(
+            projectId: 'proj-colombo-residence-01',
+            milestoneId: 'ms-03',
+            taskId: 'task-02',
+            version: 1,
+            issueTitle: '',
+            issueNote: 'Some note',
+          ),
+          throwsA(isA<ArgumentError>()),
+        );
+
+        expect(
+          () => repository.flagTaskIssue(
+            projectId: 'proj-colombo-residence-01',
+            milestoneId: 'ms-03',
+            taskId: 'task-02',
+            version: 1,
+            issueTitle: 'Some title',
+            issueNote: '   ',
+          ),
+          throwsA(isA<ArgumentError>()),
+        );
+      });
+
+      test('acceptMilestoneQuality rejects milestone quality sign-off when tasks are pending or flagged', () async {
+        // ms-03 has pending review and flagged tasks, so it is ineligible
+        expect(
+          () => repository.acceptMilestoneQuality(
+            projectId: 'proj-colombo-residence-01',
+            milestoneId: 'ms-03',
+          ),
+          throwsA(isA<StateError>()),
+        );
+      });
+
+      test('acceptMilestoneQuality accepts sign-off when milestone is fully accepted and eligible', () async {
+        final signedOff = await repository.acceptMilestoneQuality(
+          projectId: 'proj-colombo-residence-01',
+          milestoneId: 'ms-01', // ms-01 Foundation is 100% complete and accepted
+        );
+
+        expect(signedOff.status, equals('Accepted'));
+        expect(signedOff.acceptedDate, isNotNull);
+      });
+    });
   });
 }

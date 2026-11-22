@@ -5,7 +5,7 @@ import '../../data/repositories/mock_workspace_repository.dart';
 import '../../domain/repositories/i_workspace_repository.dart';
 
 /// Provider for the active workspace repository contract.
-/// In M0–M4, defaults to [MockWorkspaceRepository].
+/// In M0–M5, defaults to [MockWorkspaceRepository].
 /// Overridable in tests and during later milestone API integration.
 final workspaceRepositoryProvider = Provider<IWorkspaceRepository>((ref) {
   return MockWorkspaceRepository();
@@ -55,4 +55,166 @@ class MilestoneFilterNotifier extends Notifier<MilestoneFilterOption> {
 final workspaceMilestoneFilterProvider =
     NotifierProvider<MilestoneFilterNotifier, MilestoneFilterOption>(
   MilestoneFilterNotifier.new,
+);
+
+/// Query key for family provider scoping milestone inspection detail per project & milestone
+class MilestoneQueryKey {
+  final String projectId;
+  final String milestoneId;
+
+  const MilestoneQueryKey({
+    required this.projectId,
+    required this.milestoneId,
+  });
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MilestoneQueryKey &&
+          runtimeType == other.runtimeType &&
+          projectId == other.projectId &&
+          milestoneId == other.milestoneId;
+
+  @override
+  int get hashCode => projectId.hashCode ^ milestoneId.hashCode;
+}
+
+/// FutureProvider that fetches [ActiveMilestoneModel] detail and published task photos (M5-09).
+/// Filters out private unpublished supervisor drafts.
+final workspaceMilestoneDetailProvider =
+    FutureProvider.family<ActiveMilestoneModel, MilestoneQueryKey>((ref, key) async {
+  final repository = ref.watch(workspaceRepositoryProvider);
+  return repository.getMilestoneDetail(key.projectId, key.milestoneId);
+});
+
+/// Action state for async inspection decisions (Accept Work / Flag Issue / Milestone Quality)
+sealed class InspectionActionState {
+  const InspectionActionState();
+}
+
+class InspectionActionIdle extends InspectionActionState {
+  const InspectionActionIdle();
+}
+
+class InspectionActionLoading extends InspectionActionState {
+  final String actionType;
+  const InspectionActionLoading(this.actionType);
+}
+
+class InspectionActionSuccess extends InspectionActionState {
+  final String message;
+  const InspectionActionSuccess(this.message);
+}
+
+class InspectionActionError extends InspectionActionState {
+  final String errorMessage;
+  const InspectionActionError(this.errorMessage);
+}
+
+/// Controller for executing M5-09 Owner quality decisions and invalidating cached providers
+class WorkspaceInspectionNotifier extends Notifier<InspectionActionState> {
+  @override
+  InspectionActionState build() => const InspectionActionIdle();
+
+  Future<bool> acceptTask({
+    required String projectId,
+    required String milestoneId,
+    required String taskId,
+    required int version,
+  }) async {
+    state = const InspectionActionLoading('Accepting Task...');
+    try {
+      final repo = ref.read(workspaceRepositoryProvider);
+      await repo.acceptTaskWork(
+        projectId: projectId,
+        milestoneId: milestoneId,
+        taskId: taskId,
+        version: version,
+      );
+
+      // Invalidate dependent providers to trigger automatic UI refresh
+      ref.invalidate(workspaceMilestoneDetailProvider(
+        MilestoneQueryKey(projectId: projectId, milestoneId: milestoneId),
+      ));
+      ref.invalidate(workspaceMilestonesProvider(projectId));
+      ref.invalidate(workspaceProjectProvider(projectId));
+
+      state = const InspectionActionSuccess('Task successfully verified and accepted.');
+      return true;
+    } catch (e) {
+      state = InspectionActionError(e.toString());
+      return false;
+    }
+  }
+
+  Future<bool> flagIssue({
+    required String projectId,
+    required String milestoneId,
+    required String taskId,
+    required int version,
+    required String issueNote,
+    required String issueTitle,
+  }) async {
+    state = const InspectionActionLoading('Flagging Issue...');
+    try {
+      final repo = ref.read(workspaceRepositoryProvider);
+      await repo.flagTaskIssue(
+        projectId: projectId,
+        milestoneId: milestoneId,
+        taskId: taskId,
+        version: version,
+        issueNote: issueNote,
+        issueTitle: issueTitle,
+      );
+
+      // Invalidate dependent providers
+      ref.invalidate(workspaceMilestoneDetailProvider(
+        MilestoneQueryKey(projectId: projectId, milestoneId: milestoneId),
+      ));
+      ref.invalidate(workspaceMilestonesProvider(projectId));
+      ref.invalidate(workspaceProjectProvider(projectId));
+
+      state = const InspectionActionSuccess('Issue flagged to contractor PM for rectification.');
+      return true;
+    } catch (e) {
+      state = InspectionActionError(e.toString());
+      return false;
+    }
+  }
+
+  Future<bool> acceptMilestoneQuality({
+    required String projectId,
+    required String milestoneId,
+  }) async {
+    state = const InspectionActionLoading('Signing Off Milestone Quality...');
+    try {
+      final repo = ref.read(workspaceRepositoryProvider);
+      await repo.acceptMilestoneQuality(
+        projectId: projectId,
+        milestoneId: milestoneId,
+      );
+
+      // Invalidate dependent providers
+      ref.invalidate(workspaceMilestoneDetailProvider(
+        MilestoneQueryKey(projectId: projectId, milestoneId: milestoneId),
+      ));
+      ref.invalidate(workspaceMilestonesProvider(projectId));
+      ref.invalidate(workspaceProjectProvider(projectId));
+
+      state = const InspectionActionSuccess('Milestone quality certified and signed off.');
+      return true;
+    } catch (e) {
+      state = InspectionActionError(e.toString());
+      return false;
+    }
+  }
+
+  void reset() {
+    state = const InspectionActionIdle();
+  }
+}
+
+final workspaceInspectionNotifierProvider =
+    NotifierProvider<WorkspaceInspectionNotifier, InspectionActionState>(
+  WorkspaceInspectionNotifier.new,
 );
