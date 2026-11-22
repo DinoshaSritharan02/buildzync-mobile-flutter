@@ -12,6 +12,9 @@ import '../../features/auth/presentation/welcome_screen.dart';
 import '../../features/discovery/presentation/contractor_directory_screen.dart';
 import '../../features/profile/presentation/owner_profile_screen.dart';
 import '../../features/projects/presentation/my_projects_screen.dart';
+import '../../features/projects/presentation/screens/create_project_basic_screen.dart';
+import '../../features/projects/presentation/screens/create_project_finance_screen.dart';
+import '../../features/projects/presentation/screens/project_draft_readiness_screen.dart';
 import '../../features/workspace/workspace_routes.dart';
 import 'route_paths.dart';
 
@@ -148,6 +151,29 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RoutePaths.exploreAlias,
         builder: (context, state) => const ContractorDirectoryScreen(),
+      ),
+
+      // Project Intake & Draft Wizard Routes (Dev5 - M2-06 / OWN-SCR-010 to 012)
+      GoRoute(
+        path: RoutePaths.projectIntakeBasic,
+        builder: (context, state) {
+          final projectId = state.pathParameters['projectId'] ?? 'draft_new';
+          return CreateProjectBasicScreen(projectId: projectId);
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.projectIntakeFinance,
+        builder: (context, state) {
+          final projectId = state.pathParameters['projectId'] ?? 'draft_new';
+          return CreateProjectFinanceScreen(projectId: projectId);
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.projectDraftReadiness,
+        builder: (context, state) {
+          final projectId = state.pathParameters['projectId'] ?? 'draft_new';
+          return ProjectDraftReadinessScreen(projectId: projectId);
+        },
       ),
 
       // Active Project Execution Workspace Routes (Dev6 Owned Extension)
