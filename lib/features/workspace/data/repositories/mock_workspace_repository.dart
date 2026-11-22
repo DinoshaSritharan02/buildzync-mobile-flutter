@@ -26,6 +26,10 @@ class MockWorkspaceRepository implements IWorkspaceRepository {
       throw const NetworkException('Simulated network failure while fetching project workspace.');
     }
 
+    if (projectId == 'unauthorized-project-403') {
+      throw const ForbiddenException('You do not have authorization to view this active project.');
+    }
+
     final project = _projects[projectId];
     if (project == null) {
       throw NotFoundException('Active project "$projectId" was not found.');
@@ -51,5 +55,11 @@ class MockWorkspaceRepository implements IWorkspaceRepository {
       }
     }
     throw NotFoundException('Task "$taskId" was not found in project "$projectId".');
+  }
+
+  @override
+  Future<List<ActiveProjectNotice>> getProjectNotices(String projectId) async {
+    final project = await getActiveProject(projectId);
+    return project.notices;
   }
 }

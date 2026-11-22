@@ -7,15 +7,21 @@ import '../../../core/utils/formatters.dart';
 import '../../../mock/fixtures/active_project_fixture.dart';
 import '../../../shared/theme/app_tokens.dart';
 import '../../../shared/widgets/bz_app_bar.dart';
-import '../../../shared/widgets/dual_progress_bar.dart';
-import '../../../shared/widgets/status_badge.dart';
 import 'providers/workspace_providers.dart';
+import 'widgets/current_stage_card.dart';
+import 'widgets/dual_progress_card.dart';
+import 'widgets/financial_kpi_card.dart';
+import 'widgets/overview_hero_header.dart';
+import 'widgets/project_notices_section.dart';
+import 'widgets/quick_actions_grid.dart';
+import 'widgets/wbs_milestones_section.dart';
 import 'widgets/workspace_error_view.dart';
 import 'widgets/workspace_loading_view.dart';
 
 /// Project Workspace Shell for Dev6 (Active Project Features: OWN-SCR-017..033)
-/// Connected to Riverpod [workspaceProjectProvider] to handle Loading,
-/// Missing-data / Error, and Active Data states cleanly.
+/// Primary delivery for Task M4-07.
+/// Reactive Riverpod consumer hosting the 5-tab workspace with prototype-matched
+/// Executive Overview Dashboard (Tab 0) and polished read-only child views.
 class ProjectWorkspaceShell extends ConsumerStatefulWidget {
   final String projectId;
   final int initialTabIndex;
@@ -80,23 +86,31 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
 
   Widget _buildWorkspaceContent(BuildContext context, ActiveProjectModel project) {
     return Scaffold(
+      backgroundColor: AppTokens.backgroundLight,
       appBar: BzAppBar(
         title: project.title,
         actions: [
           IconButton(
             icon: const Icon(Icons.notifications_outlined),
-            onPressed: () {},
+            tooltip: 'Project Notices',
+            onPressed: () {
+              // Notification / notice bottom sheet
+              _showNoticesModal(context, project.notices);
+            },
           ),
           IconButton(
-            icon: const Icon(Icons.more_vert),
-            onPressed: () {},
+            icon: const Icon(Icons.info_outline),
+            tooltip: 'Project Information',
+            onPressed: () {
+              _showProjectInfoDialog(context, project);
+            },
           ),
         ],
       ),
       body: Column(
         children: [
-          // Project Hero Header Card
-          _buildHeroHeader(project),
+          // Project Hero Context Header (OWN-SCR-018)
+          OverviewHeroHeader(project: project),
 
           // 5-Tab Navigation Bar for Owner
           Container(
@@ -106,9 +120,10 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
               isScrollable: true,
               labelColor: AppTokens.navyPrimary,
               unselectedLabelColor: AppTokens.textSecondary,
-              indicatorColor: AppTokens.navyPrimary,
+              indicatorColor: AppTokens.constructionOrange,
               indicatorWeight: 3,
-              labelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+              labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+              unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
               tabs: const [
                 Tab(icon: Icon(Icons.dashboard_outlined, size: 18), text: 'Overview'),
                 Tab(icon: Icon(Icons.trending_up, size: 18), text: 'Progress'),
@@ -120,16 +135,16 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
           ),
           const Divider(height: 1),
 
-          // Tab Views (Dev6 Extension Points)
+          // 5 Tab Views
           Expanded(
             child: TabBarView(
               controller: _tabController,
               children: [
                 _buildOverviewTab(project),
-                _buildProgressTab(),
-                _buildDocumentsTab(),
-                _buildFinanceTab(),
-                _buildActionsTab(),
+                _buildProgressTab(project),
+                _buildDocumentsTab(project),
+                _buildFinanceTab(project),
+                _buildActionsTab(project),
               ],
             ),
           ),
@@ -138,151 +153,432 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
     );
   }
 
-  Widget _buildHeroHeader(ActiveProjectModel project) {
-    return Container(
-      color: AppTokens.navyDark,
-      padding: const EdgeInsets.all(AppTokens.space16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+  // ==========================================
+  // TAB 0: OVERVIEW DASHBOARD (M4-07 Deliverable)
+  // ==========================================
+  Widget _buildOverviewTab(ActiveProjectModel project) {
+    return RefreshIndicator(
+      color: AppTokens.navyPrimary,
+      onRefresh: () async {
+        ref.invalidate(workspaceProjectProvider(widget.projectId));
+        await ref.read(workspaceProjectProvider(widget.projectId).future);
+      },
+      child: ListView(
+        padding: const EdgeInsets.all(AppTokens.space16),
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  project.contractorName,
-                  style: const TextStyle(
-                    color: AppTokens.amber,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              StatusBadge(status: project.status),
-            ],
-          ),
-          const SizedBox(height: AppTokens.space4),
-          Row(
-            children: [
-              const Icon(Icons.location_on_outlined, size: 14, color: AppTokens.textMuted),
-              const SizedBox(width: AppTokens.space4),
-              Expanded(
-                child: Text(
-                  project.siteLocation,
-                  style: const TextStyle(
-                    color: AppTokens.textMuted,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-              Text(
-                Formatters.formatLkrCompact(project.contractAmountMinorUnits),
-                style: const TextStyle(
-                  color: AppTokens.textOnNavy,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 15,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppTokens.space12),
-          DualProgressBar(
+          // 1. Dual Progress Overview Breakdown
+          DualProgressCard(
             reportedProgress: project.reportedProgress,
             acceptedProgress: project.acceptedProgress,
-            height: 8,
           ),
+          const SizedBox(height: AppTokens.space16),
+
+          // 2. Financial Overview Summary
+          FinancialKpiCard(
+            contractAmountMinorUnits: project.contractAmountMinorUnits,
+            paidAmountMinorUnits: project.paidAmountMinorUnits,
+            onDetailsTap: () => _tabController.animateTo(3),
+          ),
+          const SizedBox(height: AppTokens.space16),
+
+          // 3. Current Construction Stage Card
+          CurrentStageCard(
+            currentMilestone: project.currentActiveMilestone,
+            onInspectStageTap: () => _tabController.animateTo(1),
+          ),
+          const SizedBox(height: AppTokens.space16),
+
+          // 4. Quick Jump Action Tiles
+          QuickActionsGrid(
+            onTabSelected: (tabIndex) => _tabController.animateTo(tabIndex),
+          ),
+          const SizedBox(height: AppTokens.space24),
+
+          // 5. Work Breakdown Structure & Milestones Section
+          WbsMilestonesSection(
+            milestones: project.milestones,
+            onRefresh: () => ref.invalidate(workspaceProjectProvider(widget.projectId)),
+          ),
+          const SizedBox(height: AppTokens.space24),
+
+          // 6. Project Notices & Activity Feed Section
+          ProjectNoticesSection(
+            notices: project.notices,
+          ),
+          const SizedBox(height: AppTokens.space24),
         ],
       ),
     );
   }
 
-  Widget _buildOverviewTab(ActiveProjectModel project) {
+  // ==========================================
+  // TAB 1: PROGRESS & STAGES (OWN-SCR-019 Preview)
+  // ==========================================
+  Widget _buildProgressTab(ActiveProjectModel project) {
     return ListView(
       padding: const EdgeInsets.all(AppTokens.space16),
       children: [
-        const Text(
-          'Project Milestones',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        _buildFutureMilestoneNotice(
+          milestoneId: 'Milestone 5 (M5-09 / M5-10)',
+          title: 'Site Evidence Inspection & Quality Sign-Off',
+          description:
+              'Photo-verified task sign-off, Flag Issue workflows, and contractor rectification history will unlock in Milestone 5.',
         ),
-        const SizedBox(height: AppTokens.space12),
-        if (project.milestones.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: AppTokens.space24),
-            child: Center(
-              child: Text(
-                'No milestones scheduled for this project.',
-                style: TextStyle(color: AppTokens.textSecondary),
-              ),
-            ),
-          )
-        else
-          ...project.milestones.map((ms) => Card(
-                margin: const EdgeInsets.only(bottom: AppTokens.space8),
-                child: ListTile(
-                  title: Text(ms.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-                  subtitle: Text('Target: ${Formatters.formatLkr(ms.targetAmountMinorUnits)}'),
-                  trailing: StatusBadge(status: ms.status),
-                ),
-              )),
+        const SizedBox(height: AppTokens.space16),
+        WbsMilestonesSection(milestones: project.milestones),
       ],
     );
   }
 
-  Widget _buildProgressTab() {
-    return const Center(
+  // ==========================================
+  // TAB 2: DOCUMENTS VAULT (OWN-SCR-021 Preview)
+  // ==========================================
+  Widget _buildDocumentsTab(ActiveProjectModel project) {
+    final sampleDocs = [
+      {'title': 'Standard Construction Agreement v1.0', 'cat': 'CONTRACT', 'date': '01 Jun 2026'},
+      {'title': 'Approved Architectural Drawings v2.1', 'cat': 'DRAWING', 'date': '15 Jun 2026'},
+      {'title': 'Structural Engineer Calculation Sheet', 'cat': 'ENGINEERING', 'date': '20 Jun 2026'},
+      {'title': 'Final Approved Bill of Quantities (BOQ)', 'cat': 'FINANCIAL', 'date': '28 May 2026'},
+    ];
+
+    return ListView(
+      padding: const EdgeInsets.all(AppTokens.space16),
+      children: [
+        _buildFutureMilestoneNotice(
+          milestoneId: 'Milestone 6 (M6-07)',
+          title: 'Controlled Drawing & Document Vault',
+          description:
+              'Formal document acknowledgment, version revision compare, and PDF drawing downloads will activate in Milestone 6.',
+        ),
+        const SizedBox(height: AppTokens.space16),
+        const Text(
+          'Controlled Project Documents',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: AppTokens.space12),
+        ...sampleDocs.map((doc) => Container(
+              margin: const EdgeInsets.only(bottom: AppTokens.space8),
+              padding: const EdgeInsets.all(AppTokens.space12),
+              decoration: BoxDecoration(
+                color: AppTokens.surfaceWhite,
+                borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                border: Border.all(color: AppTokens.borderLight),
+              ),
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Container(
+                  padding: const EdgeInsets.all(AppTokens.space8),
+                  decoration: BoxDecoration(
+                    color: AppTokens.navyPrimary.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                  ),
+                  child: const Icon(Icons.description_outlined, color: AppTokens.navyPrimary),
+                ),
+                title: Text(doc['title']!, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                subtitle: Text('${doc['cat']} • Issued on ${doc['date']}', style: const TextStyle(fontSize: 11)),
+                trailing: const Icon(Icons.lock_outline, size: 16, color: AppTokens.textMuted),
+              ),
+            )),
+      ],
+    );
+  }
+
+  // ==========================================
+  // TAB 3: FINANCE & CLAIMS (OWN-SCR-023 Preview)
+  // ==========================================
+  Widget _buildFinanceTab(ActiveProjectModel project) {
+    return ListView(
+      padding: const EdgeInsets.all(AppTokens.space16),
+      children: [
+        _buildFutureMilestoneNotice(
+          milestoneId: 'Milestone 6 (M6-11)',
+          title: 'Milestone Claims & External Payment Proofs',
+          description:
+              'Owner claim verification, external bank receipt slip uploads, and reconciliation will activate in Milestone 6.',
+        ),
+        const SizedBox(height: AppTokens.space16),
+        FinancialKpiCard(
+          contractAmountMinorUnits: project.contractAmountMinorUnits,
+          paidAmountMinorUnits: project.paidAmountMinorUnits,
+        ),
+        const SizedBox(height: AppTokens.space16),
+        const Text(
+          'Milestone Claims History',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: AppTokens.space12),
+        _buildSampleClaimCard(
+          title: 'Claim #01 — Foundation & Substructure',
+          amount: 'LKR 6,500,000.00',
+          status: 'PAID · RECONCILED',
+          statusColor: AppTokens.emeraldDark,
+        ),
+        _buildSampleClaimCard(
+          title: 'Claim #02 — Ground Floor Superstructure',
+          amount: 'LKR 5,500,000.00',
+          status: 'PAID · RECONCILED',
+          statusColor: AppTokens.emeraldDark,
+        ),
+        _buildSampleClaimCard(
+          title: 'Claim #03 — First Floor Superstructure',
+          amount: 'LKR 8,000,000.00',
+          status: 'UNCLAIMED',
+          statusColor: AppTokens.textSecondary,
+        ),
+      ],
+    );
+  }
+
+  // ==========================================
+  // TAB 4: ACTIONS & DECISIONS (OWN-SCR-025 Preview)
+  // ==========================================
+  Widget _buildActionsTab(ActiveProjectModel project) {
+    return ListView(
+      padding: const EdgeInsets.all(AppTokens.space16),
+      children: [
+        _buildFutureMilestoneNotice(
+          milestoneId: 'Milestone 6 (M6-14 / M6-18)',
+          title: 'Owner Decision Centre & Project Actions',
+          description:
+              'Material selections, scope variations, and direct contractor communication will activate in Milestone 6.',
+        ),
+        const SizedBox(height: AppTokens.space16),
+        _buildActionMenuCard(
+          title: 'Material & Finish Decisions',
+          subtitle: 'Tile, bathroom fitting and paint packages (OWN-SCR-026)',
+          icon: Icons.palette_outlined,
+          badge: '2 Pending Options',
+          badgeColor: AppTokens.amberDark,
+        ),
+        _buildActionMenuCard(
+          title: 'Variation Requests',
+          subtitle: 'Scope change reviews and contract impact summaries (OWN-SCR-028)',
+          icon: Icons.edit_note_outlined,
+          badge: '1 Under Review',
+          badgeColor: AppTokens.infoBlue,
+        ),
+        _buildActionMenuCard(
+          title: 'Project Messaging',
+          subtitle: 'Trilingual communication with contractor team (OWN-SCR-030)',
+          icon: Icons.chat_bubble_outline,
+          badge: '3 Messages',
+          badgeColor: AppTokens.constructionOrange,
+        ),
+        _buildActionMenuCard(
+          title: 'Digital Handover Review',
+          subtitle: 'Closeout checklist, as-built drawings & warranty (OWN-SCR-031)',
+          icon: Icons.verified_user_outlined,
+          badge: 'Scheduled for M8',
+          badgeColor: AppTokens.textSecondary,
+        ),
+      ],
+    );
+  }
+
+  // ==========================================
+  // HELPER REUSABLE WIDGETS
+  // ==========================================
+  Widget _buildFutureMilestoneNotice({
+    required String milestoneId,
+    required String title,
+    required String description,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(AppTokens.space12),
+      decoration: BoxDecoration(
+        color: AppTokens.surfaceWhite,
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        border: Border.all(color: AppTokens.amber.withValues(alpha: 0.35)),
+      ),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.camera_alt_outlined, size: 48, color: AppTokens.textMuted),
-          SizedBox(height: AppTokens.space12),
-          Text('Progress & Quality Inspections', style: TextStyle(fontWeight: FontWeight.bold)),
-          SizedBox(height: AppTokens.space4),
-          Text('Assigned to Dev6 (OWN-SCR-019..020)', style: TextStyle(color: AppTokens.textSecondary)),
+          Row(
+            children: [
+              const Icon(Icons.info_outline, size: 14, color: AppTokens.amberDark),
+              const SizedBox(width: AppTokens.space6),
+              Text(
+                milestoneId.toUpperCase(),
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                  color: AppTokens.amberDark,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppTokens.space4),
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+              color: AppTokens.navyPrimary,
+            ),
+          ),
+          const SizedBox(height: AppTokens.space2),
+          Text(
+            description,
+            style: const TextStyle(fontSize: 11, color: AppTokens.textSecondary, height: 1.3),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildDocumentsTab() {
-    return const Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+  Widget _buildSampleClaimCard({
+    required String title,
+    required String amount,
+    required String status,
+    required Color statusColor,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: AppTokens.space8),
+      padding: const EdgeInsets.all(AppTokens.space12),
+      decoration: BoxDecoration(
+        color: AppTokens.surfaceWhite,
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        border: Border.all(color: AppTokens.borderLight),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Icon(Icons.description_outlined, size: 48, color: AppTokens.textMuted),
-          SizedBox(height: AppTokens.space12),
-          Text('Drawings & Documents Vault', style: TextStyle(fontWeight: FontWeight.bold)),
-          SizedBox(height: AppTokens.space4),
-          Text('Assigned to Dev6 (OWN-SCR-021..022)', style: TextStyle(color: AppTokens.textSecondary)),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                const SizedBox(height: AppTokens.space4),
+                Text(amount, style: const TextStyle(fontSize: 12, color: AppTokens.navyPrimary, fontWeight: FontWeight.w600)),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: AppTokens.space8, vertical: AppTokens.space4),
+            decoration: BoxDecoration(
+              color: statusColor.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+            ),
+            child: Text(status, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: statusColor)),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildFinanceTab() {
-    return const Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+  Widget _buildActionMenuCard({
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required String badge,
+    required Color badgeColor,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: AppTokens.space8),
+      padding: const EdgeInsets.all(AppTokens.space12),
+      decoration: BoxDecoration(
+        color: AppTokens.surfaceWhite,
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        border: Border.all(color: AppTokens.borderLight),
+      ),
+      child: Row(
         children: [
-          Icon(Icons.receipt_long_outlined, size: 48, color: AppTokens.textMuted),
-          SizedBox(height: AppTokens.space12),
-          Text('Milestone Claims & Bank Proofs', style: TextStyle(fontWeight: FontWeight.bold)),
-          SizedBox(height: AppTokens.space4),
-          Text('Assigned to Dev6 (OWN-SCR-023..024)', style: TextStyle(color: AppTokens.textSecondary)),
+          Container(
+            padding: const EdgeInsets.all(AppTokens.space8),
+            decoration: BoxDecoration(
+              color: AppTokens.navyPrimary.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+            ),
+            child: Icon(icon, color: AppTokens.navyPrimary, size: 20),
+          ),
+          const SizedBox(width: AppTokens.space12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                const SizedBox(height: AppTokens.space2),
+                Text(subtitle, style: const TextStyle(fontSize: 11, color: AppTokens.textSecondary)),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: AppTokens.space6, vertical: AppTokens.space2),
+            decoration: BoxDecoration(
+              color: badgeColor.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+            ),
+            child: Text(badge, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: badgeColor)),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildActionsTab() {
-    return const Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.how_to_reg_outlined, size: 48, color: AppTokens.textMuted),
-          SizedBox(height: AppTokens.space12),
-          Text('Finish Selections & Variations', style: TextStyle(fontWeight: FontWeight.bold)),
-          SizedBox(height: AppTokens.space4),
-          Text('Assigned to Dev6 (OWN-SCR-025..026)', style: TextStyle(color: AppTokens.textSecondary)),
+  void _showNoticesModal(BuildContext context, List<ActiveProjectNotice> notices) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppTokens.surfaceWhite,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppTokens.radiusXl)),
+      ),
+      builder: (context) {
+        return Padding(
+          padding: const EdgeInsets.all(AppTokens.space20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Project Notices', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.of(context).pop()),
+                ],
+              ),
+              const SizedBox(height: AppTokens.space12),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    ProjectNoticesSection(notices: notices),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _showProjectInfoDialog(BuildContext context, ActiveProjectModel project) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(project.title),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Contractor: ${project.contractorName} (${project.contractorGrade})'),
+            const SizedBox(height: AppTokens.space4),
+            Text('Location: ${project.siteLocation}'),
+            const SizedBox(height: AppTokens.space4),
+            Text('Status: ${project.status}'),
+            const SizedBox(height: AppTokens.space4),
+            Text('Contract Baseline: ${Formatters.formatLkr(project.contractAmountMinorUnits)}'),
+            const SizedBox(height: AppTokens.space4),
+            Text('Start Date: ${Formatters.formatDateShort(project.startDate)}'),
+            const SizedBox(height: AppTokens.space4),
+            Text('Target Completion: ${Formatters.formatDateShort(project.targetCompletionDate)}'),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Close'),
+          ),
         ],
       ),
     );
