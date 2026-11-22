@@ -12,6 +12,7 @@ import 'widgets/current_stage_card.dart';
 import 'widgets/dual_progress_card.dart';
 import 'widgets/financial_kpi_card.dart';
 import 'widgets/overview_hero_header.dart';
+import 'widgets/owner_progress_tab_view.dart';
 import 'widgets/project_notices_section.dart';
 import 'widgets/quick_actions_grid.dart';
 import 'widgets/wbs_milestones_section.dart';
@@ -212,22 +213,10 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
   }
 
   // ==========================================
-  // TAB 1: PROGRESS & STAGES (OWN-SCR-019 Preview)
+  // TAB 1: PROGRESS & STAGES (OWN-SCR-019 - M5-09 Deliverable)
   // ==========================================
   Widget _buildProgressTab(ActiveProjectModel project) {
-    return ListView(
-      padding: const EdgeInsets.all(AppTokens.space16),
-      children: [
-        _buildFutureMilestoneNotice(
-          milestoneId: 'Milestone 5 (M5-09 / M5-10)',
-          title: 'Site Evidence Inspection & Quality Sign-Off',
-          description:
-              'Photo-verified task sign-off, Flag Issue workflows, and contractor rectification history will unlock in Milestone 5.',
-        ),
-        const SizedBox(height: AppTokens.space16),
-        WbsMilestonesSection(milestones: project.milestones),
-      ],
-    );
+    return OwnerProgressTabView(projectId: widget.projectId);
   }
 
   // ==========================================

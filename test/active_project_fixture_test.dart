@@ -29,7 +29,8 @@ void main() {
 
       final milestone3 = project.milestones[2];
       expect(milestone3.title, 'First Floor Superstructure');
-      expect(milestone3.tasks.length, 3);
+      expect(milestone3.tasks.length, 4);
+      expect(milestone3.publishedTasksCount, 3);
 
       final flaggedTask = milestone3.tasks.firstWhere((t) => t.status == 'FlaggedIssue');
       expect(flaggedTask.title, 'Brick Masonry & Conduit Layout');

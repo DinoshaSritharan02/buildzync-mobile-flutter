@@ -26,6 +26,7 @@ abstract final class RoutePaths {
 
   // Tender Composer & Tracking Routes (Dev5 - M2-07 / OWN-SCR-013 & OWN-SCR-014)
   static const String tenderComposer = '/project/:projectId/tenders/composer';
+  static const String tenderComposerAlias = '/projects/:projectId/tenders/new';
   static const String tenderTracking = '/project/:projectId/tenders';
   static const String tenderTrackingAlias = '/project/:projectId/tenders/tracking';
 
