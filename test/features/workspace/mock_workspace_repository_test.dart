@@ -12,7 +12,6 @@ void main() {
 
     test('returns colomboVilla fixture for canonical projectId', () async {
       final project = await repository.getActiveProject('proj-colombo-residence-01');
-
       expect(project.id, equals('proj-colombo-residence-01'));
       expect(project.title, equals('Modern 3-Story Luxury Residence'));
       expect(project.status, equals('ACTIVE'));
@@ -23,7 +22,6 @@ void main() {
 
     test('returns colomboVilla fixture for default-project fallback ID', () async {
       final project = await repository.getActiveProject('default-project');
-
       expect(project.id, equals('proj-colombo-residence-01'));
       expect(project.contractorName, equals('PrimeBuild Construction Ltd'));
     });
@@ -55,7 +53,6 @@ void main() {
 
     test('fetches milestones for valid project', () async {
       final milestones = await repository.getMilestones('proj-colombo-residence-01');
-
       expect(milestones, isNotEmpty);
       expect(milestones.first.title, equals('Foundation & Substructure'));
       expect(milestones.first.order, equals(1));
@@ -64,7 +61,6 @@ void main() {
 
     test('fetches specific task detail by ID', () async {
       final task = await repository.getTaskDetail('proj-colombo-residence-01', 'task-03');
-
       expect(task.id, equals('task-03'));
       expect(task.title, equals('Brick Masonry & Conduit Layout'));
       expect(task.status, equals('FlaggedIssue'));
@@ -80,7 +76,6 @@ void main() {
 
     test('fetches project notices for valid project', () async {
       final notices = await repository.getProjectNotices('proj-colombo-residence-01');
-
       expect(notices, isNotEmpty);
       expect(notices.length, equals(3));
       expect(notices.any((n) => n.category == 'Quality'), isTrue);
@@ -89,7 +84,6 @@ void main() {
 
     test('verifies project financial remaining balance calculation', () async {
       final project = await repository.getActiveProject('proj-colombo-residence-01');
-
       expect(project.remainingBalanceMinorUnits, equals(2250000000));
       expect(project.currentActiveMilestone, isNotNull);
       expect(project.currentActiveMilestone!.title, equals('First Floor Superstructure'));
@@ -99,17 +93,10 @@ void main() {
     group('Dev6 M5-09 Milestone Inspection & Site Photos Tests', () {
       test('getMilestoneDetail returns milestone and strictly shields unpublished supervisor drafts', () async {
         final milestone = await repository.getMilestoneDetail('proj-colombo-residence-01', 'ms-03');
-
         expect(milestone.id, equals('ms-03'));
         expect(milestone.title, equals('First Floor Superstructure'));
-
-        // All returned tasks must have publishedToOwner == true
         expect(milestone.tasks.every((t) => t.publishedToOwner), isTrue);
-
-        // Verify that unpublished draft task (task-04-unpublished-draft) is shielded/absent
         expect(milestone.tasks.any((t) => t.id == 'task-04-unpublished-draft'), isFalse);
-
-        // Verify site verification photos are present on published tasks
         final taskWithPhotos = milestone.tasks.firstWhere((t) => t.id == 'task-02');
         expect(taskWithPhotos.verificationPhotos, isNotEmpty);
       });
@@ -130,19 +117,17 @@ void main() {
 
       test('acceptTaskWork successfully marks published task as accepted', () async {
         final initial = await repository.getMilestoneDetail('proj-colombo-residence-01', 'ms-03');
-        final targetTask = initial.tasks.firstWhere((t) => t.id == 'task-02');
-        expect(targetTask.ownerAccepted, isFalse);
-
+        final task = initial.tasks.firstWhere((t) => t.id == 'task-02');
+        expect(task.ownerAccepted, isFalse);
         final updated = await repository.acceptTaskWork(
           projectId: 'proj-colombo-residence-01',
           milestoneId: 'ms-03',
           taskId: 'task-02',
-          version: targetTask.version,
+          version: task.version,
         );
-
         expect(updated.ownerAccepted, isTrue);
         expect(updated.ownerAcceptedAt, isNotNull);
-        expect(updated.version, equals(targetTask.version + 1));
+        expect(updated.version, equals(task.version + 1));
         expect(updated.ownerIssueStatus, isNull);
       });
 
@@ -152,7 +137,7 @@ void main() {
             projectId: 'proj-colombo-residence-01',
             milestoneId: 'ms-03',
             taskId: 'task-02',
-            version: 999, // stale version
+            version: 999,
           ),
           throwsA(isA<ConflictException>()),
         );
@@ -172,21 +157,19 @@ void main() {
 
       test('flagTaskIssue successfully records defect note and marks issue open', () async {
         final initial = await repository.getMilestoneDetail('proj-colombo-residence-01', 'ms-03');
-        final targetTask = initial.tasks.firstWhere((t) => t.id == 'task-02');
-
+        final task = initial.tasks.firstWhere((t) => t.id == 'task-02');
         final updated = await repository.flagTaskIssue(
           projectId: 'proj-colombo-residence-01',
           milestoneId: 'ms-03',
           taskId: 'task-02',
-          version: targetTask.version,
+          version: task.version,
           issueTitle: 'Rebar pitch deviation',
           issueNote: 'Rebar tie spacing is 250mm instead of specified 150mm on column C3.',
         );
-
         expect(updated.ownerIssueStatus, equals('Open'));
         expect(updated.ownerIssueNote, contains('Rebar tie spacing is 250mm'));
         expect(updated.ownerAccepted, isFalse);
-        expect(updated.version, equals(targetTask.version + 1));
+        expect(updated.version, equals(task.version + 1));
       });
 
       test('flagTaskIssue rejects empty issue title or empty defect note', () async {
@@ -201,7 +184,6 @@ void main() {
           ),
           throwsA(isA<ArgumentError>()),
         );
-
         expect(
           () => repository.flagTaskIssue(
             projectId: 'proj-colombo-residence-01',
@@ -216,7 +198,6 @@ void main() {
       });
 
       test('acceptMilestoneQuality rejects milestone quality sign-off when tasks are pending or flagged', () async {
-        // ms-03 has pending review and flagged tasks, so it is ineligible
         expect(
           () => repository.acceptMilestoneQuality(
             projectId: 'proj-colombo-residence-01',
@@ -229,9 +210,8 @@ void main() {
       test('acceptMilestoneQuality accepts sign-off when milestone is fully accepted and eligible', () async {
         final signedOff = await repository.acceptMilestoneQuality(
           projectId: 'proj-colombo-residence-01',
-          milestoneId: 'ms-01', // ms-01 Foundation is 100% complete and accepted
+          milestoneId: 'ms-01',
         );
-
         expect(signedOff.status, equals('Accepted'));
         expect(signedOff.acceptedDate, isNotNull);
       });

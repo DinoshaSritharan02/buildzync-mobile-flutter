@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/routes/route_paths.dart';
 import '../../../core/localization/locale_provider.dart';
 import '../../../shared/theme/app_colors.dart';
+import '../../../shared/theme/app_typography.dart';
 import '../../../shared/widgets/app_background.dart';
 import '../../../shared/widgets/buildzync_button.dart';
 import '../../../shared/widgets/safe_asset_image.dart';
@@ -96,7 +97,7 @@ class WelcomeScreen extends ConsumerWidget {
                                   currentLocale.toUpperCase(),
                                   style: const TextStyle(
                                     color: Colors.white,
-                                    fontSize: 11,
+                                    fontSize: AppTypography.fontSizeBadge,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
@@ -135,7 +136,7 @@ class WelcomeScreen extends ConsumerWidget {
                                 'Owner Portal',
                                 style: TextStyle(
                                   color: Colors.white,
-                                  fontSize: 11,
+                                  fontSize: AppTypography.fontSizeBadge,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -182,18 +183,20 @@ class WelcomeScreen extends ConsumerWidget {
                         const SizedBox(height: 22),
 
                         // Subhead and Main Heading
-                        Row(
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 4,
                           children: [
                             const Text(
                               'BUILDZYNC',
                               style: TextStyle(
-                                fontSize: 12.5,
+                                fontSize: AppTypography.fontSizeNavigation,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 1.4,
                                 color: AppColors.primary,
                               ),
                             ),
-                            const SizedBox(width: 8),
                             Container(
                               width: 4,
                               height: 4,
@@ -202,11 +205,10 @@ class WelcomeScreen extends ConsumerWidget {
                                 shape: BoxShape.circle,
                               ),
                             ),
-                            const SizedBox(width: 8),
                             const Text(
                               'Project Owner Mobile Workspace',
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: AppTypography.fontSizeNavigation,
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.textSecondary,
                               ),
@@ -217,7 +219,7 @@ class WelcomeScreen extends ConsumerWidget {
                         RichText(
                           text: const TextSpan(
                             style: TextStyle(
-                              fontSize: 30,
+                              fontSize: AppTypography.fontSizeDisplay,
                               fontWeight: FontWeight.w800,
                               color: AppColors.navy,
                               height: 1.15,
@@ -236,7 +238,7 @@ class WelcomeScreen extends ConsumerWidget {
                         const Text(
                           'Find contractors and manage your construction journey in one place.',
                           style: TextStyle(
-                            fontSize: 14,
+                            fontSize: AppTypography.fontSizePrimaryBody,
                             color: AppColors.textSecondary,
                             height: 1.4,
                           ),
@@ -289,7 +291,7 @@ class WelcomeScreen extends ConsumerWidget {
                                 'New to BuildZync? ',
                                 style: TextStyle(
                                   color: AppColors.textSecondary,
-                                  fontSize: 13.5,
+                                  fontSize: AppTypography.fontSizeSecondaryBody,
                                 ),
                               ),
                               GestureDetector(
@@ -305,7 +307,7 @@ class WelcomeScreen extends ConsumerWidget {
                                   'Create an account',
                                   style: TextStyle(
                                     color: AppColors.primary,
-                                    fontSize: 13.5,
+                                    fontSize: AppTypography.fontSizeSecondaryBody,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),

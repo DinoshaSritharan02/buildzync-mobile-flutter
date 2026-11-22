@@ -57,7 +57,7 @@ final workspaceMilestoneFilterProvider =
   MilestoneFilterNotifier.new,
 );
 
-/// Query key for family provider scoping milestone inspection detail per project & milestone
+/// Query key for family provider scoping milestone inspection detail per project & milestone.
 class MilestoneQueryKey {
   final String projectId;
   final String milestoneId;
@@ -76,18 +76,18 @@ class MilestoneQueryKey {
           milestoneId == other.milestoneId;
 
   @override
-  int get hashCode => projectId.hashCode ^ milestoneId.hashCode;
+  int get hashCode => Object.hash(projectId, milestoneId);
 }
 
-/// FutureProvider that fetches [ActiveMilestoneModel] detail and published task photos (M5-09).
-/// Filters out private unpublished supervisor drafts.
+/// FutureProvider that fetches milestone details and published task photos (M5-09).
+/// Unpublished supervisor drafts must not be returned by the repository.
 final workspaceMilestoneDetailProvider =
     FutureProvider.family<ActiveMilestoneModel, MilestoneQueryKey>((ref, key) async {
   final repository = ref.watch(workspaceRepositoryProvider);
   return repository.getMilestoneDetail(key.projectId, key.milestoneId);
 });
 
-/// Action state for async inspection decisions (Accept Work / Flag Issue / Milestone Quality)
+/// Action state for asynchronous inspection decisions.
 sealed class InspectionActionState {
   const InspectionActionState();
 }
@@ -98,20 +98,24 @@ class InspectionActionIdle extends InspectionActionState {
 
 class InspectionActionLoading extends InspectionActionState {
   final String actionType;
+
   const InspectionActionLoading(this.actionType);
 }
 
 class InspectionActionSuccess extends InspectionActionState {
   final String message;
+
   const InspectionActionSuccess(this.message);
 }
 
 class InspectionActionError extends InspectionActionState {
   final String errorMessage;
+
   const InspectionActionError(this.errorMessage);
 }
 
-/// Controller for executing M5-09 Owner quality decisions and invalidating cached providers
+/// Controller for executing M5-09 Owner inspection decisions
+/// and refreshing dependent Riverpod providers.
 class WorkspaceInspectionNotifier extends Notifier<InspectionActionState> {
   @override
   InspectionActionState build() => const InspectionActionIdle();
@@ -123,8 +127,10 @@ class WorkspaceInspectionNotifier extends Notifier<InspectionActionState> {
     required int version,
   }) async {
     state = const InspectionActionLoading('Accepting Task...');
+
     try {
       final repo = ref.read(workspaceRepositoryProvider);
+
       await repo.acceptTaskWork(
         projectId: projectId,
         milestoneId: milestoneId,
@@ -132,14 +138,23 @@ class WorkspaceInspectionNotifier extends Notifier<InspectionActionState> {
         version: version,
       );
 
-      // Invalidate dependent providers to trigger automatic UI refresh
-      ref.invalidate(workspaceMilestoneDetailProvider(
-        MilestoneQueryKey(projectId: projectId, milestoneId: milestoneId),
-      ));
+      // Refresh milestone details, milestone list and project overview.
+      ref.invalidate(
+        workspaceMilestoneDetailProvider(
+          MilestoneQueryKey(
+            projectId: projectId,
+            milestoneId: milestoneId,
+          ),
+        ),
+      );
+
       ref.invalidate(workspaceMilestonesProvider(projectId));
       ref.invalidate(workspaceProjectProvider(projectId));
 
-      state = const InspectionActionSuccess('Task successfully verified and accepted.');
+      state = const InspectionActionSuccess(
+        'Task successfully verified and accepted.',
+      );
+
       return true;
     } catch (e) {
       state = InspectionActionError(e.toString());
@@ -156,8 +171,10 @@ class WorkspaceInspectionNotifier extends Notifier<InspectionActionState> {
     required String issueTitle,
   }) async {
     state = const InspectionActionLoading('Flagging Issue...');
+
     try {
       final repo = ref.read(workspaceRepositoryProvider);
+
       await repo.flagTaskIssue(
         projectId: projectId,
         milestoneId: milestoneId,
@@ -167,14 +184,23 @@ class WorkspaceInspectionNotifier extends Notifier<InspectionActionState> {
         issueTitle: issueTitle,
       );
 
-      // Invalidate dependent providers
-      ref.invalidate(workspaceMilestoneDetailProvider(
-        MilestoneQueryKey(projectId: projectId, milestoneId: milestoneId),
-      ));
+      // Refresh milestone details, milestone list and project overview.
+      ref.invalidate(
+        workspaceMilestoneDetailProvider(
+          MilestoneQueryKey(
+            projectId: projectId,
+            milestoneId: milestoneId,
+          ),
+        ),
+      );
+
       ref.invalidate(workspaceMilestonesProvider(projectId));
       ref.invalidate(workspaceProjectProvider(projectId));
 
-      state = const InspectionActionSuccess('Issue flagged to contractor PM for rectification.');
+      state = const InspectionActionSuccess(
+        'Issue flagged to contractor PM for rectification.',
+      );
+
       return true;
     } catch (e) {
       state = InspectionActionError(e.toString());
@@ -186,22 +212,35 @@ class WorkspaceInspectionNotifier extends Notifier<InspectionActionState> {
     required String projectId,
     required String milestoneId,
   }) async {
-    state = const InspectionActionLoading('Signing Off Milestone Quality...');
+    state = const InspectionActionLoading(
+      'Signing Off Milestone Quality...',
+    );
+
     try {
       final repo = ref.read(workspaceRepositoryProvider);
+
       await repo.acceptMilestoneQuality(
         projectId: projectId,
         milestoneId: milestoneId,
       );
 
-      // Invalidate dependent providers
-      ref.invalidate(workspaceMilestoneDetailProvider(
-        MilestoneQueryKey(projectId: projectId, milestoneId: milestoneId),
-      ));
+      // Refresh milestone details, milestone list and project overview.
+      ref.invalidate(
+        workspaceMilestoneDetailProvider(
+          MilestoneQueryKey(
+            projectId: projectId,
+            milestoneId: milestoneId,
+          ),
+        ),
+      );
+
       ref.invalidate(workspaceMilestonesProvider(projectId));
       ref.invalidate(workspaceProjectProvider(projectId));
 
-      state = const InspectionActionSuccess('Milestone quality certified and signed off.');
+      state = const InspectionActionSuccess(
+        'Milestone quality accepted.',
+      );
+
       return true;
     } catch (e) {
       state = InspectionActionError(e.toString());

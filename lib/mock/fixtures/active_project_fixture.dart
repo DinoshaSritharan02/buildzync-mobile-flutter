@@ -1,12 +1,9 @@
 library;
 
-/// Active Project Synthetic Models and Fixtures for Dev6
-///
-/// Follows BZ-RULE-FLUTTER-001:
-/// - Pure Dart models without Flutter UI dependencies
-/// - Financial values strictly in integer minor units (LKR cents)
-/// - Separation between contractor reported progress and owner accepted progress
-/// - Data seam supporting Dev6 M0-14, M4-07, and M5-09 features and tests
+/// Active Project Synthetic Models and Fixtures for Dev6.
+/// Pure Dart fixture models supporting M0-14, M4-07 and M5-09.
+/// These are synthetic test/demo data, not authoritative project records.
+
 
 class ActiveProjectModel {
   final String id;
@@ -61,7 +58,6 @@ class ActiveProjectModel {
   /// Remaining financial balance in LKR minor units (cents).
   int get remainingBalanceMinorUnits =>
       (contractAmountMinorUnits - paidAmountMinorUnits).clamp(0, contractAmountMinorUnits);
-
   ActiveProjectModel copyWith({
     String? id,
     String? title,
@@ -634,6 +630,15 @@ abstract final class ActiveProjectFixture {
           ActiveTaskModel(
             id: 'task-04-02',
             title: 'Roof Covering & Waterproofing',
+            reportedProgress: 0.0,
+            acceptedProgress: 0.0,
+            status: 'NotStarted',
+            isCompletedOnSite: false,
+            publishedToOwner: true,
+          ),
+          ActiveTaskModel(
+            id: 'task-04-03',
+            title: 'Internal Electrical & Drainage Piping',
             reportedProgress: 0.0,
             acceptedProgress: 0.0,
             status: 'NotStarted',

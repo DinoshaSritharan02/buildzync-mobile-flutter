@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/routes/route_paths.dart';
 import '../../../shared/theme/app_colors.dart';
+import '../../../shared/theme/app_typography.dart';
 
 /// OWN-SCR-001: Brand Splash & Start Screen
 /// Deep architectural vector blueprint backdrop, BuildZync emblem, brand pillars,
@@ -66,9 +67,9 @@ class StartScreen extends StatelessWidget {
                                     'PROJECT OWNER PORTAL',
                                     style: TextStyle(
                                       color: Color(0xFFE2E8F0),
-                                      fontSize: 10.5,
+                                      fontSize: AppTypography.fontSizeMicro,
                                       fontWeight: FontWeight.w700,
-                                      letterSpacing: 1.5,
+                                      letterSpacing: 0.8,
                                     ),
                                   ),
                                 ],
@@ -147,7 +148,7 @@ class StartScreen extends StatelessWidget {
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
                                       color: Color(0xFF94A3B8),
-                                      fontSize: 13.5,
+                                      fontSize: AppTypography.fontSizeSecondaryBody,
                                       height: 1.5,
                                       fontWeight: FontWeight.w400,
                                     ),
@@ -184,7 +185,7 @@ class StartScreen extends StatelessWidget {
                               children: [
                                 Container(
                                   width: double.infinity,
-                                  height: 48,
+                                  height: 50,
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(16),
                                     gradient: const LinearGradient(
@@ -220,7 +221,7 @@ class StartScreen extends StatelessWidget {
                                               'Get Started',
                                               style: TextStyle(
                                                 color: Colors.white,
-                                                fontSize: 14.5,
+                                                fontSize: AppTypography.fontSizeButton,
                                                 fontWeight: FontWeight.w700,
                                                 letterSpacing: 0.2,
                                               ),
@@ -243,7 +244,7 @@ class StartScreen extends StatelessWidget {
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     color: Color(0xFF64748B),
-                                    fontSize: 11.5,
+                                    fontSize: AppTypography.fontSizeCaption,
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
@@ -268,7 +269,7 @@ class StartScreen extends StatelessWidget {
       text,
       style: const TextStyle(
         color: Colors.white,
-        fontSize: 12.5,
+        fontSize: AppTypography.fontSizeNavigation,
         fontWeight: FontWeight.w800,
         letterSpacing: 2.6,
       ),
@@ -303,7 +304,7 @@ class StartScreen extends StatelessWidget {
             label,
             style: const TextStyle(
               color: Color(0xFFCBD5E1),
-              fontSize: 11,
+              fontSize: AppTypography.fontSizeBadge,
               fontWeight: FontWeight.w600,
             ),
           ),

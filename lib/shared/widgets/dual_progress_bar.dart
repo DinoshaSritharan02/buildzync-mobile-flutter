@@ -99,7 +99,7 @@ class DualProgressBar extends StatelessWidget {
         Text(
           '$title: ',
           style: const TextStyle(
-            fontSize: 12,
+            fontSize: AppTokens.fontSizeCaption,
             color: AppTokens.textSecondary,
             fontWeight: FontWeight.w500,
           ),
@@ -107,7 +107,7 @@ class DualProgressBar extends StatelessWidget {
         Text(
           value,
           style: TextStyle(
-            fontSize: 12,
+            fontSize: AppTokens.fontSizeCaption,
             color: indicatorColor,
             fontWeight: FontWeight.w700,
           ),

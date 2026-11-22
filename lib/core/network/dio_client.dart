@@ -10,7 +10,15 @@ final apiBaseUrlProvider = Provider<String>((ref) {
 
 /// Riverpod provider for configuring the shared Dio HTTP Client
 final dioProvider = Provider<Dio>((ref) {
-  final baseUrl = ref.watch(apiBaseUrlProvider);
+  final rawBaseUrl = ref.watch(apiBaseUrlProvider);
+
+  // Normalize baseUrl: if it ends with /v1 or /v1/, trim it so that paths starting with /v1 don't duplicate to /v1/v1
+  String baseUrl = rawBaseUrl;
+  if (baseUrl.endsWith('/v1')) {
+    baseUrl = baseUrl.substring(0, baseUrl.length - 3);
+  } else if (baseUrl.endsWith('/v1/')) {
+    baseUrl = baseUrl.substring(0, baseUrl.length - 4);
+  }
 
   final dio = Dio(
     BaseOptions(

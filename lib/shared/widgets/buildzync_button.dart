@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_typography.dart';
 
 /// Tactile Premium Action Button matching BuildZync Owner Prototype
 class BuildZyncButton extends StatefulWidget {
@@ -22,7 +23,7 @@ class BuildZyncButton extends StatefulWidget {
     this.isOutlined = false,
     this.isLoading = false,
     this.icon,
-    this.height = 46,
+    this.height = 48,
     this.width,
     this.padding,
     this.shrinkWrap = false,
@@ -119,8 +120,8 @@ class _BuildZyncButtonState extends State<BuildZyncButton> {
                             child: Text(
                               widget.text,
                               style: TextStyle(
-                                fontFamily: 'Inter',
-                                fontSize: 14,
+                                fontFamily: AppTypography.fontFamily,
+                                fontSize: AppTypography.fontSizeButton,
                                 fontWeight: FontWeight.w600,
                                 color: fgColor,
                                 letterSpacing: 0.1,

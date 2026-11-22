@@ -147,5 +147,31 @@ void main() {
         expect(updated.status, equals('Accepted'));
       });
     });
+
+    test('workspaceNoticesProvider loads project notices list', () async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      final notices =
+          await container.read(workspaceNoticesProvider('proj-colombo-residence-01').future);
+
+      expect(notices.length, equals(3));
+      expect(notices[0].category, equals('Quality'));
+      expect(notices[1].category, equals('Milestone'));
+      expect(notices[2].category, equals('Finance'));
+    });
+
+    test('workspaceMilestoneFilterProvider changes state properly', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      expect(container.read(workspaceMilestoneFilterProvider), equals(MilestoneFilterOption.all));
+
+      container.read(workspaceMilestoneFilterProvider.notifier).setFilter(MilestoneFilterOption.inProgress);
+      expect(container.read(workspaceMilestoneFilterProvider), equals(MilestoneFilterOption.inProgress));
+
+      container.read(workspaceMilestoneFilterProvider.notifier).setFilter(MilestoneFilterOption.accepted);
+      expect(container.read(workspaceMilestoneFilterProvider), equals(MilestoneFilterOption.accepted));
+    });
   });
 }
