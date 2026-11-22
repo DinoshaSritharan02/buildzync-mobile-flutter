@@ -15,6 +15,12 @@ abstract final class RoutePaths {
   static const String contractorDirectory = '/contractors';
   static const String exploreAlias = '/explore';
   static const String contractorProfile = '/contractors/:contractorId';
+
+  // Project Intake & Draft Wizard Routes (Dev5 - M2-06 / OWN-SCR-010 to 012)
+  static const String projectIntakeBasic = '/project/:projectId/create/basic';
+  static const String projectIntakeFinance = '/project/:projectId/create/finance';
+  static const String projectDraftReadiness = '/project/:projectId/draft-readiness';
+
   static const String tenderComposer = '/projects/:projectId/tenders/new';
   static const String quotationInbox = '/projects/:projectId/quotations';
   static const String agreementReview = '/agreements/:agreementId';

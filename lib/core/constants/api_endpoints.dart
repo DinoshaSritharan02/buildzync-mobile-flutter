@@ -20,6 +20,10 @@ abstract final class ApiEndpoints {
   static String ownerProjectBids(String projectId, String tenderId) =>
       '$apiVersion/owner/projects/$projectId/tenders/$tenderId/bids-comparison';
 
+  // Pre-Award AI Services (Dev1)
+  static const String ownerAiScopeDraft = '$apiVersion/owner/ai/scope-draft';
+  static const String ownerAiBudgetSanity = '$apiVersion/owner/ai/budget-sanity';
+
   // Agreements & Activation (Dev1)
   static String ownerAgreementSign(String agreementId) => '$apiVersion/owner/agreements/$agreementId/sign';
 
