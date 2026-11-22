@@ -15,13 +15,21 @@ abstract final class RoutePaths {
   static const String contractorDirectory = '/contractors';
   static const String exploreAlias = '/explore';
   static const String contractorProfile = '/contractors/:contractorId';
+  static const String contractorProfileAlias = '/contractor/:contractorId';
+  static const String directContractorIntake = '/contractors/:contractorId/direct-intake';
+  static const String directContractorIntakeAlias = '/contractor/:contractorId/direct-intake';
 
   // Project Intake & Draft Wizard Routes (Dev5 - M2-06 / OWN-SCR-010 to 012)
   static const String projectIntakeBasic = '/project/:projectId/create/basic';
   static const String projectIntakeFinance = '/project/:projectId/create/finance';
   static const String projectDraftReadiness = '/project/:projectId/draft-readiness';
 
-  static const String tenderComposer = '/projects/:projectId/tenders/new';
+  // Tender Composer & Tracking Routes (Dev5 - M2-07 / OWN-SCR-013 & OWN-SCR-014)
+  static const String tenderComposer = '/project/:projectId/tenders/composer';
+  static const String tenderTracking = '/project/:projectId/tenders';
+  static const String tenderTrackingAlias = '/project/:projectId/tenders/tracking';
+
+  // Quotation Inbox & Agreement (M2-08 & M3 Boundaries)
   static const String quotationInbox = '/projects/:projectId/quotations';
   static const String agreementReview = '/agreements/:agreementId';
 
