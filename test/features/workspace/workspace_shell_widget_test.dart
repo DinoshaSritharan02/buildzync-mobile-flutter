@@ -129,8 +129,8 @@ void main() {
       await tester.tap(find.text('View Tasks'));
       await tester.pumpAndSettle();
 
-      // Progress tab should now be visible with M5 notice banner
-      expect(find.text('Site Evidence Inspection & Quality Sign-Off'), findsOneWidget);
+      // Progress tab should now be visible with M5-09 OwnerProgressTabView
+      expect(find.text('Construction Milestones'), findsOneWidget);
     });
 
     testWidgets('quick actions grid navigates across workspace tabs', (tester) async {

@@ -1,18 +1,47 @@
 import '../../../../mock/fixtures/active_project_fixture.dart';
 
-/// Contract repository interface for Owner Active Project Workspace (Dev6)
-/// Decouples data sources (mock fixtures now, backend API via Dio later) from the UI layer.
-abstract interface class IWorkspaceRepository {
-  /// Fetches an active project by its [projectId].
-  /// Throws [NotFoundException] if the project does not exist.
+/// Contract for Owner Active Project workspace data and inspection operations.
+abstract class IWorkspaceRepository {
   Future<ActiveProjectModel> getActiveProject(String projectId);
 
-  /// Fetches the milestones of an active project.
   Future<List<ActiveMilestoneModel>> getMilestones(String projectId);
 
-  /// Fetches a specific task detail by [projectId] and [taskId].
   Future<ActiveTaskModel> getTaskDetail(String projectId, String taskId);
 
-  /// Fetches published notices and activity updates for an active project.
   Future<List<ActiveProjectNotice>> getProjectNotices(String projectId);
+
+  /// Owner can inspect published milestone tasks only.
+  Future<ActiveMilestoneModel> getMilestoneDetail(
+    String projectId,
+    String milestoneId,
+  );
+
+  /// Version guarded Owner acceptance of a published task.
+  Future<ActiveTaskModel> acceptTaskWork({
+    required String projectId,
+    required String milestoneId,
+    required String taskId,
+    required int version,
+  });
+
+  /// Version guarded task-linked issue flagging.
+  Future<ActiveTaskModel> flagTaskIssue({
+    required String projectId,
+    required String milestoneId,
+    required String taskId,
+    required int version,
+    required String issueNote,
+    required String issueTitle,
+  });
+
+  Future<ActiveMilestoneModel> acceptMilestoneQuality({
+    required String projectId,
+    required String milestoneId,
+  });
+
+  Future<ActiveMilestoneModel> rejectMilestoneQuality({
+    required String projectId,
+    required String milestoneId,
+    required String reason,
+  });
 }

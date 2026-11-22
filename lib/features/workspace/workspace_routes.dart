@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import '../../app/routes/route_paths.dart';
+import 'presentation/milestone_detail_screen.dart';
 import 'presentation/project_workspace_shell.dart';
 
 /// Workspace Routes for Dev6 (Active Project Features: OWN-SCR-017..033)
@@ -27,6 +28,17 @@ final List<RouteBase> workspaceRoutes = [
         },
       ),
       GoRoute(
+        path: 'progress/:milestoneId',
+        builder: (context, state) {
+          final projectId = state.pathParameters['projectId'] ?? 'default-project';
+          final milestoneId = state.pathParameters['milestoneId'] ?? '';
+          return MilestoneDetailScreen(
+            projectId: projectId,
+            milestoneId: milestoneId,
+          );
+        },
+      ),
+      GoRoute(
         path: 'documents',
         builder: (context, state) {
           final projectId = state.pathParameters['projectId'] ?? 'default-project';
@@ -48,5 +60,17 @@ final List<RouteBase> workspaceRoutes = [
         },
       ),
     ],
+  ),
+  // Direct route supporting prototype path convention (/project/:projectId/progress/:milestoneId)
+  GoRoute(
+    path: '/project/:projectId/progress/:milestoneId',
+    builder: (context, state) {
+      final projectId = state.pathParameters['projectId'] ?? 'default-project';
+      final milestoneId = state.pathParameters['milestoneId'] ?? '';
+      return MilestoneDetailScreen(
+        projectId: projectId,
+        milestoneId: milestoneId,
+      );
+    },
   ),
 ];
