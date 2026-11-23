@@ -42,7 +42,8 @@ void main() {
 
       expect(milestones.length, equals(5));
       expect(milestones[0].title, equals('Foundation & Substructure'));
-      expect(milestones[2].tasks.length, equals(4));
+      // Only published tasks are returned to the Owner (unpublished supervisor draft is filtered out)
+      expect(milestones[2].tasks.length, equals(3));
     });
 
     test('workspaceNoticesProvider loads project notices list', () async {
