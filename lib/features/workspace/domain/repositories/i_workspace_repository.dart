@@ -2,7 +2,6 @@ import '../../../../mock/fixtures/active_project_fixture.dart';
 import '../models/published_evidence_revision.dart';
 import '../models/published_revision_notification.dart';
 import '../models/rectification_history_entry.dart';
-
 /// Contract for Owner Active Project workspace data and inspection operations.
 abstract class IWorkspaceRepository {
   Future<ActiveProjectModel> getActiveProject(String projectId);

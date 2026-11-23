@@ -1,0 +1,459 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../app/routes/route_paths.dart';
+import '../../../../shared/theme/app_colors.dart';
+import '../../../../shared/theme/app_tokens.dart';
+import '../../../../shared/theme/app_typography.dart';
+import '../../../../shared/widgets/bz_app_bar.dart';
+import '../../../../shared/widgets/bz_card.dart';
+import '../../domain/models/contractor.dart';
+import '../providers/contractor_providers.dart';
+import '../widgets/ai_matchmaker_banner.dart';
+
+/// Contractor Directory Screen (OWN-SCR-006).
+/// Supports searching, filtering by specialty/saved, AI matchmaker recommendations,
+/// and bookmarking CIDA-registered contractors.
+class ContractorDirectoryScreen extends ConsumerStatefulWidget {
+  const ContractorDirectoryScreen({super.key});
+
+  @override
+  ConsumerState<ContractorDirectoryScreen> createState() =>
+      _ContractorDirectoryScreenState();
+}
+
+class _ContractorDirectoryScreenState
+    extends ConsumerState<ContractorDirectoryScreen> {
+  late final TextEditingController _searchController;
+
+  final List<String> _categories = const [
+    'All',
+    'Residential',
+    'Eco Villas',
+    'Commercial',
+    'Renovations',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final contractorsAsync = ref.watch(contractorListProvider);
+    final filterState = ref.watch(contractorFilterProvider);
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: BzAppBar(
+        title: 'Find Verified Contractors',
+        actions: [
+          IconButton(
+            icon: Icon(
+              filterState.savedOnly ? Icons.bookmark : Icons.bookmark_border,
+              color: filterState.savedOnly ? AppColors.primary : null,
+            ),
+            tooltip: 'Saved Contractors Only',
+            onPressed: () {
+              ref.read(contractorFilterProvider.notifier).toggleSavedOnly();
+            },
+          ),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: () => ref.read(contractorListProvider.notifier).refresh(),
+        child: ListView(
+          padding: const EdgeInsets.all(AppTokens.space16),
+          children: [
+            // Search Input Field
+            TextField(
+              controller: _searchController,
+              decoration: InputDecoration(
+                hintText: 'Search company, district or CIDA grade...',
+                prefixIcon: const Icon(Icons.search, color: AppColors.navy),
+                suffixIcon: _searchController.text.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.clear),
+                        onPressed: () {
+                          _searchController.clear();
+                          ref
+                              .read(contractorFilterProvider.notifier)
+                              .setSearchQuery('');
+                        },
+                      )
+                    : null,
+                filled: true,
+                fillColor: Colors.white,
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: AppColors.cardBorder),
+                ),
+              ),
+              onChanged: (val) {
+                ref.read(contractorFilterProvider.notifier).setSearchQuery(val);
+              },
+            ),
+            const SizedBox(height: 12),
+
+            // AI Matchmaker Collapsible Banner (AI 01 / OWN-UC-045)
+            const AiMatchmakerBanner(),
+
+            // Filter Chips Row
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  // Saved Only Chip
+                  FilterChip(
+                    label: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.bookmark,
+                          size: 14,
+                          color: filterState.savedOnly
+                              ? Colors.white
+                              : AppColors.primary,
+                        ),
+                        const SizedBox(width: 4),
+                        const Text('Saved Only'),
+                      ],
+                    ),
+                    selected: filterState.savedOnly,
+                    onSelected: (_) {
+                      ref
+                          .read(contractorFilterProvider.notifier)
+                          .toggleSavedOnly();
+                    },
+                    selectedColor: AppColors.primary,
+                    labelStyle: TextStyle(
+                      color: filterState.savedOnly
+                          ? Colors.white
+                          : AppColors.textPrimary,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 12,
+                    ),
+                    backgroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      side: BorderSide(
+                        color: filterState.savedOnly
+                            ? AppColors.primary
+                            : AppColors.cardBorder,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+
+                  // Category Chips
+                  ..._categories.map((cat) {
+                    final isSelected = filterState.specialization == cat;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: FilterChip(
+                        label: Text(cat),
+                        selected: isSelected,
+                        onSelected: (_) {
+                          ref
+                              .read(contractorFilterProvider.notifier)
+                              .setSpecialization(cat);
+                        },
+                        selectedColor: AppColors.navy,
+                        labelStyle: TextStyle(
+                          color:
+                              isSelected ? Colors.white : AppColors.textPrimary,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 12,
+                        ),
+                        backgroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                          side: BorderSide(
+                            color: isSelected
+                                ? AppColors.navy
+                                : AppColors.cardBorder,
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // Contractors List / Async States
+            contractorsAsync.when(
+              data: (contractors) {
+                if (contractors.isEmpty) {
+                  return Container(
+                    padding: const EdgeInsets.all(32),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.cardBorder),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.search_off_outlined,
+                          size: 48,
+                          color: AppColors.textMuted,
+                        ),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'No Contractors Found',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: AppTypography.fontSizeCardTitle,
+                            color: AppColors.navy,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Try adjusting your search query or reset active filters.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: AppTypography.fontSizeCaption,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        ElevatedButton.icon(
+                          onPressed: () {
+                            _searchController.clear();
+                            ref
+                                .read(contractorFilterProvider.notifier)
+                                .resetFilters();
+                          },
+                          icon: const Icon(Icons.refresh, size: 16),
+                          label: const Text('Reset All Filters'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.navy,
+                            foregroundColor: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+
+                return Column(
+                  children: contractors.map((contractor) {
+                    return _buildContractorCard(context, contractor);
+                  }).toList(),
+                );
+              },
+              loading: () => const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(32.0),
+                  child: CircularProgressIndicator(
+                    valueColor:
+                        AlwaysStoppedAnimation<Color>(AppColors.primary),
+                  ),
+                ),
+              ),
+              error: (err, _) => Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.red.shade50,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.red.shade200),
+                ),
+                child: Column(
+                  children: [
+                    const Icon(Icons.error_outline,
+                        color: AppColors.error, size: 36),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Failed to load contractors: $err',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: AppColors.error),
+                    ),
+                    const SizedBox(height: 12),
+                    ElevatedButton(
+                      onPressed: () =>
+                          ref.read(contractorListProvider.notifier).refresh(),
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildContractorCard(BuildContext context, Contractor contractor) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      child: BzCard(
+        onTap: () {
+          context.push(
+            RoutePaths.contractorProfile
+                .replaceFirst(':contractorId', contractor.id),
+          );
+        },
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Top Row: Logo, Title, Verification & Bookmark Button
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.asset(
+                    contractor.logoAsset,
+                    width: 44,
+                    height: 44,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => Container(
+                      width: 44,
+                      height: 44,
+                      color: AppColors.primaryLight,
+                      child: const Icon(Icons.business, color: AppColors.primary),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              contractor.companyName,
+                              style: const TextStyle(
+                                fontSize: AppTokens.fontSizeCardTitle,
+                                fontWeight: FontWeight.bold,
+                                color: AppTokens.textPrimary,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (contractor.isVerified) ...[
+                            const SizedBox(width: 4),
+                            const Icon(
+                              Icons.verified,
+                              size: 16,
+                              color: AppColors.primary,
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${contractor.district} • ${contractor.yearsInBusiness} Years Exp',
+                        style: const TextStyle(
+                          fontSize: AppTokens.fontSizeCaption,
+                          color: AppTokens.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  icon: Icon(
+                    contractor.isSaved ? Icons.bookmark : Icons.bookmark_border,
+                    color: contractor.isSaved
+                        ? AppColors.primary
+                        : AppColors.textMuted,
+                  ),
+                  tooltip:
+                      contractor.isSaved ? 'Remove Bookmark' : 'Save Contractor',
+                  onPressed: () {
+                    ref
+                        .read(contractorListProvider.notifier)
+                        .toggleSave(contractor.id);
+                  },
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+
+            // Bio preview
+            if (contractor.bio.isNotEmpty) ...[
+              Text(
+                contractor.bio,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: AppTokens.fontSizeCaption,
+                  color: AppColors.textSecondary,
+                  height: 1.35,
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+
+            // Badges Row
+            Row(
+              children: [
+                _buildBadge(contractor.cidaGrade, AppTokens.navyPrimary),
+                const SizedBox(width: 8),
+                _buildBadge(
+                  '${contractor.completedProjectsCount} Projects',
+                  AppTokens.textSecondary,
+                ),
+                const Spacer(),
+                const Icon(Icons.star, size: 16, color: AppTokens.amber),
+                const SizedBox(width: 4),
+                Text(
+                  contractor.rating.toStringAsFixed(1),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: AppTokens.fontSizeSecondaryBody,
+                  ),
+                ),
+                Text(
+                  ' (${contractor.reviewCount})',
+                  style: const TextStyle(
+                    fontSize: AppTokens.fontSizeCaption,
+                    color: AppTokens.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBadge(String text, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppTokens.surfaceSecondary,
+        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: AppTokens.fontSizeBadge,
+          fontWeight: FontWeight.w600,
+          color: color,
+        ),
+      ),
+    );
+  }
+}
