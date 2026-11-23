@@ -5,7 +5,8 @@ import '../../domain/models/published_revision_notification.dart';
 import '../../domain/models/rectification_history_entry.dart';
 import '../../domain/repositories/i_workspace_repository.dart';
 
-/// In-memory test/demo workspace repository for Dev6 Active Project inspection and reinspection.
+/// In-memory test/demo workspace repository for Dev6 Active Project
+/// inspection and reinspection. Not production authorization.
 class MockWorkspaceRepository implements IWorkspaceRepository {
   final Duration simulatedDelay;
   final Map<String, ActiveProjectModel> _projects;
@@ -635,3 +636,4 @@ class MockWorkspaceRepository implements IWorkspaceRepository {
     );
   }
 }
+

@@ -27,9 +27,20 @@ abstract final class ApiEndpoints {
   // Agreements & Activation (Dev1)
   static String ownerAgreementSign(String agreementId) => '$apiVersion/owner/agreements/$agreementId/sign';
 
-  // Contractor Discovery (Dev1)
+  // Contractor Discovery & Saved Shortlists (Dev1 - M2-02 / M2-07)
   static const String contractorDirectory = '$apiVersion/contractors/directory';
   static String contractorProfile(String contractorId) => '$apiVersion/contractors/$contractorId';
+  static const String ownerSavedContractors = '$apiVersion/owner/saved-contractors';
+  static String ownerSavedContractor(String id) => '$apiVersion/owner/saved-contractors/$id';
+
+  // AI 01 Contractor Matchmaker (Dev1 - M2-11 / M2-07)
+  static const String ownerAiContractorMatch = '$apiVersion/owner/ai/contractor-match';
+
+  // Tender Addenda & Lifecycle (Dev1 - M2-03 / M2-07)
+  static String ownerTenderAddenda(String tenderId) => '$apiVersion/owner/tenders/$tenderId/addenda';
+  static String ownerTenderCancel(String tenderId) => '$apiVersion/owner/tenders/$tenderId/cancel';
+  static String ownerInvitationCancel(String tenderId, String invitationId) =>
+      '$apiVersion/owner/tenders/$tenderId/invitations/$invitationId/cancel';
 
   // Active Workspace Projections (Dev2 / Dev6)
   static String workspaceOverview(String projectId) => '$apiVersion/owner/projects/$projectId/workspace/overview';
