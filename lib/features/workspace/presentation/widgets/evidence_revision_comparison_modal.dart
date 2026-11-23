@@ -314,7 +314,7 @@ class EvidenceRevisionComparisonModal extends StatelessWidget {
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: photos.length,
-                separatorBuilder: (_, __) => const SizedBox(width: AppTokens.space8),
+                separatorBuilder: (context, index) => const SizedBox(width: AppTokens.space8),
                 itemBuilder: (ctx, idx) {
                   return GestureDetector(
                     onTap: () {
@@ -338,7 +338,7 @@ class EvidenceRevisionComparisonModal extends StatelessWidget {
                             Image.network(
                               photos[idx],
                               fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => const Center(
+                              errorBuilder: (context, error, stackTrace) => const Center(
                                 child: Icon(
                                   Icons.broken_image,
                                   size: 24,
