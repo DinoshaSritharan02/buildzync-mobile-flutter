@@ -42,7 +42,8 @@ void main() {
 
       expect(milestones.length, equals(5));
       expect(milestones[0].title, equals('Foundation & Substructure'));
-      expect(milestones[2].tasks.length, equals(4));
+      // ms-03 has 3 published tasks and 1 unpublished draft task shielded from Owner
+      expect(milestones[2].tasks.length, equals(3));
     });
 
     test('workspaceNoticesProvider loads project notices list', () async {

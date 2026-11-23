@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/routes/route_paths.dart';
 import 'presentation/milestone_detail_screen.dart';
 import 'presentation/project_workspace_shell.dart';
+import 'presentation/screens/workspace_notifications_screen.dart';
 
 /// Workspace Routes for Dev6 (Active Project Features: OWN-SCR-017..033)
 /// Dev6 can register or extend child routes here without modifying Dev5's root router.
@@ -59,6 +60,13 @@ final List<RouteBase> workspaceRoutes = [
           return ProjectWorkspaceShell(projectId: projectId, initialTabIndex: 4);
         },
       ),
+      GoRoute(
+        path: 'notifications',
+        builder: (context, state) {
+          final projectId = state.pathParameters['projectId'] ?? 'default-project';
+          return WorkspaceNotificationsScreen(projectId: projectId);
+        },
+      ),
     ],
   ),
   // Direct route supporting prototype path convention (/project/:projectId/progress/:milestoneId)
@@ -71,6 +79,13 @@ final List<RouteBase> workspaceRoutes = [
         projectId: projectId,
         milestoneId: milestoneId,
       );
+    },
+  ),
+  GoRoute(
+    path: '/project/:projectId/notifications',
+    builder: (context, state) {
+      final projectId = state.pathParameters['projectId'] ?? 'default-project';
+      return WorkspaceNotificationsScreen(projectId: projectId);
     },
   ),
 ];
