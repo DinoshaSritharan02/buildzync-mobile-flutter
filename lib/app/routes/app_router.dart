@@ -274,7 +274,6 @@ final routerProvider = Provider<GoRouter>((ref) {
           );
         },
       ),
-
       // Active Project Execution Workspace Routes (Dev6 Owned Extension)
       ...workspaceRoutes,
     ],

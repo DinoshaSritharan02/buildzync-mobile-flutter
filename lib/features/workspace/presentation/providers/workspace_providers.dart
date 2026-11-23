@@ -2,6 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../mock/fixtures/active_project_fixture.dart';
 import '../../data/repositories/mock_workspace_repository.dart';
+import '../../domain/models/published_evidence_revision.dart';
+import '../../domain/models/published_revision_notification.dart';
+import '../../domain/models/rectification_history_entry.dart';
 import '../../domain/repositories/i_workspace_repository.dart';
 
 /// Provider for the active workspace repository contract.
@@ -87,6 +90,70 @@ final workspaceMilestoneDetailProvider =
   return repository.getMilestoneDetail(key.projectId, key.milestoneId);
 });
 
+/// Query key for family provider scoping task-specific history and revisions.
+class TaskQueryKey {
+  final String projectId;
+  final String milestoneId;
+  final String taskId;
+
+  const TaskQueryKey({
+    required this.projectId,
+    required this.milestoneId,
+    required this.taskId,
+  });
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TaskQueryKey &&
+          runtimeType == other.runtimeType &&
+          projectId == other.projectId &&
+          milestoneId == other.milestoneId &&
+          taskId == other.taskId;
+
+  @override
+  int get hashCode => Object.hash(projectId, milestoneId, taskId);
+}
+
+/// M5-10: FutureProvider for task rectification history timeline entries.
+final taskRectificationHistoryProvider =
+    FutureProvider.family<List<RectificationHistoryEntry>, TaskQueryKey>((ref, key) async {
+  final repository = ref.watch(workspaceRepositoryProvider);
+  return repository.getTaskRectificationHistory(
+    projectId: key.projectId,
+    milestoneId: key.milestoneId,
+    taskId: key.taskId,
+  );
+});
+
+/// M5-10: FutureProvider for published evidence revision comparison snapshots.
+final taskEvidenceRevisionsProvider =
+    FutureProvider.family<List<PublishedEvidenceRevision>, TaskQueryKey>((ref, key) async {
+  final repository = ref.watch(workspaceRepositoryProvider);
+  return repository.getTaskEvidenceRevisions(
+    projectId: key.projectId,
+    milestoneId: key.milestoneId,
+    taskId: key.taskId,
+  );
+});
+
+/// M5-10: FutureProvider for published revision notifications for a project.
+final revisionNotificationsProvider =
+    FutureProvider.family<List<PublishedRevisionNotification>, String>((ref, projectId) async {
+  final repository = ref.watch(workspaceRepositoryProvider);
+  return repository.getRevisionNotifications(projectId);
+});
+
+/// M5-10: Provider computing unread revision notifications count for badging.
+final unreadRevisionNotificationsCountProvider =
+    Provider.family<int, String>((ref, projectId) {
+  final notifsAsync = ref.watch(revisionNotificationsProvider(projectId));
+  return notifsAsync.maybeWhen(
+    data: (notifs) => notifs.where((n) => !n.isRead).length,
+    orElse: () => 0,
+  );
+});
+
 /// Action state for asynchronous inspection decisions.
 sealed class InspectionActionState {
   const InspectionActionState();
@@ -114,7 +181,7 @@ class InspectionActionError extends InspectionActionState {
   const InspectionActionError(this.errorMessage);
 }
 
-/// Controller for executing M5-09 Owner inspection decisions
+/// Controller for executing M5-09/M5-10 Owner inspection and reinspection decisions
 /// and refreshing dependent Riverpod providers.
 class WorkspaceInspectionNotifier extends Notifier<InspectionActionState> {
   @override
@@ -139,17 +206,7 @@ class WorkspaceInspectionNotifier extends Notifier<InspectionActionState> {
       );
 
       // Refresh milestone details, milestone list and project overview.
-      ref.invalidate(
-        workspaceMilestoneDetailProvider(
-          MilestoneQueryKey(
-            projectId: projectId,
-            milestoneId: milestoneId,
-          ),
-        ),
-      );
-
-      ref.invalidate(workspaceMilestonesProvider(projectId));
-      ref.invalidate(workspaceProjectProvider(projectId));
+      _invalidateAfterTaskMutation(projectId, milestoneId, taskId);
 
       state = const InspectionActionSuccess(
         'Task successfully verified and accepted.',
@@ -185,17 +242,7 @@ class WorkspaceInspectionNotifier extends Notifier<InspectionActionState> {
       );
 
       // Refresh milestone details, milestone list and project overview.
-      ref.invalidate(
-        workspaceMilestoneDetailProvider(
-          MilestoneQueryKey(
-            projectId: projectId,
-            milestoneId: milestoneId,
-          ),
-        ),
-      );
-
-      ref.invalidate(workspaceMilestonesProvider(projectId));
-      ref.invalidate(workspaceProjectProvider(projectId));
+      _invalidateAfterTaskMutation(projectId, milestoneId, taskId);
 
       state = const InspectionActionSuccess(
         'Issue flagged to contractor PM for rectification.',
@@ -204,6 +251,64 @@ class WorkspaceInspectionNotifier extends Notifier<InspectionActionState> {
       return true;
     } catch (e) {
       state = InspectionActionError(e.toString());
+      return false;
+    }
+  }
+
+  /// M5-10: Reinspect a task with new PM-published evidence.
+  Future<bool> reinspectTask({
+    required String projectId,
+    required String milestoneId,
+    required String taskId,
+    required int version,
+    required bool accept,
+    String? furtherIssueNote,
+  }) async {
+    state = InspectionActionLoading(
+      accept ? 'Accepting Reinspection...' : 'Flagging Further Defect...',
+    );
+
+    try {
+      final repo = ref.read(workspaceRepositoryProvider);
+
+      await repo.reinspectTaskWork(
+        projectId: projectId,
+        milestoneId: milestoneId,
+        taskId: taskId,
+        version: version,
+        accept: accept,
+        furtherIssueNote: furtherIssueNote,
+      );
+
+      _invalidateAfterTaskMutation(projectId, milestoneId, taskId);
+
+      state = InspectionActionSuccess(
+        accept
+            ? 'Corrected work successfully accepted.'
+            : 'Further issue flagged to contractor.',
+      );
+
+      return true;
+    } catch (e) {
+      state = InspectionActionError(e.toString());
+      return false;
+    }
+  }
+
+  /// M5-10: Mark a revision notification as read.
+  Future<bool> markNotificationRead({
+    required String projectId,
+    required String notificationId,
+  }) async {
+    try {
+      final repo = ref.read(workspaceRepositoryProvider);
+      await repo.markNotificationAsRead(
+        projectId: projectId,
+        notificationId: notificationId,
+      );
+      ref.invalidate(revisionNotificationsProvider(projectId));
+      return true;
+    } catch (e) {
       return false;
     }
   }
@@ -246,6 +351,42 @@ class WorkspaceInspectionNotifier extends Notifier<InspectionActionState> {
       state = InspectionActionError(e.toString());
       return false;
     }
+  }
+
+  void _invalidateAfterTaskMutation(
+    String projectId,
+    String milestoneId,
+    String taskId,
+  ) {
+    ref.invalidate(
+      workspaceMilestoneDetailProvider(
+        MilestoneQueryKey(
+          projectId: projectId,
+          milestoneId: milestoneId,
+        ),
+      ),
+    );
+    ref.invalidate(
+      taskRectificationHistoryProvider(
+        TaskQueryKey(
+          projectId: projectId,
+          milestoneId: milestoneId,
+          taskId: taskId,
+        ),
+      ),
+    );
+    ref.invalidate(
+      taskEvidenceRevisionsProvider(
+        TaskQueryKey(
+          projectId: projectId,
+          milestoneId: milestoneId,
+          taskId: taskId,
+        ),
+      ),
+    );
+    ref.invalidate(workspaceMilestonesProvider(projectId));
+    ref.invalidate(workspaceProjectProvider(projectId));
+    ref.invalidate(revisionNotificationsProvider(projectId));
   }
 
   void reset() {
