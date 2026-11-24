@@ -90,6 +90,31 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
       backgroundColor: AppTokens.backgroundLight,
       appBar: BzAppBar(
         title: project.title,
+        titleWidget: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Text(
+              'Project Workspace',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 16.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 1),
+            Text(
+              project.title,
+              style: const TextStyle(
+                color: Color(0xFF94A3B8),
+                fontSize: 11.5,
+                fontWeight: FontWeight.w500,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.notifications_outlined),
@@ -108,48 +133,80 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
           ),
         ],
       ),
-      body: Column(
-        children: [
-          // Project Hero Context Header (OWN-SCR-018)
-          OverviewHeroHeader(project: project),
-
-          // 5-Tab Navigation Bar for Owner
-          Container(
-            color: AppTokens.surfaceWhite,
-            child: TabBar(
-              controller: _tabController,
-              isScrollable: true,
-              labelColor: AppTokens.navyPrimary,
-              unselectedLabelColor: AppTokens.textSecondary,
-              indicatorColor: AppTokens.constructionOrange,
-              indicatorWeight: 3,
-              labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-              unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
-              tabs: const [
-                Tab(icon: Icon(Icons.dashboard_outlined, size: 18), text: 'Overview'),
-                Tab(icon: Icon(Icons.trending_up, size: 18), text: 'Progress'),
-                Tab(icon: Icon(Icons.folder_open_outlined, size: 18), text: 'Documents'),
-                Tab(icon: Icon(Icons.account_balance_wallet_outlined, size: 18), text: 'Finance'),
-                Tab(icon: Icon(Icons.check_circle_outline, size: 18), text: 'Actions'),
-              ],
+      body: NestedScrollView(
+        headerSliverBuilder: (BuildContext context, bool innerBoxIsScrolled) {
+          return [
+            // Project Hero Context Header (OWN-SCR-018)
+            SliverToBoxAdapter(
+              child: OverviewHeroHeader(project: project),
             ),
-          ),
-          const Divider(height: 1),
 
-          // 5 Tab Views
-          Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: [
-                _buildOverviewTab(project),
-                _buildProgressTab(project),
-                _buildDocumentsTab(project),
-                _buildFinanceTab(project),
-                _buildActionsTab(project),
-              ],
+            // Pinned 5-Tab Navigation Bar for Owner
+            SliverPersistentHeader(
+              pinned: true,
+              delegate: _SliverTabBarDelegate(
+                TabBar(
+                  controller: _tabController,
+                  isScrollable: false,
+                  labelPadding: EdgeInsets.zero,
+                  labelColor: AppTokens.navyPrimary,
+                  unselectedLabelColor: AppTokens.textSecondary,
+                  indicatorColor: AppTokens.constructionOrange,
+                  indicatorWeight: 3,
+                  indicatorSize: TabBarIndicatorSize.label,
+                  labelStyle: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 11.5,
+                    fontFamily: 'Inter',
+                  ),
+                  unselectedLabelStyle: const TextStyle(
+                    fontWeight: FontWeight.w500,
+                    fontSize: 11.5,
+                    fontFamily: 'Inter',
+                  ),
+                  tabs: const [
+                    Tab(
+                      iconMargin: EdgeInsets.only(bottom: 3),
+                      icon: Icon(Icons.grid_view_rounded, size: 19),
+                      text: 'Overview',
+                    ),
+                    Tab(
+                      iconMargin: EdgeInsets.only(bottom: 3),
+                      icon: Icon(Icons.trending_up_rounded, size: 19),
+                      text: 'Progress',
+                    ),
+                    Tab(
+                      iconMargin: EdgeInsets.only(bottom: 3),
+                      icon: Icon(Icons.folder_open_rounded, size: 19),
+                      text: 'Docs',
+                    ),
+                    Tab(
+                      iconMargin: EdgeInsets.only(bottom: 3),
+                      icon: Icon(Icons.account_balance_wallet_outlined, size: 19),
+                      text: 'Finance',
+                    ),
+                    Tab(
+                      iconMargin: EdgeInsets.only(bottom: 3),
+                      icon: Icon(Icons.check_circle_outline_rounded, size: 19),
+                      text: 'Actions',
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ),
-        ],
+          ];
+        },
+        body: TabBarView(
+          controller: _tabController,
+          physics: const ClampingScrollPhysics(),
+          children: [
+            _buildOverviewTab(project),
+            _buildProgressTab(project),
+            _buildDocumentsTab(project),
+            _buildFinanceTab(project),
+            _buildActionsTab(project),
+          ],
+        ),
       ),
     );
   }
@@ -573,3 +630,40 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
     );
   }
 }
+
+class _SliverTabBarDelegate extends SliverPersistentHeaderDelegate {
+  final TabBar tabBar;
+
+  const _SliverTabBarDelegate(this.tabBar);
+
+  @override
+  double get minExtent => tabBar.preferredSize.height;
+
+  @override
+  double get maxExtent => tabBar.preferredSize.height;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppTokens.surfaceWhite,
+        border: Border(
+          bottom: BorderSide(
+            color: overlapsContent ? AppTokens.borderMedium : AppTokens.borderLight,
+            width: 1.0,
+          ),
+        ),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: tabBar,
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(_SliverTabBarDelegate oldDelegate) {
+    return oldDelegate.tabBar != tabBar;
+  }
+}
+

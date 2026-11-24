@@ -10,12 +10,15 @@ import '../../features/auth/presentation/providers/auth_providers.dart';
 import '../../features/auth/presentation/start_screen.dart';
 import '../../features/auth/presentation/welcome_screen.dart';
 import '../../features/discovery/presentation/contractor_directory_screen.dart';
+import '../../features/discovery/presentation/contractor_profile_screen.dart';
 import '../../features/profile/presentation/owner_profile_screen.dart';
+import '../../features/projects/presentation/home_screen.dart';
 import '../../features/projects/presentation/my_projects_screen.dart';
 import '../../features/projects/presentation/screens/create_project_basic_screen.dart';
 import '../../features/projects/presentation/screens/create_project_finance_screen.dart';
 import '../../features/projects/presentation/screens/project_draft_readiness_screen.dart';
 import '../../features/workspace/workspace_routes.dart';
+import '../../shared/widgets/global_nav_widgets.dart';
 import 'route_paths.dart';
 
 /// Listenable adapter enabling GoRouter to re-evaluate route guards on auth state changes.
@@ -49,17 +52,20 @@ final routerProvider = Provider<GoRouter>((ref) {
       final isAuthenticated = authState is AuthAuthenticated;
 
       final isStartRoute = location == RoutePaths.start;
+      final isHomeRoute = location == RoutePaths.home;
       final isWelcomeRoute =
           location == RoutePaths.welcome || location == RoutePaths.welcomeAlias;
       final isLanguageRoute = location == RoutePaths.languageSelection ||
           location == RoutePaths.languageAlias;
       final isAuthRoute = location == RoutePaths.auth;
       final isContractorDirectoryRoute =
-          location == RoutePaths.contractorDirectory ||
+          location.startsWith('/contractor') ||
+              location == RoutePaths.contractorDirectory ||
               location == RoutePaths.exploreAlias;
       final isOnboardingRoute = location == RoutePaths.onboarding;
 
       final isPublicRoute = isStartRoute ||
+          isHomeRoute ||
           isWelcomeRoute ||
           isAuthRoute ||
           isLanguageRoute ||
@@ -81,23 +87,23 @@ final routerProvider = Provider<GoRouter>((ref) {
         return null;
       }
 
-      // 3. If authenticated, prevent landing on auth or onboarding screens
+      // 3. If authenticated, prevent landing on auth, onboarding, or welcome landing page
       if (isAuthenticated) {
-        if (isAuthRoute || isOnboardingRoute) {
+        if (isAuthRoute || isOnboardingRoute || isWelcomeRoute) {
           final intendedRoute = state.uri.queryParameters['intendedRoute'];
           if (intendedRoute != null &&
               intendedRoute.isNotEmpty &&
               intendedRoute.startsWith('/')) {
             return intendedRoute;
           }
-          return RoutePaths.myProjects;
+          return RoutePaths.home;
         }
       }
 
       return null;
     },
     routes: [
-      // Pre-Active & Onboarding Routes (Dev5 Owned)
+      // Pre-Active & Onboarding Top-Level Routes (Dev5 Owned)
       GoRoute(
         path: RoutePaths.start,
         builder: (context, state) => const StartScreen(),
@@ -136,21 +142,49 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: RoutePaths.account,
         builder: (context, state) => const OwnerProfileScreen(),
       ),
+
+      // Global 3-Tab Shell (Home / Explore / Projects)
+      ShellRoute(
+        builder: (context, state, child) => GlobalShellScaffold(child: child),
+        routes: [
+          GoRoute(
+            path: RoutePaths.home,
+            builder: (context, state) => const HomeScreen(),
+          ),
+          GoRoute(
+            path: RoutePaths.contractorDirectory,
+            builder: (context, state) => const ContractorDirectoryScreen(),
+          ),
+          GoRoute(
+            path: RoutePaths.exploreAlias,
+            builder: (context, state) => const ContractorDirectoryScreen(),
+          ),
+          GoRoute(
+            path: RoutePaths.myProjects,
+            builder: (context, state) => const MyProjectsScreen(),
+          ),
+          GoRoute(
+            path: RoutePaths.myProjectsAlias,
+            builder: (context, state) => const MyProjectsScreen(),
+          ),
+        ],
+      ),
+
       GoRoute(
-        path: RoutePaths.myProjects,
-        builder: (context, state) => const MyProjectsScreen(),
+        path: RoutePaths.contractorProfile,
+        builder: (context, state) {
+          final contractorId =
+              state.pathParameters['contractorId'] ?? 'c1_harborline';
+          return ContractorProfileScreen(contractorId: contractorId);
+        },
       ),
       GoRoute(
-        path: RoutePaths.myProjectsAlias,
-        builder: (context, state) => const MyProjectsScreen(),
-      ),
-      GoRoute(
-        path: RoutePaths.contractorDirectory,
-        builder: (context, state) => const ContractorDirectoryScreen(),
-      ),
-      GoRoute(
-        path: RoutePaths.exploreAlias,
-        builder: (context, state) => const ContractorDirectoryScreen(),
+        path: '/contractor/:contractorId',
+        builder: (context, state) {
+          final contractorId =
+              state.pathParameters['contractorId'] ?? 'c1_harborline';
+          return ContractorProfileScreen(contractorId: contractorId);
+        },
       ),
 
       // Project Intake & Draft Wizard Routes (Dev5 - M2-06 / OWN-SCR-010 to 012)

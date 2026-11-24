@@ -4,6 +4,7 @@ abstract final class RoutePaths {
   static const String start = '/start';
   static const String welcome = '/';
   static const String welcomeAlias = '/welcome';
+  static const String home = '/home';
   static const String languageSelection = '/language-selection';
   static const String languageAlias = '/language';
   static const String auth = '/auth';

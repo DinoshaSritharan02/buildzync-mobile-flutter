@@ -288,35 +288,28 @@ class _CreateProjectBasicScreenState
           ),
           title: Text(
             draftState.draft.title.isEmpty
-                ? 'Create Project Draft'
-                : 'Edit Project Draft',
+                ? 'Create Project'
+                : 'Edit Project',
             style: const TextStyle(
               color: Colors.white,
-              fontSize: AppTypography.fontSizeSectionHeading,
+              fontSize: 18,
               fontWeight: FontWeight.bold,
             ),
           ),
           actions: [
-            TextButton.icon(
+            IconButton(
+              tooltip: 'Save',
               onPressed: draftState.isSaving ? null : _handleSaveDraft,
               icon: draftState.isSaving
                   ? const SizedBox(
-                      width: 14,
-                      height: 14,
+                      width: 18,
+                      height: 18,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
                         valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                       ),
                     )
-                  : const Icon(Icons.save_outlined, color: Colors.white, size: 18),
-              label: const Text(
-                'Save Draft',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                  fontSize: AppTypography.fontSizeButton,
-                ),
-              ),
+                  : const Icon(Icons.save_outlined, color: Colors.white, size: 22),
             ),
           ],
         ),
