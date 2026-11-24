@@ -1,9 +1,10 @@
-
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes/route_paths.dart';
 import 'presentation/milestone_detail_screen.dart';
 import 'presentation/project_workspace_shell.dart';
+import 'presentation/screens/document_detail_screen.dart';
+import 'presentation/screens/milestone_claim_detail_screen.dart';
 import 'presentation/screens/workspace_notifications_screen.dart';
 
 /// Workspace Routes for Dev6 (Active Project Features: OWN-SCR-017..033)
@@ -59,12 +60,34 @@ final List<RouteBase> workspaceRoutes = [
         },
       ),
       GoRoute(
+        path: 'documents/:documentId',
+        builder: (context, state) {
+          final projectId = state.pathParameters['projectId'] ?? 'default-project';
+          final documentId = state.pathParameters['documentId'] ?? '';
+          return DocumentDetailScreen(
+            projectId: projectId,
+            documentId: documentId,
+          );
+        },
+      ),
+      GoRoute(
         path: 'finance',
         builder: (context, state) {
           final projectId = state.pathParameters['projectId'] ?? 'default-project';
           return ProjectWorkspaceShell(
             projectId: projectId,
             initialTabIndex: 3,
+          );
+        },
+      ),
+      GoRoute(
+        path: 'finance/claims/:claimId',
+        builder: (context, state) {
+          final projectId = state.pathParameters['projectId'] ?? 'default-project';
+          final claimId = state.pathParameters['claimId'] ?? '';
+          return MilestoneClaimDetailScreen(
+            projectId: projectId,
+            claimId: claimId,
           );
         },
       ),
@@ -104,7 +127,18 @@ final List<RouteBase> workspaceRoutes = [
       );
     },
   ),
-
+  // M6-07: Direct route supporting prototype path convention (/project/:projectId/documents/:documentId)
+  GoRoute(
+    path: '/project/:projectId/documents/:documentId',
+    builder: (context, state) {
+      final projectId = state.pathParameters['projectId'] ?? 'default-project';
+      final documentId = state.pathParameters['documentId'] ?? '';
+      return DocumentDetailScreen(
+        projectId: projectId,
+        documentId: documentId,
+      );
+    },
+  ),
   // M5-10: Direct route for published revision notifications.
   GoRoute(
     path: '/project/:projectId/notifications',
@@ -113,6 +147,18 @@ final List<RouteBase> workspaceRoutes = [
 
       return WorkspaceNotificationsScreen(
         projectId: projectId,
+      );
+    },
+  ),
+  // M6-11: Direct route supporting prototype path convention (/project/:projectId/finance/claim/:claimId)
+  GoRoute(
+    path: '/project/:projectId/finance/claim/:claimId',
+    builder: (context, state) {
+      final projectId = state.pathParameters['projectId'] ?? 'default-project';
+      final claimId = state.pathParameters['claimId'] ?? '';
+      return MilestoneClaimDetailScreen(
+        projectId: projectId,
+        claimId: claimId,
       );
     },
   ),

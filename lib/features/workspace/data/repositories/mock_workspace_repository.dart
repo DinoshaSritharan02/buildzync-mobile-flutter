@@ -1,18 +1,32 @@
+import 'dart:io';
 import '../../../../core/errors/exceptions.dart';
 import '../../../../mock/fixtures/active_project_fixture.dart';
+import '../../domain/models/document_comment.dart';
+import '../../domain/models/document_revision.dart';
+import '../../domain/models/external_payment_record.dart';
+import '../../domain/models/owner_finance_summary.dart';
+import '../../domain/models/project_claim.dart';
+import '../../domain/models/project_document.dart';
 import '../../domain/models/published_evidence_revision.dart';
 import '../../domain/models/published_revision_notification.dart';
 import '../../domain/models/rectification_history_entry.dart';
 import '../../domain/repositories/i_workspace_repository.dart';
 
-/// In-memory test/demo workspace repository for Dev6 Active Project
-/// inspection and reinspection. Not production authorization.
+/// In-memory test/demo workspace repository for Dev6 Active Project inspection and reinspection.
 class MockWorkspaceRepository implements IWorkspaceRepository {
   final Duration simulatedDelay;
   final Map<String, ActiveProjectModel> _projects;
   final Map<String, List<RectificationHistoryEntry>> _rectificationHistory = {};
   final Map<String, List<PublishedEvidenceRevision>> _evidenceRevisions = {};
   final Map<String, List<PublishedRevisionNotification>> _notifications = {};
+  final Map<String, List<ProjectDocument>> _documents = {};
+  final Map<String, List<DocumentRevision>> _documentRevisions = {};
+  final Map<String, List<DocumentComment>> _documentComments = {};
+  final Map<String, List<ProjectClaim>> _claims = {};
+  final Map<String, List<ExternalPaymentRecord>> _paymentRecords = {};
+  final Map<String, int> _baselineContracts = {};
+  final Map<String, int> _approvedVariations = {};
+  final Map<String, int> _approvedUnforeseen = {};
 
   MockWorkspaceRepository({
     this.simulatedDelay = Duration.zero,
@@ -84,6 +98,521 @@ class MockWorkspaceRepository implements IWorkspaceRepository {
         isRead: false,
         milestoneTitle: 'First Floor Superstructure',
         taskTitle: 'First floor column & beam reinforcement',
+      ),
+    ];
+
+    // Seed M6-07 Published Documents for 'proj-colombo-residence-01'
+    const pId = 'proj-colombo-residence-01';
+    _documents[pId] = [
+      ProjectDocument(
+        id: 'doc-01',
+        projectId: pId,
+        title: 'Ground Floor Structural Framing Plan',
+        category: 'Structural',
+        documentCode: 'DWG-STR-101',
+        currentRevisionNumber: 2,
+        currentVersionLabel: 'v2.0',
+        status: 'CurrentPublished',
+        publishedToOwner: true,
+        requiresAcknowledgment: true,
+        isAcknowledged: false,
+        publishedAt: DateTime(2026, 1, 20),
+        uploaderRole: 'Certified Structural Consultant',
+        fileType: 'PDF',
+        fileSize: '3.8 MB',
+        isDownloadPermitted: true,
+        previewAssetPath: 'assets/images/blueprint_bg.jpg',
+        previewType: 'image',
+        fileContentBytes: [0x25, 0x50, 0x44, 0x46, 0x2D, 0x31, 0x2E, 0x34, 0x0A, 0x25, 0x42, 0x75, 0x69, 0x6C, 0x64, 0x5A, 0x79, 0x6E, 0x63, 0x2D, 0x44, 0x6F, 0x63, 0x2D, 0x30, 0x31],
+        description: 'Revised column reinforcement schedules and slab beam framing layout for Havelock Villa Ground Floor.',
+        commentCount: 2,
+      ),
+      ProjectDocument(
+        id: 'doc-02',
+        projectId: pId,
+        title: 'Main Architectural Layout & Elevations',
+        category: 'Architectural',
+        documentCode: 'DWG-ARC-001',
+        currentRevisionNumber: 1,
+        currentVersionLabel: 'v1.0',
+        status: 'CurrentPublished',
+        publishedToOwner: true,
+        requiresAcknowledgment: true,
+        isAcknowledged: true,
+        acknowledgedAt: DateTime(2026, 1, 12, 14, 30),
+        acknowledgedBy: 'Project Owner',
+        acknowledgedRevisionNumber: 1,
+        publishedAt: DateTime(2026, 1, 5),
+        uploaderRole: 'Principal Architectural Practice',
+        fileType: 'PDF',
+        fileSize: '4.2 MB',
+        isDownloadPermitted: true,
+        previewAssetPath: 'assets/images/blueprint_bg.jpg',
+        previewType: 'image',
+        description: 'Approved architectural floor plans, sections, and street elevation layouts.',
+        commentCount: 1,
+      ),
+      ProjectDocument(
+        id: 'doc-03',
+        projectId: pId,
+        title: 'Ready-Mix Concrete Grade 30 28-Day Strength Test',
+        category: 'Lab Reports',
+        documentCode: 'LAB-CON-2026-01',
+        currentRevisionNumber: 1,
+        currentVersionLabel: 'v1.0',
+        status: 'CurrentPublished',
+        publishedToOwner: true,
+        requiresAcknowledgment: false,
+        isAcknowledged: false,
+        publishedAt: DateTime(2026, 1, 24),
+        uploaderRole: 'National Building Research Organisation (NBRO)',
+        fileType: 'PDF',
+        fileSize: '1.2 MB',
+        isDownloadPermitted: true,
+        previewType: 'pdf',
+        previewAssetPath: null,
+        description: 'Certified 28-day cylinder compressive strength test results for ground floor slab pour batch #4.',
+        commentCount: 0,
+      ),
+      ProjectDocument(
+        id: 'doc-04',
+        projectId: pId,
+        title: 'MEP Electrical Conduit Routing Schematics',
+        category: 'MEP',
+        documentCode: 'DWG-MEP-201',
+        currentRevisionNumber: 1,
+        currentVersionLabel: 'v1.0',
+        status: 'CurrentPublished',
+        publishedToOwner: true,
+        requiresAcknowledgment: false,
+        isAcknowledged: false,
+        publishedAt: DateTime(2026, 1, 15),
+        uploaderRole: 'Chartered MEP Engineer',
+        fileType: 'PDF',
+        fileSize: '2.5 MB',
+        isDownloadPermitted: true,
+        previewType: 'pdf',
+        previewAssetPath: null,
+        description: 'Concealed electrical conduit layouts, switchboard positions, and earthing specifications.',
+        commentCount: 0,
+      ),
+      ProjectDocument(
+        id: 'doc-05',
+        projectId: pId,
+        title: 'Contractor Cost Breakdown & Markups (Internal Only)',
+        category: 'Financial',
+        documentCode: 'PRV-INT-099',
+        currentRevisionNumber: 1,
+        currentVersionLabel: 'v1.0',
+        status: 'Draft',
+        publishedToOwner: false, // PM draft: Must NOT be returned to Owner!
+        requiresAcknowledgment: false,
+        isAcknowledged: false,
+        publishedAt: DateTime(2026, 1, 18),
+        uploaderRole: 'Contractor PM',
+        fileType: 'PDF',
+        fileSize: '850 KB',
+        isDownloadPermitted: false,
+        description: 'Private internal contractor cost calculation notes.',
+        commentCount: 0,
+      ),
+      ProjectDocument(
+        id: 'doc-06',
+        projectId: pId,
+        title: 'Withdrawn Drainage Connection Detail',
+        category: 'MEP',
+        documentCode: 'DWG-MEP-088',
+        currentRevisionNumber: 1,
+        currentVersionLabel: 'v1.0',
+        status: 'Withdrawn',
+        publishedToOwner: true,
+        requiresAcknowledgment: false,
+        isAcknowledged: false,
+        publishedAt: DateTime(2026, 1, 8),
+        uploaderRole: 'Chartered MEP Engineer',
+        fileType: 'PDF',
+        fileSize: '1.9 MB',
+        isDownloadPermitted: true,
+        previewType: 'pdf',
+        description: 'Withdrawn drainage detail superseded by municipal water board revision.',
+        commentCount: 0,
+      ),
+      ProjectDocument(
+        id: 'doc-07',
+        projectId: pId,
+        title: 'Structural Steel Column Details (DWG)',
+        category: 'Structural',
+        documentCode: 'DWG-CAD-701',
+        currentRevisionNumber: 1,
+        currentVersionLabel: 'v1.0',
+        status: 'CurrentPublished',
+        publishedToOwner: true,
+        requiresAcknowledgment: false,
+        isAcknowledged: false,
+        publishedAt: DateTime(2026, 1, 22),
+        uploaderRole: 'Certified Structural Consultant',
+        fileType: 'DWG',
+        fileSize: '7.4 MB',
+        isDownloadPermitted: true,
+        previewType: 'unsupported',
+        previewAssetPath: null,
+        fileContentBytes: [0x41, 0x43, 0x31, 0x30, 0x32, 0x37, 0x00, 0x00],
+        description: 'AutoCAD raw drawing file for structural steel column fabrication.',
+        commentCount: 0,
+      ),
+    ];
+
+    // Seed document revisions
+    _documentRevisions['doc-01'] = [
+      DocumentRevision(
+        id: 'rev-01-01',
+        documentId: 'doc-01',
+        revisionNumber: 1,
+        versionLabel: 'v1.0',
+        publishedAt: DateTime(2026, 1, 10),
+        publishedBy: 'Contractor PM',
+        revisionNotes: 'Initial preliminary structural framing issue.',
+        status: 'Superseded',
+        publishedToOwner: true,
+        isCurrent: false,
+        requiresAcknowledgment: true,
+        isAcknowledged: true,
+        acknowledgedAt: DateTime(2026, 1, 11),
+        previewAssetPath: 'assets/images/blueprint_bg.jpg',
+        previewType: 'image',
+      ),
+      DocumentRevision(
+        id: 'rev-01-02',
+        documentId: 'doc-01',
+        revisionNumber: 2,
+        versionLabel: 'v2.0',
+        publishedAt: DateTime(2026, 1, 20),
+        publishedBy: 'Contractor PM',
+        revisionNotes: 'Modified rebar tie spacing on Column C3 and reinforced edge beam B2.',
+        status: 'CurrentPublished',
+        publishedToOwner: true,
+        isCurrent: true,
+        requiresAcknowledgment: true,
+        isAcknowledged: false,
+        previewAssetPath: 'assets/images/blueprint_bg.jpg',
+        previewType: 'image',
+        fileContentBytes: [0x25, 0x50, 0x44, 0x46, 0x2D, 0x31, 0x2E, 0x34, 0x0A, 0x25, 0x42, 0x75, 0x69, 0x6C, 0x64, 0x5A, 0x79, 0x6E, 0x63, 0x2D, 0x44, 0x6F, 0x63, 0x2D, 0x30, 0x31, 0x2D, 0x72, 0x65, 0x76, 0x32],
+      ),
+      DocumentRevision(
+        id: 'rev-01-03-draft',
+        documentId: 'doc-01',
+        revisionNumber: 3,
+        versionLabel: 'v3.0',
+        publishedAt: DateTime(2026, 1, 25),
+        publishedBy: 'Contractor PM',
+        revisionNotes: 'Internal contractor unapproved draft revision.',
+        status: 'Draft',
+        publishedToOwner: false, // Draft: MUST NOT be visible to Owner!
+        isCurrent: false,
+      ),
+    ];
+
+    _documentRevisions['doc-02'] = [
+      DocumentRevision(
+        id: 'rev-02-01',
+        documentId: 'doc-02',
+        revisionNumber: 1,
+        versionLabel: 'v1.0',
+        publishedAt: DateTime(2026, 1, 5),
+        publishedBy: 'Principal Architectural Practice',
+        revisionNotes: 'Issued for construction after planning approval.',
+        status: 'CurrentPublished',
+        publishedToOwner: true,
+        isCurrent: true,
+        requiresAcknowledgment: true,
+        isAcknowledged: true,
+        acknowledgedAt: DateTime(2026, 1, 12, 14, 30),
+        previewAssetPath: 'assets/images/blueprint_bg.jpg',
+        previewType: 'image',
+      ),
+    ];
+
+    _documentRevisions['doc-03'] = [
+      DocumentRevision(
+        id: 'rev-03-01',
+        documentId: 'doc-03',
+        revisionNumber: 1,
+        versionLabel: 'v1.0',
+        publishedAt: DateTime(2026, 1, 24),
+        publishedBy: 'NBRO Materials Testing Lab',
+        revisionNotes: 'Official lab compressive test certificate.',
+        status: 'CurrentPublished',
+        publishedToOwner: true,
+        isCurrent: true,
+        previewType: 'pdf',
+      ),
+    ];
+
+    _documentRevisions['doc-04'] = [
+      DocumentRevision(
+        id: 'rev-04-01',
+        documentId: 'doc-04',
+        revisionNumber: 1,
+        versionLabel: 'v1.0',
+        publishedAt: DateTime(2026, 1, 15),
+        publishedBy: 'Chartered MEP Engineer',
+        revisionNotes: 'First coordinated electrical routing issue.',
+        status: 'CurrentPublished',
+        publishedToOwner: true,
+        isCurrent: true,
+        previewType: 'pdf',
+      ),
+    ];
+
+    _documentRevisions['doc-05'] = [
+      DocumentRevision(
+        id: 'rev-05-01',
+        documentId: 'doc-05',
+        revisionNumber: 1,
+        versionLabel: 'v1.0',
+        publishedAt: DateTime(2026, 1, 18),
+        publishedBy: 'Contractor PM',
+        revisionNotes: 'Internal draft estimation markup.',
+        status: 'Draft',
+        publishedToOwner: false,
+        isCurrent: true,
+      ),
+    ];
+
+    _documentRevisions['doc-06'] = [
+      DocumentRevision(
+        id: 'rev-06-01',
+        documentId: 'doc-06',
+        revisionNumber: 1,
+        versionLabel: 'v1.0',
+        publishedAt: DateTime(2026, 1, 8),
+        publishedBy: 'Chartered MEP Engineer',
+        revisionNotes: 'Withdrawn due to municipal sewer route alignment change.',
+        status: 'Withdrawn',
+        publishedToOwner: true,
+        isCurrent: true,
+        previewType: 'pdf',
+      ),
+    ];
+
+    _documentRevisions['doc-07'] = [
+      DocumentRevision(
+        id: 'rev-07-01',
+        documentId: 'doc-07',
+        revisionNumber: 1,
+        versionLabel: 'v1.0',
+        publishedAt: DateTime(2026, 1, 22),
+        publishedBy: 'Certified Structural Consultant',
+        revisionNotes: 'Initial CAD DWG release.',
+        status: 'CurrentPublished',
+        publishedToOwner: true,
+        isCurrent: true,
+        fileType: 'DWG',
+        previewType: 'unsupported',
+        fileSize: '7.4 MB',
+        fileContentBytes: [0x41, 0x43, 0x31, 0x30, 0x32, 0x37, 0x00, 0x00],
+      ),
+    ];
+
+    // Seed document comments
+    _documentComments['doc-01'] = [
+      DocumentComment(
+        id: 'cm-01-01',
+        documentId: 'doc-01',
+        revisionNumber: 2,
+        authorName: 'Contractor PM',
+        authorRole: 'Contractor PM',
+        comment: 'Please inspect the updated rebar cage specifications on sheet 2.',
+        createdAt: DateTime(2026, 1, 20, 10, 15),
+        isOwner: false,
+      ),
+      DocumentComment(
+        id: 'cm-01-02',
+        documentId: 'doc-01',
+        revisionNumber: 2,
+        authorName: 'Project Owner',
+        authorRole: 'Project Owner',
+        comment: 'Confirming structural engineer has verified stirrup spacing.',
+        createdAt: DateTime(2026, 1, 21, 11, 45),
+        isOwner: true,
+      ),
+    ];
+
+    _documentComments['doc-02'] = [
+      DocumentComment(
+        id: 'cm-02-01',
+        documentId: 'doc-02',
+        revisionNumber: 1,
+        authorName: 'Project Owner',
+        authorRole: 'Project Owner',
+        comment: 'Living room window sill height confirmed at 900mm.',
+        createdAt: DateTime(2026, 1, 12, 14, 10),
+        isOwner: true,
+      ),
+    ];
+
+    // M6-11: Seed Financial Summary & Baseline Accounting
+    const colomboId = 'proj-colombo-residence-01';
+    _baselineContracts[colomboId] = 3450000000; // LKR 34,500,000.00
+    _approvedVariations[colomboId] = 150000000; // LKR 1,500,000.00
+    _approvedUnforeseen[colomboId] = 50000000;  // LKR 500,000.00
+
+    _claims[colomboId] = [
+      ProjectClaim(
+        id: 'claim-01',
+        projectId: colomboId,
+        claimNumber: 'CLM-001',
+        milestoneId: 'ms-01',
+        milestoneTitle: 'Substructure & Foundation Works',
+        claimAmountCents: 650000000, // LKR 6,500,000.00
+        status: ClaimStatus.paidAcknowledged,
+        version: 3,
+        submittedAt: DateTime(2026, 1, 15, 10, 0),
+        decidedAt: DateTime(2026, 1, 17, 14, 30),
+        supportingEvidenceTitle: 'Foundation Concrete Core Cube Test & Inspection Signoff',
+        supportingEvidenceDocId: 'doc-05',
+        plannedBaseCostCents: 650000000,
+        variationExtraCostCents: 0,
+        unforeseenExtraCostCents: 0,
+        isOwnerEligibleToDecide: false,
+        contractorName: 'Apex Builders Ltd',
+      ),
+      ProjectClaim(
+        id: 'claim-02',
+        projectId: colomboId,
+        claimNumber: 'CLM-002',
+        milestoneId: 'ms-02',
+        milestoneTitle: 'Ground Floor Superstructure',
+        claimAmountCents: 550000000, // LKR 5,500,000.00
+        status: ClaimStatus.paidAcknowledged,
+        version: 3,
+        submittedAt: DateTime(2026, 2, 20, 11, 0),
+        decidedAt: DateTime(2026, 2, 22, 16, 0),
+        supportingEvidenceTitle: 'Ground Floor Columns Pour Records & QA Signoff',
+        supportingEvidenceDocId: 'doc-02',
+        plannedBaseCostCents: 550000000,
+        variationExtraCostCents: 0,
+        unforeseenExtraCostCents: 0,
+        isOwnerEligibleToDecide: false,
+        contractorName: 'Apex Builders Ltd',
+      ),
+      ProjectClaim(
+        id: 'claim-03',
+        projectId: colomboId,
+        claimNumber: 'CLM-003',
+        milestoneId: 'ms-03',
+        milestoneTitle: 'First Floor Columns & Slab Casting',
+        claimAmountCents: 480000000, // LKR 4,800,000.00
+        status: ClaimStatus.submitted,
+        version: 1,
+        submittedAt: DateTime(2026, 3, 10, 9, 30),
+        supportingEvidenceTitle: 'First Floor Slab Formwork, Rebar QA & Pre-Pour Inspection',
+        supportingEvidenceDocId: 'doc-01',
+        plannedBaseCostCents: 400000000, // LKR 4,000,000.00
+        variationExtraCostCents: 50000000, // LKR 500,000.00
+        unforeseenExtraCostCents: 30000000, // LKR 300,000.00
+        extraCostReason: 'Owner-requested architectural balcony cantilever extension (LKR 500K) + high-tensile steel grade substitution necessitated by port clearance delay (LKR 300K).',
+        isOwnerEligibleToDecide: true,
+        contractorName: 'Apex Builders Ltd',
+      ),
+      ProjectClaim(
+        id: 'claim-04',
+        projectId: colomboId,
+        claimNumber: 'CLM-004',
+        milestoneId: 'ms-04',
+        milestoneTitle: 'Roof Truss Fabrication & Waterproofing',
+        claimAmountCents: 320000000, // LKR 3,200,000.00
+        status: ClaimStatus.approved,
+        version: 2,
+        submittedAt: DateTime(2026, 3, 15, 14, 0),
+        decidedAt: DateTime(2026, 3, 18, 10, 15),
+        supportingEvidenceTitle: 'Structural Steel Truss Mill Certificates & Primer Inspection',
+        supportingEvidenceDocId: 'doc-03',
+        plannedBaseCostCents: 320000000,
+        variationExtraCostCents: 0,
+        unforeseenExtraCostCents: 0,
+        isOwnerEligibleToDecide: true,
+        contractorName: 'Apex Builders Ltd',
+      ),
+      ProjectClaim(
+        id: 'claim-05',
+        projectId: colomboId,
+        claimNumber: 'CLM-005',
+        milestoneId: 'ms-05',
+        milestoneTitle: 'Internal Plastering & Electrical Conduiting',
+        claimAmountCents: 250000000, // LKR 2,500,000.00
+        status: ClaimStatus.paidSent,
+        version: 3,
+        submittedAt: DateTime(2026, 3, 18, 16, 0),
+        decidedAt: DateTime(2026, 3, 20, 11, 0),
+        supportingEvidenceTitle: 'Plastering Surface Evenness & Conduit Pressure Testing Report',
+        plannedBaseCostCents: 250000000,
+        variationExtraCostCents: 0,
+        unforeseenExtraCostCents: 0,
+        isOwnerEligibleToDecide: false,
+        contractorName: 'Apex Builders Ltd',
+      ),
+      // Internal draft claim (Contractor draft - MUST NOT be visible to Owner!)
+      ProjectClaim(
+        id: 'claim-draft-06',
+        projectId: colomboId,
+        claimNumber: 'CLM-DRAFT-006',
+        milestoneId: 'ms-06',
+        milestoneTitle: 'External Painting & Glazing Work in Progress',
+        claimAmountCents: 180000000,
+        status: ClaimStatus.submitted,
+        version: 1,
+        submittedAt: DateTime(2026, 3, 22, 8, 0),
+        supportingEvidenceTitle: 'Internal Contractor BOQ Prep Draft',
+        plannedBaseCostCents: 180000000,
+        isOwnerEligibleToDecide: false,
+        contractorName: 'Apex Builders Ltd',
+      ),
+    ];
+
+    _paymentRecords[colomboId] = [
+      ExternalPaymentRecord(
+        id: 'pay-01',
+        projectId: colomboId,
+        claimId: 'claim-01',
+        claimTitle: 'Substructure & Foundation Works',
+        amountSentCents: 650000000, // LKR 6,500,000.00
+        amountAcknowledgedCents: 650000000,
+        dateSent: DateTime(2026, 1, 18, 10, 30),
+        paymentMethod: 'Bank Transfer (Commercial Bank)',
+        referenceNumber: 'TXN-9018241',
+        receiptDocumentName: 'Transfer-Slip-TXN-9018241.pdf',
+        contractorAcknowledged: true,
+        acknowledgedAt: DateTime(2026, 1, 19, 14, 0),
+        officialReceiptNumber: 'REC-2026-012',
+      ),
+      ExternalPaymentRecord(
+        id: 'pay-02',
+        projectId: colomboId,
+        claimId: 'claim-02',
+        claimTitle: 'Ground Floor Superstructure',
+        amountSentCents: 550000000, // LKR 5,500,000.00
+        amountAcknowledgedCents: 550000000,
+        dateSent: DateTime(2026, 2, 23, 11, 15),
+        paymentMethod: 'Bank Transfer (Commercial Bank)',
+        referenceNumber: 'TXN-9430192',
+        receiptDocumentName: 'Transfer-Slip-TXN-9430192.pdf',
+        contractorAcknowledged: true,
+        acknowledgedAt: DateTime(2026, 2, 24, 15, 30),
+        officialReceiptNumber: 'REC-2026-045',
+      ),
+      ExternalPaymentRecord(
+        id: 'pay-03',
+        projectId: colomboId,
+        claimId: 'claim-05',
+        claimTitle: 'Internal Plastering & Electrical Conduiting',
+        amountSentCents: 250000000, // LKR 2,500,000.00
+        amountAcknowledgedCents: null,
+        dateSent: DateTime(2026, 3, 21, 9, 45),
+        paymentMethod: 'Bank Transfer (Commercial Bank)',
+        referenceNumber: 'TXN-8842101',
+        receiptDocumentName: 'Transfer-Slip-TXN-8842101.pdf',
+        contractorAcknowledged: false, // In Transit / Awaiting PM verification
       ),
     ];
   }
@@ -634,6 +1163,632 @@ class MockWorkspaceRepository implements IWorkspaceRepository {
           .map((m) => m.id == milestone.id ? milestone : m)
           .toList(),
     );
+  }
+
+  @override
+  Future<List<ProjectDocument>> getProjectDocuments(
+    String projectId, {
+    String? category,
+  }) async {
+    await _wait();
+    await getActiveProject(projectId);
+
+    final docs = _documents[projectId] ??
+        (projectId == 'default-project' ? _documents['proj-colombo-residence-01'] : null) ??
+        [];
+
+    // Exclude private PM drafts from Owner results
+    final publishedDocs = docs.where((d) => d.publishedToOwner).toList();
+
+    if (category == null || category.trim().isEmpty || category.toLowerCase() == 'all') {
+      return publishedDocs;
+    }
+
+    return publishedDocs
+        .where((d) => d.category.toLowerCase() == category.trim().toLowerCase())
+        .toList();
+  }
+
+  @override
+  Future<ProjectDocument> getDocumentDetail(
+    String projectId,
+    String documentId,
+  ) async {
+    await _wait();
+    await getActiveProject(projectId);
+
+    final docs = _documents[projectId] ??
+        (projectId == 'default-project' ? _documents['proj-colombo-residence-01'] : null) ??
+        [];
+
+    final doc = docs.cast<ProjectDocument?>().firstWhere(
+          (d) => d?.id == documentId,
+          orElse: () => null,
+        );
+
+    if (doc == null) {
+      throw NotFoundException('Document "$documentId" not found in project "$projectId".');
+    }
+
+    if (!doc.publishedToOwner) {
+      throw const ForbiddenException('Document is an internal private draft not published to Owner.');
+    }
+
+    return doc;
+  }
+
+  @override
+  Future<List<DocumentRevision>> getDocumentRevisions(
+    String projectId,
+    String documentId,
+  ) async {
+    await _wait();
+    await getDocumentDetail(projectId, documentId);
+
+    final revisions = _documentRevisions[documentId] ?? [];
+    // Hide unpublished draft revisions from Owner view!
+    return revisions.where((r) => r.publishedToOwner).toList();
+  }
+
+  @override
+  Future<List<DocumentComment>> getDocumentComments(
+    String projectId,
+    String documentId,
+  ) async {
+    await _wait();
+    await getDocumentDetail(projectId, documentId);
+
+    return List<DocumentComment>.from(_documentComments[documentId] ?? []);
+  }
+
+  @override
+  Future<DocumentComment> submitDocumentComment({
+    required String projectId,
+    required String documentId,
+    required String comment,
+    int? revisionNumber,
+  }) async {
+    await _wait();
+    final doc = await getDocumentDetail(projectId, documentId);
+
+    final trimmed = comment.trim();
+    if (trimmed.isEmpty) {
+      throw ArgumentError('Comment cannot be empty.');
+    }
+
+    final newComment = DocumentComment(
+      id: 'cm-${DateTime.now().millisecondsSinceEpoch}',
+      documentId: documentId,
+      revisionNumber: revisionNumber ?? doc.currentRevisionNumber,
+      authorName: 'Project Owner',
+      authorRole: 'Project Owner',
+      comment: trimmed,
+      createdAt: DateTime.now(),
+      isOwner: true,
+    );
+
+    final commentsList = _documentComments.putIfAbsent(documentId, () => []);
+    commentsList.add(newComment);
+
+    final docs = _documents[projectId] ?? _documents['proj-colombo-residence-01'] ?? [];
+    final docIndex = docs.indexWhere((d) => d.id == documentId);
+    if (docIndex != -1) {
+      docs[docIndex] = docs[docIndex].copyWith(
+        commentCount: docs[docIndex].commentCount + 1,
+      );
+    }
+
+    return newComment;
+  }
+
+  @override
+  Future<ProjectDocument> acknowledgeDocumentRevision({
+    required String projectId,
+    required String documentId,
+    required int revisionNumber,
+  }) async {
+    await _wait();
+    final doc = await getDocumentDetail(projectId, documentId);
+
+    if (doc.currentRevisionNumber != revisionNumber) {
+      throw ConflictException(
+        'Cannot acknowledge stale revision $revisionNumber. The document is currently at revision ${doc.currentVersionLabel} (rev ${doc.currentRevisionNumber}). Please refresh and review latest sheet.',
+      );
+    }
+
+    if (doc.isAcknowledged && doc.acknowledgedRevisionNumber == revisionNumber) {
+      return doc;
+    }
+
+    final updatedDoc = doc.copyWith(
+      isAcknowledged: true,
+      acknowledgedAt: DateTime.now(),
+      acknowledgedBy: 'Project Owner',
+      acknowledgedRevisionNumber: revisionNumber,
+      requiresAcknowledgment: false,
+    );
+
+    final docs = _documents[projectId] ?? _documents['proj-colombo-residence-01'] ?? [];
+    final docIdx = docs.indexWhere((d) => d.id == documentId);
+    if (docIdx != -1) {
+      docs[docIdx] = updatedDoc;
+    }
+
+    final revisions = _documentRevisions[documentId];
+    if (revisions != null) {
+      final revIdx = revisions.indexWhere((r) => r.revisionNumber == revisionNumber);
+      if (revIdx != -1) {
+        revisions[revIdx] = revisions[revIdx].copyWith(
+          isAcknowledged: true,
+          acknowledgedAt: DateTime.now(),
+          requiresAcknowledgment: false,
+        );
+      }
+    }
+
+    return updatedDoc;
+  }
+
+  @override
+  Future<String> downloadDocumentRevision({
+    required String projectId,
+    required String documentId,
+    required int revisionNumber,
+    String? targetDirectoryPath,
+  }) async {
+    await _wait();
+    if (projectId == 'unauthorized-project-403') {
+      throw const ForbiddenException('Project access denied.');
+    }
+    final doc = await getDocumentDetail(projectId, documentId);
+
+    if (!doc.isDownloadPermitted) {
+      throw const ForbiddenException('Download is not permitted for this document.');
+    }
+
+    final revisions = _documentRevisions[documentId] ?? [];
+    final rev = revisions.firstWhere(
+      (r) => r.revisionNumber == revisionNumber,
+      orElse: () => throw NotFoundException('Document revision $revisionNumber not found.'),
+    );
+
+    if (rev.status == 'Withdrawn' || doc.status == 'Withdrawn') {
+      throw const ConflictException('Cannot download a withdrawn document revision.');
+    }
+
+    final bytes = rev.fileContentBytes ??
+        doc.fileContentBytes ??
+        (doc.fileType.toUpperCase() == 'PDF'
+            ? [0x25, 0x50, 0x44, 0x46, 0x2D, 0x31, 0x2E, 0x34, 0x0A, 0x25, 0xD0, 0xD4, 0xC5, 0xD8, 0x0A]
+            : [0x42, 0x55, 0x49, 0x4C, 0x44, 0x5A, 0x59, 0x4E, 0x43]);
+
+    final dirPath = targetDirectoryPath ?? '${Directory.systemTemp.path}/BuildZync/Downloads';
+    final targetDir = Directory(dirPath);
+    if (!targetDir.existsSync()) {
+      targetDir.createSync(recursive: true);
+    }
+
+    final fileName = '${doc.documentCode}_rev$revisionNumber.${doc.fileType.toLowerCase()}';
+    final targetFile = File('${targetDir.path}/$fileName');
+    targetFile.writeAsBytesSync(bytes, flush: true);
+
+    if (!targetFile.existsSync() || targetFile.lengthSync() == 0) {
+      throw Exception('Failed to write downloaded document bytes to disk.');
+    }
+
+    return targetFile.path;
+  }
+
+  @override
+  Future<void> simulatePmPublishNewRevision({
+    required String projectId,
+    required String documentId,
+    required int newRevisionNumber,
+    required String newVersionLabel,
+    required String revisionNotes,
+    bool requiresAcknowledgment = true,
+  }) async {
+    await _wait();
+    final doc = await getDocumentDetail(projectId, documentId);
+
+    final revisions = _documentRevisions.putIfAbsent(documentId, () => []);
+    for (int i = 0; i < revisions.length; i++) {
+      if (revisions[i].isCurrent) {
+        revisions[i] = revisions[i].copyWith(
+          isCurrent: false,
+          status: 'Superseded',
+        );
+      }
+    }
+
+    final newRev = DocumentRevision(
+      id: 'rev-$documentId-$newRevisionNumber',
+      documentId: documentId,
+      revisionNumber: newRevisionNumber,
+      versionLabel: newVersionLabel,
+      publishedAt: DateTime.now(),
+      publishedBy: 'Contractor PM',
+      revisionNotes: revisionNotes,
+      status: 'CurrentPublished',
+      publishedToOwner: true,
+      isCurrent: true,
+      requiresAcknowledgment: requiresAcknowledgment,
+      isAcknowledged: false,
+      previewAssetPath: doc.previewAssetPath,
+      previewType: doc.previewType,
+    );
+    revisions.add(newRev);
+
+    final updatedDoc = doc.copyWith(
+      currentRevisionNumber: newRevisionNumber,
+      currentVersionLabel: newVersionLabel,
+      status: 'CurrentPublished',
+      requiresAcknowledgment: requiresAcknowledgment,
+      isAcknowledged: false,
+      acknowledgedAt: null,
+      acknowledgedBy: null,
+      acknowledgedRevisionNumber: null,
+      publishedAt: DateTime.now(),
+    );
+
+    final docs = _documents[projectId] ?? _documents['proj-colombo-residence-01'] ?? [];
+    final docIdx = docs.indexWhere((d) => d.id == documentId);
+    if (docIdx != -1) {
+      docs[docIdx] = updatedDoc;
+    }
+  }
+
+  @override
+  Future<void> simulatePmWithdrawRevision({
+    required String projectId,
+    required String documentId,
+    required int revisionNumber,
+    required String reason,
+  }) async {
+    await _wait();
+    final doc = await getDocumentDetail(projectId, documentId);
+
+    final revisions = _documentRevisions[documentId] ?? [];
+    final revIdx = revisions.indexWhere((r) => r.revisionNumber == revisionNumber);
+    if (revIdx != -1) {
+      revisions[revIdx] = revisions[revIdx].copyWith(
+        status: 'Withdrawn',
+        revisionNotes: '${revisions[revIdx].revisionNotes} [Withdrawn: $reason]',
+      );
+    }
+
+    if (doc.currentRevisionNumber == revisionNumber) {
+      final updatedDoc = doc.copyWith(status: 'Withdrawn');
+      final docs = _documents[projectId] ?? _documents['proj-colombo-residence-01'] ?? [];
+      final docIdx = docs.indexWhere((d) => d.id == documentId);
+      if (docIdx != -1) {
+        docs[docIdx] = updatedDoc;
+      }
+    }
+  }
+
+  // ==========================================
+  // M6-11: OWNER FINANCE & CLAIMS OPERATIONS
+  // ==========================================
+
+  @override
+  Future<OwnerFinanceSummary> getFinanceSummary(String projectId) async {
+    await _wait();
+    if (projectId == 'network-error-project') {
+      throw const NetworkException('Simulated network failure.');
+    }
+    if (projectId == 'unauthorized-project-403') {
+      throw const ForbiddenException('Project finance access denied.');
+    }
+
+    final baseline = _baselineContracts[projectId] ??
+        _baselineContracts['proj-colombo-residence-01'] ??
+        3450000000;
+    final variations = _approvedVariations[projectId] ??
+        _approvedVariations['proj-colombo-residence-01'] ??
+        0;
+    final unforeseen = _approvedUnforeseen[projectId] ??
+        _approvedUnforeseen['proj-colombo-residence-01'] ??
+        0;
+
+    final payments = _paymentRecords[projectId] ??
+        _paymentRecords['proj-colombo-residence-01'] ??
+        [];
+
+    final verifiedPaid = payments
+        .where((p) => p.contractorAcknowledged)
+        .fold<int>(
+          0,
+          (sum, p) => sum + (p.amountAcknowledgedCents ?? p.amountSentCents),
+        );
+
+    final paymentSentPending = payments
+        .where((p) => !p.contractorAcknowledged)
+        .fold<int>(0, (sum, p) => sum + p.amountSentCents);
+
+    return OwnerFinanceSummary(
+      projectId: projectId,
+      baselineContractCents: baseline,
+      approvedVariationsCents: variations,
+      approvedUnforeseenCents: unforeseen,
+      verifiedPaidTotalCents: verifiedPaid,
+      paymentSentPendingCents: paymentSentPending,
+      materialAdvanceTotalCents: 0,
+      materialAdvanceAllocatedCents: 0,
+    );
+  }
+
+  @override
+  Future<List<ProjectClaim>> getProjectClaims(
+    String projectId, {
+    ClaimStatus? statusFilter,
+  }) async {
+    await _wait();
+    if (projectId == 'network-error-project') {
+      throw const NetworkException('Simulated network failure.');
+    }
+    if (projectId == 'unauthorized-project-403') {
+      throw const ForbiddenException('Project claims access denied.');
+    }
+
+    final claims = _claims[projectId] ??
+        _claims['proj-colombo-residence-01'] ??
+        [];
+
+    // Exclude contractor-private drafts from Owner visibility
+    final ownerVisible = claims.where(
+      (c) =>
+          !c.id.startsWith('claim-draft') &&
+          !c.claimNumber.toUpperCase().contains('DRAFT'),
+    );
+
+    if (statusFilter != null) {
+      return ownerVisible.where((c) => c.status == statusFilter).toList();
+    }
+    return ownerVisible.toList();
+  }
+
+  @override
+  Future<ProjectClaim> getClaimDetail(
+    String projectId,
+    String claimId,
+  ) async {
+    await _wait();
+    if (projectId == 'network-error-project') {
+      throw const NetworkException('Simulated network failure.');
+    }
+    if (projectId == 'unauthorized-project-403') {
+      throw const ForbiddenException('Project claims access denied.');
+    }
+
+    final claims = _claims[projectId] ??
+        _claims['proj-colombo-residence-01'] ??
+        [];
+
+    final match = claims.firstWhere(
+      (c) =>
+          c.id == claimId &&
+          !c.id.startsWith('claim-draft') &&
+          !c.claimNumber.toUpperCase().contains('DRAFT'),
+      orElse: () => throw NotFoundException('Milestone claim $claimId not found.'),
+    );
+
+    return match;
+  }
+
+  @override
+  Future<ProjectClaim> approveClaim({
+    required String projectId,
+    required String claimId,
+    required int version,
+  }) async {
+    await _wait();
+    final claim = await getClaimDetail(projectId, claimId);
+
+    if (claim.version != version) {
+      throw ConflictException(
+        'Claim version conflict. Expected version $version but found ${claim.version}. Please refresh.',
+      );
+    }
+
+    if (claim.status != ClaimStatus.submitted &&
+        claim.status != ClaimStatus.clarificationRequested) {
+      throw StateError(
+        'Cannot approve claim in status ${claim.status.displayName}.',
+      );
+    }
+
+    final updated = claim.copyWith(
+      status: ClaimStatus.approved,
+      version: version + 1,
+      decidedAt: DateTime.now(),
+    );
+
+    final claims = _claims[projectId] ?? _claims['proj-colombo-residence-01'] ?? [];
+    final idx = claims.indexWhere((c) => c.id == claimId);
+    if (idx != -1) {
+      claims[idx] = updated;
+    }
+
+    return updated;
+  }
+
+  @override
+  Future<ProjectClaim> rejectClaim({
+    required String projectId,
+    required String claimId,
+    required int version,
+    required String reason,
+  }) async {
+    await _wait();
+    if (reason.trim().isEmpty) {
+      throw ArgumentError(
+        'Rejection reason is mandatory and cannot be empty.',
+      );
+    }
+
+    final claim = await getClaimDetail(projectId, claimId);
+
+    if (claim.version != version) {
+      throw ConflictException(
+        'Claim version conflict. Expected version $version but found ${claim.version}. Please refresh.',
+      );
+    }
+
+    if (claim.status != ClaimStatus.submitted &&
+        claim.status != ClaimStatus.clarificationRequested) {
+      throw StateError(
+        'Cannot reject claim in status ${claim.status.displayName}.',
+      );
+    }
+
+    final updated = claim.copyWith(
+      status: ClaimStatus.rejected,
+      rejectionReason: reason.trim(),
+      version: version + 1,
+      decidedAt: DateTime.now(),
+    );
+
+    final claims = _claims[projectId] ?? _claims['proj-colombo-residence-01'] ?? [];
+    final idx = claims.indexWhere((c) => c.id == claimId);
+    if (idx != -1) {
+      claims[idx] = updated;
+    }
+
+    return updated;
+  }
+
+  @override
+  Future<ExternalPaymentRecord> recordExternalPaymentSent({
+    required String projectId,
+    required String claimId,
+    required int amountSentCents,
+    required String paymentMethod,
+    required String referenceNumber,
+    String? receiptDocumentName,
+    String? receiptAssetPath,
+  }) async {
+    await _wait();
+    if (amountSentCents <= 0) {
+      throw ArgumentError('Payment amount must be greater than zero.');
+    }
+
+    final cleanRef = referenceNumber.trim();
+    if (cleanRef.isEmpty) {
+      throw ArgumentError('Bank transfer reference number is required.');
+    }
+
+    final claim = await getClaimDetail(projectId, claimId);
+    if (claim.status != ClaimStatus.approved &&
+        claim.status != ClaimStatus.paidSent) {
+      throw StateError(
+        'Cannot record external payment for claim in status ${claim.status.displayName}.',
+      );
+    }
+
+    final payments = _paymentRecords.putIfAbsent(
+      projectId,
+      () => List.from(_paymentRecords['proj-colombo-residence-01'] ?? []),
+    );
+
+    // Idempotency / duplicate reference guard
+    final isDuplicate = payments.any(
+      (p) => p.referenceNumber.trim().toLowerCase() == cleanRef.toLowerCase(),
+    );
+    if (isDuplicate) {
+      throw ConflictException(
+        'A payment record with reference "$cleanRef" has already been logged for this project.',
+      );
+    }
+
+    final newRecord = ExternalPaymentRecord(
+      id: 'pay-${DateTime.now().millisecondsSinceEpoch}',
+      projectId: projectId,
+      claimId: claimId,
+      claimTitle: claim.milestoneTitle,
+      amountSentCents: amountSentCents,
+      dateSent: DateTime.now(),
+      paymentMethod: paymentMethod,
+      referenceNumber: cleanRef,
+      receiptDocumentName: receiptDocumentName,
+      receiptAssetPath: receiptAssetPath,
+      contractorAcknowledged: false, // Invariant: proof upload is NOT verified paid!
+    );
+
+    payments.insert(0, newRecord);
+
+    // Update claim status to paidSent
+    final claims = _claims[projectId] ?? _claims['proj-colombo-residence-01'] ?? [];
+    final idx = claims.indexWhere((c) => c.id == claimId);
+    if (idx != -1) {
+      claims[idx] = claims[idx].copyWith(
+        status: ClaimStatus.paidSent,
+        version: claims[idx].version + 1,
+      );
+    }
+
+    return newRecord;
+  }
+
+  @override
+  Future<List<ExternalPaymentRecord>> getPaymentHistory(
+    String projectId, {
+    String? claimId,
+  }) async {
+    await _wait();
+    if (projectId == 'network-error-project') {
+      throw const NetworkException('Simulated network failure.');
+    }
+    if (projectId == 'unauthorized-project-403') {
+      throw const ForbiddenException('Project payments access denied.');
+    }
+
+    final payments = _paymentRecords[projectId] ??
+        _paymentRecords['proj-colombo-residence-01'] ??
+        [];
+
+    if (claimId != null) {
+      return payments.where((p) => p.claimId == claimId).toList();
+    }
+    return List.unmodifiable(payments);
+  }
+
+  @override
+  Future<void> simulatePmVerifyBankPayment({
+    required String projectId,
+    required String paymentRecordId,
+    required int verifiedAmountCents,
+    String? receiptNumber,
+  }) async {
+    await _wait();
+    final payments = _paymentRecords[projectId] ??
+        _paymentRecords['proj-colombo-residence-01'] ??
+        [];
+
+    final idx = payments.indexWhere((p) => p.id == paymentRecordId);
+    if (idx == -1) {
+      throw NotFoundException('Payment record $paymentRecordId not found.');
+    }
+
+    final target = payments[idx];
+    final updated = target.copyWith(
+      contractorAcknowledged: true,
+      amountAcknowledgedCents: verifiedAmountCents,
+      acknowledgedAt: DateTime.now(),
+      officialReceiptNumber: receiptNumber ??
+          'REC-${DateTime.now().millisecondsSinceEpoch % 100000}',
+    );
+    payments[idx] = updated;
+
+    // Advance linked claim to paidAcknowledged (Reconciled)
+    final claims = _claims[projectId] ?? _claims['proj-colombo-residence-01'] ?? [];
+    final cIdx = claims.indexWhere((c) => c.id == target.claimId);
+    if (cIdx != -1) {
+      claims[cIdx] = claims[cIdx].copyWith(
+        status: ClaimStatus.paidAcknowledged,
+        version: claims[cIdx].version + 1,
+      );
+    }
   }
 }
 
