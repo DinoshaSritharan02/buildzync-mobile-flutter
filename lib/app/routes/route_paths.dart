@@ -30,8 +30,11 @@ abstract final class RoutePaths {
   static const String tenderTracking = '/project/:projectId/tenders';
   static const String tenderTrackingAlias = '/project/:projectId/tenders/tracking';
 
-  // Quotation Inbox & Agreement (M2-08 & M3 Boundaries)
-  static const String quotationInbox = '/projects/:projectId/quotations';
+  // Quotation Inbox & Comparison Routes (Dev5 - M2-08 / OWN-SCR-015 & OWN-SCR-016)
+  static const String quotationInbox = '/project/:projectId/tenders/quotes';
+  static const String quotationInboxAlias = '/projects/:projectId/quotations';
+  static const String quotationDetail = '/project/:projectId/tenders/quotes/:quoteId';
+  static const String quotationDetailAlias = '/projects/:projectId/quotations/:quoteId';
   static const String agreementReview = '/agreements/:agreementId';
 
   // Active Project Workspace Routes (Dev6)

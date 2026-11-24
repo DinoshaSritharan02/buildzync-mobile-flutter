@@ -51,7 +51,6 @@ void main() {
 
       expect(milestones.length, equals(5));
       expect(milestones[0].title, equals('Foundation & Substructure'));
-
       // ms-03 contains 3 published tasks and 1 unpublished supervisor draft.
       // Only the 3 published tasks must be visible to the Owner.
       expect(milestones[2].tasks.length, equals(3));

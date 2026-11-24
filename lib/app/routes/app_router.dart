@@ -16,6 +16,8 @@ import '../../features/projects/presentation/my_projects_screen.dart';
 import '../../features/projects/presentation/screens/create_project_basic_screen.dart';
 import '../../features/projects/presentation/screens/create_project_finance_screen.dart';
 import '../../features/projects/presentation/screens/project_draft_readiness_screen.dart';
+import '../../features/quotations/presentation/screens/quotation_detail_screen.dart';
+import '../../features/quotations/presentation/screens/quotation_inbox_screen.dart';
 import '../../features/tenders/presentation/screens/direct_contractor_intake_screen.dart';
 import '../../features/tenders/presentation/screens/tender_composer_screen.dart';
 import '../../features/tenders/presentation/screens/tender_tracking_screen.dart';
@@ -235,6 +237,43 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
       ),
 
+      // Quotation Inbox & Comparison Routes (Dev5 - M2-08 / OWN-SCR-015 & OWN-SCR-016)
+      GoRoute(
+        path: RoutePaths.quotationInbox,
+        builder: (context, state) {
+          final projectId = state.pathParameters['projectId'] ?? '';
+          return QuotationInboxScreen(projectId: projectId);
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.quotationInboxAlias,
+        builder: (context, state) {
+          final projectId = state.pathParameters['projectId'] ?? '';
+          return QuotationInboxScreen(projectId: projectId);
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.quotationDetail,
+        builder: (context, state) {
+          final projectId = state.pathParameters['projectId'] ?? '';
+          final quoteId = state.pathParameters['quoteId'] ?? '';
+          return QuotationDetailScreen(
+            projectId: projectId,
+            quoteId: quoteId,
+          );
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.quotationDetailAlias,
+        builder: (context, state) {
+          final projectId = state.pathParameters['projectId'] ?? '';
+          final quoteId = state.pathParameters['quoteId'] ?? '';
+          return QuotationDetailScreen(
+            projectId: projectId,
+            quoteId: quoteId,
+          );
+        },
+      ),
       // Active Project Execution Workspace Routes (Dev6 Owned Extension)
       ...workspaceRoutes,
     ],
