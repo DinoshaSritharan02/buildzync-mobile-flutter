@@ -1,18 +1,24 @@
+import 'dart:io';
 import '../../../../core/errors/exceptions.dart';
 import '../../../../mock/fixtures/active_project_fixture.dart';
+import '../../domain/models/document_comment.dart';
+import '../../domain/models/document_revision.dart';
+import '../../domain/models/project_document.dart';
 import '../../domain/models/published_evidence_revision.dart';
 import '../../domain/models/published_revision_notification.dart';
 import '../../domain/models/rectification_history_entry.dart';
 import '../../domain/repositories/i_workspace_repository.dart';
 
-/// In-memory test/demo workspace repository for Dev6 Active Project
-/// inspection and reinspection. Not production authorization.
+/// In-memory test/demo workspace repository for Dev6 Active Project inspection and reinspection.
 class MockWorkspaceRepository implements IWorkspaceRepository {
   final Duration simulatedDelay;
   final Map<String, ActiveProjectModel> _projects;
   final Map<String, List<RectificationHistoryEntry>> _rectificationHistory = {};
   final Map<String, List<PublishedEvidenceRevision>> _evidenceRevisions = {};
   final Map<String, List<PublishedRevisionNotification>> _notifications = {};
+  final Map<String, List<ProjectDocument>> _documents = {};
+  final Map<String, List<DocumentRevision>> _documentRevisions = {};
+  final Map<String, List<DocumentComment>> _documentComments = {};
 
   MockWorkspaceRepository({
     this.simulatedDelay = Duration.zero,
@@ -84,6 +90,356 @@ class MockWorkspaceRepository implements IWorkspaceRepository {
         isRead: false,
         milestoneTitle: 'First Floor Superstructure',
         taskTitle: 'First floor column & beam reinforcement',
+      ),
+    ];
+
+    // Seed M6-07 Published Documents for 'proj-colombo-residence-01'
+    const pId = 'proj-colombo-residence-01';
+    _documents[pId] = [
+      ProjectDocument(
+        id: 'doc-01',
+        projectId: pId,
+        title: 'Ground Floor Structural Framing Plan',
+        category: 'Structural',
+        documentCode: 'DWG-STR-101',
+        currentRevisionNumber: 2,
+        currentVersionLabel: 'v2.0',
+        status: 'CurrentPublished',
+        publishedToOwner: true,
+        requiresAcknowledgment: true,
+        isAcknowledged: false,
+        publishedAt: DateTime(2026, 1, 20),
+        uploaderRole: 'Certified Structural Consultant',
+        fileType: 'PDF',
+        fileSize: '3.8 MB',
+        isDownloadPermitted: true,
+        previewAssetPath: 'assets/images/blueprint_bg.jpg',
+        previewType: 'image',
+        fileContentBytes: [0x25, 0x50, 0x44, 0x46, 0x2D, 0x31, 0x2E, 0x34, 0x0A, 0x25, 0x42, 0x75, 0x69, 0x6C, 0x64, 0x5A, 0x79, 0x6E, 0x63, 0x2D, 0x44, 0x6F, 0x63, 0x2D, 0x30, 0x31],
+        description: 'Revised column reinforcement schedules and slab beam framing layout for Havelock Villa Ground Floor.',
+        commentCount: 2,
+      ),
+      ProjectDocument(
+        id: 'doc-02',
+        projectId: pId,
+        title: 'Main Architectural Layout & Elevations',
+        category: 'Architectural',
+        documentCode: 'DWG-ARC-001',
+        currentRevisionNumber: 1,
+        currentVersionLabel: 'v1.0',
+        status: 'CurrentPublished',
+        publishedToOwner: true,
+        requiresAcknowledgment: true,
+        isAcknowledged: true,
+        acknowledgedAt: DateTime(2026, 1, 12, 14, 30),
+        acknowledgedBy: 'Project Owner',
+        acknowledgedRevisionNumber: 1,
+        publishedAt: DateTime(2026, 1, 5),
+        uploaderRole: 'Principal Architectural Practice',
+        fileType: 'PDF',
+        fileSize: '4.2 MB',
+        isDownloadPermitted: true,
+        previewAssetPath: 'assets/images/blueprint_bg.jpg',
+        previewType: 'image',
+        description: 'Approved architectural floor plans, sections, and street elevation layouts.',
+        commentCount: 1,
+      ),
+      ProjectDocument(
+        id: 'doc-03',
+        projectId: pId,
+        title: 'Ready-Mix Concrete Grade 30 28-Day Strength Test',
+        category: 'Lab Reports',
+        documentCode: 'LAB-CON-2026-01',
+        currentRevisionNumber: 1,
+        currentVersionLabel: 'v1.0',
+        status: 'CurrentPublished',
+        publishedToOwner: true,
+        requiresAcknowledgment: false,
+        isAcknowledged: false,
+        publishedAt: DateTime(2026, 1, 24),
+        uploaderRole: 'National Building Research Organisation (NBRO)',
+        fileType: 'PDF',
+        fileSize: '1.2 MB',
+        isDownloadPermitted: true,
+        previewType: 'pdf',
+        previewAssetPath: null,
+        description: 'Certified 28-day cylinder compressive strength test results for ground floor slab pour batch #4.',
+        commentCount: 0,
+      ),
+      ProjectDocument(
+        id: 'doc-04',
+        projectId: pId,
+        title: 'MEP Electrical Conduit Routing Schematics',
+        category: 'MEP',
+        documentCode: 'DWG-MEP-201',
+        currentRevisionNumber: 1,
+        currentVersionLabel: 'v1.0',
+        status: 'CurrentPublished',
+        publishedToOwner: true,
+        requiresAcknowledgment: false,
+        isAcknowledged: false,
+        publishedAt: DateTime(2026, 1, 15),
+        uploaderRole: 'Chartered MEP Engineer',
+        fileType: 'PDF',
+        fileSize: '2.5 MB',
+        isDownloadPermitted: true,
+        previewType: 'pdf',
+        previewAssetPath: null,
+        description: 'Concealed electrical conduit layouts, switchboard positions, and earthing specifications.',
+        commentCount: 0,
+      ),
+      ProjectDocument(
+        id: 'doc-05',
+        projectId: pId,
+        title: 'Contractor Cost Breakdown & Markups (Internal Only)',
+        category: 'Financial',
+        documentCode: 'PRV-INT-099',
+        currentRevisionNumber: 1,
+        currentVersionLabel: 'v1.0',
+        status: 'Draft',
+        publishedToOwner: false, // PM draft: Must NOT be returned to Owner!
+        requiresAcknowledgment: false,
+        isAcknowledged: false,
+        publishedAt: DateTime(2026, 1, 18),
+        uploaderRole: 'Contractor PM',
+        fileType: 'PDF',
+        fileSize: '850 KB',
+        isDownloadPermitted: false,
+        description: 'Private internal contractor cost calculation notes.',
+        commentCount: 0,
+      ),
+      ProjectDocument(
+        id: 'doc-06',
+        projectId: pId,
+        title: 'Withdrawn Drainage Connection Detail',
+        category: 'MEP',
+        documentCode: 'DWG-MEP-088',
+        currentRevisionNumber: 1,
+        currentVersionLabel: 'v1.0',
+        status: 'Withdrawn',
+        publishedToOwner: true,
+        requiresAcknowledgment: false,
+        isAcknowledged: false,
+        publishedAt: DateTime(2026, 1, 8),
+        uploaderRole: 'Chartered MEP Engineer',
+        fileType: 'PDF',
+        fileSize: '1.9 MB',
+        isDownloadPermitted: true,
+        previewType: 'pdf',
+        description: 'Withdrawn drainage detail superseded by municipal water board revision.',
+        commentCount: 0,
+      ),
+      ProjectDocument(
+        id: 'doc-07',
+        projectId: pId,
+        title: 'Structural Steel Column Details (DWG)',
+        category: 'Structural',
+        documentCode: 'DWG-CAD-701',
+        currentRevisionNumber: 1,
+        currentVersionLabel: 'v1.0',
+        status: 'CurrentPublished',
+        publishedToOwner: true,
+        requiresAcknowledgment: false,
+        isAcknowledged: false,
+        publishedAt: DateTime(2026, 1, 22),
+        uploaderRole: 'Certified Structural Consultant',
+        fileType: 'DWG',
+        fileSize: '7.4 MB',
+        isDownloadPermitted: true,
+        previewType: 'unsupported',
+        previewAssetPath: null,
+        fileContentBytes: [0x41, 0x43, 0x31, 0x30, 0x32, 0x37, 0x00, 0x00],
+        description: 'AutoCAD raw drawing file for structural steel column fabrication.',
+        commentCount: 0,
+      ),
+    ];
+
+    // Seed document revisions
+    _documentRevisions['doc-01'] = [
+      DocumentRevision(
+        id: 'rev-01-01',
+        documentId: 'doc-01',
+        revisionNumber: 1,
+        versionLabel: 'v1.0',
+        publishedAt: DateTime(2026, 1, 10),
+        publishedBy: 'Contractor PM',
+        revisionNotes: 'Initial preliminary structural framing issue.',
+        status: 'Superseded',
+        publishedToOwner: true,
+        isCurrent: false,
+        requiresAcknowledgment: true,
+        isAcknowledged: true,
+        acknowledgedAt: DateTime(2026, 1, 11),
+        previewAssetPath: 'assets/images/blueprint_bg.jpg',
+        previewType: 'image',
+      ),
+      DocumentRevision(
+        id: 'rev-01-02',
+        documentId: 'doc-01',
+        revisionNumber: 2,
+        versionLabel: 'v2.0',
+        publishedAt: DateTime(2026, 1, 20),
+        publishedBy: 'Contractor PM',
+        revisionNotes: 'Modified rebar tie spacing on Column C3 and reinforced edge beam B2.',
+        status: 'CurrentPublished',
+        publishedToOwner: true,
+        isCurrent: true,
+        requiresAcknowledgment: true,
+        isAcknowledged: false,
+        previewAssetPath: 'assets/images/blueprint_bg.jpg',
+        previewType: 'image',
+        fileContentBytes: [0x25, 0x50, 0x44, 0x46, 0x2D, 0x31, 0x2E, 0x34, 0x0A, 0x25, 0x42, 0x75, 0x69, 0x6C, 0x64, 0x5A, 0x79, 0x6E, 0x63, 0x2D, 0x44, 0x6F, 0x63, 0x2D, 0x30, 0x31, 0x2D, 0x72, 0x65, 0x76, 0x32],
+      ),
+      DocumentRevision(
+        id: 'rev-01-03-draft',
+        documentId: 'doc-01',
+        revisionNumber: 3,
+        versionLabel: 'v3.0',
+        publishedAt: DateTime(2026, 1, 25),
+        publishedBy: 'Contractor PM',
+        revisionNotes: 'Internal contractor unapproved draft revision.',
+        status: 'Draft',
+        publishedToOwner: false, // Draft: MUST NOT be visible to Owner!
+        isCurrent: false,
+      ),
+    ];
+
+    _documentRevisions['doc-02'] = [
+      DocumentRevision(
+        id: 'rev-02-01',
+        documentId: 'doc-02',
+        revisionNumber: 1,
+        versionLabel: 'v1.0',
+        publishedAt: DateTime(2026, 1, 5),
+        publishedBy: 'Principal Architectural Practice',
+        revisionNotes: 'Issued for construction after planning approval.',
+        status: 'CurrentPublished',
+        publishedToOwner: true,
+        isCurrent: true,
+        requiresAcknowledgment: true,
+        isAcknowledged: true,
+        acknowledgedAt: DateTime(2026, 1, 12, 14, 30),
+        previewAssetPath: 'assets/images/blueprint_bg.jpg',
+        previewType: 'image',
+      ),
+    ];
+
+    _documentRevisions['doc-03'] = [
+      DocumentRevision(
+        id: 'rev-03-01',
+        documentId: 'doc-03',
+        revisionNumber: 1,
+        versionLabel: 'v1.0',
+        publishedAt: DateTime(2026, 1, 24),
+        publishedBy: 'NBRO Materials Testing Lab',
+        revisionNotes: 'Official lab compressive test certificate.',
+        status: 'CurrentPublished',
+        publishedToOwner: true,
+        isCurrent: true,
+        previewType: 'pdf',
+      ),
+    ];
+
+    _documentRevisions['doc-04'] = [
+      DocumentRevision(
+        id: 'rev-04-01',
+        documentId: 'doc-04',
+        revisionNumber: 1,
+        versionLabel: 'v1.0',
+        publishedAt: DateTime(2026, 1, 15),
+        publishedBy: 'Chartered MEP Engineer',
+        revisionNotes: 'First coordinated electrical routing issue.',
+        status: 'CurrentPublished',
+        publishedToOwner: true,
+        isCurrent: true,
+        previewType: 'pdf',
+      ),
+    ];
+
+    _documentRevisions['doc-05'] = [
+      DocumentRevision(
+        id: 'rev-05-01',
+        documentId: 'doc-05',
+        revisionNumber: 1,
+        versionLabel: 'v1.0',
+        publishedAt: DateTime(2026, 1, 18),
+        publishedBy: 'Contractor PM',
+        revisionNotes: 'Internal draft estimation markup.',
+        status: 'Draft',
+        publishedToOwner: false,
+        isCurrent: true,
+      ),
+    ];
+
+    _documentRevisions['doc-06'] = [
+      DocumentRevision(
+        id: 'rev-06-01',
+        documentId: 'doc-06',
+        revisionNumber: 1,
+        versionLabel: 'v1.0',
+        publishedAt: DateTime(2026, 1, 8),
+        publishedBy: 'Chartered MEP Engineer',
+        revisionNotes: 'Withdrawn due to municipal sewer route alignment change.',
+        status: 'Withdrawn',
+        publishedToOwner: true,
+        isCurrent: true,
+        previewType: 'pdf',
+      ),
+    ];
+
+    _documentRevisions['doc-07'] = [
+      DocumentRevision(
+        id: 'rev-07-01',
+        documentId: 'doc-07',
+        revisionNumber: 1,
+        versionLabel: 'v1.0',
+        publishedAt: DateTime(2026, 1, 22),
+        publishedBy: 'Certified Structural Consultant',
+        revisionNotes: 'Initial CAD DWG release.',
+        status: 'CurrentPublished',
+        publishedToOwner: true,
+        isCurrent: true,
+        fileType: 'DWG',
+        previewType: 'unsupported',
+        fileSize: '7.4 MB',
+        fileContentBytes: [0x41, 0x43, 0x31, 0x30, 0x32, 0x37, 0x00, 0x00],
+      ),
+    ];
+
+    // Seed document comments
+    _documentComments['doc-01'] = [
+      DocumentComment(
+        id: 'cm-01-01',
+        documentId: 'doc-01',
+        revisionNumber: 2,
+        authorName: 'Contractor PM',
+        authorRole: 'Contractor PM',
+        comment: 'Please inspect the updated rebar cage specifications on sheet 2.',
+        createdAt: DateTime(2026, 1, 20, 10, 15),
+        isOwner: false,
+      ),
+      DocumentComment(
+        id: 'cm-01-02',
+        documentId: 'doc-01',
+        revisionNumber: 2,
+        authorName: 'Project Owner',
+        authorRole: 'Project Owner',
+        comment: 'Confirming structural engineer has verified stirrup spacing.',
+        createdAt: DateTime(2026, 1, 21, 11, 45),
+        isOwner: true,
+      ),
+    ];
+
+    _documentComments['doc-02'] = [
+      DocumentComment(
+        id: 'cm-02-01',
+        documentId: 'doc-02',
+        revisionNumber: 1,
+        authorName: 'Project Owner',
+        authorRole: 'Project Owner',
+        comment: 'Living room window sill height confirmed at 900mm.',
+        createdAt: DateTime(2026, 1, 12, 14, 10),
+        isOwner: true,
       ),
     ];
   }
@@ -634,6 +990,308 @@ class MockWorkspaceRepository implements IWorkspaceRepository {
           .map((m) => m.id == milestone.id ? milestone : m)
           .toList(),
     );
+  }
+
+  @override
+  Future<List<ProjectDocument>> getProjectDocuments(
+    String projectId, {
+    String? category,
+  }) async {
+    await _wait();
+    await getActiveProject(projectId);
+
+    final docs = _documents[projectId] ??
+        (projectId == 'default-project' ? _documents['proj-colombo-residence-01'] : null) ??
+        [];
+
+    // Exclude private PM drafts from Owner results
+    final publishedDocs = docs.where((d) => d.publishedToOwner).toList();
+
+    if (category == null || category.trim().isEmpty || category.toLowerCase() == 'all') {
+      return publishedDocs;
+    }
+
+    return publishedDocs
+        .where((d) => d.category.toLowerCase() == category.trim().toLowerCase())
+        .toList();
+  }
+
+  @override
+  Future<ProjectDocument> getDocumentDetail(
+    String projectId,
+    String documentId,
+  ) async {
+    await _wait();
+    await getActiveProject(projectId);
+
+    final docs = _documents[projectId] ??
+        (projectId == 'default-project' ? _documents['proj-colombo-residence-01'] : null) ??
+        [];
+
+    final doc = docs.cast<ProjectDocument?>().firstWhere(
+          (d) => d?.id == documentId,
+          orElse: () => null,
+        );
+
+    if (doc == null) {
+      throw NotFoundException('Document "$documentId" not found in project "$projectId".');
+    }
+
+    if (!doc.publishedToOwner) {
+      throw const ForbiddenException('Document is an internal private draft not published to Owner.');
+    }
+
+    return doc;
+  }
+
+  @override
+  Future<List<DocumentRevision>> getDocumentRevisions(
+    String projectId,
+    String documentId,
+  ) async {
+    await _wait();
+    await getDocumentDetail(projectId, documentId);
+
+    final revisions = _documentRevisions[documentId] ?? [];
+    // Hide unpublished draft revisions from Owner view!
+    return revisions.where((r) => r.publishedToOwner).toList();
+  }
+
+  @override
+  Future<List<DocumentComment>> getDocumentComments(
+    String projectId,
+    String documentId,
+  ) async {
+    await _wait();
+    await getDocumentDetail(projectId, documentId);
+
+    return List<DocumentComment>.from(_documentComments[documentId] ?? []);
+  }
+
+  @override
+  Future<DocumentComment> submitDocumentComment({
+    required String projectId,
+    required String documentId,
+    required String comment,
+    int? revisionNumber,
+  }) async {
+    await _wait();
+    final doc = await getDocumentDetail(projectId, documentId);
+
+    final trimmed = comment.trim();
+    if (trimmed.isEmpty) {
+      throw ArgumentError('Comment cannot be empty.');
+    }
+
+    final newComment = DocumentComment(
+      id: 'cm-${DateTime.now().millisecondsSinceEpoch}',
+      documentId: documentId,
+      revisionNumber: revisionNumber ?? doc.currentRevisionNumber,
+      authorName: 'Project Owner',
+      authorRole: 'Project Owner',
+      comment: trimmed,
+      createdAt: DateTime.now(),
+      isOwner: true,
+    );
+
+    final commentsList = _documentComments.putIfAbsent(documentId, () => []);
+    commentsList.add(newComment);
+
+    final docs = _documents[projectId] ?? _documents['proj-colombo-residence-01'] ?? [];
+    final docIndex = docs.indexWhere((d) => d.id == documentId);
+    if (docIndex != -1) {
+      docs[docIndex] = docs[docIndex].copyWith(
+        commentCount: docs[docIndex].commentCount + 1,
+      );
+    }
+
+    return newComment;
+  }
+
+  @override
+  Future<ProjectDocument> acknowledgeDocumentRevision({
+    required String projectId,
+    required String documentId,
+    required int revisionNumber,
+  }) async {
+    await _wait();
+    final doc = await getDocumentDetail(projectId, documentId);
+
+    if (doc.currentRevisionNumber != revisionNumber) {
+      throw ConflictException(
+        'Cannot acknowledge stale revision $revisionNumber. The document is currently at revision ${doc.currentVersionLabel} (rev ${doc.currentRevisionNumber}). Please refresh and review latest sheet.',
+      );
+    }
+
+    if (doc.isAcknowledged && doc.acknowledgedRevisionNumber == revisionNumber) {
+      return doc;
+    }
+
+    final updatedDoc = doc.copyWith(
+      isAcknowledged: true,
+      acknowledgedAt: DateTime.now(),
+      acknowledgedBy: 'Project Owner',
+      acknowledgedRevisionNumber: revisionNumber,
+      requiresAcknowledgment: false,
+    );
+
+    final docs = _documents[projectId] ?? _documents['proj-colombo-residence-01'] ?? [];
+    final docIdx = docs.indexWhere((d) => d.id == documentId);
+    if (docIdx != -1) {
+      docs[docIdx] = updatedDoc;
+    }
+
+    final revisions = _documentRevisions[documentId];
+    if (revisions != null) {
+      final revIdx = revisions.indexWhere((r) => r.revisionNumber == revisionNumber);
+      if (revIdx != -1) {
+        revisions[revIdx] = revisions[revIdx].copyWith(
+          isAcknowledged: true,
+          acknowledgedAt: DateTime.now(),
+          requiresAcknowledgment: false,
+        );
+      }
+    }
+
+    return updatedDoc;
+  }
+
+  @override
+  Future<String> downloadDocumentRevision({
+    required String projectId,
+    required String documentId,
+    required int revisionNumber,
+    String? targetDirectoryPath,
+  }) async {
+    await _wait();
+    if (projectId == 'unauthorized-project-403') {
+      throw const ForbiddenException('Project access denied.');
+    }
+    final doc = await getDocumentDetail(projectId, documentId);
+
+    if (!doc.isDownloadPermitted) {
+      throw const ForbiddenException('Download is not permitted for this document.');
+    }
+
+    final revisions = _documentRevisions[documentId] ?? [];
+    final rev = revisions.firstWhere(
+      (r) => r.revisionNumber == revisionNumber,
+      orElse: () => throw NotFoundException('Document revision $revisionNumber not found.'),
+    );
+
+    if (rev.status == 'Withdrawn' || doc.status == 'Withdrawn') {
+      throw const ConflictException('Cannot download a withdrawn document revision.');
+    }
+
+    final bytes = rev.fileContentBytes ??
+        doc.fileContentBytes ??
+        (doc.fileType.toUpperCase() == 'PDF'
+            ? [0x25, 0x50, 0x44, 0x46, 0x2D, 0x31, 0x2E, 0x34, 0x0A, 0x25, 0xD0, 0xD4, 0xC5, 0xD8, 0x0A]
+            : [0x42, 0x55, 0x49, 0x4C, 0x44, 0x5A, 0x59, 0x4E, 0x43]);
+
+    final dirPath = targetDirectoryPath ?? '${Directory.systemTemp.path}/BuildZync/Downloads';
+    final targetDir = Directory(dirPath);
+    if (!targetDir.existsSync()) {
+      targetDir.createSync(recursive: true);
+    }
+
+    final fileName = '${doc.documentCode}_rev$revisionNumber.${doc.fileType.toLowerCase()}';
+    final targetFile = File('${targetDir.path}/$fileName');
+    targetFile.writeAsBytesSync(bytes, flush: true);
+
+    if (!targetFile.existsSync() || targetFile.lengthSync() == 0) {
+      throw Exception('Failed to write downloaded document bytes to disk.');
+    }
+
+    return targetFile.path;
+  }
+
+  @override
+  Future<void> simulatePmPublishNewRevision({
+    required String projectId,
+    required String documentId,
+    required int newRevisionNumber,
+    required String newVersionLabel,
+    required String revisionNotes,
+    bool requiresAcknowledgment = true,
+  }) async {
+    await _wait();
+    final doc = await getDocumentDetail(projectId, documentId);
+
+    final revisions = _documentRevisions.putIfAbsent(documentId, () => []);
+    for (int i = 0; i < revisions.length; i++) {
+      if (revisions[i].isCurrent) {
+        revisions[i] = revisions[i].copyWith(
+          isCurrent: false,
+          status: 'Superseded',
+        );
+      }
+    }
+
+    final newRev = DocumentRevision(
+      id: 'rev-$documentId-$newRevisionNumber',
+      documentId: documentId,
+      revisionNumber: newRevisionNumber,
+      versionLabel: newVersionLabel,
+      publishedAt: DateTime.now(),
+      publishedBy: 'Contractor PM',
+      revisionNotes: revisionNotes,
+      status: 'CurrentPublished',
+      publishedToOwner: true,
+      isCurrent: true,
+      requiresAcknowledgment: requiresAcknowledgment,
+      isAcknowledged: false,
+      previewAssetPath: doc.previewAssetPath,
+      previewType: doc.previewType,
+    );
+    revisions.add(newRev);
+
+    final updatedDoc = doc.copyWith(
+      currentRevisionNumber: newRevisionNumber,
+      currentVersionLabel: newVersionLabel,
+      status: 'CurrentPublished',
+      requiresAcknowledgment: requiresAcknowledgment,
+      isAcknowledged: false,
+      acknowledgedAt: null,
+      acknowledgedBy: null,
+      acknowledgedRevisionNumber: null,
+      publishedAt: DateTime.now(),
+    );
+
+    final docs = _documents[projectId] ?? _documents['proj-colombo-residence-01'] ?? [];
+    final docIdx = docs.indexWhere((d) => d.id == documentId);
+    if (docIdx != -1) {
+      docs[docIdx] = updatedDoc;
+    }
+  }
+
+  @override
+  Future<void> simulatePmWithdrawRevision({
+    required String projectId,
+    required String documentId,
+    required int revisionNumber,
+    required String reason,
+  }) async {
+    await _wait();
+    final doc = await getDocumentDetail(projectId, documentId);
+
+    final revisions = _documentRevisions[documentId] ?? [];
+    final revIdx = revisions.indexWhere((r) => r.revisionNumber == revisionNumber);
+    if (revIdx != -1) {
+      revisions[revIdx] = revisions[revIdx].copyWith(
+        status: 'Withdrawn',
+        revisionNotes: '${revisions[revIdx].revisionNotes} [Withdrawn: $reason]',
+      );
+    }
+
+    if (doc.currentRevisionNumber == revisionNumber) {
+      final updatedDoc = doc.copyWith(status: 'Withdrawn');
+      final docs = _documents[projectId] ?? _documents['proj-colombo-residence-01'] ?? [];
+      final docIdx = docs.indexWhere((d) => d.id == documentId);
+      if (docIdx != -1) {
+        docs[docIdx] = updatedDoc;
+      }
+    }
   }
 }
 
