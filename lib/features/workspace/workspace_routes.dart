@@ -1,4 +1,3 @@
-
 import 'package:go_router/go_router.dart';
 
 import '../../app/routes/route_paths.dart';
