@@ -11,6 +11,7 @@ import 'providers/workspace_providers.dart';
 import 'widgets/current_stage_card.dart';
 import 'widgets/documents_tab_view.dart';
 import 'widgets/dual_progress_card.dart';
+import 'widgets/finance_tab_view.dart';
 import 'widgets/financial_kpi_card.dart';
 import 'widgets/overview_hero_header.dart';
 import 'widgets/owner_progress_tab_view.dart';
@@ -231,49 +232,10 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
   }
 
   // ==========================================
-  // TAB 3: FINANCE & CLAIMS (OWN-SCR-023 Preview)
+  // TAB 3: FINANCE & CLAIMS (OWN-SCR-023 / M6-11)
   // ==========================================
   Widget _buildFinanceTab(ActiveProjectModel project) {
-    return ListView(
-      padding: const EdgeInsets.all(AppTokens.space16),
-      children: [
-        _buildFutureMilestoneNotice(
-          milestoneId: 'Milestone 6 (M6-11)',
-          title: 'Milestone Claims & External Payment Proofs',
-          description:
-              'Owner claim verification, external bank receipt slip uploads, and reconciliation will activate in Milestone 6.',
-        ),
-        const SizedBox(height: AppTokens.space16),
-        FinancialKpiCard(
-          contractAmountMinorUnits: project.contractAmountMinorUnits,
-          paidAmountMinorUnits: project.paidAmountMinorUnits,
-        ),
-        const SizedBox(height: AppTokens.space16),
-        const Text(
-          'Milestone Claims History',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: AppTokens.space12),
-        _buildSampleClaimCard(
-          title: 'Claim #01 — Foundation & Substructure',
-          amount: 'LKR 6,500,000.00',
-          status: 'PAID · RECONCILED',
-          statusColor: AppTokens.emeraldDark,
-        ),
-        _buildSampleClaimCard(
-          title: 'Claim #02 — Ground Floor Superstructure',
-          amount: 'LKR 5,500,000.00',
-          status: 'PAID · RECONCILED',
-          statusColor: AppTokens.emeraldDark,
-        ),
-        _buildSampleClaimCard(
-          title: 'Claim #03 — First Floor Superstructure',
-          amount: 'LKR 8,000,000.00',
-          status: 'UNCLAIMED',
-          statusColor: AppTokens.textSecondary,
-        ),
-      ],
-    );
+    return FinanceTabView(projectId: widget.projectId);
   }
 
   // ==========================================
@@ -367,46 +329,6 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
           Text(
             description,
             style: const TextStyle(fontSize: 11, color: AppTokens.textSecondary, height: 1.3),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSampleClaimCard({
-    required String title,
-    required String amount,
-    required String status,
-    required Color statusColor,
-  }) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: AppTokens.space8),
-      padding: const EdgeInsets.all(AppTokens.space12),
-      decoration: BoxDecoration(
-        color: AppTokens.surfaceWhite,
-        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-        border: Border.all(color: AppTokens.borderLight),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                const SizedBox(height: AppTokens.space4),
-                Text(amount, style: const TextStyle(fontSize: 12, color: AppTokens.navyPrimary, fontWeight: FontWeight.w600)),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: AppTokens.space8, vertical: AppTokens.space4),
-            decoration: BoxDecoration(
-              color: statusColor.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-            ),
-            child: Text(status, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: statusColor)),
           ),
         ],
       ),

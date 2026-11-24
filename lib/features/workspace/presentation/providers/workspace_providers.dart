@@ -5,6 +5,9 @@ import '../../../../mock/fixtures/active_project_fixture.dart';
 import '../../data/repositories/mock_workspace_repository.dart';
 import '../../domain/models/document_comment.dart';
 import '../../domain/models/document_revision.dart';
+import '../../domain/models/external_payment_record.dart';
+import '../../domain/models/owner_finance_summary.dart';
+import '../../domain/models/project_claim.dart';
 import '../../domain/models/project_document.dart';
 import '../../domain/models/published_evidence_revision.dart';
 import '../../domain/models/published_revision_notification.dart';
@@ -654,4 +657,256 @@ class WorkspaceDocumentActionNotifier extends Notifier<DocumentActionState> {
 final workspaceDocumentActionNotifierProvider =
     NotifierProvider<WorkspaceDocumentActionNotifier, DocumentActionState>(
   WorkspaceDocumentActionNotifier.new,
+);
+
+// ==========================================
+// M6-11: OWNER FINANCE & CLAIMS PROVIDERS
+// ==========================================
+
+/// FutureProvider that fetches the Executive Financial Summary for [projectId].
+final workspaceFinanceSummaryProvider =
+    FutureProvider.family<OwnerFinanceSummary, String>((ref, projectId) async {
+  final repository = ref.watch(workspaceRepositoryProvider);
+  return repository.getFinanceSummary(projectId);
+});
+
+/// Filter options for claims queue in FinanceTabView.
+enum ClaimFilterOption {
+  all,
+  paid,
+  inTransit,
+  pending,
+}
+
+/// Notifier for claim filtering (All, Paid, In Transit, Pending).
+class ClaimFilterNotifier extends Notifier<ClaimFilterOption> {
+  @override
+  ClaimFilterOption build() => ClaimFilterOption.all;
+
+  void setFilter(ClaimFilterOption option) {
+    state = option;
+  }
+}
+
+final workspaceClaimFilterProvider =
+    NotifierProvider<ClaimFilterNotifier, ClaimFilterOption>(
+  ClaimFilterNotifier.new,
+);
+
+/// FutureProvider that fetches all eligible submitted claims for [projectId].
+final workspaceClaimsProvider =
+    FutureProvider.family<List<ProjectClaim>, String>((ref, projectId) async {
+  final repository = ref.watch(workspaceRepositoryProvider);
+  return repository.getProjectClaims(projectId);
+});
+
+/// Query key for family provider scoping a single milestone claim detail.
+class ClaimQueryKey {
+  final String projectId;
+  final String claimId;
+
+  const ClaimQueryKey({
+    required this.projectId,
+    required this.claimId,
+  });
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ClaimQueryKey &&
+          runtimeType == other.runtimeType &&
+          projectId == other.projectId &&
+          claimId == other.claimId;
+
+  @override
+  int get hashCode => Object.hash(projectId, claimId);
+}
+
+/// FutureProvider that fetches a single milestone claim detail for [ClaimQueryKey].
+final workspaceClaimDetailProvider =
+    FutureProvider.family<ProjectClaim, ClaimQueryKey>((ref, key) async {
+  final repository = ref.watch(workspaceRepositoryProvider);
+  return repository.getClaimDetail(key.projectId, key.claimId);
+});
+
+/// FutureProvider that fetches payment history ledger for [projectId].
+final workspacePaymentHistoryProvider =
+    FutureProvider.family<List<ExternalPaymentRecord>, String>((ref, projectId) async {
+  final repository = ref.watch(workspaceRepositoryProvider);
+  return repository.getPaymentHistory(projectId);
+});
+
+/// FutureProvider that fetches payment records for a specific claim.
+final workspaceClaimPaymentsProvider =
+    FutureProvider.family<List<ExternalPaymentRecord>, ClaimQueryKey>((ref, key) async {
+  final repository = ref.watch(workspaceRepositoryProvider);
+  return repository.getPaymentHistory(key.projectId, claimId: key.claimId);
+});
+
+/// State representation for financial mutations (claim decision, payment sent record).
+sealed class FinanceActionState {
+  const FinanceActionState();
+}
+
+class FinanceActionIdle extends FinanceActionState {
+  const FinanceActionIdle();
+}
+
+class FinanceActionLoading extends FinanceActionState {
+  const FinanceActionLoading();
+}
+
+class FinanceActionSuccess extends FinanceActionState {
+  final String message;
+  const FinanceActionSuccess(this.message);
+}
+
+class FinanceActionError extends FinanceActionState {
+  final String message;
+  const FinanceActionError(this.message);
+}
+
+/// Notifier executing financial decisions & external transfer recordings.
+class WorkspaceFinanceActionNotifier extends Notifier<FinanceActionState> {
+  @override
+  FinanceActionState build() => const FinanceActionIdle();
+
+  /// Approve a submitted milestone claim.
+  Future<bool> approveClaim({
+    required String projectId,
+    required String claimId,
+    required int version,
+  }) async {
+    state = const FinanceActionLoading();
+    try {
+      final repository = ref.read(workspaceRepositoryProvider);
+      await repository.approveClaim(
+        projectId: projectId,
+        claimId: claimId,
+        version: version,
+      );
+
+      _invalidateFinance(projectId, claimId);
+      state = const FinanceActionSuccess('Milestone claim approved successfully.');
+      return true;
+    } catch (e) {
+      state = FinanceActionError(e.toString());
+      return false;
+    }
+  }
+
+  /// Reject a claim or request clarification with mandatory reason.
+  Future<bool> rejectClaim({
+    required String projectId,
+    required String claimId,
+    required int version,
+    required String reason,
+  }) async {
+    state = const FinanceActionLoading();
+    try {
+      final repository = ref.read(workspaceRepositoryProvider);
+      await repository.rejectClaim(
+        projectId: projectId,
+        claimId: claimId,
+        version: version,
+        reason: reason,
+      );
+
+      _invalidateFinance(projectId, claimId);
+      state = const FinanceActionSuccess('Claim returned with feedback.');
+      return true;
+    } catch (e) {
+      state = FinanceActionError(e.toString());
+      return false;
+    }
+  }
+
+  /// Record an external bank transfer proof.
+  Future<bool> recordExternalPaymentSent({
+    required String projectId,
+    required String claimId,
+    required int amountSentCents,
+    required String paymentMethod,
+    required String referenceNumber,
+    String? receiptDocumentName,
+    String? receiptAssetPath,
+  }) async {
+    state = const FinanceActionLoading();
+    try {
+      final repository = ref.read(workspaceRepositoryProvider);
+      await repository.recordExternalPaymentSent(
+        projectId: projectId,
+        claimId: claimId,
+        amountSentCents: amountSentCents,
+        paymentMethod: paymentMethod,
+        referenceNumber: referenceNumber,
+        receiptDocumentName: receiptDocumentName,
+        receiptAssetPath: receiptAssetPath,
+      );
+
+      _invalidateFinance(projectId, claimId);
+      state = const FinanceActionSuccess(
+        'External payment recorded. Awaiting contractor bank verification.',
+      );
+      return true;
+    } catch (e) {
+      state = FinanceActionError(e.toString());
+      return false;
+    }
+  }
+
+  /// Test / Simulation Helper: Simulate PM verifying bank receipt.
+  Future<bool> simulatePmVerifyBankPayment({
+    required String projectId,
+    required String paymentRecordId,
+    required int verifiedAmountCents,
+    String? receiptNumber,
+    String? claimId,
+  }) async {
+    state = const FinanceActionLoading();
+    try {
+      final repository = ref.read(workspaceRepositoryProvider);
+      await repository.simulatePmVerifyBankPayment(
+        projectId: projectId,
+        paymentRecordId: paymentRecordId,
+        verifiedAmountCents: verifiedAmountCents,
+        receiptNumber: receiptNumber,
+      );
+
+      _invalidateFinance(projectId, claimId ?? '');
+      state = const FinanceActionSuccess('Payment verified and reconciled by PM.');
+      return true;
+    } catch (e) {
+      state = FinanceActionError(e.toString());
+      return false;
+    }
+  }
+
+  void _invalidateFinance(String projectId, String claimId) {
+    ref.invalidate(workspaceFinanceSummaryProvider(projectId));
+    ref.invalidate(workspaceClaimsProvider(projectId));
+    if (claimId.isNotEmpty) {
+      ref.invalidate(
+        workspaceClaimDetailProvider(
+          ClaimQueryKey(projectId: projectId, claimId: claimId),
+        ),
+      );
+      ref.invalidate(
+        workspaceClaimPaymentsProvider(
+          ClaimQueryKey(projectId: projectId, claimId: claimId),
+        ),
+      );
+    }
+    ref.invalidate(workspacePaymentHistoryProvider(projectId));
+    ref.invalidate(workspaceProjectProvider(projectId));
+  }
+
+  void reset() {
+    state = const FinanceActionIdle();
+  }
+}
+
+final workspaceFinanceActionNotifierProvider =
+    NotifierProvider<WorkspaceFinanceActionNotifier, FinanceActionState>(
+  WorkspaceFinanceActionNotifier.new,
 );
