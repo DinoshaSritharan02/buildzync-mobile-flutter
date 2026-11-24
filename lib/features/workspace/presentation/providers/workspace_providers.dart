@@ -1,7 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/errors/exceptions.dart';
 import '../../../../mock/fixtures/active_project_fixture.dart';
 import '../../data/repositories/mock_workspace_repository.dart';
+import '../../domain/models/document_comment.dart';
+import '../../domain/models/document_revision.dart';
+import '../../domain/models/project_document.dart';
 import '../../domain/models/published_evidence_revision.dart';
 import '../../domain/models/published_revision_notification.dart';
 import '../../domain/models/rectification_history_entry.dart';
@@ -397,4 +401,257 @@ class WorkspaceInspectionNotifier extends Notifier<InspectionActionState> {
 final workspaceInspectionNotifierProvider =
     NotifierProvider<WorkspaceInspectionNotifier, InspectionActionState>(
   WorkspaceInspectionNotifier.new,
+);
+
+// ==========================================
+// M6-07: CONTROLLED DRAWINGS & DOCUMENTS PROVIDERS
+// ==========================================
+
+/// Query key for filtering published documents per project and category.
+class DocumentFilterQueryKey {
+  final String projectId;
+  final String? category;
+
+  const DocumentFilterQueryKey({
+    required this.projectId,
+    this.category,
+  });
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DocumentFilterQueryKey &&
+          runtimeType == other.runtimeType &&
+          projectId == other.projectId &&
+          category == other.category;
+
+  @override
+  int get hashCode => Object.hash(projectId, category);
+}
+
+/// Query key for document detail, revisions, and comments.
+class DocumentQueryKey {
+  final String projectId;
+  final String documentId;
+
+  const DocumentQueryKey({
+    required this.projectId,
+    required this.documentId,
+  });
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DocumentQueryKey &&
+          runtimeType == other.runtimeType &&
+          projectId == other.projectId &&
+          documentId == other.documentId;
+
+  @override
+  int get hashCode => Object.hash(projectId, documentId);
+}
+
+/// FutureProvider that fetches published documents for Owner tab view (OWN-SCR-021).
+/// Private PM drafts are excluded by the repository contract.
+final projectDocumentsProvider =
+    FutureProvider.family<List<ProjectDocument>, DocumentFilterQueryKey>((ref, key) async {
+  final repository = ref.watch(workspaceRepositoryProvider);
+  return repository.getProjectDocuments(key.projectId, category: key.category);
+});
+
+/// FutureProvider that fetches document detail and metadata (OWN-SCR-022).
+final documentDetailProvider =
+    FutureProvider.family<ProjectDocument, DocumentQueryKey>((ref, key) async {
+  final repository = ref.watch(workspaceRepositoryProvider);
+  return repository.getDocumentDetail(key.projectId, key.documentId);
+});
+
+/// FutureProvider that fetches published revision history for a document.
+/// Prior revisions are labeled; draft revisions are hidden.
+final documentRevisionsProvider =
+    FutureProvider.family<List<DocumentRevision>, DocumentQueryKey>((ref, key) async {
+  final repository = ref.watch(workspaceRepositoryProvider);
+  return repository.getDocumentRevisions(key.projectId, key.documentId);
+});
+
+/// FutureProvider that fetches technical sheet comments for a document.
+final documentCommentsProvider =
+    FutureProvider.family<List<DocumentComment>, DocumentQueryKey>((ref, key) async {
+  final repository = ref.watch(workspaceRepositoryProvider);
+  return repository.getDocumentComments(key.projectId, key.documentId);
+});
+
+/// Notifier for category filtering in DocumentsTabView ('All', 'Architectural', 'Structural', 'MEP', etc.)
+class DocumentCategoryNotifier extends Notifier<String> {
+  @override
+  String build() => 'All';
+
+  void setCategory(String category) {
+    state = category;
+  }
+}
+
+final workspaceDocumentCategoryFilterProvider =
+    NotifierProvider<DocumentCategoryNotifier, String>(
+  DocumentCategoryNotifier.new,
+);
+
+/// Action state for document operations (acknowledgment and sheet comments).
+sealed class DocumentActionState {
+  const DocumentActionState();
+}
+
+class DocumentActionIdle extends DocumentActionState {
+  const DocumentActionIdle();
+}
+
+class DocumentActionLoading extends DocumentActionState {
+  const DocumentActionLoading();
+}
+
+class DocumentActionSuccess extends DocumentActionState {
+  final String message;
+  const DocumentActionSuccess(this.message);
+}
+
+class DocumentActionError extends DocumentActionState {
+  final String message;
+  final bool isConflict;
+  final bool isForbidden;
+  const DocumentActionError(
+    this.message, {
+    this.isConflict = false,
+    this.isForbidden = false,
+  });
+}
+
+/// Notifier handling exact-revision acknowledgment and technical comment submission.
+class WorkspaceDocumentActionNotifier extends Notifier<DocumentActionState> {
+  @override
+  DocumentActionState build() => const DocumentActionIdle();
+
+  /// Download a document revision to permitted storage and return its canonical path.
+  Future<String?> downloadDocument({
+    required String projectId,
+    required String documentId,
+    required int revisionNumber,
+    String? targetDirectoryPath,
+  }) async {
+    state = const DocumentActionLoading();
+    try {
+      final repository = ref.read(workspaceRepositoryProvider);
+      final path = await repository.downloadDocumentRevision(
+        projectId: projectId,
+        documentId: documentId,
+        revisionNumber: revisionNumber,
+        targetDirectoryPath: targetDirectoryPath,
+      );
+      state = DocumentActionSuccess('Downloaded to $path');
+      return path;
+    } on ForbiddenException catch (e) {
+      state = DocumentActionError(e.message, isForbidden: true);
+      return null;
+    } on ConflictException catch (e) {
+      state = DocumentActionError(e.message, isConflict: true);
+      return null;
+    } catch (e) {
+      final msg = e.toString();
+      final isConflict = msg.contains('409') ||
+          msg.toLowerCase().contains('withdrawn') ||
+          msg.toLowerCase().contains('conflict');
+      final isForbidden = msg.contains('403') ||
+          msg.toLowerCase().contains('forbidden') ||
+          msg.toLowerCase().contains('denied') ||
+          msg.toLowerCase().contains('not permitted') ||
+          msg.toLowerCase().contains('restricted');
+      state = DocumentActionError(msg, isConflict: isConflict, isForbidden: isForbidden);
+      return null;
+    }
+  }
+
+  /// Acknowledge a specific published revision.
+  /// Enforces exact-revision matching; catches ConflictException (409) on stale revision.
+  Future<bool> acknowledgeRevision({
+    required String projectId,
+    required String documentId,
+    required int revisionNumber,
+  }) async {
+    state = const DocumentActionLoading();
+    try {
+      final repository = ref.read(workspaceRepositoryProvider);
+      await repository.acknowledgeDocumentRevision(
+        projectId: projectId,
+        documentId: documentId,
+        revisionNumber: revisionNumber,
+      );
+
+      _invalidateDocument(projectId, documentId);
+      state = DocumentActionSuccess('Revision acknowledged successfully.');
+      return true;
+    } on ConflictException catch (e) {
+      state = DocumentActionError(e.message, isConflict: true);
+      return false;
+    } catch (e) {
+      final isConflict = e.toString().contains('409') ||
+          e.toString().toLowerCase().contains('stale') ||
+          e.toString().toLowerCase().contains('conflict') ||
+          e.toString().toLowerCase().contains('modified by another user');
+      state = DocumentActionError(e.toString(), isConflict: isConflict);
+      return false;
+    }
+  }
+
+  /// Submit a technical clarification sheet comment.
+  Future<bool> submitComment({
+    required String projectId,
+    required String documentId,
+    required String comment,
+    int? revisionNumber,
+  }) async {
+    state = const DocumentActionLoading();
+    try {
+      final repository = ref.read(workspaceRepositoryProvider);
+      await repository.submitDocumentComment(
+        projectId: projectId,
+        documentId: documentId,
+        comment: comment,
+        revisionNumber: revisionNumber,
+      );
+
+      _invalidateDocument(projectId, documentId);
+      state = const DocumentActionSuccess('Comment submitted.');
+      return true;
+    } catch (e) {
+      state = DocumentActionError(e.toString());
+      return false;
+    }
+  }
+
+  void _invalidateDocument(String projectId, String documentId) {
+    ref.invalidate(
+      documentDetailProvider(
+        DocumentQueryKey(projectId: projectId, documentId: documentId),
+      ),
+    );
+    ref.invalidate(
+      documentRevisionsProvider(
+        DocumentQueryKey(projectId: projectId, documentId: documentId),
+      ),
+    );
+    ref.invalidate(
+      documentCommentsProvider(
+        DocumentQueryKey(projectId: projectId, documentId: documentId),
+      ),
+    );
+    ref.invalidate(projectDocumentsProvider);
+  }
+
+  void reset() {
+    state = const DocumentActionIdle();
+  }
+}
+
+final workspaceDocumentActionNotifierProvider =
+    NotifierProvider<WorkspaceDocumentActionNotifier, DocumentActionState>(
+  WorkspaceDocumentActionNotifier.new,
 );

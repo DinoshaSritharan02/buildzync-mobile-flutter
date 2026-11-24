@@ -9,6 +9,7 @@ import '../../../shared/theme/app_tokens.dart';
 import '../../../shared/widgets/bz_app_bar.dart';
 import 'providers/workspace_providers.dart';
 import 'widgets/current_stage_card.dart';
+import 'widgets/documents_tab_view.dart';
 import 'widgets/dual_progress_card.dart';
 import 'widgets/financial_kpi_card.dart';
 import 'widgets/overview_hero_header.dart';
@@ -222,54 +223,11 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
   // ==========================================
   // TAB 2: DOCUMENTS VAULT (OWN-SCR-021 Preview)
   // ==========================================
+  // ==========================================
+  // TAB 2: DRAWINGS & DOCUMENTS (OWN-SCR-021 / M6-07)
+  // ==========================================
   Widget _buildDocumentsTab(ActiveProjectModel project) {
-    final sampleDocs = [
-      {'title': 'Standard Construction Agreement v1.0', 'cat': 'CONTRACT', 'date': '01 Jun 2026'},
-      {'title': 'Approved Architectural Drawings v2.1', 'cat': 'DRAWING', 'date': '15 Jun 2026'},
-      {'title': 'Structural Engineer Calculation Sheet', 'cat': 'ENGINEERING', 'date': '20 Jun 2026'},
-      {'title': 'Final Approved Bill of Quantities (BOQ)', 'cat': 'FINANCIAL', 'date': '28 May 2026'},
-    ];
-
-    return ListView(
-      padding: const EdgeInsets.all(AppTokens.space16),
-      children: [
-        _buildFutureMilestoneNotice(
-          milestoneId: 'Milestone 6 (M6-07)',
-          title: 'Controlled Drawing & Document Vault',
-          description:
-              'Formal document acknowledgment, version revision compare, and PDF drawing downloads will activate in Milestone 6.',
-        ),
-        const SizedBox(height: AppTokens.space16),
-        const Text(
-          'Controlled Project Documents',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: AppTokens.space12),
-        ...sampleDocs.map((doc) => Container(
-              margin: const EdgeInsets.only(bottom: AppTokens.space8),
-              padding: const EdgeInsets.all(AppTokens.space12),
-              decoration: BoxDecoration(
-                color: AppTokens.surfaceWhite,
-                borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-                border: Border.all(color: AppTokens.borderLight),
-              ),
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Container(
-                  padding: const EdgeInsets.all(AppTokens.space8),
-                  decoration: BoxDecoration(
-                    color: AppTokens.navyPrimary.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                  ),
-                  child: const Icon(Icons.description_outlined, color: AppTokens.navyPrimary),
-                ),
-                title: Text(doc['title']!, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                subtitle: Text('${doc['cat']} • Issued on ${doc['date']}', style: const TextStyle(fontSize: 11)),
-                trailing: const Icon(Icons.lock_outline, size: 16, color: AppTokens.textMuted),
-              ),
-            )),
-      ],
-    );
+    return DocumentsTabView(projectId: project.id);
   }
 
   // ==========================================

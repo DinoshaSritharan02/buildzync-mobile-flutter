@@ -154,7 +154,7 @@ void main() {
       // Tap Drawings & Vault
       await tester.tap(find.text('Drawings & Vault'));
       await tester.pumpAndSettle();
-      expect(find.text('Controlled Drawing & Document Vault'), findsOneWidget);
+      expect(find.text('Published Documents'), findsOneWidget);
 
       // Switch back to Overview
       await tester.tap(find.text('Overview'));
