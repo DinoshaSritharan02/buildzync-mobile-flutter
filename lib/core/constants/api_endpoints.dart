@@ -40,7 +40,13 @@ abstract final class ApiEndpoints {
   static const String tenderClarificationPost = '$apiVersion/tender-clarifications';
 
   // Agreements & Activation (Dev1)
+  static String agreementDetail(String agreementId) => '$apiVersion/agreements/$agreementId';
+  static String ownerAgreementByProject(String projectId) => '$apiVersion/owner/projects/$projectId/agreement';
+  static String ownerAwardQuote(String projectId) => '$apiVersion/owner/projects/$projectId/award-quote';
   static String ownerAgreementSign(String agreementId) => '$apiVersion/owner/agreements/$agreementId/sign';
+  static String ownerAgreementAiExplain(String agreementId) => '$apiVersion/owner/agreements/$agreementId/ai/explain';
+  static String ownerAgreementAmendmentRequest(String agreementId) =>
+      '$apiVersion/owner/agreements/$agreementId/amendment-request';
 
   // Contractor Discovery & Saved Shortlists (Dev1 - M2-02 / M2-07)
   static const String contractorDirectory = '$apiVersion/contractors/directory';

@@ -37,6 +37,12 @@ abstract final class RoutePaths {
   static const String quotationDetailAlias = '/projects/:projectId/quotations/:quoteId';
   static const String agreementReview = '/agreements/:agreementId';
 
+  // Contract Agreement Review & Dual Confirmation Routes (Dev5 - M3-05 / OWN-SCR-017)
+  static const String agreementSelect = '/project/:projectId/agreement/select/:quoteId';
+  static const String agreementSelectAlias = '/projects/:projectId/agreement/select/:quoteId';
+  static const String agreementDirect = '/project/:projectId/agreement/direct';
+  static const String agreementDirectAlias = '/projects/:projectId/agreement/direct';
+
   // Active Project Workspace Routes (Dev6)
   static const String workspace = '/workspace/:projectId';
   static const String workspaceOverview = '/workspace/:projectId/overview';

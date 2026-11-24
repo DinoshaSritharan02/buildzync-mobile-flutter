@@ -1,0 +1,170 @@
+import 'package:dio/dio.dart';
+import '../../../../core/constants/api_endpoints.dart';
+import '../../domain/models/agreement_draft.dart';
+import '../../domain/models/ai_agreement_explanation.dart';
+import 'i_agreement_repository.dart';
+
+/// Real HTTP implementation of IAgreementRepository communicating with Dev1 backend.
+/// Aligned with Shared API Contract v2.4 (Section 04 & 14 Agreements & Dual Confirmation).
+class AgreementRepositoryImpl implements IAgreementRepository {
+  final Dio _dio;
+
+  AgreementRepositoryImpl(this._dio);
+
+  @override
+  Future<AgreementDraft?> getAgreementById(String agreementId) async {
+    // Aligned with GET /v1/agreements/{agreementId}
+    final response = await _dio.get(ApiEndpoints.agreementDetail(agreementId));
+    if (response.data != null && response.data is Map<String, dynamic>) {
+      return AgreementDraft.fromJson(response.data as Map<String, dynamic>);
+    }
+    return null;
+  }
+
+  @override
+  Future<AgreementDraft?> getAgreementByProject(String projectId) async {
+    // Aligned with GET /v1/owner/projects/{projectId}/agreement
+    try {
+      final response = await _dio.get(ApiEndpoints.ownerAgreementByProject(projectId));
+      if (response.data != null && response.data is Map<String, dynamic>) {
+        return AgreementDraft.fromJson(response.data as Map<String, dynamic>);
+      }
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) {
+        return null;
+      }
+      rethrow;
+    }
+    return null;
+  }
+
+  @override
+  Future<AgreementDraft> createOrGetAgreementForQuotation({
+    required String projectId,
+    required String quotationId,
+    required int quotationVersion,
+  }) async {
+    // Aligned with POST /v1/owner/projects/{projectId}/award-quote
+    final response = await _dio.post(
+      ApiEndpoints.ownerAwardQuote(projectId),
+      data: {
+        'quotationId': quotationId,
+        'quotationVersion': quotationVersion,
+      },
+    );
+    return AgreementDraft.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  @override
+  Future<AgreementDraft> selectQuotationForAward({
+    required String projectId,
+    required String quotationId,
+    required int quotationVersion,
+    required String contractorId,
+    String? tenderId,
+  }) async {
+    // Aligned with POST /v1/owner/projects/{projectId}/award-quote
+    final payload = <String, dynamic>{
+      'quotationId': quotationId,
+      'quotationVersion': quotationVersion,
+      'contractorId': contractorId,
+      'timestamp': DateTime.now().toIso8601String(),
+    };
+    if (tenderId != null) {
+      payload['tenderId'] = tenderId;
+    }
+
+    final response = await _dio.post(
+      ApiEndpoints.ownerAwardQuote(projectId),
+      data: payload,
+    );
+    return AgreementDraft.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  @override
+  Future<AgreementDraft> activateAgreementAuthoritatively({
+    required String agreementId,
+  }) async {
+    // Aligned with POST /v1/agreements/{agreementId}/activate
+    final response = await _dio.post(
+      '${ApiEndpoints.agreementDetail(agreementId)}/activate',
+      data: {
+        'timestamp': DateTime.now().toIso8601String(),
+      },
+    );
+    return AgreementDraft.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  @override
+  Future<AgreementDraft> confirmAgreementAsOwner({
+    required String agreementId,
+    required int expectedRevision,
+  }) async {
+    // Aligned with POST /v1/owner/agreements/{agreementId}/sign
+    final response = await _dio.post(
+      ApiEndpoints.ownerAgreementSign(agreementId),
+      data: {
+        'confirmedRevision': expectedRevision,
+        'timestamp': DateTime.now().toIso8601String(),
+      },
+    );
+    return AgreementDraft.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  @override
+  Future<AiAgreementSummary> getAiAgreementExplanation({
+    required String agreementId,
+    String language = 'en',
+  }) async {
+    // Aligned with POST /v1/owner/agreements/{agreementId}/ai/explain
+    final response = await _dio.post(
+      ApiEndpoints.ownerAgreementAiExplain(agreementId),
+      data: {
+        'locale': language,
+      },
+    );
+    return AiAgreementSummary.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  @override
+  Future<AgreementDraft> returnForAmendment({
+    required String agreementId,
+    required String reason,
+  }) async {
+    // Aligned with POST /v1/owner/agreements/{agreementId}/amendment-request
+    final response = await _dio.post(
+      ApiEndpoints.ownerAgreementAmendmentRequest(agreementId),
+      data: {
+        'amendmentReason': reason,
+        'timestamp': DateTime.now().toIso8601String(),
+      },
+    );
+    return AgreementDraft.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  @override
+  Future<AgreementDraft> simulateContractorConfirmation({
+    required String agreementId,
+    required int revision,
+  }) async {
+    // Test harness simulation endpoint
+    final response = await _dio.post(
+      '${ApiEndpoints.agreementDetail(agreementId)}/test/simulate-contractor-confirm',
+      data: {'revision': revision},
+    );
+    return AgreementDraft.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  @override
+  Future<AgreementDraft> simulateAgreementRevision({
+    required String agreementId,
+    required String amendmentReason,
+  }) async {
+    // Test harness simulation endpoint
+    final response = await _dio.post(
+      '${ApiEndpoints.agreementDetail(agreementId)}/test/simulate-revision',
+      data: {'reason': amendmentReason},
+    );
+    return AgreementDraft.fromJson(response.data as Map<String, dynamic>);
+  }
+}

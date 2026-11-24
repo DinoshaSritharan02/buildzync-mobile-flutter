@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/agreement/presentation/screens/agreement_review_screen.dart';
 import '../../features/auth/domain/auth_state.dart';
 import '../../features/auth/presentation/auth_screen.dart';
 import '../../features/auth/presentation/language_selection_screen.dart';
@@ -271,6 +272,65 @@ final routerProvider = Provider<GoRouter>((ref) {
           return QuotationDetailScreen(
             projectId: projectId,
             quoteId: quoteId,
+          );
+        },
+      ),
+
+      // Contract Agreement Review & Dual Confirmation Routes (Dev5 - M3-05 / OWN-SCR-017)
+      GoRoute(
+        path: RoutePaths.agreementSelect,
+        builder: (context, state) {
+          final projectId = state.pathParameters['projectId'] ?? '';
+          final quoteId = state.pathParameters['quoteId'] ?? '';
+          return AgreementReviewScreen(
+            projectId: projectId,
+            quoteId: quoteId,
+            isDirectPath: false,
+          );
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.agreementSelectAlias,
+        builder: (context, state) {
+          final projectId = state.pathParameters['projectId'] ?? '';
+          final quoteId = state.pathParameters['quoteId'] ?? '';
+          return AgreementReviewScreen(
+            projectId: projectId,
+            quoteId: quoteId,
+            isDirectPath: false,
+          );
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.agreementDirect,
+        builder: (context, state) {
+          final projectId = state.pathParameters['projectId'] ?? '';
+          return AgreementReviewScreen(
+            projectId: projectId,
+            isDirectPath: true,
+          );
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.agreementDirectAlias,
+        builder: (context, state) {
+          final projectId = state.pathParameters['projectId'] ?? '';
+          return AgreementReviewScreen(
+            projectId: projectId,
+            isDirectPath: true,
+          );
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.agreementReview,
+        builder: (context, state) {
+          final agreementId = state.pathParameters['agreementId'] ?? '';
+          final projectId = agreementId.contains('colombo')
+              ? 'draft_colombo_villa_01'
+              : agreementId;
+          return AgreementReviewScreen(
+            projectId: projectId,
+            isDirectPath: false,
           );
         },
       ),
