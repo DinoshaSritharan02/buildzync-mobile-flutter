@@ -1,3 +1,5 @@
+import 'package:buildzync_mobile_flutter/features/agreement/data/repositories/fake_agreement_repository.dart';
+import 'package:buildzync_mobile_flutter/features/agreement/presentation/providers/agreement_providers.dart';
 import 'package:buildzync_mobile_flutter/features/auth/presentation/providers/auth_providers.dart';
 import 'package:buildzync_mobile_flutter/features/projects/presentation/providers/project_draft_providers.dart';
 import 'package:buildzync_mobile_flutter/features/quotations/presentation/providers/quotation_providers.dart';
@@ -9,13 +11,19 @@ import 'package:flutter_test/flutter_test.dart';
 
 Widget _buildTestableWidget({
   required Widget child,
+  FakeAgreementRepository? fakeRepo,
   List<dynamic> overrides = const [],
 }) {
+  final repo = fakeRepo ?? FakeAgreementRepository(seedInitialData: true);
+
   return ProviderScope(
     overrides: [
       isMockAuthEnabledProvider.overrideWithValue(true),
       isMockQuotationsEnabledProvider.overrideWithValue(true),
       isMockDraftsEnabledProvider.overrideWithValue(true),
+      isMockAgreementsEnabledProvider.overrideWithValue(true),
+      fakeAgreementRepositoryProvider.overrideWithValue(repo),
+      agreementRepositoryProvider.overrideWithValue(repo),
       ...overrides.cast(),
     ],
     child: MaterialApp(
@@ -258,6 +266,42 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Milestone M3 Boundary'), findsNothing);
+    });
+
+    testWidgets('Tapping Review Agreement calls selectQuotationForAward on repository',
+        (tester) async {
+      tester.view.physicalSize = const Size(393, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final fakeAgreementRepo = FakeAgreementRepository(seedInitialData: true);
+
+      await tester.pumpWidget(
+        _buildTestableWidget(
+          fakeRepo: fakeAgreementRepo,
+          child: const QuotationDetailScreen(
+            projectId: 'draft_colombo_villa_01',
+            quoteId: 'quote_primebuild_v1',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final acceptBtn = find.text('Accept & Select PrimeBuild Construction Ltd');
+      await tester.ensureVisible(acceptBtn);
+      await tester.tap(acceptBtn);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Review Agreement'), findsOneWidget);
+      await tester.tap(find.text('Review Agreement'));
+      await tester.pumpAndSettle();
+
+      // Verify that the agreement draft was created/retrieved via selectQuotationForAward
+      final agreement = await fakeAgreementRepo.getAgreementByProject('draft_colombo_villa_01');
+      expect(agreement, isNotNull);
+      expect(agreement!.selectedQuotationId, equals('quote_primebuild_v1'));
+      expect(agreement.selectedQuotationVersion, equals(1));
     });
   });
 }
