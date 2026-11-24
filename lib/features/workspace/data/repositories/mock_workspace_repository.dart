@@ -10,6 +10,7 @@ import '../../domain/models/project_document.dart';
 import '../../domain/models/published_evidence_revision.dart';
 import '../../domain/models/published_revision_notification.dart';
 import '../../domain/models/rectification_history_entry.dart';
+import '../../domain/models/project_variation.dart';
 import '../../domain/repositories/i_workspace_repository.dart';
 
 /// In-memory test/demo workspace repository for Dev6 Active Project inspection and reinspection.
@@ -24,6 +25,7 @@ class MockWorkspaceRepository implements IWorkspaceRepository {
   final Map<String, List<DocumentComment>> _documentComments = {};
   final Map<String, List<ProjectClaim>> _claims = {};
   final Map<String, List<ExternalPaymentRecord>> _paymentRecords = {};
+  final Map<String, List<ProjectVariation>> _variations = {};
   final Map<String, int> _baselineContracts = {};
   final Map<String, int> _approvedVariations = {};
   final Map<String, int> _approvedUnforeseen = {};
@@ -613,6 +615,141 @@ class MockWorkspaceRepository implements IWorkspaceRepository {
         referenceNumber: 'TXN-8842101',
         receiptDocumentName: 'Transfer-Slip-TXN-8842101.pdf',
         contractorAcknowledged: false, // In Transit / Awaiting PM verification
+      ),
+    ];
+
+    // M6-14: Seed Scope Variations
+    _variations[colomboId] = [
+      ProjectVariation(
+        id: 'var-01',
+        projectId: colomboId,
+        variationNumber: 'VAR-001',
+        title: 'Master Bedroom Italian Porcelain Tile Upgrade',
+        workItem: 'Tiling & Flooring',
+        description: 'Upgrade standard ceramic floor tiles to 600x600mm rectified Italian porcelain tiles in master bedroom suite.',
+        reason: 'Owner aesthetic preference and durability enhancement.',
+        initiator: VariationInitiator.owner,
+        status: VariationStatus.approved,
+        version: 2,
+        createdAt: DateTime(2026, 1, 10, 9, 30),
+        assessedCostImpactCents: 50000000, // + LKR 500,000.00
+        assessedScheduleDays: 4, // +4 calendar days
+        contractorNotes: 'Additional tile procurement lead time and specialized tile cutter installation labor.',
+        appliedToContract: true,
+        assessedAt: DateTime(2026, 1, 12, 14, 0),
+        decidedAt: DateTime(2026, 1, 14, 11, 20),
+        originalScope: 'Supply and fix 300x300mm local ceramic tiles as per finish schedule Spec-04.',
+        proposedScope: 'Supply and fix 600x600mm rectified Italian porcelain tiles with anti-stain epoxy grout.',
+        supportingAttachmentName: 'tile_specification_sheet_v2.pdf',
+      ),
+      ProjectVariation(
+        id: 'var-02',
+        projectId: colomboId,
+        variationNumber: 'VAR-002',
+        title: 'Balcony Cantilever Extension & Structural Glass',
+        workItem: 'Balcony & Structural Facade',
+        description: 'Extend first-floor master balcony projection by 600mm and replace metal railing with 12mm toughened laminated glass balustrade.',
+        reason: 'Enhanced view and architectural exterior profile.',
+        initiator: VariationInitiator.contractor,
+        status: VariationStatus.assessed,
+        version: 1,
+        createdAt: DateTime(2026, 2, 2, 11, 0),
+        assessedCostImpactCents: 45000000, // + LKR 450,000.00
+        assessedScheduleDays: 5, // +5 calendar days
+        contractorNotes: 'Includes additional formwork bracing, reinforcement re-detailing, and SS316 glass spigots.',
+        appliedToContract: false,
+        assessedAt: DateTime(2026, 2, 5, 16, 45),
+        originalScope: 'Standard 900mm cantilever balcony with powder-coated MS horizontal balustrade.',
+        proposedScope: '1500mm cantilever balcony with embedded structural anchors and 12mm laminated toughened glass.',
+        supportingAttachmentName: 'balcony_structural_dwg_rev2.pdf',
+      ),
+      ProjectVariation(
+        id: 'var-03',
+        projectId: colomboId,
+        variationNumber: 'VAR-003',
+        title: 'Drywall Partition Deletion & Brick Wall Substitution',
+        workItem: 'Internal Partitions',
+        description: 'Delete gypsum drywall partition between study and corridor; replace with 4.5-inch acoustic brick masonry.',
+        reason: 'Improved sound attenuation and wall-mounted shelving load capacity.',
+        initiator: VariationInitiator.owner,
+        status: VariationStatus.assessed,
+        version: 1,
+        createdAt: DateTime(2026, 2, 8, 10, 15),
+        assessedCostImpactCents: -20000000, // - LKR 200,000.00 savings!
+        assessedScheduleDays: -2, // -2 calendar days savings!
+        contractorNotes: 'Drywall deletion credits exceed brick masonry materials and plaster cost, resulting in net client saving.',
+        appliedToContract: false,
+        assessedAt: DateTime(2026, 2, 10, 15, 30),
+        originalScope: 'Double-layer 12.5mm gypsum plasterboard on 70mm acoustic steel stud with rockwool insulation.',
+        proposedScope: 'Standard 115mm clay brickwork with 1:4 cement sand plaster on both faces.',
+      ),
+      ProjectVariation(
+        id: 'var-04',
+        projectId: colomboId,
+        variationNumber: 'VAR-004',
+        title: 'Living Room Extra Power Outlets & Recessed LED Channels',
+        workItem: 'Electrical & Lighting',
+        description: 'Add 6 twin 13A switched sockets and 2 continuous recessed ceiling LED profile channels in living room.',
+        reason: 'Owner home-theatre and display cabinet installation plan.',
+        initiator: VariationInitiator.owner,
+        status: VariationStatus.proposed,
+        version: 1,
+        createdAt: DateTime(2026, 2, 14, 14, 0),
+        assessedCostImpactCents: null,
+        assessedScheduleDays: null,
+        contractorNotes: null,
+        appliedToContract: false,
+        originalScope: '4 twin 13A switched sockets and central ceiling rose point.',
+        proposedScope: '10 twin 13A switched sockets and 2 x 4m recessed LED aluminium channels.',
+      ),
+      ProjectVariation(
+        id: 'var-05',
+        projectId: colomboId,
+        variationNumber: 'VAR-005',
+        title: 'Kitchen Island Plumbing & Waste Relocation',
+        workItem: 'Plumbing & Drainage',
+        description: 'Shift prep sink on kitchen island 600mm west towards garden patio door.',
+        reason: 'Ergonomic counter layout and refrigerator clearance.',
+        initiator: VariationInitiator.owner,
+        status: VariationStatus.clarificationRequested,
+        version: 1,
+        createdAt: DateTime(2026, 2, 12, 13, 20),
+        ownerClarificationNotes: 'Need sink repositioned 600mm west towards patio door to align with modular island unit.',
+        appliedToContract: false,
+      ),
+      ProjectVariation(
+        id: 'var-06',
+        projectId: colomboId,
+        variationNumber: 'VAR-006',
+        title: 'Rear Boundary Retaining Wall Height Increase',
+        workItem: 'Civil & Earthworks',
+        description: 'Increase rear boundary retaining wall height by 1.2m to retain neighbor grade.',
+        reason: 'Prevent silt runoff and grade stability.',
+        initiator: VariationInitiator.contractor,
+        status: VariationStatus.rejected,
+        version: 2,
+        createdAt: DateTime(2026, 1, 20, 9, 0),
+        assessedCostImpactCents: 120000000, // + LKR 1,200,000.00
+        assessedScheduleDays: 10, // +10 calendar days
+        contractorNotes: 'Requires heavy-duty cantilever reinforced concrete retaining stem and deep shear key.',
+        rejectionReason: 'Exceeds municipal permissible boundary height allowance and unapproved budget ceiling.',
+        decidedAt: DateTime(2026, 1, 25, 17, 0),
+        appliedToContract: false,
+      ),
+      // Internal contractor draft (must NOT be visible to Owner!)
+      ProjectVariation(
+        id: 'var-draft-07',
+        projectId: colomboId,
+        variationNumber: 'VAR-DRAFT-007',
+        title: 'Contractor Internal Feasibility Study - Solar Panels',
+        workItem: 'Renewable Energy',
+        description: 'Internal contractor preliminary estimate for solar PV installation.',
+        reason: 'Contractor internal draft.',
+        initiator: VariationInitiator.contractor,
+        status: VariationStatus.underReview,
+        version: 1,
+        createdAt: DateTime(2026, 2, 1, 10, 0),
+        appliedToContract: false,
       ),
     ];
   }
@@ -1789,6 +1926,398 @@ class MockWorkspaceRepository implements IWorkspaceRepository {
         version: claims[cIdx].version + 1,
       );
     }
+  }
+
+  // ==========================================
+  // M6-14: SCOPE VARIATIONS & CONTRACT IMPACT
+  // ==========================================
+
+  @override
+  Future<List<ProjectVariation>> getProjectVariations(
+    String projectId, {
+    VariationStatus? statusFilter,
+  }) async {
+    await _wait();
+    if (projectId == 'network-error-project') {
+      throw const NetworkException('Simulated network failure.');
+    }
+    if (projectId == 'unauthorized-project-403') {
+      throw const ForbiddenException('Project variations access denied.');
+    }
+
+    final list = _variations[projectId] ??
+        _variations['proj-colombo-residence-01'] ??
+        [];
+
+    // Exclude internal contractor drafts from Owner view
+    final ownerVisible = list.where((v) =>
+        !v.id.startsWith('var-draft') && v.variationNumber != 'VAR-DRAFT');
+
+    if (statusFilter != null) {
+      return List.unmodifiable(
+          ownerVisible.where((v) => v.status == statusFilter).toList());
+    }
+    return List.unmodifiable(ownerVisible.toList());
+  }
+
+  @override
+  Future<ProjectVariation> getVariationDetail(
+    String projectId,
+    String variationId,
+  ) async {
+    await _wait();
+    if (projectId == 'network-error-project') {
+      throw const NetworkException('Simulated network failure.');
+    }
+    if (projectId == 'unauthorized-project-403') {
+      throw const ForbiddenException('Project variations access denied.');
+    }
+
+    final list = _variations[projectId] ??
+        _variations['proj-colombo-residence-01'] ??
+        [];
+
+    final idx = list.indexWhere((v) => v.id == variationId);
+    if (idx == -1) {
+      throw NotFoundException('Variation "$variationId" not found.');
+    }
+
+    final item = list[idx];
+    if (item.id.startsWith('var-draft') || item.variationNumber == 'VAR-DRAFT') {
+      throw const ForbiddenException('Internal contractor draft is not accessible.');
+    }
+
+    return item;
+  }
+
+  @override
+  Future<ProjectVariation> submitScopeChangeRequest({
+    required String projectId,
+    required String title,
+    required String workItem,
+    required String description,
+    required String reason,
+    int? estimatedCostCents,
+    int? estimatedDays,
+    String? originalScope,
+    String? proposedScope,
+    String? supportingAttachmentName,
+    String? supportingAttachmentPath,
+  }) async {
+    await _wait();
+    if (title.trim().isEmpty) {
+      throw ArgumentError('Variation title cannot be empty.');
+    }
+    if (workItem.trim().isEmpty) {
+      throw ArgumentError('Work item / trade cannot be empty.');
+    }
+    if (description.trim().isEmpty) {
+      throw ArgumentError('Description cannot be empty.');
+    }
+    if (reason.trim().isEmpty) {
+      throw ArgumentError('Reason for variation request is mandatory.');
+    }
+
+    final list = _variations.putIfAbsent(projectId, () {
+      final seed = _variations['proj-colombo-residence-01'] ?? [];
+      return List<ProjectVariation>.from(seed);
+    });
+
+    final nextNumber = list.length + 1;
+    final variationNumber = 'VAR-${nextNumber.toString().padLeft(3, '0')}';
+    final id = 'var-${DateTime.now().millisecondsSinceEpoch}';
+
+    final variation = ProjectVariation(
+      id: id,
+      projectId: projectId,
+      variationNumber: variationNumber,
+      title: title.trim(),
+      workItem: workItem.trim(),
+      description: description.trim(),
+      reason: reason.trim(),
+      initiator: VariationInitiator.owner,
+      status: VariationStatus.proposed,
+      version: 1,
+      createdAt: DateTime.now(),
+      assessedCostImpactCents: estimatedCostCents,
+      assessedScheduleDays: estimatedDays,
+      originalScope: originalScope?.trim(),
+      proposedScope: proposedScope?.trim(),
+      supportingAttachmentName: supportingAttachmentName,
+      supportingAttachmentPath: supportingAttachmentPath,
+      appliedToContract: false,
+    );
+
+    list.add(variation);
+    return variation;
+  }
+
+  @override
+  Future<ProjectVariation> approveVariation({
+    required String projectId,
+    required String variationId,
+    required int version,
+  }) async {
+    await _wait();
+    final list = _variations[projectId] ??
+        _variations['proj-colombo-residence-01'] ??
+        [];
+
+    final idx = list.indexWhere((v) => v.id == variationId);
+    if (idx == -1) {
+      throw NotFoundException('Variation "$variationId" not found.');
+    }
+
+    final target = list[idx];
+
+    // Optimistic concurrency version check
+    if (target.version != version) {
+      throw ConflictException(
+        'Stale variation version $version. Current version is ${target.version}. Please refresh.',
+      );
+    }
+
+    // At-most-once contract baseline posting invariant
+    if (target.appliedToContract || target.status == VariationStatus.approved) {
+      throw StateError(
+        'Variation "$variationId" has already been approved and applied to contract.',
+      );
+    }
+
+    if (target.status != VariationStatus.assessed) {
+      throw StateError(
+        'Only formally assessed variations can be approved by Owner. Current status: ${target.status.name}.',
+      );
+    }
+
+    final updated = target.copyWith(
+      status: VariationStatus.approved,
+      appliedToContract: true,
+      decidedAt: DateTime.now(),
+      version: target.version + 1,
+    );
+    list[idx] = updated;
+
+    // Mutate project financial baseline with exact approved variation amount
+    final costImpact = target.assessedCostImpactCents ?? 0;
+    final currentVariations = _approvedVariations[projectId] ??
+        _approvedVariations['proj-colombo-residence-01'] ??
+        0;
+    _approvedVariations[projectId] = currentVariations + costImpact;
+
+    return updated;
+  }
+
+  @override
+  Future<ProjectVariation> rejectVariation({
+    required String projectId,
+    required String variationId,
+    required int version,
+    required String reason,
+  }) async {
+    await _wait();
+    if (reason.trim().isEmpty) {
+      throw ArgumentError('Rejection reason is mandatory and cannot be empty.');
+    }
+
+    final list = _variations[projectId] ??
+        _variations['proj-colombo-residence-01'] ??
+        [];
+
+    final idx = list.indexWhere((v) => v.id == variationId);
+    if (idx == -1) {
+      throw NotFoundException('Variation "$variationId" not found.');
+    }
+
+    final target = list[idx];
+
+    // Optimistic concurrency check
+    if (target.version != version) {
+      throw ConflictException(
+        'Stale variation version $version. Current version is ${target.version}. Please refresh.',
+      );
+    }
+
+    if (target.appliedToContract) {
+      throw StateError('Cannot reject an already approved and applied variation.');
+    }
+
+    final updated = target.copyWith(
+      status: VariationStatus.rejected,
+      rejectionReason: reason.trim(),
+      decidedAt: DateTime.now(),
+      version: target.version + 1,
+    );
+    list[idx] = updated;
+    return updated;
+  }
+
+  @override
+  Future<ProjectVariation> requestVariationClarification({
+    required String projectId,
+    required String variationId,
+    required int version,
+    required String clarificationNote,
+  }) async {
+    await _wait();
+    if (clarificationNote.trim().isEmpty) {
+      throw ArgumentError('Clarification note cannot be empty.');
+    }
+
+    final list = _variations[projectId] ??
+        _variations['proj-colombo-residence-01'] ??
+        [];
+
+    final idx = list.indexWhere((v) => v.id == variationId);
+    if (idx == -1) {
+      throw NotFoundException('Variation "$variationId" not found.');
+    }
+
+    final target = list[idx];
+
+    if (target.version != version) {
+      throw ConflictException(
+        'Stale variation version $version. Current version is ${target.version}. Please refresh.',
+      );
+    }
+
+    if (target.appliedToContract) {
+      throw StateError('Cannot request clarification on an approved variation.');
+    }
+
+    final updated = target.copyWith(
+      status: VariationStatus.clarificationRequested,
+      ownerClarificationNotes: clarificationNote.trim(),
+      version: target.version + 1,
+    );
+    list[idx] = updated;
+    return updated;
+  }
+
+  @override
+  Future<ProjectVariation> withdrawVariationRequest({
+    required String projectId,
+    required String variationId,
+    required int version,
+  }) async {
+    await _wait();
+    final list = _variations[projectId] ??
+        _variations['proj-colombo-residence-01'] ??
+        [];
+
+    final idx = list.indexWhere((v) => v.id == variationId);
+    if (idx == -1) {
+      throw NotFoundException('Variation "$variationId" not found.');
+    }
+
+    final target = list[idx];
+
+    if (target.version != version) {
+      throw ConflictException(
+        'Stale variation version $version. Current version is ${target.version}. Please refresh.',
+      );
+    }
+
+    if (!target.isOwnerWithdrawable) {
+      throw StateError(
+        'Only open Owner-initiated variations in proposed or clarificationRequested status can be withdrawn.',
+      );
+    }
+
+    final updated = target.copyWith(
+      status: VariationStatus.withdrawn,
+      version: target.version + 1,
+    );
+    list[idx] = updated;
+    return updated;
+  }
+
+  @override
+  Future<ContractImpactProjection> getContractImpactProjection(
+    String projectId, {
+    String? variationId,
+  }) async {
+    await _wait();
+    final baseline = _baselineContracts[projectId] ??
+        _baselineContracts['proj-colombo-residence-01'] ??
+        3450000000;
+
+    final list = _variations[projectId] ??
+        _variations['proj-colombo-residence-01'] ??
+        [];
+
+    // Calculate sum of already approved variations applied to contract
+    final alreadyApprovedAdjustmentsCents = list
+        .where((v) => v.appliedToContract)
+        .fold<int>(0, (sum, v) => sum + (v.assessedCostImpactCents ?? 0));
+
+    final alreadyApprovedDays = list
+        .where((v) => v.appliedToContract)
+        .fold<int>(0, (sum, v) => sum + (v.assessedScheduleDays ?? 0));
+
+    final currentApprovedTotalCents =
+        baseline + alreadyApprovedAdjustmentsCents;
+    final currentDurationDays = 180 + alreadyApprovedDays;
+
+    int proposedCostImpactCents = 0;
+    int proposedScheduleDays = 0;
+
+    if (variationId != null) {
+      final idx = list.indexWhere((v) => v.id == variationId);
+      if (idx != -1) {
+        final v = list[idx];
+        if (!v.appliedToContract) {
+          proposedCostImpactCents = v.assessedCostImpactCents ?? 0;
+          proposedScheduleDays = v.assessedScheduleDays ?? 0;
+        }
+      }
+    }
+
+    final projectedTotalCents =
+        currentApprovedTotalCents + proposedCostImpactCents;
+    final projectedDurationDays =
+        currentDurationDays + proposedScheduleDays;
+
+    return ContractImpactProjection(
+      originalContractCents: baseline,
+      alreadyApprovedAdjustmentsCents: alreadyApprovedAdjustmentsCents,
+      currentApprovedTotalCents: currentApprovedTotalCents,
+      proposedCostImpactCents: proposedCostImpactCents,
+      projectedTotalCents: projectedTotalCents,
+      currentDurationDays: currentDurationDays,
+      proposedScheduleDays: proposedScheduleDays,
+      projectedDurationDays: projectedDurationDays,
+    );
+  }
+
+  @override
+  Future<void> simulatePmAssessVariation({
+    required String projectId,
+    required String variationId,
+    required int costImpactCents,
+    required int scheduleDays,
+    required String contractorNotes,
+    int? newVersion,
+  }) async {
+    await _wait();
+    final list = _variations[projectId] ??
+        _variations['proj-colombo-residence-01'] ??
+        [];
+
+    final idx = list.indexWhere((v) => v.id == variationId);
+    if (idx == -1) {
+      throw NotFoundException('Variation "$variationId" not found.');
+    }
+
+    final target = list[idx];
+    list[idx] = target.copyWith(
+      status: VariationStatus.assessed,
+      assessedCostImpactCents: costImpactCents,
+      assessedScheduleDays: scheduleDays,
+      contractorNotes: contractorNotes,
+      assessedAt: DateTime.now(),
+      version: newVersion ?? (target.version + 1),
+    );
   }
 }
 

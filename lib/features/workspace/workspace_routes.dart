@@ -6,6 +6,8 @@ import 'presentation/milestone_detail_screen.dart';
 import 'presentation/project_workspace_shell.dart';
 import 'presentation/screens/document_detail_screen.dart';
 import 'presentation/screens/milestone_claim_detail_screen.dart';
+import 'presentation/screens/variation_detail_screen.dart';
+import 'presentation/screens/variation_list_screen.dart';
 import 'presentation/screens/workspace_notifications_screen.dart';
 
 /// Workspace Routes for Dev6 (Active Project Features: OWN-SCR-017..033)
@@ -101,6 +103,28 @@ final List<RouteBase> workspaceRoutes = [
             initialTabIndex: 4,
           );
         },
+        routes: [
+          GoRoute(
+            path: 'variations',
+            builder: (context, state) {
+              final projectId = state.pathParameters['projectId'] ?? 'default-project';
+              return VariationListScreen(projectId: projectId);
+            },
+            routes: [
+              GoRoute(
+                path: ':variationId',
+                builder: (context, state) {
+                  final projectId = state.pathParameters['projectId'] ?? 'default-project';
+                  final variationId = state.pathParameters['variationId'] ?? '';
+                  return VariationDetailScreen(
+                    projectId: projectId,
+                    variationId: variationId,
+                  );
+                },
+              ),
+            ],
+          ),
+        ],
       ),
       GoRoute(
         path: 'notifications',
@@ -160,6 +184,25 @@ final List<RouteBase> workspaceRoutes = [
       return MilestoneClaimDetailScreen(
         projectId: projectId,
         claimId: claimId,
+      );
+    },
+  ),
+  // M6-14: Direct routes supporting prototype path convention
+  GoRoute(
+    path: '/project/:projectId/actions/variations',
+    builder: (context, state) {
+      final projectId = state.pathParameters['projectId'] ?? 'default-project';
+      return VariationListScreen(projectId: projectId);
+    },
+  ),
+  GoRoute(
+    path: '/project/:projectId/actions/variations/:variationId',
+    builder: (context, state) {
+      final projectId = state.pathParameters['projectId'] ?? 'default-project';
+      final variationId = state.pathParameters['variationId'] ?? '';
+      return VariationDetailScreen(
+        projectId: projectId,
+        variationId: variationId,
       );
     },
   ),

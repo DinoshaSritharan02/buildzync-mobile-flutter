@@ -9,6 +9,7 @@ import '../../domain/models/external_payment_record.dart';
 import '../../domain/models/owner_finance_summary.dart';
 import '../../domain/models/project_claim.dart';
 import '../../domain/models/project_document.dart';
+import '../../domain/models/project_variation.dart';
 import '../../domain/models/published_evidence_revision.dart';
 import '../../domain/models/published_revision_notification.dart';
 import '../../domain/models/rectification_history_entry.dart';
@@ -909,4 +910,330 @@ class WorkspaceFinanceActionNotifier extends Notifier<FinanceActionState> {
 final workspaceFinanceActionNotifierProvider =
     NotifierProvider<WorkspaceFinanceActionNotifier, FinanceActionState>(
   WorkspaceFinanceActionNotifier.new,
+);
+
+// ==========================================
+// M6-14: SCOPE VARIATIONS & CONTRACT IMPACT
+// ==========================================
+
+/// FutureProvider that fetches all Owner-visible variations for a project.
+final workspaceVariationsProvider =
+    FutureProvider.family<List<ProjectVariation>, String>((ref, projectId) async {
+  final repository = ref.watch(workspaceRepositoryProvider);
+  return repository.getProjectVariations(projectId);
+});
+
+/// Variation Filter Option enum for list filtering tabs.
+enum VariationFilterOption {
+  all,
+  pendingDecision,
+  inReview,
+  approved,
+  rejected,
+}
+
+/// Notifier for managing the active variation list filter selection.
+class VariationFilterNotifier extends Notifier<VariationFilterOption> {
+  @override
+  VariationFilterOption build() => VariationFilterOption.all;
+
+  void setFilter(VariationFilterOption filter) {
+    state = filter;
+  }
+}
+
+final workspaceVariationFilterProvider =
+    NotifierProvider<VariationFilterNotifier, VariationFilterOption>(
+  VariationFilterNotifier.new,
+);
+
+/// FutureProvider that provides filtered variations based on active filter.
+final workspaceFilteredVariationsProvider =
+    FutureProvider.family<List<ProjectVariation>, String>((ref, projectId) async {
+  final variations = await ref.watch(workspaceVariationsProvider(projectId).future);
+  final filter = ref.watch(workspaceVariationFilterProvider);
+
+  switch (filter) {
+    case VariationFilterOption.all:
+      return variations;
+    case VariationFilterOption.pendingDecision:
+      return variations.where((v) => v.status.isPendingDecision).toList();
+    case VariationFilterOption.inReview:
+      return variations.where((v) => v.status.isInReview).toList();
+    case VariationFilterOption.approved:
+      return variations.where((v) => v.status.isApproved).toList();
+    case VariationFilterOption.rejected:
+      return variations.where((v) => v.status.isRejectedOrWithdrawn).toList();
+  }
+});
+
+/// Scoped query key for single variation operations.
+class VariationQueryKey {
+  final String projectId;
+  final String variationId;
+
+  const VariationQueryKey({
+    required this.projectId,
+    required this.variationId,
+  });
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VariationQueryKey &&
+          runtimeType == other.runtimeType &&
+          projectId == other.projectId &&
+          variationId == other.variationId;
+
+  @override
+  int get hashCode => Object.hash(projectId, variationId);
+}
+
+/// FutureProvider that fetches single variation detail including assessment & scope.
+final workspaceVariationDetailProvider =
+    FutureProvider.family<ProjectVariation, VariationQueryKey>((ref, key) async {
+  final repository = ref.watch(workspaceRepositoryProvider);
+  return repository.getVariationDetail(key.projectId, key.variationId);
+});
+
+/// FutureProvider that computes the resulting contract impact projection for a variation.
+final workspaceContractImpactProvider =
+    FutureProvider.family<ContractImpactProjection, VariationQueryKey>((ref, key) async {
+  final repository = ref.watch(workspaceRepositoryProvider);
+  return repository.getContractImpactProjection(
+    key.projectId,
+    variationId: key.variationId,
+  );
+});
+
+/// Sealed states for Variation actions (submit, approve, reject, clarify, withdraw).
+sealed class VariationActionState {
+  const VariationActionState();
+}
+
+class VariationActionIdle extends VariationActionState {
+  const VariationActionIdle();
+}
+
+class VariationActionLoading extends VariationActionState {
+  const VariationActionLoading();
+}
+
+class VariationActionSuccess extends VariationActionState {
+  final String message;
+  const VariationActionSuccess(this.message);
+}
+
+class VariationActionError extends VariationActionState {
+  final String error;
+  const VariationActionError(this.error);
+}
+
+/// Notifier executing M6-14 variation actions and managing optimistic state updates.
+class WorkspaceVariationActionNotifier extends Notifier<VariationActionState> {
+  @override
+  VariationActionState build() => const VariationActionIdle();
+
+  /// Submit a formal scope change request (Form F14).
+  Future<bool> submitScopeChangeRequest({
+    required String projectId,
+    required String title,
+    required String workItem,
+    required String description,
+    required String reason,
+    int? estimatedCostCents,
+    int? estimatedDays,
+    String? originalScope,
+    String? proposedScope,
+    String? supportingAttachmentName,
+    String? supportingAttachmentPath,
+  }) async {
+    state = const VariationActionLoading();
+    try {
+      final repository = ref.read(workspaceRepositoryProvider);
+      await repository.submitScopeChangeRequest(
+        projectId: projectId,
+        title: title,
+        workItem: workItem,
+        description: description,
+        reason: reason,
+        estimatedCostCents: estimatedCostCents,
+        estimatedDays: estimatedDays,
+        originalScope: originalScope,
+        proposedScope: proposedScope,
+        supportingAttachmentName: supportingAttachmentName,
+        supportingAttachmentPath: supportingAttachmentPath,
+      );
+
+      _invalidateVariations(projectId, '');
+      state = const VariationActionSuccess(
+        'Scope change request submitted. Awaiting Contractor assessment.',
+      );
+      return true;
+    } catch (e) {
+      state = VariationActionError(e.toString());
+      return false;
+    }
+  }
+
+  /// Formally approve an assessed variation and apply to contract baseline.
+  Future<bool> approveVariation({
+    required String projectId,
+    required String variationId,
+    required int version,
+  }) async {
+    state = const VariationActionLoading();
+    try {
+      final repository = ref.read(workspaceRepositoryProvider);
+      await repository.approveVariation(
+        projectId: projectId,
+        variationId: variationId,
+        version: version,
+      );
+
+      _invalidateVariations(projectId, variationId);
+      state = const VariationActionSuccess(
+        'Variation approved. Active project contract baseline updated.',
+      );
+      return true;
+    } catch (e) {
+      state = VariationActionError(e.toString());
+      return false;
+    }
+  }
+
+  /// Formally reject an assessed variation with mandatory justification.
+  Future<bool> rejectVariation({
+    required String projectId,
+    required String variationId,
+    required int version,
+    required String reason,
+  }) async {
+    state = const VariationActionLoading();
+    try {
+      final repository = ref.read(workspaceRepositoryProvider);
+      await repository.rejectVariation(
+        projectId: projectId,
+        variationId: variationId,
+        version: version,
+        reason: reason,
+      );
+
+      _invalidateVariations(projectId, variationId);
+      state = const VariationActionSuccess('Variation proposal rejected.');
+      return true;
+    } catch (e) {
+      state = VariationActionError(e.toString());
+      return false;
+    }
+  }
+
+  /// Request clarification or return variation with notes.
+  Future<bool> requestVariationClarification({
+    required String projectId,
+    required String variationId,
+    required int version,
+    required String clarificationNote,
+  }) async {
+    state = const VariationActionLoading();
+    try {
+      final repository = ref.read(workspaceRepositoryProvider);
+      await repository.requestVariationClarification(
+        projectId: projectId,
+        variationId: variationId,
+        version: version,
+        clarificationNote: clarificationNote,
+      );
+
+      _invalidateVariations(projectId, variationId);
+      state = const VariationActionSuccess('Clarification note sent to Contractor PM.');
+      return true;
+    } catch (e) {
+      state = VariationActionError(e.toString());
+      return false;
+    }
+  }
+
+  /// Withdraw / cancel an open Owner variation request.
+  Future<bool> withdrawVariationRequest({
+    required String projectId,
+    required String variationId,
+    required int version,
+  }) async {
+    state = const VariationActionLoading();
+    try {
+      final repository = ref.read(workspaceRepositoryProvider);
+      await repository.withdrawVariationRequest(
+        projectId: projectId,
+        variationId: variationId,
+        version: version,
+      );
+
+      _invalidateVariations(projectId, variationId);
+      state = const VariationActionSuccess('Variation request withdrawn.');
+      return true;
+    } catch (e) {
+      state = VariationActionError(e.toString());
+      return false;
+    }
+  }
+
+  /// Simulation helper for test harness
+  Future<bool> simulatePmAssessVariation({
+    required String projectId,
+    required String variationId,
+    required int costImpactCents,
+    required int scheduleDays,
+    required String contractorNotes,
+    int? newVersion,
+  }) async {
+    state = const VariationActionLoading();
+    try {
+      final repository = ref.read(workspaceRepositoryProvider);
+      await repository.simulatePmAssessVariation(
+        projectId: projectId,
+        variationId: variationId,
+        costImpactCents: costImpactCents,
+        scheduleDays: scheduleDays,
+        contractorNotes: contractorNotes,
+        newVersion: newVersion,
+      );
+
+      _invalidateVariations(projectId, variationId);
+      state = const VariationActionSuccess('Contractor assessment published.');
+      return true;
+    } catch (e) {
+      state = VariationActionError(e.toString());
+      return false;
+    }
+  }
+
+  void _invalidateVariations(String projectId, String variationId) {
+    ref.invalidate(workspaceVariationsProvider(projectId));
+    ref.invalidate(workspaceFilteredVariationsProvider(projectId));
+    if (variationId.isNotEmpty) {
+      ref.invalidate(
+        workspaceVariationDetailProvider(
+          VariationQueryKey(projectId: projectId, variationId: variationId),
+        ),
+      );
+      ref.invalidate(
+        workspaceContractImpactProvider(
+          VariationQueryKey(projectId: projectId, variationId: variationId),
+        ),
+      );
+    }
+    // Also invalidate project and finance summary so baseline changes reflect immediately
+    ref.invalidate(workspaceFinanceSummaryProvider(projectId));
+    ref.invalidate(workspaceProjectProvider(projectId));
+  }
+
+  void reset() {
+    state = const VariationActionIdle();
+  }
+}
+
+final workspaceVariationActionNotifierProvider =
+    NotifierProvider<WorkspaceVariationActionNotifier, VariationActionState>(
+  WorkspaceVariationActionNotifier.new,
 );
