@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/routes/route_paths.dart';
 import 'presentation/milestone_detail_screen.dart';
 import 'presentation/project_workspace_shell.dart';
+import 'presentation/screens/document_detail_screen.dart';
 import 'presentation/screens/workspace_notifications_screen.dart';
 
 /// Workspace Routes for Dev6 (Active Project Features: OWN-SCR-017..033)
@@ -49,23 +50,23 @@ final List<RouteBase> workspaceRoutes = [
         },
       ),
       GoRoute(
-        path: 'progress/:milestoneId',
-        builder: (context, state) {
-          final projectId = state.pathParameters['projectId'] ?? 'default-project';
-          final milestoneId = state.pathParameters['milestoneId'] ?? '';
-          return MilestoneDetailScreen(
-            projectId: projectId,
-            milestoneId: milestoneId,
-          );
-        },
-      ),
-      GoRoute(
         path: 'documents',
         builder: (context, state) {
           final projectId = state.pathParameters['projectId'] ?? 'default-project';
           return ProjectWorkspaceShell(
             projectId: projectId,
             initialTabIndex: 2,
+          );
+        },
+      ),
+      GoRoute(
+        path: 'documents/:documentId',
+        builder: (context, state) {
+          final projectId = state.pathParameters['projectId'] ?? 'default-project';
+          final documentId = state.pathParameters['documentId'] ?? '';
+          return DocumentDetailScreen(
+            projectId: projectId,
+            documentId: documentId,
           );
         },
       ),
@@ -98,13 +99,6 @@ final List<RouteBase> workspaceRoutes = [
           );
         },
       ),
-      GoRoute(
-        path: 'notifications',
-        builder: (context, state) {
-          final projectId = state.pathParameters['projectId'] ?? 'default-project';
-          return WorkspaceNotificationsScreen(projectId: projectId);
-        },
-      ),
     ],
   ),
   // Direct route supporting prototype path convention (/project/:projectId/progress/:milestoneId)
@@ -116,6 +110,18 @@ final List<RouteBase> workspaceRoutes = [
       return MilestoneDetailScreen(
         projectId: projectId,
         milestoneId: milestoneId,
+      );
+    },
+  ),
+  // M6-07: Direct route supporting prototype path convention (/project/:projectId/documents/:documentId)
+  GoRoute(
+    path: '/project/:projectId/documents/:documentId',
+    builder: (context, state) {
+      final projectId = state.pathParameters['projectId'] ?? 'default-project';
+      final documentId = state.pathParameters['documentId'] ?? '';
+      return DocumentDetailScreen(
+        projectId: projectId,
+        documentId: documentId,
       );
     },
   ),
