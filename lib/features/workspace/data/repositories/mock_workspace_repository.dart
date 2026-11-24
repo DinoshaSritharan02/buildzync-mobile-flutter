@@ -3,6 +3,9 @@ import '../../../../core/errors/exceptions.dart';
 import '../../../../mock/fixtures/active_project_fixture.dart';
 import '../../domain/models/document_comment.dart';
 import '../../domain/models/document_revision.dart';
+import '../../domain/models/external_payment_record.dart';
+import '../../domain/models/owner_finance_summary.dart';
+import '../../domain/models/project_claim.dart';
 import '../../domain/models/project_document.dart';
 import '../../domain/models/published_evidence_revision.dart';
 import '../../domain/models/published_revision_notification.dart';
@@ -19,6 +22,11 @@ class MockWorkspaceRepository implements IWorkspaceRepository {
   final Map<String, List<ProjectDocument>> _documents = {};
   final Map<String, List<DocumentRevision>> _documentRevisions = {};
   final Map<String, List<DocumentComment>> _documentComments = {};
+  final Map<String, List<ProjectClaim>> _claims = {};
+  final Map<String, List<ExternalPaymentRecord>> _paymentRecords = {};
+  final Map<String, int> _baselineContracts = {};
+  final Map<String, int> _approvedVariations = {};
+  final Map<String, int> _approvedUnforeseen = {};
 
   MockWorkspaceRepository({
     this.simulatedDelay = Duration.zero,
@@ -440,6 +448,171 @@ class MockWorkspaceRepository implements IWorkspaceRepository {
         comment: 'Living room window sill height confirmed at 900mm.',
         createdAt: DateTime(2026, 1, 12, 14, 10),
         isOwner: true,
+      ),
+    ];
+
+    // M6-11: Seed Financial Summary & Baseline Accounting
+    const colomboId = 'proj-colombo-residence-01';
+    _baselineContracts[colomboId] = 3450000000; // LKR 34,500,000.00
+    _approvedVariations[colomboId] = 150000000; // LKR 1,500,000.00
+    _approvedUnforeseen[colomboId] = 50000000;  // LKR 500,000.00
+
+    _claims[colomboId] = [
+      ProjectClaim(
+        id: 'claim-01',
+        projectId: colomboId,
+        claimNumber: 'CLM-001',
+        milestoneId: 'ms-01',
+        milestoneTitle: 'Substructure & Foundation Works',
+        claimAmountCents: 650000000, // LKR 6,500,000.00
+        status: ClaimStatus.paidAcknowledged,
+        version: 3,
+        submittedAt: DateTime(2026, 1, 15, 10, 0),
+        decidedAt: DateTime(2026, 1, 17, 14, 30),
+        supportingEvidenceTitle: 'Foundation Concrete Core Cube Test & Inspection Signoff',
+        supportingEvidenceDocId: 'doc-05',
+        plannedBaseCostCents: 650000000,
+        variationExtraCostCents: 0,
+        unforeseenExtraCostCents: 0,
+        isOwnerEligibleToDecide: false,
+        contractorName: 'Apex Builders Ltd',
+      ),
+      ProjectClaim(
+        id: 'claim-02',
+        projectId: colomboId,
+        claimNumber: 'CLM-002',
+        milestoneId: 'ms-02',
+        milestoneTitle: 'Ground Floor Superstructure',
+        claimAmountCents: 550000000, // LKR 5,500,000.00
+        status: ClaimStatus.paidAcknowledged,
+        version: 3,
+        submittedAt: DateTime(2026, 2, 20, 11, 0),
+        decidedAt: DateTime(2026, 2, 22, 16, 0),
+        supportingEvidenceTitle: 'Ground Floor Columns Pour Records & QA Signoff',
+        supportingEvidenceDocId: 'doc-02',
+        plannedBaseCostCents: 550000000,
+        variationExtraCostCents: 0,
+        unforeseenExtraCostCents: 0,
+        isOwnerEligibleToDecide: false,
+        contractorName: 'Apex Builders Ltd',
+      ),
+      ProjectClaim(
+        id: 'claim-03',
+        projectId: colomboId,
+        claimNumber: 'CLM-003',
+        milestoneId: 'ms-03',
+        milestoneTitle: 'First Floor Columns & Slab Casting',
+        claimAmountCents: 480000000, // LKR 4,800,000.00
+        status: ClaimStatus.submitted,
+        version: 1,
+        submittedAt: DateTime(2026, 3, 10, 9, 30),
+        supportingEvidenceTitle: 'First Floor Slab Formwork, Rebar QA & Pre-Pour Inspection',
+        supportingEvidenceDocId: 'doc-01',
+        plannedBaseCostCents: 400000000, // LKR 4,000,000.00
+        variationExtraCostCents: 50000000, // LKR 500,000.00
+        unforeseenExtraCostCents: 30000000, // LKR 300,000.00
+        extraCostReason: 'Owner-requested architectural balcony cantilever extension (LKR 500K) + high-tensile steel grade substitution necessitated by port clearance delay (LKR 300K).',
+        isOwnerEligibleToDecide: true,
+        contractorName: 'Apex Builders Ltd',
+      ),
+      ProjectClaim(
+        id: 'claim-04',
+        projectId: colomboId,
+        claimNumber: 'CLM-004',
+        milestoneId: 'ms-04',
+        milestoneTitle: 'Roof Truss Fabrication & Waterproofing',
+        claimAmountCents: 320000000, // LKR 3,200,000.00
+        status: ClaimStatus.approved,
+        version: 2,
+        submittedAt: DateTime(2026, 3, 15, 14, 0),
+        decidedAt: DateTime(2026, 3, 18, 10, 15),
+        supportingEvidenceTitle: 'Structural Steel Truss Mill Certificates & Primer Inspection',
+        supportingEvidenceDocId: 'doc-03',
+        plannedBaseCostCents: 320000000,
+        variationExtraCostCents: 0,
+        unforeseenExtraCostCents: 0,
+        isOwnerEligibleToDecide: true,
+        contractorName: 'Apex Builders Ltd',
+      ),
+      ProjectClaim(
+        id: 'claim-05',
+        projectId: colomboId,
+        claimNumber: 'CLM-005',
+        milestoneId: 'ms-05',
+        milestoneTitle: 'Internal Plastering & Electrical Conduiting',
+        claimAmountCents: 250000000, // LKR 2,500,000.00
+        status: ClaimStatus.paidSent,
+        version: 3,
+        submittedAt: DateTime(2026, 3, 18, 16, 0),
+        decidedAt: DateTime(2026, 3, 20, 11, 0),
+        supportingEvidenceTitle: 'Plastering Surface Evenness & Conduit Pressure Testing Report',
+        plannedBaseCostCents: 250000000,
+        variationExtraCostCents: 0,
+        unforeseenExtraCostCents: 0,
+        isOwnerEligibleToDecide: false,
+        contractorName: 'Apex Builders Ltd',
+      ),
+      // Internal draft claim (Contractor draft - MUST NOT be visible to Owner!)
+      ProjectClaim(
+        id: 'claim-draft-06',
+        projectId: colomboId,
+        claimNumber: 'CLM-DRAFT-006',
+        milestoneId: 'ms-06',
+        milestoneTitle: 'External Painting & Glazing Work in Progress',
+        claimAmountCents: 180000000,
+        status: ClaimStatus.submitted,
+        version: 1,
+        submittedAt: DateTime(2026, 3, 22, 8, 0),
+        supportingEvidenceTitle: 'Internal Contractor BOQ Prep Draft',
+        plannedBaseCostCents: 180000000,
+        isOwnerEligibleToDecide: false,
+        contractorName: 'Apex Builders Ltd',
+      ),
+    ];
+
+    _paymentRecords[colomboId] = [
+      ExternalPaymentRecord(
+        id: 'pay-01',
+        projectId: colomboId,
+        claimId: 'claim-01',
+        claimTitle: 'Substructure & Foundation Works',
+        amountSentCents: 650000000, // LKR 6,500,000.00
+        amountAcknowledgedCents: 650000000,
+        dateSent: DateTime(2026, 1, 18, 10, 30),
+        paymentMethod: 'Bank Transfer (Commercial Bank)',
+        referenceNumber: 'TXN-9018241',
+        receiptDocumentName: 'Transfer-Slip-TXN-9018241.pdf',
+        contractorAcknowledged: true,
+        acknowledgedAt: DateTime(2026, 1, 19, 14, 0),
+        officialReceiptNumber: 'REC-2026-012',
+      ),
+      ExternalPaymentRecord(
+        id: 'pay-02',
+        projectId: colomboId,
+        claimId: 'claim-02',
+        claimTitle: 'Ground Floor Superstructure',
+        amountSentCents: 550000000, // LKR 5,500,000.00
+        amountAcknowledgedCents: 550000000,
+        dateSent: DateTime(2026, 2, 23, 11, 15),
+        paymentMethod: 'Bank Transfer (Commercial Bank)',
+        referenceNumber: 'TXN-9430192',
+        receiptDocumentName: 'Transfer-Slip-TXN-9430192.pdf',
+        contractorAcknowledged: true,
+        acknowledgedAt: DateTime(2026, 2, 24, 15, 30),
+        officialReceiptNumber: 'REC-2026-045',
+      ),
+      ExternalPaymentRecord(
+        id: 'pay-03',
+        projectId: colomboId,
+        claimId: 'claim-05',
+        claimTitle: 'Internal Plastering & Electrical Conduiting',
+        amountSentCents: 250000000, // LKR 2,500,000.00
+        amountAcknowledgedCents: null,
+        dateSent: DateTime(2026, 3, 21, 9, 45),
+        paymentMethod: 'Bank Transfer (Commercial Bank)',
+        referenceNumber: 'TXN-8842101',
+        receiptDocumentName: 'Transfer-Slip-TXN-8842101.pdf',
+        contractorAcknowledged: false, // In Transit / Awaiting PM verification
       ),
     ];
   }
@@ -1291,6 +1464,330 @@ class MockWorkspaceRepository implements IWorkspaceRepository {
       if (docIdx != -1) {
         docs[docIdx] = updatedDoc;
       }
+    }
+  }
+
+  // ==========================================
+  // M6-11: OWNER FINANCE & CLAIMS OPERATIONS
+  // ==========================================
+
+  @override
+  Future<OwnerFinanceSummary> getFinanceSummary(String projectId) async {
+    await _wait();
+    if (projectId == 'network-error-project') {
+      throw const NetworkException('Simulated network failure.');
+    }
+    if (projectId == 'unauthorized-project-403') {
+      throw const ForbiddenException('Project finance access denied.');
+    }
+
+    final baseline = _baselineContracts[projectId] ??
+        _baselineContracts['proj-colombo-residence-01'] ??
+        3450000000;
+    final variations = _approvedVariations[projectId] ??
+        _approvedVariations['proj-colombo-residence-01'] ??
+        0;
+    final unforeseen = _approvedUnforeseen[projectId] ??
+        _approvedUnforeseen['proj-colombo-residence-01'] ??
+        0;
+
+    final payments = _paymentRecords[projectId] ??
+        _paymentRecords['proj-colombo-residence-01'] ??
+        [];
+
+    final verifiedPaid = payments
+        .where((p) => p.contractorAcknowledged)
+        .fold<int>(
+          0,
+          (sum, p) => sum + (p.amountAcknowledgedCents ?? p.amountSentCents),
+        );
+
+    final paymentSentPending = payments
+        .where((p) => !p.contractorAcknowledged)
+        .fold<int>(0, (sum, p) => sum + p.amountSentCents);
+
+    return OwnerFinanceSummary(
+      projectId: projectId,
+      baselineContractCents: baseline,
+      approvedVariationsCents: variations,
+      approvedUnforeseenCents: unforeseen,
+      verifiedPaidTotalCents: verifiedPaid,
+      paymentSentPendingCents: paymentSentPending,
+      materialAdvanceTotalCents: 0,
+      materialAdvanceAllocatedCents: 0,
+    );
+  }
+
+  @override
+  Future<List<ProjectClaim>> getProjectClaims(
+    String projectId, {
+    ClaimStatus? statusFilter,
+  }) async {
+    await _wait();
+    if (projectId == 'network-error-project') {
+      throw const NetworkException('Simulated network failure.');
+    }
+    if (projectId == 'unauthorized-project-403') {
+      throw const ForbiddenException('Project claims access denied.');
+    }
+
+    final claims = _claims[projectId] ??
+        _claims['proj-colombo-residence-01'] ??
+        [];
+
+    // Exclude contractor-private drafts from Owner visibility
+    final ownerVisible = claims.where(
+      (c) =>
+          !c.id.startsWith('claim-draft') &&
+          !c.claimNumber.toUpperCase().contains('DRAFT'),
+    );
+
+    if (statusFilter != null) {
+      return ownerVisible.where((c) => c.status == statusFilter).toList();
+    }
+    return ownerVisible.toList();
+  }
+
+  @override
+  Future<ProjectClaim> getClaimDetail(
+    String projectId,
+    String claimId,
+  ) async {
+    await _wait();
+    if (projectId == 'network-error-project') {
+      throw const NetworkException('Simulated network failure.');
+    }
+    if (projectId == 'unauthorized-project-403') {
+      throw const ForbiddenException('Project claims access denied.');
+    }
+
+    final claims = _claims[projectId] ??
+        _claims['proj-colombo-residence-01'] ??
+        [];
+
+    final match = claims.firstWhere(
+      (c) =>
+          c.id == claimId &&
+          !c.id.startsWith('claim-draft') &&
+          !c.claimNumber.toUpperCase().contains('DRAFT'),
+      orElse: () => throw NotFoundException('Milestone claim $claimId not found.'),
+    );
+
+    return match;
+  }
+
+  @override
+  Future<ProjectClaim> approveClaim({
+    required String projectId,
+    required String claimId,
+    required int version,
+  }) async {
+    await _wait();
+    final claim = await getClaimDetail(projectId, claimId);
+
+    if (claim.version != version) {
+      throw ConflictException(
+        'Claim version conflict. Expected version $version but found ${claim.version}. Please refresh.',
+      );
+    }
+
+    if (claim.status != ClaimStatus.submitted &&
+        claim.status != ClaimStatus.clarificationRequested) {
+      throw StateError(
+        'Cannot approve claim in status ${claim.status.displayName}.',
+      );
+    }
+
+    final updated = claim.copyWith(
+      status: ClaimStatus.approved,
+      version: version + 1,
+      decidedAt: DateTime.now(),
+    );
+
+    final claims = _claims[projectId] ?? _claims['proj-colombo-residence-01'] ?? [];
+    final idx = claims.indexWhere((c) => c.id == claimId);
+    if (idx != -1) {
+      claims[idx] = updated;
+    }
+
+    return updated;
+  }
+
+  @override
+  Future<ProjectClaim> rejectClaim({
+    required String projectId,
+    required String claimId,
+    required int version,
+    required String reason,
+  }) async {
+    await _wait();
+    if (reason.trim().isEmpty) {
+      throw ArgumentError(
+        'Rejection reason is mandatory and cannot be empty.',
+      );
+    }
+
+    final claim = await getClaimDetail(projectId, claimId);
+
+    if (claim.version != version) {
+      throw ConflictException(
+        'Claim version conflict. Expected version $version but found ${claim.version}. Please refresh.',
+      );
+    }
+
+    if (claim.status != ClaimStatus.submitted &&
+        claim.status != ClaimStatus.clarificationRequested) {
+      throw StateError(
+        'Cannot reject claim in status ${claim.status.displayName}.',
+      );
+    }
+
+    final updated = claim.copyWith(
+      status: ClaimStatus.rejected,
+      rejectionReason: reason.trim(),
+      version: version + 1,
+      decidedAt: DateTime.now(),
+    );
+
+    final claims = _claims[projectId] ?? _claims['proj-colombo-residence-01'] ?? [];
+    final idx = claims.indexWhere((c) => c.id == claimId);
+    if (idx != -1) {
+      claims[idx] = updated;
+    }
+
+    return updated;
+  }
+
+  @override
+  Future<ExternalPaymentRecord> recordExternalPaymentSent({
+    required String projectId,
+    required String claimId,
+    required int amountSentCents,
+    required String paymentMethod,
+    required String referenceNumber,
+    String? receiptDocumentName,
+    String? receiptAssetPath,
+  }) async {
+    await _wait();
+    if (amountSentCents <= 0) {
+      throw ArgumentError('Payment amount must be greater than zero.');
+    }
+
+    final cleanRef = referenceNumber.trim();
+    if (cleanRef.isEmpty) {
+      throw ArgumentError('Bank transfer reference number is required.');
+    }
+
+    final claim = await getClaimDetail(projectId, claimId);
+    if (claim.status != ClaimStatus.approved &&
+        claim.status != ClaimStatus.paidSent) {
+      throw StateError(
+        'Cannot record external payment for claim in status ${claim.status.displayName}.',
+      );
+    }
+
+    final payments = _paymentRecords.putIfAbsent(
+      projectId,
+      () => List.from(_paymentRecords['proj-colombo-residence-01'] ?? []),
+    );
+
+    // Idempotency / duplicate reference guard
+    final isDuplicate = payments.any(
+      (p) => p.referenceNumber.trim().toLowerCase() == cleanRef.toLowerCase(),
+    );
+    if (isDuplicate) {
+      throw ConflictException(
+        'A payment record with reference "$cleanRef" has already been logged for this project.',
+      );
+    }
+
+    final newRecord = ExternalPaymentRecord(
+      id: 'pay-${DateTime.now().millisecondsSinceEpoch}',
+      projectId: projectId,
+      claimId: claimId,
+      claimTitle: claim.milestoneTitle,
+      amountSentCents: amountSentCents,
+      dateSent: DateTime.now(),
+      paymentMethod: paymentMethod,
+      referenceNumber: cleanRef,
+      receiptDocumentName: receiptDocumentName,
+      receiptAssetPath: receiptAssetPath,
+      contractorAcknowledged: false, // Invariant: proof upload is NOT verified paid!
+    );
+
+    payments.insert(0, newRecord);
+
+    // Update claim status to paidSent
+    final claims = _claims[projectId] ?? _claims['proj-colombo-residence-01'] ?? [];
+    final idx = claims.indexWhere((c) => c.id == claimId);
+    if (idx != -1) {
+      claims[idx] = claims[idx].copyWith(
+        status: ClaimStatus.paidSent,
+        version: claims[idx].version + 1,
+      );
+    }
+
+    return newRecord;
+  }
+
+  @override
+  Future<List<ExternalPaymentRecord>> getPaymentHistory(
+    String projectId, {
+    String? claimId,
+  }) async {
+    await _wait();
+    if (projectId == 'network-error-project') {
+      throw const NetworkException('Simulated network failure.');
+    }
+    if (projectId == 'unauthorized-project-403') {
+      throw const ForbiddenException('Project payments access denied.');
+    }
+
+    final payments = _paymentRecords[projectId] ??
+        _paymentRecords['proj-colombo-residence-01'] ??
+        [];
+
+    if (claimId != null) {
+      return payments.where((p) => p.claimId == claimId).toList();
+    }
+    return List.unmodifiable(payments);
+  }
+
+  @override
+  Future<void> simulatePmVerifyBankPayment({
+    required String projectId,
+    required String paymentRecordId,
+    required int verifiedAmountCents,
+    String? receiptNumber,
+  }) async {
+    await _wait();
+    final payments = _paymentRecords[projectId] ??
+        _paymentRecords['proj-colombo-residence-01'] ??
+        [];
+
+    final idx = payments.indexWhere((p) => p.id == paymentRecordId);
+    if (idx == -1) {
+      throw NotFoundException('Payment record $paymentRecordId not found.');
+    }
+
+    final target = payments[idx];
+    final updated = target.copyWith(
+      contractorAcknowledged: true,
+      amountAcknowledgedCents: verifiedAmountCents,
+      acknowledgedAt: DateTime.now(),
+      officialReceiptNumber: receiptNumber ??
+          'REC-${DateTime.now().millisecondsSinceEpoch % 100000}',
+    );
+    payments[idx] = updated;
+
+    // Advance linked claim to paidAcknowledged (Reconciled)
+    final claims = _claims[projectId] ?? _claims['proj-colombo-residence-01'] ?? [];
+    final cIdx = claims.indexWhere((c) => c.id == target.claimId);
+    if (cIdx != -1) {
+      claims[cIdx] = claims[cIdx].copyWith(
+        status: ClaimStatus.paidAcknowledged,
+        version: claims[cIdx].version + 1,
+      );
     }
   }
 }

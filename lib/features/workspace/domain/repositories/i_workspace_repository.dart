@@ -1,11 +1,14 @@
-
 import '../../../../mock/fixtures/active_project_fixture.dart';
 import '../models/document_comment.dart';
 import '../models/document_revision.dart';
+import '../models/external_payment_record.dart';
+import '../models/owner_finance_summary.dart';
+import '../models/project_claim.dart';
 import '../models/project_document.dart';
 import '../models/published_evidence_revision.dart';
 import '../models/published_revision_notification.dart';
 import '../models/rectification_history_entry.dart';
+
 /// Contract for Owner Active Project workspace data and inspection operations.
 abstract class IWorkspaceRepository {
   Future<ActiveProjectModel> getActiveProject(String projectId);
@@ -175,5 +178,67 @@ abstract class IWorkspaceRepository {
     required String documentId,
     required int revisionNumber,
     required String reason,
+  });
+
+  /// M6-11: Retrieve Owner-visible Executive Financial Summary for a project.
+  /// Computes baseline contract, approved variations, unforeseen contingencies,
+  /// verified paid amounts, and in-transit payment records.
+  Future<OwnerFinanceSummary> getFinanceSummary(String projectId);
+
+  /// M6-11: Retrieve eligible submitted and processed milestone claims.
+  /// Contractor-private draft claims are strictly excluded from Owner view.
+  Future<List<ProjectClaim>> getProjectClaims(
+    String projectId, {
+    ClaimStatus? statusFilter,
+  });
+
+  /// M6-11: Retrieve granular milestone claim detail including 3-category cost breakdown.
+  Future<ProjectClaim> getClaimDetail(
+    String projectId,
+    String claimId,
+  );
+
+  /// M6-11: Owner approves a submitted milestone claim.
+  /// Guarded by optimistic concurrency [version].
+  Future<ProjectClaim> approveClaim({
+    required String projectId,
+    required String claimId,
+    required int version,
+  });
+
+  /// M6-11: Owner rejects a claim or requests clarification with mandatory reason.
+  /// Guarded by optimistic concurrency [version]. Rejection reason cannot be empty.
+  Future<ProjectClaim> rejectClaim({
+    required String projectId,
+    required String claimId,
+    required int version,
+    required String reason,
+  });
+
+  /// M6-11: Owner records external bank transfer proof for an approved claim.
+  /// Security invariant: Recording payment sent does NOT increment verified paid totals.
+  Future<ExternalPaymentRecord> recordExternalPaymentSent({
+    required String projectId,
+    required String claimId,
+    required int amountSentCents,
+    required String paymentMethod,
+    required String referenceNumber,
+    String? receiptDocumentName,
+    String? receiptAssetPath,
+  });
+
+  /// M6-11: Retrieve payment history ledger for a project or specific claim.
+  Future<List<ExternalPaymentRecord>> getPaymentHistory(
+    String projectId, {
+    String? claimId,
+  });
+
+  /// M6-11 Simulation Helper: Simulate Contractor PM verifying bank receipt.
+  /// This operation updates verified paid totals in the financial ledger.
+  Future<void> simulatePmVerifyBankPayment({
+    required String projectId,
+    required String paymentRecordId,
+    required int verifiedAmountCents,
+    String? receiptNumber,
   });
 }
