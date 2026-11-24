@@ -101,12 +101,15 @@ final List<RouteBase> workspaceRoutes = [
       ),
     ],
   ),
-  // Direct route supporting prototype path convention (/project/:projectId/progress/:milestoneId)
+
+  // Direct route supporting the prototype path convention.
+  // /project/:projectId/progress/:milestoneId
   GoRoute(
     path: '/project/:projectId/progress/:milestoneId',
     builder: (context, state) {
       final projectId = state.pathParameters['projectId'] ?? 'default-project';
       final milestoneId = state.pathParameters['milestoneId'] ?? '';
+
       return MilestoneDetailScreen(
         projectId: projectId,
         milestoneId: milestoneId,
@@ -130,7 +133,10 @@ final List<RouteBase> workspaceRoutes = [
     path: '/project/:projectId/notifications',
     builder: (context, state) {
       final projectId = state.pathParameters['projectId'] ?? 'default-project';
-      return WorkspaceNotificationsScreen(projectId: projectId);
+
+      return WorkspaceNotificationsScreen(
+        projectId: projectId,
+      );
     },
   ),
 ];

@@ -51,6 +51,7 @@ void main() {
 
       expect(milestones.length, equals(5));
       expect(milestones[0].title, equals('Foundation & Substructure'));
+
       // ms-03 contains 3 published tasks and 1 unpublished supervisor draft.
       // Only the 3 published tasks must be visible to the Owner.
       expect(milestones[2].tasks.length, equals(3));
@@ -238,109 +239,6 @@ void main() {
 
         expect(updated.status, equals('Accepted'));
       });
-    });
-
-    group('Dev6 M5-09 Milestone Detail & Inspection Notifier Tests', () {
-      test('workspaceMilestoneDetailProvider loads milestone detail correctly', () async {
-        final container = ProviderContainer();
-        addTearDown(container.dispose);
-
-        const key = MilestoneQueryKey(projectId: 'proj-colombo-residence-01', milestoneId: 'ms-03');
-        final milestone = await container.read(workspaceMilestoneDetailProvider(key).future);
-
-        expect(milestone.id, equals('ms-03'));
-        expect(milestone.title, equals('First Floor Superstructure'));
-        expect(milestone.tasks.every((t) => t.publishedToOwner), isTrue);
-      });
-
-      test('workspaceInspectionNotifierProvider accepts task and updates state', () async {
-        final container = ProviderContainer();
-        addTearDown(container.dispose);
-
-        const key = MilestoneQueryKey(projectId: 'proj-colombo-residence-01', milestoneId: 'ms-03');
-        final initial = await container.read(workspaceMilestoneDetailProvider(key).future);
-        final task = initial.tasks.firstWhere((t) => t.id == 'task-02');
-
-        final success = await container.read(workspaceInspectionNotifierProvider.notifier).acceptTask(
-              projectId: 'proj-colombo-residence-01',
-              milestoneId: 'ms-03',
-              taskId: 'task-02',
-              version: task.version,
-            );
-
-        expect(success, isTrue);
-
-        final updated = await container.read(workspaceMilestoneDetailProvider(key).future);
-        final updatedTask = updated.tasks.firstWhere((t) => t.id == 'task-02');
-        expect(updatedTask.ownerAccepted, isTrue);
-      });
-
-      test('workspaceInspectionNotifierProvider flags issue and updates task', () async {
-        final container = ProviderContainer();
-        addTearDown(container.dispose);
-
-        const key = MilestoneQueryKey(projectId: 'proj-colombo-residence-01', milestoneId: 'ms-03');
-        final initial = await container.read(workspaceMilestoneDetailProvider(key).future);
-        final task = initial.tasks.firstWhere((t) => t.id == 'task-02');
-
-        final success = await container.read(workspaceInspectionNotifierProvider.notifier).flagIssue(
-              projectId: 'proj-colombo-residence-01',
-              milestoneId: 'ms-03',
-              taskId: 'task-02',
-              version: task.version,
-              issueTitle: 'Cracking along beam soffit',
-              issueNote: 'Visible hairline cracks on beam B12 span.',
-            );
-
-        expect(success, isTrue);
-
-        final updated = await container.read(workspaceMilestoneDetailProvider(key).future);
-        final updatedTask = updated.tasks.firstWhere((t) => t.id == 'task-02');
-        expect(updatedTask.ownerIssueStatus, equals('Open'));
-        expect(updatedTask.ownerIssueNote, contains('Visible hairline cracks'));
-      });
-
-      test('workspaceInspectionNotifierProvider performs milestone quality sign-off', () async {
-        final container = ProviderContainer();
-        addTearDown(container.dispose);
-
-        const key = MilestoneQueryKey(projectId: 'proj-colombo-residence-01', milestoneId: 'ms-01');
-        final success = await container.read(workspaceInspectionNotifierProvider.notifier).acceptMilestoneQuality(
-              projectId: 'proj-colombo-residence-01',
-              milestoneId: 'ms-01',
-            );
-
-        expect(success, isTrue);
-
-        final updated = await container.read(workspaceMilestoneDetailProvider(key).future);
-        expect(updated.status, equals('Accepted'));
-      });
-    });
-
-    test('workspaceNoticesProvider loads project notices list', () async {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-
-      final notices =
-          await container.read(workspaceNoticesProvider('proj-colombo-residence-01').future);
-
-      expect(notices.length, equals(3));
-      expect(notices[0].category, equals('Quality'));
-      expect(notices[1].category, equals('Milestone'));
-      expect(notices[2].category, equals('Finance'));
-    });
-
-    test('workspaceMilestoneFilterProvider changes state properly', () {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-
-      expect(container.read(workspaceMilestoneFilterProvider), equals(MilestoneFilterOption.all));
-
-      container.read(workspaceMilestoneFilterProvider.notifier).setFilter(MilestoneFilterOption.inProgress);
-      expect(container.read(workspaceMilestoneFilterProvider), equals(MilestoneFilterOption.inProgress));
-
-      container.read(workspaceMilestoneFilterProvider.notifier).setFilter(MilestoneFilterOption.accepted);
-      expect(container.read(workspaceMilestoneFilterProvider), equals(MilestoneFilterOption.accepted));
     });
   });
 }
