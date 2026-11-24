@@ -7,6 +7,7 @@ import '../../../../shared/widgets/app_background.dart';
 import '../../../../shared/widgets/buildzync_button.dart';
 import '../../../projects/presentation/providers/project_draft_providers.dart';
 import '../../domain/models/owner_quotation.dart';
+import '../../../agreement/presentation/providers/agreement_providers.dart';
 import '../providers/quotation_providers.dart';
 import '../widgets/ai_quotation_risk_card.dart';
 import '../widgets/boq_line_item_tile.dart';
@@ -100,6 +101,43 @@ class _QuotationDetailScreenState
             onPressed: () => Navigator.pop(ctx),
             child: const Text(
               'Understood',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () async {
+              Navigator.pop(ctx);
+              try {
+                // Call explicit repository selection workflow for exact quotation version
+                await ref.read(agreementRepositoryProvider).selectQuotationForAward(
+                  projectId: widget.projectId,
+                  quotationId: quote.id,
+                  quotationVersion: quote.version,
+                  contractorId: quote.contractorId,
+                  tenderId: quote.tenderId,
+                );
+                if (mounted) {
+                  context.push(
+                    '/project/${widget.projectId}/agreement/select/${quote.id}',
+                  );
+                }
+              } catch (e) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Failed to select quotation: $e'),
+                      backgroundColor: AppColors.error,
+                    ),
+                  );
+                }
+              }
+            },
+            child: const Text(
+              'Review Agreement',
               style: TextStyle(fontWeight: FontWeight.w700),
             ),
           ),
