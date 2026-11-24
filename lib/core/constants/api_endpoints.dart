@@ -23,6 +23,21 @@ abstract final class ApiEndpoints {
   // Pre-Award AI Services (Dev1)
   static const String ownerAiScopeDraft = '$apiVersion/owner/ai/scope-draft';
   static const String ownerAiBudgetSanity = '$apiVersion/owner/ai/budget-sanity';
+  static String ownerAiCompareQuotations(String projectId) =>
+      '$apiVersion/owner/projects/$projectId/ai/compare-quotations';
+  static String ownerAiBoqRisks(String quotationId) =>
+      '$apiVersion/owner/quotations/$quotationId/ai/boq-risks';
+
+  // Quotations, BOQ & Clarifications (Dev1 - M2-08)
+  static String ownerProjectQuotes(String projectId, String tenderId) =>
+      '$apiVersion/owner/projects/$projectId/tenders/$tenderId/quotes';
+  static String ownerQuotationDetail(String quotationId) =>
+      '$apiVersion/owner/quotations/$quotationId';
+  static String quotationBoqLines(String quotationId) =>
+      '$apiVersion/quotations/$quotationId/boq-lines';
+  static String tenderClarifications(String quotationId) =>
+      '$apiVersion/tender-clarifications/$quotationId';
+  static const String tenderClarificationPost = '$apiVersion/tender-clarifications';
 
   // Agreements & Activation (Dev1)
   static String ownerAgreementSign(String agreementId) => '$apiVersion/owner/agreements/$agreementId/sign';

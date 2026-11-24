@@ -333,13 +333,8 @@ class TenderTrackingScreen extends ConsumerWidget {
                           width: double.infinity,
                           child: ElevatedButton.icon(
                             onPressed: () {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'M2-08 Boundary: Multi-bid comparison & itemized BOQ inspection will be handled in M2-08.',
-                                  ),
-                                  backgroundColor: AppColors.navy,
-                                ),
+                              context.push(
+                                '/project/${tender.projectId}/tenders/quotes',
                               );
                             },
                             icon: const Icon(Icons.compare_arrows,
@@ -704,11 +699,9 @@ class TenderTrackingScreen extends ConsumerWidget {
                 if (inv.status == TenderInvitationStatus.quoteSubmitted)
                   ElevatedButton(
                     onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                              'Inspect Quotation: Detailed line-item BOQ viewing opens in M2-08.'),
-                        ),
+                      final quoteId = inv.quotationId ?? 'quote_primebuild_v1';
+                      context.push(
+                        '/project/${tender.projectId}/tenders/quotes/$quoteId',
                       );
                     },
                     style: ElevatedButton.styleFrom(
