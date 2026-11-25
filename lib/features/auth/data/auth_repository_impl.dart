@@ -1,9 +1,9 @@
 import 'dart:convert';
+
 import '../../../core/errors/exceptions.dart';
 import '../../../core/errors/problem_details.dart';
 import '../../../core/storage/secure_storage_service.dart';
 import '../domain/auth_state.dart';
-import '../domain/onboarding_ticket.dart';
 import '../domain/user_session.dart';
 import 'auth_remote_data_source.dart';
 import 'auth_repository.dart';
@@ -19,56 +19,17 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<AuthState> initiateGoogleAuth({String? returnRoute}) async {
-    try {
-      // 1. Create short-lived OIDC attempt
-      final attemptReceipt = await _remoteDataSource.createGoogleAttempt(
-        clientPlatform: 'FlutterOwner',
-        returnRoute: returnRoute,
-        requestedCategory: 'OWNER',
-      );
-
-      final attemptId = attemptReceipt['attemptId'] as String;
-      final state = attemptReceipt['state'] as String;
-
-      // Note: Real Google Sign-In SDK provides the native ID Token here.
-      // In this client seam, we bind attemptId and state.
-      final exchangeResult = await _remoteDataSource.exchangeGoogleProof(
-        attemptId: attemptId,
-        state: state,
-        clientPlatform: 'FlutterOwner',
-        proof: {
-          'idToken': 'mock_google_id_token_placeholder',
-        },
-      );
-
-      final outcome = exchangeResult['outcome'] as String? ?? 'Authenticated';
-
-      if (outcome == 'OnboardingRequired') {
-        final ticket = OnboardingTicket.fromJson(
-          exchangeResult['onboardingTicket'] is Map<String, dynamic>
-              ? exchangeResult['onboardingTicket'] as Map<String, dynamic>
-              : {'ticketId': exchangeResult['onboardingTicket'] as String? ?? 'ticket-new-user'},
-        );
-        return AuthOnboardingRequired(ticket);
-      }
-
-      final sessionData = exchangeResult['session'] as Map<String, dynamic>? ?? exchangeResult;
-      final session = UserSession.fromJson(sessionData);
-
-      await _persistSession(session);
-      return AuthAuthenticated(session);
-    } on ApiException catch (e) {
-      return AuthError(e.problemDetails);
-    } catch (e) {
-      return AuthError(
-        ProblemDetails(
-          type: 'urn:buildzync:error:google-auth',
-          title: 'Google Sign-In Failed',
-          status: 400,
-          detail: e.toString(),
-        ),
-      );
-    }
+    // The real Google Sign-In SDK/proof adapter is not present in this app yet.
+    // Fail closed instead of sending a fabricated ID token to the identity API.
+    // `returnRoute` remains part of the repository interface for the future provider flow.
+    return AuthError(
+      const ProblemDetails(
+        type: 'urn:buildzync:error:google-provider-not-configured',
+        title: 'Google Sign-In is not configured',
+        status: 501,
+        detail: 'No authentication request was sent. Configure the approved Google provider adapter first.',
+      ),
+    );
   }
 
   @override
@@ -79,7 +40,7 @@ class AuthRepositoryImpl implements AuthRepository {
         password: password,
       );
 
-      final session = UserSession.fromJson(result);
+      final session = _requireSession(result);
       await _persistSession(session);
       return AuthAuthenticated(session);
     } on ApiException catch (e) {
@@ -118,19 +79,20 @@ class AuthRepositoryImpl implements AuthRepository {
         consentVersion: consentVersion,
       );
 
-      final sessionData = receipt['session'] as Map<String, dynamic>? ?? receipt;
-      final session = UserSession(
-        userId: receipt['userId'] as String? ?? 'user-owner-01',
-        email: sessionData['email'] as String? ?? 'owner@buildzync.com',
-        fullName: fullName,
-        phoneNumber: phoneNumber,
-        district: district,
-        preferredLanguage: preferredLanguage,
-        accessToken: sessionData['accessToken'] as String? ?? 'bz_sess_token_new',
-        refreshToken: sessionData['refreshToken'] as String?,
-        expiresAt: DateTime.now().add(const Duration(hours: 12)),
-        userCategory: 'OWNER',
-      );
+      final rawSession = receipt['session'];
+      final sessionData = rawSession is Map<String, dynamic>
+          ? rawSession
+          : receipt;
+      final sessionPayload = <String, dynamic>{...sessionData};
+      if (sessionPayload['userId'] == null && receipt['userId'] != null) {
+        sessionPayload['userId'] = receipt['userId'];
+      }
+      sessionPayload['fullName'] ??= fullName;
+      sessionPayload['phoneNumber'] ??= phoneNumber;
+      sessionPayload['district'] ??= district;
+      sessionPayload['preferredLanguage'] ??= preferredLanguage;
+      sessionPayload['userCategory'] ??= 'OWNER';
+      final session = _requireSession(sessionPayload);
 
       await _persistSession(session);
       return AuthAuthenticated(session);
@@ -157,14 +119,14 @@ class AuthRepositoryImpl implements AuthRepository {
       }
 
       final json = jsonDecode(raw) as Map<String, dynamic>;
-      final session = UserSession.fromJson(json);
+      final session = _requireSession(json, requireFutureExpiry: false);
 
       if (session.isExpired) {
         if (session.refreshToken != null) {
           final refreshed = await _remoteDataSource.refreshSession(
             refreshToken: session.refreshToken!,
           );
-          final newSession = UserSession.fromJson(refreshed);
+          final newSession = _requireSession(refreshed);
           await _persistSession(newSession);
           return AuthAuthenticated(newSession);
         } else {
@@ -199,6 +161,29 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   Future<void> _persistSession(UserSession session) async {
-    await _storageService.write(_sessionStorageKey, jsonEncode(session.toJson()));
+    await _storageService.write(
+      _sessionStorageKey,
+      jsonEncode(session.toJson()),
+    );
+  }
+
+  UserSession _requireSession(
+    Map<String, dynamic> json, {
+    bool requireFutureExpiry = true,
+  }) {
+    final session = UserSession.fromJson(json);
+    final expiresAtRaw = json['expiresAt'];
+    final expiresAt = expiresAtRaw is String
+        ? DateTime.tryParse(expiresAtRaw)
+        : null;
+    if (session.userId.trim().isEmpty ||
+        session.accessToken.trim().isEmpty ||
+        expiresAt == null ||
+        (requireFutureExpiry && !expiresAt.isAfter(DateTime.now()))) {
+      throw const FormatException(
+        'The authentication response did not contain a valid active BuildZync session.',
+      );
+    }
+    return session.copyWith(expiresAt: expiresAt);
   }
 }
