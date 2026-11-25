@@ -14,6 +14,7 @@ class AuthRepositoryImpl implements AuthRepository {
   final SecureStorageService _storageService;
 
   static const String _sessionStorageKey = 'buildzync_owner_session';
+  Future<AuthState>? _restoreInFlight;
 
   AuthRepositoryImpl(this._remoteDataSource, this._storageService);
 
@@ -111,7 +112,22 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<AuthState> restoreSession() async {
+  Future<AuthState> restoreSession() {
+    final activeRestore = _restoreInFlight;
+    if (activeRestore != null) {
+      return activeRestore;
+    }
+
+    final restore = _restoreSessionFromStorage();
+    _restoreInFlight = restore;
+    return restore.whenComplete(() {
+      if (identical(_restoreInFlight, restore)) {
+        _restoreInFlight = null;
+      }
+    });
+  }
+
+  Future<AuthState> _restoreSessionFromStorage() async {
     try {
       final raw = await _storageService.read(_sessionStorageKey);
       if (raw == null) {

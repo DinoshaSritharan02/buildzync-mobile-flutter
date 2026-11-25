@@ -234,6 +234,15 @@ class AgreementDraftNotifier
     }
   }
 
+  /// Convenience alias for simulateAgreementRevision.
+  Future<void> reviseAgreement([String? reason]) async {
+    final current = state.value;
+    final r = current?.revision ?? 1;
+    await simulateAgreementRevision(
+      reason: reason ?? 'Simulate Revise to v${r + 1}',
+    );
+  }
+
   /// Explicit Owner quotation selection action (Workflow T05).
   Future<AgreementDraft> selectQuotationForAward({
     required String projectId,

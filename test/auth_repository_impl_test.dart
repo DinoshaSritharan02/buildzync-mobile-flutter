@@ -15,6 +15,7 @@ class _RecordingAuthRemoteDataSource extends AuthRemoteDataSource {
   Map<String, dynamic> onboardingResult = {};
   Map<String, dynamic> refreshResult = {};
   int refreshCalls = 0;
+  Duration refreshDelay = Duration.zero;
 
   @override
   Future<Map<String, dynamic>> createGoogleAttempt({
@@ -50,6 +51,9 @@ class _RecordingAuthRemoteDataSource extends AuthRemoteDataSource {
     required String refreshToken,
   }) async {
     refreshCalls++;
+    if (refreshDelay > Duration.zero) {
+      await Future<void>.delayed(refreshDelay);
+    }
     return refreshResult;
   }
 }
@@ -189,6 +193,44 @@ void main() {
           await storage.read('buildzync_owner_session'),
           contains('rotated-access-token'),
         );
+      },
+    );
+
+    test(
+      'serializes concurrent refresh attempts for a single stored credential',
+      () async {
+        await storage.write(
+          'buildzync_owner_session',
+          jsonEncode({
+            'userId': 'usr_test',
+            'email': 'owner@example.test',
+            'accessToken': 'expired-access-token',
+            'refreshToken': 'single-use-refresh-credential',
+            'expiresAt': DateTime.now()
+                .subtract(const Duration(minutes: 1))
+                .toUtc()
+                .toIso8601String(),
+          }),
+        );
+        remote.refreshDelay = const Duration(milliseconds: 20);
+        remote.refreshResult = {
+          'userId': 'usr_test',
+          'email': 'owner@example.test',
+          'accessToken': 'rotated-access-token',
+          'refreshToken': 'rotated-refresh-credential',
+          'expiresAt': DateTime.now()
+              .add(const Duration(minutes: 10))
+              .toUtc()
+              .toIso8601String(),
+        };
+
+        final results = await Future.wait([
+          repository.restoreSession(),
+          repository.restoreSession(),
+        ]);
+
+        expect(remote.refreshCalls, 1);
+        expect(results, everyElement(isA<AuthAuthenticated>()));
       },
     );
 

@@ -12,8 +12,6 @@ import '../../features/auth/presentation/start_screen.dart';
 import '../../features/auth/presentation/welcome_screen.dart';
 import '../../features/discovery/presentation/contractor_directory_screen.dart';
 import '../../features/discovery/presentation/contractor_profile_screen.dart';
-import '../../features/contractors/presentation/screens/contractor_directory_screen.dart';
-import '../../features/contractors/presentation/screens/contractor_profile_screen.dart';
 import '../../features/profile/presentation/owner_profile_screen.dart';
 import '../../features/projects/presentation/home_screen.dart';
 import '../../features/projects/presentation/my_projects_screen.dart';
@@ -191,24 +189,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(
-        path: '/contractor/:contractorId',
+        path: RoutePaths.contractorProfileAlias,
         builder: (context, state) {
           final contractorId =
               state.pathParameters['contractorId'] ?? 'c1_harborline';
-          return ContractorProfileScreen(contractorId: contractorId);
-        },
-      ),
-      GoRoute(
-        path: RoutePaths.contractorProfile,
-        builder: (context, state) {
-          final contractorId = state.pathParameters['contractorId'] ?? '';
-          return ContractorProfileScreen(contractorId: contractorId);
-        },
-      ),
-      GoRoute(
-        path: RoutePaths.contractorProfileAlias,
-        builder: (context, state) {
-          final contractorId = state.pathParameters['contractorId'] ?? '';
           return ContractorProfileScreen(contractorId: contractorId);
         },
       ),
