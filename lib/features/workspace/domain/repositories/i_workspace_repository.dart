@@ -9,6 +9,10 @@ import '../models/published_evidence_revision.dart';
 import '../models/published_revision_notification.dart';
 import '../models/rectification_history_entry.dart';
 import '../models/project_variation.dart';
+import '../models/app_notification_item.dart';
+import '../models/owner_decision_item.dart';
+import '../models/project_chat_message.dart';
+import '../models/project_chat_thread.dart';
 
 /// Contract for Owner Active Project workspace data and inspection operations.
 abstract class IWorkspaceRepository {
@@ -324,5 +328,137 @@ abstract class IWorkspaceRepository {
     required int scheduleDays,
     required String contractorNotes,
     int? newVersion,
+  });
+
+  // ==========================================
+  // M6-18: MATERIAL & FINISH DECISIONS (OWN-SCR-026 & 027)
+  // ==========================================
+
+  /// Retrieve all published material & finish decisions for a project.
+  Future<List<OwnerDecisionItem>> getProjectDecisions(
+    String projectId, {
+    DecisionStatus? statusFilter,
+  });
+
+  /// Retrieve detail for a specific material or finish decision item.
+  Future<OwnerDecisionItem> getDecisionDetail(
+    String projectId,
+    String decisionId,
+  );
+
+  /// Owner selects a curated finish option (exact version required).
+  Future<OwnerDecisionItem> selectDecisionOption({
+    required String projectId,
+    required String decisionId,
+    required int version,
+    required String optionId,
+    String? notes,
+  });
+
+  /// Owner rejects contractor-curated finish options with mandatory reason.
+  Future<OwnerDecisionItem> rejectDecisionOptions({
+    required String projectId,
+    required String decisionId,
+    required int version,
+    required String reason,
+  });
+
+  /// Owner decides on a standard material specification (Approve or Reject).
+  Future<OwnerDecisionItem> decideStandardMaterial({
+    required String projectId,
+    required String decisionId,
+    required int version,
+    required bool approve,
+    String? notes,
+    String? rejectionReason,
+  });
+
+  /// Owner records external bank payment sent for material advance.
+  Future<OwnerDecisionItem> recordMaterialAdvancePaymentSent({
+    required String projectId,
+    required String decisionId,
+    required int version,
+    required int amountCents,
+    required String referenceNumber,
+    required DateTime dateSent,
+    String? receiptName,
+    String? note,
+  });
+
+  /// Simulation helper: PM verifies material advance payment.
+  Future<void> simulatePmVerifyMaterialAdvancePayment({
+    required String projectId,
+    required String decisionId,
+    required int verifiedAmountCents,
+    String? receiptNumber,
+  });
+
+  /// Simulation helper: PM publishes revised options set (increments version).
+  Future<void> simulatePmPublishRevisedDecision({
+    required String projectId,
+    required String decisionId,
+    required List<DecisionOption> newOptions,
+    required int newVersion,
+  });
+
+  // ==========================================
+  // M6-18: PROJECT CHAT & MESSAGING (OWN-SCR-030)
+  // ==========================================
+
+  /// Retrieve the Owner–PM conversation thread for an active project.
+  Future<ProjectChatThread> getProjectChatThread(String projectId);
+
+  /// Retrieve paginated messages for a project chat thread.
+  Future<List<ProjectChatMessage>> getChatMessages(
+    String projectId,
+    String threadId, {
+    int limit = 50,
+    String? beforeMessageId,
+  });
+
+  /// Send a message within the project thread. Enforces agreement confirmation.
+  Future<ProjectChatMessage> sendChatMessage({
+    required String projectId,
+    required String threadId,
+    required String text,
+    String? idempotencyKey,
+    List<MessageAttachment>? attachments,
+  });
+
+  /// Phase-2 Trilingual AI: Request translation for an existing message.
+  Future<String> translateChatMessage({
+    required String projectId,
+    required String threadId,
+    required String messageId,
+    required String targetLanguage,
+  });
+
+  /// Phase-2 Trilingual AI: Polish/translate draft text into polite English for Contractor.
+  Future<String> polishDraftForContractor({
+    required String projectId,
+    required String draftText,
+    required String sourceLanguage,
+  });
+
+  // ==========================================
+  // M6-18: NOTIFICATION CENTRE & SECURE DEEP LINKS (OWN-SCR-032)
+  // ==========================================
+
+  /// Retrieve notifications with optional project and unread filter.
+  Future<List<AppNotificationItem>> getNotifications({
+    String? projectId,
+    bool unreadOnly = false,
+  });
+
+  /// Mark a single notification as read.
+  Future<void> markNotificationRead(String notificationId);
+
+  /// Mark all notifications as read.
+  Future<void> markAllNotificationsRead({String? projectId});
+
+  /// Validate deep link against project membership and target authorization.
+  Future<DeepLinkResolutionResult> validateAndResolveDeepLink({
+    required String currentProjectId,
+    required AppNotificationItem notification,
   });
 }

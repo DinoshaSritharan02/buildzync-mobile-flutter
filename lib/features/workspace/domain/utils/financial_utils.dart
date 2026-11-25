@@ -67,6 +67,9 @@ abstract final class FinancialUtils {
   }
 
   /// Formats integer minor units into standard display currency: "LKR 12,500.75".
+  static String formatLkrMinor(int minorUnits) => formatLkr(minorUnits);
+
+  /// Formats integer minor units into standard display currency: "LKR 12,500.75".
   static String formatLkr(int minorUnits) {
     final isNegative = minorUnits < 0;
     final absVal = minorUnits.abs();
