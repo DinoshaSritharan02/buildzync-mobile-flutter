@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +11,8 @@ import '../../../shared/theme/app_typography.dart';
 import '../../../shared/widgets/app_background.dart';
 import '../../../shared/widgets/buildzync_button.dart';
 import '../../../shared/widgets/safe_asset_image.dart';
+import '../domain/auth_state.dart';
+import 'providers/auth_providers.dart';
 
 /// OWN-SCR-003: Welcome & Guest Entry Gate
 /// Authentic Project Owner Prototype welcome layout:
@@ -250,7 +253,7 @@ class WelcomeScreen extends ConsumerWidget {
                           text: 'Explore Contractors',
                           icon: Icons.search,
                           onPressed: () {
-                            context.push(RoutePaths.contractorDirectory);
+                            context.go(RoutePaths.contractorDirectory);
                           },
                         ),
                         const SizedBox(height: 12),
@@ -264,7 +267,30 @@ class WelcomeScreen extends ConsumerWidget {
                             context.push(RoutePaths.auth);
                           },
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 12),
+
+                        // CTA 3: Continue as Guest (Home Dashboard)
+                        Center(
+                          child: TextButton.icon(
+                            onPressed: () {
+                              context.go(RoutePaths.home);
+                            },
+                            icon: const Icon(
+                              Icons.arrow_forward_rounded,
+                              size: 16,
+                              color: AppColors.primary,
+                            ),
+                            label: const Text(
+                              'Continue as Guest',
+                              style: TextStyle(
+                                color: AppColors.primary,
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
 
                         // Dev6 Active Project shortcut (Dev Demo)
                         BuildZyncButton(
@@ -272,12 +298,27 @@ class WelcomeScreen extends ConsumerWidget {
                           icon: Icons.dashboard_outlined,
                           isSecondary: true,
                           height: 42,
-                          onPressed: () => context.go(
-                            RoutePaths.workspace.replaceFirst(
-                              ':projectId',
-                              'proj-colombo-residence-01',
-                            ),
-                          ),
+                          onPressed: () async {
+                            if (!kReleaseMode) {
+                              final authState = ref.read(authNotifierProvider);
+                              if (authState is! AuthAuthenticated) {
+                                await ref
+                                    .read(authNotifierProvider.notifier)
+                                    .signInWithEmail(
+                                      'sunil.perera@buildzync.lk',
+                                      'mock_password',
+                                    );
+                              }
+                            }
+                            if (context.mounted) {
+                              context.go(
+                                RoutePaths.workspace.replaceFirst(
+                                  ':projectId',
+                                  'proj-colombo-residence-01',
+                                ),
+                              );
+                            }
+                          },
                         ),
                         const SizedBox(height: 16),
 

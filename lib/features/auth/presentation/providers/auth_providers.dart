@@ -26,8 +26,8 @@ final isMockAuthEnabledProvider = Provider<bool>((ref) {
   if (kReleaseMode) {
     return false;
   }
-  return const bool.fromEnvironment('USE_MOCK_AUTH', defaultValue: false) ||
-      const bool.fromEnvironment('MOCK_AUTH', defaultValue: false);
+  return const bool.fromEnvironment('USE_MOCK_AUTH', defaultValue: true) ||
+      const bool.fromEnvironment('MOCK_AUTH', defaultValue: true);
 });
 
 /// Configures FakeAuthRepository instance for development testing.
@@ -107,6 +107,18 @@ class AuthNotifier extends Notifier<AuthState> {
     state = const AuthAuthenticating(message: 'Signing out...');
     await _repository.signOut();
     state = const AuthUnauthenticated();
+  }
+
+  /// Signs in immediately using a mock Owner session (Development & Testing only).
+  Future<void> signInWithMock({bool isNewUser = false, String? email}) async {
+    if (kReleaseMode) return;
+    state = const AuthAuthenticating(message: 'Logging in with Mock Owner...');
+    final fakeRepo = ref.read(fakeAuthRepositoryProvider);
+    fakeRepo.simulateNewUser = isNewUser;
+    final result = isNewUser
+        ? await fakeRepo.initiateGoogleAuth()
+        : await fakeRepo.signInWithEmail(email ?? 'sunil.perera@buildzync.lk', 'mock_password123');
+    state = result;
   }
 
   /// Clears error state back to unauthenticated.
