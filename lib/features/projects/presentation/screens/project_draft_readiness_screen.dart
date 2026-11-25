@@ -394,14 +394,9 @@ class ProjectDraftReadinessScreen extends ConsumerWidget {
                             child: ElevatedButton.icon(
                               onPressed: isAllReady
                                   ? () {
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(
-                                        const SnackBar(
-                                          content: Text(
-                                            'M2-07 Tender Composer boundary reached. Multi-contractor tender dispatch will be handled in M2-07.',
-                                          ),
-                                          backgroundColor: AppColors.navy,
-                                        ),
+                                      context.push(
+                                        RoutePaths.tenderComposer.replaceFirst(
+                                            ':projectId', projectId),
                                       );
                                     }
                                   : null,

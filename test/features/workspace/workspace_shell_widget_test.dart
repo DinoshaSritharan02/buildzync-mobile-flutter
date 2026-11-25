@@ -154,7 +154,7 @@ void main() {
       // Tap Drawings & Vault
       await tester.tap(find.text('Drawings & Vault'));
       await tester.pumpAndSettle();
-      expect(find.text('Controlled Drawing & Document Vault'), findsOneWidget);
+      expect(find.text('Published Documents'), findsOneWidget);
 
       // Switch back to Overview
       await tester.tap(find.text('Overview'));
@@ -163,7 +163,7 @@ void main() {
       // Tap Milestone Claims
       await tester.tap(find.text('Milestone Claims'));
       await tester.pumpAndSettle();
-      expect(find.text('Milestone Claims & External Payment Proofs'), findsOneWidget);
+      expect(find.text('Financial Health & Claims'), findsOneWidget);
 
       // Switch back to Overview
       await tester.tap(find.text('Overview'));

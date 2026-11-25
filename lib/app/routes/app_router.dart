@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/agreement/presentation/screens/agreement_review_screen.dart';
 import '../../features/auth/domain/auth_state.dart';
 import '../../features/auth/presentation/auth_screen.dart';
 import '../../features/auth/presentation/language_selection_screen.dart';
@@ -11,12 +12,19 @@ import '../../features/auth/presentation/start_screen.dart';
 import '../../features/auth/presentation/welcome_screen.dart';
 import '../../features/discovery/presentation/contractor_directory_screen.dart';
 import '../../features/discovery/presentation/contractor_profile_screen.dart';
+import '../../features/contractors/presentation/screens/contractor_directory_screen.dart';
+import '../../features/contractors/presentation/screens/contractor_profile_screen.dart';
 import '../../features/profile/presentation/owner_profile_screen.dart';
 import '../../features/projects/presentation/home_screen.dart';
 import '../../features/projects/presentation/my_projects_screen.dart';
 import '../../features/projects/presentation/screens/create_project_basic_screen.dart';
 import '../../features/projects/presentation/screens/create_project_finance_screen.dart';
 import '../../features/projects/presentation/screens/project_draft_readiness_screen.dart';
+import '../../features/quotations/presentation/screens/quotation_detail_screen.dart';
+import '../../features/quotations/presentation/screens/quotation_inbox_screen.dart';
+import '../../features/tenders/presentation/screens/direct_contractor_intake_screen.dart';
+import '../../features/tenders/presentation/screens/tender_composer_screen.dart';
+import '../../features/tenders/presentation/screens/tender_tracking_screen.dart';
 import '../../features/workspace/workspace_routes.dart';
 import '../../shared/widgets/global_nav_widgets.dart';
 import 'route_paths.dart';
@@ -62,6 +70,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           location.startsWith('/contractor') ||
               location == RoutePaths.contractorDirectory ||
               location == RoutePaths.exploreAlias;
+      final isContractorProfileRoute = (location.startsWith('/contractor/') ||
+              location.startsWith('/contractors/')) &&
+          !location.contains('/direct-intake');
       final isOnboardingRoute = location == RoutePaths.onboarding;
 
       final isPublicRoute = isStartRoute ||
@@ -69,7 +80,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           isWelcomeRoute ||
           isAuthRoute ||
           isLanguageRoute ||
-          isContractorDirectoryRoute;
+          isContractorDirectoryRoute ||
+          isContractorProfileRoute;
 
       // 1. If onboarding is required, force navigation to /onboarding
       if (isOnboardingRequired) {
@@ -186,6 +198,34 @@ final routerProvider = Provider<GoRouter>((ref) {
           return ContractorProfileScreen(contractorId: contractorId);
         },
       ),
+      GoRoute(
+        path: RoutePaths.contractorProfile,
+        builder: (context, state) {
+          final contractorId = state.pathParameters['contractorId'] ?? '';
+          return ContractorProfileScreen(contractorId: contractorId);
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.contractorProfileAlias,
+        builder: (context, state) {
+          final contractorId = state.pathParameters['contractorId'] ?? '';
+          return ContractorProfileScreen(contractorId: contractorId);
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.directContractorIntake,
+        builder: (context, state) {
+          final contractorId = state.pathParameters['contractorId'] ?? '';
+          return DirectContractorIntakeScreen(contractorId: contractorId);
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.directContractorIntakeAlias,
+        builder: (context, state) {
+          final contractorId = state.pathParameters['contractorId'] ?? '';
+          return DirectContractorIntakeScreen(contractorId: contractorId);
+        },
+      ),
 
       // Project Intake & Draft Wizard Routes (Dev5 - M2-06 / OWN-SCR-010 to 012)
       GoRoute(
@@ -210,6 +250,125 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
       ),
 
+      // Tender Composer & Tracking Routes (Dev5 - M2-07 / OWN-SCR-013 & OWN-SCR-014)
+      GoRoute(
+        path: RoutePaths.tenderComposer,
+        builder: (context, state) {
+          final projectId = state.pathParameters['projectId'] ?? '';
+          return TenderComposerScreen(projectId: projectId);
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.tenderTracking,
+        builder: (context, state) {
+          final projectId = state.pathParameters['projectId'] ?? '';
+          return TenderTrackingScreen(projectId: projectId);
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.tenderTrackingAlias,
+        builder: (context, state) {
+          final projectId = state.pathParameters['projectId'] ?? '';
+          return TenderTrackingScreen(projectId: projectId);
+        },
+      ),
+
+      // Quotation Inbox & Comparison Routes (Dev5 - M2-08 / OWN-SCR-015 & OWN-SCR-016)
+      GoRoute(
+        path: RoutePaths.quotationInbox,
+        builder: (context, state) {
+          final projectId = state.pathParameters['projectId'] ?? '';
+          return QuotationInboxScreen(projectId: projectId);
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.quotationInboxAlias,
+        builder: (context, state) {
+          final projectId = state.pathParameters['projectId'] ?? '';
+          return QuotationInboxScreen(projectId: projectId);
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.quotationDetail,
+        builder: (context, state) {
+          final projectId = state.pathParameters['projectId'] ?? '';
+          final quoteId = state.pathParameters['quoteId'] ?? '';
+          return QuotationDetailScreen(
+            projectId: projectId,
+            quoteId: quoteId,
+          );
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.quotationDetailAlias,
+        builder: (context, state) {
+          final projectId = state.pathParameters['projectId'] ?? '';
+          final quoteId = state.pathParameters['quoteId'] ?? '';
+          return QuotationDetailScreen(
+            projectId: projectId,
+            quoteId: quoteId,
+          );
+        },
+      ),
+
+      // Contract Agreement Review & Dual Confirmation Routes (Dev5 - M3-05 / OWN-SCR-017)
+      GoRoute(
+        path: RoutePaths.agreementSelect,
+        builder: (context, state) {
+          final projectId = state.pathParameters['projectId'] ?? '';
+          final quoteId = state.pathParameters['quoteId'] ?? '';
+          return AgreementReviewScreen(
+            projectId: projectId,
+            quoteId: quoteId,
+            isDirectPath: false,
+          );
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.agreementSelectAlias,
+        builder: (context, state) {
+          final projectId = state.pathParameters['projectId'] ?? '';
+          final quoteId = state.pathParameters['quoteId'] ?? '';
+          return AgreementReviewScreen(
+            projectId: projectId,
+            quoteId: quoteId,
+            isDirectPath: false,
+          );
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.agreementDirect,
+        builder: (context, state) {
+          final projectId = state.pathParameters['projectId'] ?? '';
+          return AgreementReviewScreen(
+            projectId: projectId,
+            isDirectPath: true,
+          );
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.agreementDirectAlias,
+        builder: (context, state) {
+          final projectId = state.pathParameters['projectId'] ?? '';
+          return AgreementReviewScreen(
+            projectId: projectId,
+            isDirectPath: true,
+          );
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.agreementReview,
+        builder: (context, state) {
+          final agreementId = state.pathParameters['agreementId'] ?? '';
+          final projectId = agreementId.contains('colombo')
+              ? 'draft_colombo_villa_01'
+              : agreementId;
+          return AgreementReviewScreen(
+            projectId: projectId,
+            isDirectPath: false,
+          );
+        },
+      ),
       // Active Project Execution Workspace Routes (Dev6 Owned Extension)
       ...workspaceRoutes,
     ],

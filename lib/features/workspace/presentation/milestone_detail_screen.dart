@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/utils/formatters.dart';
 import '../../../../mock/fixtures/active_project_fixture.dart';
 import '../../../../shared/theme/app_tokens.dart';
 import 'providers/workspace_providers.dart';
 import 'widgets/ai_visual_milestone_card.dart';
+import 'widgets/evidence_revision_comparison_modal.dart';
 import 'widgets/modern_photo_viewer_modal.dart';
+import 'widgets/rectification_timeline_widget.dart';
+import 'widgets/reinspection_action_panel.dart';
+import 'widgets/returned_correction_card.dart';
 import 'widgets/workspace_error_view.dart';
 import 'widgets/workspace_loading_view.dart';
 
@@ -267,6 +272,213 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
     );
   }
 
+  void _confirmAcceptReinspection(ActiveTaskModel task) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.check_circle_outline, color: AppTokens.emeraldDark, size: 22),
+            SizedBox(width: AppTokens.space8),
+            Text('Accept Reinspection'),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Accept rectified evidence (Revision v${task.version}) for "${task.title}"?',
+              style: const TextStyle(fontSize: 13, color: AppTokens.textPrimary),
+            ),
+            const SizedBox(height: AppTokens.space8),
+            const Text(
+              'This certifies that you have reinspected the newly PM-published verification photos and confirm that the flagged defect has been successfully rectified.',
+              style: TextStyle(fontSize: 11.5, color: AppTokens.textSecondary),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTokens.emeraldDark,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () async {
+              Navigator.of(ctx).pop();
+              final success = await ref
+                  .read(workspaceInspectionNotifierProvider.notifier)
+                  .reinspectTask(
+                    projectId: widget.projectId,
+                    milestoneId: widget.milestoneId,
+                    taskId: task.id,
+                    version: task.version,
+                    accept: true,
+                  );
+
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      success
+                          ? 'Reinspected work for "${task.title}" accepted.'
+                          : 'Failed to accept reinspection. Please check if revision changed.',
+                    ),
+                    backgroundColor: success ? AppTokens.emeraldDark : AppTokens.dangerRed,
+                  ),
+                );
+              }
+            },
+            child: const Text('Confirm Accept'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openFlagFurtherIssueModal(ActiveTaskModel task) {
+    final noteCtrl = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppTokens.radiusXl)),
+      ),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(
+          left: AppTokens.space20,
+          right: AppTokens.space20,
+          top: AppTokens.space24,
+          bottom: MediaQuery.of(ctx).viewInsets.bottom + AppTokens.space24,
+        ),
+        child: Form(
+          key: formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Flag Remaining / Further Defect',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                          color: AppTokens.dangerRed,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close, color: AppTokens.textMuted),
+                      onPressed: () => Navigator.pop(ctx),
+                    ),
+                  ],
+                ),
+                Text(
+                  'Task: ${task.title} (Revision v${task.version})',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppTokens.navyPrimary,
+                  ),
+                ),
+                const SizedBox(height: AppTokens.space12),
+                TextFormField(
+                  controller: noteCtrl,
+                  maxLines: 3,
+                  decoration: const InputDecoration(
+                    labelText: 'Further Defect Description *',
+                    hintText: 'Explain why the rectified evidence does not resolve the defect...',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (val) {
+                    if (val == null || val.trim().isEmpty) {
+                      return 'Please enter a detailed description of the remaining defect';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: AppTokens.space20),
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTokens.dangerRed,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: AppTokens.space12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                    ),
+                  ),
+                  onPressed: () async {
+                    if (!formKey.currentState!.validate()) return;
+                    Navigator.pop(ctx);
+
+                    final success = await ref
+                        .read(workspaceInspectionNotifierProvider.notifier)
+                        .reinspectTask(
+                          projectId: widget.projectId,
+                          milestoneId: widget.milestoneId,
+                          taskId: task.id,
+                          version: task.version,
+                          accept: false,
+                          furtherIssueNote: noteCtrl.text.trim(),
+                        );
+
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            success
+                                ? 'Further defect flagged to Contractor PM.'
+                                : 'Failed to flag further defect.',
+                          ),
+                          backgroundColor: success ? AppTokens.dangerRed : AppTokens.textSecondary,
+                        ),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.report_problem_rounded, size: 16),
+                  label: const Text(
+                    'Submit Further Defect',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openEvidenceComparison(ActiveTaskModel task) async {
+    final revisions = await ref.read(workspaceRepositoryProvider).getTaskEvidenceRevisions(
+          projectId: widget.projectId,
+          milestoneId: widget.milestoneId,
+          taskId: task.id,
+        );
+
+    if (!mounted) return;
+
+    EvidenceRevisionComparisonModal.show(
+      context,
+      taskTitle: task.title,
+      revisions: revisions,
+      currentPhotos: task.verificationPhotos,
+      currentVersion: task.version,
+      currentCompletionNote: task.completionNote,
+    );
+  }
+
   void _confirmAcceptMilestoneQuality(ActiveMilestoneModel ms) {
     showDialog<void>(
       context: context,
@@ -354,6 +566,30 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
           icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
+        actions: [
+          Consumer(
+            builder: (context, ref, _) {
+              final unread = ref.watch(
+                unreadRevisionNotificationsCountProvider(widget.projectId),
+              );
+              return IconButton(
+                icon: Badge(
+                  isLabelVisible: unread > 0,
+                  label: Text('$unread'),
+                  backgroundColor: AppTokens.constructionOrange,
+                  child: const Icon(
+                    Icons.notifications_outlined,
+                    color: Colors.white,
+                  ),
+                ),
+                tooltip: 'Revision Notifications',
+                onPressed: () {
+                  context.push('/workspace/${widget.projectId}/notifications');
+                },
+              );
+            },
+          ),
+        ],
       ),
       body: milestoneAsync.when(
         loading: () => const WorkspaceLoadingView(message: 'Loading milestone evidence and site photos...'),
@@ -821,9 +1057,36 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
             ),
           ],
 
-          // Action Buttons: Accept Work / Flag Issue
+          // Action Buttons: Reinspection / Returned / Accept / Flag Issue
           const SizedBox(height: AppTokens.space12),
-          if (!task.ownerAccepted)
+          if (task.status == 'ReinspectionRequired' || task.ownerIssueStatus == 'Rectified') ...[
+            Consumer(
+              builder: (context, ref, _) {
+                final actionState = ref.watch(workspaceInspectionNotifierProvider);
+                final isLoading = actionState is InspectionActionLoading;
+                final isStale = actionState is InspectionActionError &&
+                    actionState.errorMessage.contains('Stale');
+                return ReinspectionActionPanel(
+                  currentVersion: task.version,
+                  isLoading: isLoading,
+                  isStale: isStale,
+                  onCompareEvidence: () => _openEvidenceComparison(task),
+                  onAcceptReinspection: () => _confirmAcceptReinspection(task),
+                  onFlagFurtherIssue: () => _openFlagFurtherIssueModal(task),
+                  onRefreshStale: () => ref.invalidate(
+                    workspaceMilestoneDetailProvider(
+                      MilestoneQueryKey(
+                        projectId: widget.projectId,
+                        milestoneId: widget.milestoneId,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ] else if (task.status == 'ReturnedCorrection' || task.ownerIssueStatus == 'Returned') ...[
+            ReturnedCorrectionCard(returnReason: task.completionNote),
+          ] else if (!task.ownerAccepted) ...[
             Row(
               children: [
                 Expanded(
@@ -866,8 +1129,8 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
                   ),
                 ),
               ],
-            )
-          else
+            ),
+          ] else ...[
             Container(
               padding: const EdgeInsets.symmetric(
                 horizontal: 10.0,
@@ -897,6 +1160,31 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
                 ],
               ),
             ),
+          ],
+
+          // M5-10: Task-Linked Rectification History Timeline
+          Consumer(
+            builder: (context, ref, _) {
+              final historyAsync = ref.watch(
+                taskRectificationHistoryProvider(
+                  TaskQueryKey(
+                    projectId: widget.projectId,
+                    milestoneId: widget.milestoneId,
+                    taskId: task.id,
+                  ),
+                ),
+              );
+              return historyAsync.maybeWhen(
+                data: (entries) => RectificationTimelineWidget(
+                  entries: entries,
+                  initialExpanded: hasOpenIssue ||
+                      task.ownerIssueStatus == 'Rectified' ||
+                      task.status == 'ReinspectionRequired',
+                ),
+                orElse: () => const SizedBox.shrink(),
+              );
+            },
+          ),
         ],
       ),
     );
@@ -913,6 +1201,32 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
         child: const Text(
           'Accepted by Owner',
           style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTokens.emeraldDark),
+        ),
+      );
+    }
+    if (task.status == 'ReinspectionRequired' || task.ownerIssueStatus == 'Rectified') {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: AppTokens.space6, vertical: AppTokens.space2),
+        decoration: BoxDecoration(
+          color: AppTokens.constructionOrangeLight,
+          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        ),
+        child: Text(
+          'Reinspection (v${task.version})',
+          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTokens.constructionOrange),
+        ),
+      );
+    }
+    if (task.status == 'ReturnedCorrection' || task.ownerIssueStatus == 'Returned') {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: AppTokens.space6, vertical: AppTokens.space2),
+        decoration: BoxDecoration(
+          color: AppTokens.amberLight,
+          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+        ),
+        child: const Text(
+          'Returned for Rework',
+          style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTokens.amberDark),
         ),
       );
     }

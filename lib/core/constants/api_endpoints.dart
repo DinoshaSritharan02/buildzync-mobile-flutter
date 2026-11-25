@@ -23,13 +23,45 @@ abstract final class ApiEndpoints {
   // Pre-Award AI Services (Dev1)
   static const String ownerAiScopeDraft = '$apiVersion/owner/ai/scope-draft';
   static const String ownerAiBudgetSanity = '$apiVersion/owner/ai/budget-sanity';
+  static String ownerAiCompareQuotations(String projectId) =>
+      '$apiVersion/owner/projects/$projectId/ai/compare-quotations';
+  static String ownerAiBoqRisks(String quotationId) =>
+      '$apiVersion/owner/quotations/$quotationId/ai/boq-risks';
+
+  // Quotations, BOQ & Clarifications (Dev1 - M2-08)
+  static String ownerProjectQuotes(String projectId, String tenderId) =>
+      '$apiVersion/owner/projects/$projectId/tenders/$tenderId/quotes';
+  static String ownerQuotationDetail(String quotationId) =>
+      '$apiVersion/owner/quotations/$quotationId';
+  static String quotationBoqLines(String quotationId) =>
+      '$apiVersion/quotations/$quotationId/boq-lines';
+  static String tenderClarifications(String quotationId) =>
+      '$apiVersion/tender-clarifications/$quotationId';
+  static const String tenderClarificationPost = '$apiVersion/tender-clarifications';
 
   // Agreements & Activation (Dev1)
+  static String agreementDetail(String agreementId) => '$apiVersion/agreements/$agreementId';
+  static String ownerAgreementByProject(String projectId) => '$apiVersion/owner/projects/$projectId/agreement';
+  static String ownerAwardQuote(String projectId) => '$apiVersion/owner/projects/$projectId/award-quote';
   static String ownerAgreementSign(String agreementId) => '$apiVersion/owner/agreements/$agreementId/sign';
+  static String ownerAgreementAiExplain(String agreementId) => '$apiVersion/owner/agreements/$agreementId/ai/explain';
+  static String ownerAgreementAmendmentRequest(String agreementId) =>
+      '$apiVersion/owner/agreements/$agreementId/amendment-request';
 
-  // Contractor Discovery (Dev1)
+  // Contractor Discovery & Saved Shortlists (Dev1 - M2-02 / M2-07)
   static const String contractorDirectory = '$apiVersion/contractors/directory';
   static String contractorProfile(String contractorId) => '$apiVersion/contractors/$contractorId';
+  static const String ownerSavedContractors = '$apiVersion/owner/saved-contractors';
+  static String ownerSavedContractor(String id) => '$apiVersion/owner/saved-contractors/$id';
+
+  // AI 01 Contractor Matchmaker (Dev1 - M2-11 / M2-07)
+  static const String ownerAiContractorMatch = '$apiVersion/owner/ai/contractor-match';
+
+  // Tender Addenda & Lifecycle (Dev1 - M2-03 / M2-07)
+  static String ownerTenderAddenda(String tenderId) => '$apiVersion/owner/tenders/$tenderId/addenda';
+  static String ownerTenderCancel(String tenderId) => '$apiVersion/owner/tenders/$tenderId/cancel';
+  static String ownerInvitationCancel(String tenderId, String invitationId) =>
+      '$apiVersion/owner/tenders/$tenderId/invitations/$invitationId/cancel';
 
   // Active Workspace Projections (Dev2 / Dev6)
   static String workspaceOverview(String projectId) => '$apiVersion/owner/projects/$projectId/workspace/overview';
