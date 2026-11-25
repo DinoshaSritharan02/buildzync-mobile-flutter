@@ -96,17 +96,17 @@ class FinancialKpiCard extends StatelessWidget {
             children: [
               _buildMetricColumn(
                 label: 'Approved Contract',
-                value: Formatters.formatLkr(contractAmountMinorUnits),
+                value: Formatters.formatLkrCompact(contractAmountMinorUnits),
                 color: AppTokens.textPrimary,
               ),
               _buildMetricColumn(
                 label: 'Verified Paid',
-                value: Formatters.formatLkr(paidAmountMinorUnits),
+                value: Formatters.formatLkrCompact(paidAmountMinorUnits),
                 color: AppTokens.emeraldDark,
               ),
               _buildMetricColumn(
                 label: 'Remaining Balance',
-                value: Formatters.formatLkr(remainingMinorUnits),
+                value: Formatters.formatLkrCompact(remainingMinorUnits),
                 color: AppTokens.infoBlue,
               ),
             ],
