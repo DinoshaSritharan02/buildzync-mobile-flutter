@@ -155,13 +155,7 @@ final List<RouteBase> workspaceRoutes = [
               return ProjectMessagesScreen(projectId: projectId);
             },
           ),
-          GoRoute(
-            path: 'handover',
-            builder: (context, state) {
-              final projectId = state.pathParameters['projectId'] ?? 'default-project';
-              return DigitalHandoverScreen(projectId: projectId);
-            },
-          ),
+>>>>>>>>> Temporary merge branch 2
         ],
       ),
       GoRoute(
@@ -276,12 +270,5 @@ final List<RouteBase> workspaceRoutes = [
       return const NotificationCentreScreen();
     },
   ),
-  // M8-03: Direct route supporting prototype path convention (OWN-SCR-031)
-  GoRoute(
-    path: '/project/:projectId/actions/handover',
-    builder: (context, state) {
-      final projectId = state.pathParameters['projectId'] ?? 'default-project';
-      return DigitalHandoverScreen(projectId: projectId);
-    },
-  ),
+>>>>>>>>> Temporary merge branch 2
 ];
