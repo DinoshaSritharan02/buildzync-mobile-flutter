@@ -17,6 +17,7 @@ import '../../domain/models/app_notification_item.dart';
 import '../../domain/models/owner_decision_item.dart';
 import '../../domain/models/project_chat_message.dart';
 import '../../domain/models/project_chat_thread.dart';
+import '../../domain/models/digital_handover_package.dart';
 import '../../domain/repositories/i_workspace_repository.dart';
 
 /// Provider for the active workspace repository contract.
@@ -1875,4 +1876,233 @@ class WorkspaceNotificationActionNotifier extends Notifier<NotificationActionSta
 final workspaceNotificationActionNotifierProvider =
     NotifierProvider<WorkspaceNotificationActionNotifier, NotificationActionState>(
   WorkspaceNotificationActionNotifier.new,
+);
+
+// ==========================================
+// M8-03: DIGITAL HANDOVER & CONTRACTOR REVIEW (OWN-SCR-031)
+// ==========================================
+
+/// Provider for retrieving the published digital handover package for a project.
+final workspaceHandoverProvider =
+    FutureProvider.family<DigitalHandoverPackage, String>((ref, projectId) async {
+  final repository = ref.watch(workspaceRepositoryProvider);
+  return repository.getDigitalHandoverPackage(projectId);
+});
+
+/// Provider for retrieving immutable handover event history for a project.
+final workspaceHandoverHistoryProvider =
+    FutureProvider.family<List<HandoverHistoryEvent>, String>((ref, projectId) async {
+  final repository = ref.watch(workspaceRepositoryProvider);
+  return repository.getHandoverHistory(projectId);
+});
+
+/// Computes an accurate state-dependent badge label for the Actions Hub Handover Card
+final workspaceHandoverStatusBadgeProvider =
+    Provider.family<String, String>((ref, projectId) {
+  final handoverAsync = ref.watch(workspaceHandoverProvider(projectId));
+  return handoverAsync.when(
+    data: (handover) {
+      switch (handover.status) {
+        case HandoverStatus.draft:
+          return 'Draft in Prep';
+        case HandoverStatus.published:
+          return 'Ready for Review';
+        case HandoverStatus.returnedForCompletion:
+          return 'Returned for Correction';
+        case HandoverStatus.acknowledged:
+          return 'Acknowledged';
+        case HandoverStatus.completed:
+          return 'Completed';
+      }
+    },
+    loading: () => 'Loading...',
+    error: (err, stack) => 'Awaiting Dossier',
+  );
+});
+
+/// Action state for Handover operations (Acknowledgement, Return, Review).
+sealed class HandoverActionState {
+  const HandoverActionState();
+}
+
+class HandoverActionIdle extends HandoverActionState {
+  const HandoverActionIdle();
+}
+
+class HandoverActionLoading extends HandoverActionState {
+  const HandoverActionLoading();
+}
+
+class HandoverActionSuccess extends HandoverActionState {
+  final String message;
+  const HandoverActionSuccess(this.message);
+}
+
+class HandoverActionError extends HandoverActionState {
+  final String message;
+  final bool isConflict;
+  final bool isForbidden;
+  const HandoverActionError(
+    this.message, {
+    this.isConflict = false,
+    this.isForbidden = false,
+  });
+}
+
+/// Notifier handling Handover Acknowledgement, Return, Review, and Simulation operations.
+class WorkspaceHandoverActionNotifier extends Notifier<HandoverActionState> {
+  @override
+  HandoverActionState build() => const HandoverActionIdle();
+
+  void _invalidateHandover(String projectId) {
+    ref.invalidate(workspaceHandoverProvider(projectId));
+    ref.invalidate(workspaceHandoverHistoryProvider(projectId));
+    ref.invalidate(workspaceProjectProvider(projectId));
+    ref.invalidate(workspaceHandoverStatusBadgeProvider(projectId));
+  }
+
+  /// Exact-version Handover Acknowledgement
+  Future<bool> acknowledgeHandover({
+    required String projectId,
+    required String packageId,
+    required int expectedVersion,
+    String? idempotencyKey,
+  }) async {
+    state = const HandoverActionLoading();
+    try {
+      final repository = ref.read(workspaceRepositoryProvider);
+      await repository.acknowledgeHandoverPackage(
+        projectId: projectId,
+        packageId: packageId,
+        expectedVersion: expectedVersion,
+        idempotencyKey: idempotencyKey,
+      );
+
+      _invalidateHandover(projectId);
+      state = const HandoverActionSuccess('Handover package acknowledged successfully.');
+      return true;
+    } on ConflictException catch (e) {
+      state = HandoverActionError(e.message, isConflict: true);
+      return false;
+    } on ForbiddenException catch (e) {
+      state = HandoverActionError(e.message, isForbidden: true);
+      return false;
+    } catch (e) {
+      final msg = e.toString();
+      final isConflict = msg.contains('409') || msg.toLowerCase().contains('mismatch') || msg.toLowerCase().contains('conflict');
+      final isForbidden = msg.contains('403') || msg.toLowerCase().contains('denied') || msg.toLowerCase().contains('forbidden');
+      state = HandoverActionError(msg, isConflict: isConflict, isForbidden: isForbidden);
+      return false;
+    }
+  }
+
+  /// Return Handover Package for Rectification (Form F11)
+  Future<bool> returnHandoverForRectification({
+    required String projectId,
+    required String packageId,
+    required int expectedVersion,
+    required String reason,
+    String? idempotencyKey,
+  }) async {
+    state = const HandoverActionLoading();
+    try {
+      final repository = ref.read(workspaceRepositoryProvider);
+      await repository.returnHandoverForRectification(
+        projectId: projectId,
+        packageId: packageId,
+        expectedVersion: expectedVersion,
+        reason: reason,
+        idempotencyKey: idempotencyKey,
+      );
+
+      _invalidateHandover(projectId);
+      state = const HandoverActionSuccess('Handover package returned to contractor.');
+      return true;
+    } on ConflictException catch (e) {
+      state = HandoverActionError(e.message, isConflict: true);
+      return false;
+    } on ForbiddenException catch (e) {
+      state = HandoverActionError(e.message, isForbidden: true);
+      return false;
+    } catch (e) {
+      final msg = e.toString();
+      final isConflict = msg.contains('409') || msg.toLowerCase().contains('mismatch') || msg.toLowerCase().contains('conflict');
+      final isForbidden = msg.contains('403') || msg.toLowerCase().contains('denied') || msg.toLowerCase().contains('forbidden');
+      state = HandoverActionError(msg, isConflict: isConflict, isForbidden: isForbidden);
+      return false;
+    }
+  }
+
+  /// Submit Contractor Review (Form F15)
+  Future<bool> submitContractorReview({
+    required String projectId,
+    required String packageId,
+    required int overallRating,
+    int? punctualityRating,
+    int? qualityRating,
+    int? budgetRating,
+    required String reviewComment,
+  }) async {
+    state = const HandoverActionLoading();
+    try {
+      final repository = ref.read(workspaceRepositoryProvider);
+      await repository.submitContractorReview(
+        projectId: projectId,
+        packageId: packageId,
+        overallRating: overallRating,
+        punctualityRating: punctualityRating,
+        qualityRating: qualityRating,
+        budgetRating: budgetRating,
+        reviewComment: reviewComment,
+      );
+
+      _invalidateHandover(projectId);
+      state = const HandoverActionSuccess('Contractor review submitted successfully.');
+      return true;
+    } catch (e) {
+      state = HandoverActionError(e.toString());
+      return false;
+    }
+  }
+
+  /// Simulation helper for PM publishing a revised package
+  Future<void> simulatePmPublishRevisedHandover({
+    required String projectId,
+    required String packageId,
+    required int newVersion,
+    required List<HandoverChecklistItem> revisedChecklist,
+    String? publicationNote,
+  }) async {
+    final repository = ref.read(workspaceRepositoryProvider);
+    await repository.simulatePmPublishRevisedHandover(
+      projectId: projectId,
+      packageId: packageId,
+      newVersion: newVersion,
+      revisedChecklist: revisedChecklist,
+      publicationNote: publicationNote,
+    );
+    _invalidateHandover(projectId);
+  }
+
+  /// Simulation helper for backend completing project
+  Future<void> simulateBackendCompleteProject({
+    required String projectId,
+    required String packageId,
+  }) async {
+    final repository = ref.read(workspaceRepositoryProvider);
+    await repository.simulateBackendCompleteProject(
+      projectId: projectId,
+      packageId: packageId,
+    );
+    _invalidateHandover(projectId);
+  }
+
+  void reset() {
+    state = const HandoverActionIdle();
+  }
+}
+
+final workspaceHandoverActionNotifierProvider =
+    NotifierProvider<WorkspaceHandoverActionNotifier, HandoverActionState>(
+  WorkspaceHandoverActionNotifier.new,
 );

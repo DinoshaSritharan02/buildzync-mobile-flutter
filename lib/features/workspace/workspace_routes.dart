@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/routes/route_paths.dart';
 import 'presentation/milestone_detail_screen.dart';
 import 'presentation/project_workspace_shell.dart';
+import 'presentation/screens/digital_handover_screen.dart';
 import 'presentation/screens/document_detail_screen.dart';
 import 'presentation/screens/milestone_claim_detail_screen.dart';
 import 'presentation/screens/variation_detail_screen.dart';
@@ -154,6 +155,13 @@ final List<RouteBase> workspaceRoutes = [
               return ProjectMessagesScreen(projectId: projectId);
             },
           ),
+          GoRoute(
+            path: 'handover',
+            builder: (context, state) {
+              final projectId = state.pathParameters['projectId'] ?? 'default-project';
+              return DigitalHandoverScreen(projectId: projectId);
+            },
+          ),
         ],
       ),
       GoRoute(
@@ -266,6 +274,14 @@ final List<RouteBase> workspaceRoutes = [
     path: '/notifications',
     builder: (context, state) {
       return const NotificationCentreScreen();
+    },
+  ),
+  // M8-03: Direct route supporting prototype path convention (OWN-SCR-031)
+  GoRoute(
+    path: '/project/:projectId/actions/handover',
+    builder: (context, state) {
+      final projectId = state.pathParameters['projectId'] ?? 'default-project';
+      return DigitalHandoverScreen(projectId: projectId);
     },
   ),
 ];

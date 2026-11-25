@@ -341,20 +341,29 @@ class ActionsTabView extends ConsumerWidget {
     final pendingDecisionsAsync = ref.watch(workspacePendingDecisionsCountProvider(project.id));
     final chatThreadAsync = ref.watch(workspaceChatThreadProvider(project.id));
     final variationsAsync = ref.watch(workspaceVariationsProvider(project.id));
+    final handoverBadge = ref.watch(workspaceHandoverStatusBadgeProvider(project.id));
 
     final pendingDecisionsCount = pendingDecisionsAsync.asData?.value ?? 0;
     final chatThread = chatThreadAsync.asData?.value;
     final variations = variationsAsync.asData?.value ?? [];
     final pendingVariationsCount = variations.where((v) => v.status.isPendingDecision || v.status.isInReview).length;
+    final Color handoverBadgeColor;
+    if (handoverBadge == 'Review Required' || handoverBadge == 'Returned') {
+      handoverBadgeColor = AppTokens.amberDark;
+    } else if (handoverBadge == 'Acknowledged' || handoverBadge == 'Project Completed') {
+      handoverBadgeColor = AppTokens.successGreen;
+    } else {
+      handoverBadgeColor = AppTokens.textSecondary;
+    }
 
     return ListView(
       padding: const EdgeInsets.all(AppTokens.space16),
       children: [
         _buildFutureMilestoneNotice(
-          milestoneId: 'Milestone 6 (M6-14 / M6-18)',
+          milestoneId: 'Milestone 6 & Milestone 8',
           title: 'Owner Decision Centre & Project Actions',
           description:
-              'Material selections, scope variations, and direct contractor communication will activate in Milestone 6.',
+              'Material selections, scope variations, direct communication, and digital handover closeouts.',
         ),
         const SizedBox(height: AppTokens.space16),
         _buildActionMenuCard(
@@ -403,8 +412,11 @@ class ActionsTabView extends ConsumerWidget {
           title: 'Digital Handover Review',
           subtitle: 'Closeout checklist, as-built drawings & warranty (OWN-SCR-031)',
           icon: Icons.verified_user_outlined,
-          badge: 'Scheduled for M8',
-          badgeColor: AppTokens.textSecondary,
+          badge: handoverBadge,
+          badgeColor: handoverBadgeColor,
+          onTap: () {
+            context.push('/project/${project.id}/actions/handover');
+          },
         ),
       ],
     );

@@ -13,6 +13,7 @@ import '../models/app_notification_item.dart';
 import '../models/owner_decision_item.dart';
 import '../models/project_chat_message.dart';
 import '../models/project_chat_thread.dart';
+import '../models/digital_handover_package.dart';
 
 /// Contract for Owner Active Project workspace data and inspection operations.
 abstract class IWorkspaceRepository {
@@ -460,5 +461,77 @@ abstract class IWorkspaceRepository {
   Future<DeepLinkResolutionResult> validateAndResolveDeepLink({
     required String currentProjectId,
     required AppNotificationItem notification,
+  });
+
+  // ==========================================
+  // M8-03: DIGITAL HANDOVER & CONTRACTOR REVIEW (OWN-SCR-031)
+  // Canonical API v2.4 Endpoints:
+  // - GET  /v1/projects/{projectId}/handover
+  // - POST /v1/owner/projects/{projectId}/handover/{handoverId}/respond
+  // - POST /v1/owner/projects/{projectId}/review
+  // - GET  /v1/projects/{projectId}/review
+  // - GET  /v1/projects/{projectId}/status-history
+  // ==========================================
+
+  /// Retrieve the published digital handover package for a project (GET /v1/projects/{projectId}/handover).
+  /// Throws ForbiddenException if user is not authorized for this project or package is unpublished draft.
+  /// Throws NotFoundException if no handover package exists.
+  Future<DigitalHandoverPackage> getDigitalHandoverPackage(String projectId);
+
+  /// Retrieve immutable handover and closeout event history for a project (GET /v1/projects/{projectId}/status-history).
+  Future<List<HandoverHistoryEvent>> getHandoverHistory(String projectId);
+
+  /// Owner acknowledges the published handover package (POST /v1/owner/projects/{projectId}/handover/{handoverId}/respond).
+  /// Request body: HandoverResponseRequest { decision: 'Acknowledge' }.
+  /// Requires exact version matching (optimistic concurrency guard).
+  /// Enforces that all required checklist items are complete and all required documents are present.
+  /// Returns the updated package.
+  Future<DigitalHandoverPackage> acknowledgeHandoverPackage({
+    required String projectId,
+    required String packageId,
+    required int expectedVersion,
+    String? idempotencyKey,
+  });
+
+  /// Owner returns the published handover package for rectification (POST /v1/owner/projects/{projectId}/handover/{handoverId}/respond).
+  /// Request body: HandoverResponseRequest { decision: 'Return', returnReason: reason }.
+  /// Requires exact version and a mandatory non-empty reason.
+  /// Returns the updated package in returnedForCompletion state.
+  Future<DigitalHandoverPackage> returnHandoverForRectification({
+    required String projectId,
+    required String packageId,
+    required int expectedVersion,
+    required String reason,
+    String? idempotencyKey,
+  });
+
+  /// Submit Contractor Review (OWN-UC-041 / Form F15) (POST /v1/owner/projects/{projectId}/review).
+  /// Request body: ReviewCreateRequest { overall, punctuality, quality, budget, text }.
+  /// Returns updated package with recorded review (pending platform verification).
+  Future<DigitalHandoverPackage> submitContractorReview({
+    required String projectId,
+    required String packageId,
+    required int overallRating,
+    int? punctualityRating,
+    int? qualityRating,
+    int? budgetRating,
+    required String reviewComment,
+  });
+
+  /// Simulation helper for Dev4 PM republication:
+  /// Simulates Contractor PM addressing returns and publishing a new revised version (e.g. v1 -> v2).
+  Future<void> simulatePmPublishRevisedHandover({
+    required String projectId,
+    required String packageId,
+    required int newVersion,
+    required List<HandoverChecklistItem> revisedChecklist,
+    String? publicationNote,
+  });
+
+  /// Simulation helper for Dev2 authoritative completion:
+  /// Simulates backend completion gates passing after Owner acknowledgment.
+  Future<void> simulateBackendCompleteProject({
+    required String projectId,
+    required String packageId,
   });
 }
