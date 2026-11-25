@@ -95,10 +95,9 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
         actions: [
           IconButton(
             icon: const Icon(Icons.notifications_outlined),
-            tooltip: 'Project Notices',
+            tooltip: 'Notification Centre',
             onPressed: () {
-              // Notification / notice bottom sheet
-              _showNoticesModal(context, project.notices);
+              context.push('/notifications');
             },
           ),
           IconButton(
@@ -147,7 +146,7 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
                 _buildProgressTab(project),
                 _buildDocumentsTab(project),
                 _buildFinanceTab(project),
-                _buildActionsTab(project),
+                ActionsTabView(project: project),
               ],
             ),
           ),
@@ -239,9 +238,58 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
   }
 
   // ==========================================
-  // TAB 4: ACTIONS & DECISIONS (OWN-SCR-025 Preview)
+  // HELPER REUSABLE WIDGETS
   // ==========================================
-  Widget _buildActionsTab(ActiveProjectModel project) {
+  void _showProjectInfoDialog(BuildContext context, ActiveProjectModel project) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(project.title),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Contractor: ${project.contractorName} (${project.contractorGrade})'),
+            const SizedBox(height: AppTokens.space4),
+            Text('Location: ${project.siteLocation}'),
+            const SizedBox(height: AppTokens.space4),
+            Text('Status: ${project.status}'),
+            const SizedBox(height: AppTokens.space4),
+            Text('Contract Baseline: ${Formatters.formatLkr(project.contractAmountMinorUnits)}'),
+            const SizedBox(height: AppTokens.space4),
+            Text('Start Date: ${Formatters.formatDateShort(project.startDate)}'),
+            const SizedBox(height: AppTokens.space4),
+            Text('Target Completion: ${Formatters.formatDateShort(project.targetCompletionDate)}'),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// OWN-SCR-025: Workspace Actions Tab View (M6-14 & M6-18)
+class ActionsTabView extends ConsumerWidget {
+  final ActiveProjectModel project;
+
+  const ActionsTabView({super.key, required this.project});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pendingDecisionsAsync = ref.watch(workspacePendingDecisionsCountProvider(project.id));
+    final chatThreadAsync = ref.watch(workspaceChatThreadProvider(project.id));
+    final variationsAsync = ref.watch(workspaceVariationsProvider(project.id));
+
+    final pendingDecisionsCount = pendingDecisionsAsync.asData?.value ?? 0;
+    final chatThread = chatThreadAsync.asData?.value;
+    final variations = variationsAsync.asData?.value ?? [];
+    final pendingVariationsCount = variations.where((v) => v.status.isPendingDecision || v.status.isInReview).length;
+
     return ListView(
       padding: const EdgeInsets.all(AppTokens.space16),
       children: [
@@ -253,30 +301,48 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
         ),
         const SizedBox(height: AppTokens.space16),
         _buildActionMenuCard(
+          context: context,
           title: 'Material & Finish Decisions',
-          subtitle: 'Tile, bathroom fitting and paint packages (OWN-SCR-026)',
+          subtitle: 'Tile, sanitaryware and paint packages (OWN-SCR-026)',
           icon: Icons.palette_outlined,
-          badge: '2 Pending Options',
-          badgeColor: AppTokens.amberDark,
+          badge: pendingDecisionsCount > 0
+              ? '$pendingDecisionsCount Pending Review'
+              : 'All Resolved',
+          badgeColor: pendingDecisionsCount > 0 ? AppTokens.amberDark : AppTokens.successGreen,
+          onTap: () {
+            context.push('/project/${project.id}/actions/decisions');
+          },
         ),
         _buildActionMenuCard(
+          context: context,
           title: 'Variation Requests',
           subtitle: 'Scope change reviews and contract impact summaries (OWN-SCR-028)',
           icon: Icons.edit_note_outlined,
-          badge: '1 Under Review',
-          badgeColor: AppTokens.infoBlue,
+          badge: pendingVariationsCount > 0
+              ? '$pendingVariationsCount Active Requests'
+              : 'None Pending',
+          badgeColor: pendingVariationsCount > 0 ? AppTokens.infoBlue : AppTokens.textSecondary,
           onTap: () {
             context.push('/project/${project.id}/actions/variations');
           },
         ),
         _buildActionMenuCard(
+          context: context,
           title: 'Project Messaging',
           subtitle: 'Trilingual communication with contractor team (OWN-SCR-030)',
           icon: Icons.chat_bubble_outline,
-          badge: '3 Messages',
-          badgeColor: AppTokens.constructionOrange,
+          badge: (chatThread != null && chatThread.unreadCount > 0)
+              ? '${chatThread.unreadCount} New Messages'
+              : 'Authorized PM Channel',
+          badgeColor: (chatThread != null && chatThread.unreadCount > 0)
+              ? AppTokens.constructionOrange
+              : AppTokens.navyPrimary,
+          onTap: () {
+            context.push('/project/${project.id}/actions/messages');
+          },
         ),
         _buildActionMenuCard(
+          context: context,
           title: 'Digital Handover Review',
           subtitle: 'Closeout checklist, as-built drawings & warranty (OWN-SCR-031)',
           icon: Icons.verified_user_outlined,
@@ -287,9 +353,6 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
     );
   }
 
-  // ==========================================
-  // HELPER REUSABLE WIDGETS
-  // ==========================================
   Widget _buildFutureMilestoneNotice({
     required String milestoneId,
     required String title,
@@ -339,6 +402,7 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
   }
 
   Widget _buildActionMenuCard({
+    required BuildContext context,
     required String title,
     required String subtitle,
     required IconData icon,
@@ -359,109 +423,64 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
           borderRadius: BorderRadius.circular(AppTokens.radiusMd),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(AppTokens.space12),
+            padding: const EdgeInsets.all(AppTokens.space16),
             child: Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(AppTokens.space8),
+                  width: 44,
+                  height: 44,
                   decoration: BoxDecoration(
-                    color: AppTokens.navyPrimary.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                    color: AppTokens.navyPrimary.withValues(alpha: 0.05),
+                    borderRadius: BorderRadius.circular(AppTokens.radiusMd),
                   ),
-                  child: Icon(icon, color: AppTokens.navyPrimary, size: 20),
+                  child: Icon(icon, color: AppTokens.navyPrimary, size: 22),
                 ),
                 const SizedBox(width: AppTokens.space12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: AppTokens.navyPrimary,
+                        ),
+                      ),
                       const SizedBox(height: AppTokens.space2),
-                      Text(subtitle, style: const TextStyle(fontSize: 11, color: AppTokens.textSecondary)),
+                      Text(
+                        subtitle,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppTokens.textSecondary,
+                        ),
+                      ),
                     ],
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: AppTokens.space6, vertical: AppTokens.space2),
-                  decoration: BoxDecoration(
-                    color: badgeColor.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppTokens.space8,
+                    vertical: AppTokens.space4,
                   ),
-                  child: Text(badge, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: badgeColor)),
+                  decoration: BoxDecoration(
+                    color: badgeColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(AppTokens.radiusFull),
+                  ),
+                  child: Text(
+                    badge,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: badgeColor,
+                    ),
+                  ),
                 ),
               ],
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  void _showNoticesModal(BuildContext context, List<ActiveProjectNotice> notices) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: AppTokens.surfaceWhite,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppTokens.radiusXl)),
-      ),
-      builder: (context) {
-        return Padding(
-          padding: const EdgeInsets.all(AppTokens.space20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text('Project Notices', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                  IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.of(context).pop()),
-                ],
-              ),
-              const SizedBox(height: AppTokens.space12),
-              Flexible(
-                child: ListView(
-                  shrinkWrap: true,
-                  children: [
-                    ProjectNoticesSection(notices: notices),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  void _showProjectInfoDialog(BuildContext context, ActiveProjectModel project) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(project.title),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Contractor: ${project.contractorName} (${project.contractorGrade})'),
-            const SizedBox(height: AppTokens.space4),
-            Text('Location: ${project.siteLocation}'),
-            const SizedBox(height: AppTokens.space4),
-            Text('Status: ${project.status}'),
-            const SizedBox(height: AppTokens.space4),
-            Text('Contract Baseline: ${Formatters.formatLkr(project.contractAmountMinorUnits)}'),
-            const SizedBox(height: AppTokens.space4),
-            Text('Start Date: ${Formatters.formatDateShort(project.startDate)}'),
-            const SizedBox(height: AppTokens.space4),
-            Text('Target Completion: ${Formatters.formatDateShort(project.targetCompletionDate)}'),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
-          ),
-        ],
       ),
     );
   }
