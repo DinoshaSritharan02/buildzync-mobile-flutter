@@ -89,6 +89,30 @@ abstract final class FinancialUtils {
     return isNegative ? '-LKR $formatted' : 'LKR $formatted';
   }
 
+  /// Formats signed integer minor units with explicit sign: "+ LKR 450,000.00" or "- LKR 200,000.00".
+  /// For zero amounts returns "LKR 0.00".
+  static String formatSignedLkr(int minorUnits) {
+    if (minorUnits == 0) return 'LKR 0.00';
+    final isNegative = minorUnits < 0;
+    final absVal = minorUnits.abs();
+    final whole = absVal ~/ 100;
+    final cents = absVal % 100;
+    final centsStr = cents.toString().padLeft(2, '0');
+
+    final wholeStr = whole.toString();
+    final buffer = StringBuffer();
+    final len = wholeStr.length;
+    for (int i = 0; i < len; i++) {
+      if (i > 0 && (len - i) % 3 == 0) {
+        buffer.write(',');
+      }
+      buffer.write(wholeStr[i]);
+    }
+
+    final formatted = '${buffer.toString()}.$centsStr';
+    return isNegative ? '- LKR $formatted' : '+ LKR $formatted';
+  }
+
   /// Validates whether a payment amount is positive and does not exceed the remaining claim amount.
   static bool isValidPaymentAmount({
     required int amountCents,

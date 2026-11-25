@@ -8,6 +8,7 @@ import '../models/project_document.dart';
 import '../models/published_evidence_revision.dart';
 import '../models/published_revision_notification.dart';
 import '../models/rectification_history_entry.dart';
+import '../models/project_variation.dart';
 
 /// Contract for Owner Active Project workspace data and inspection operations.
 abstract class IWorkspaceRepository {
@@ -240,5 +241,88 @@ abstract class IWorkspaceRepository {
     required String paymentRecordId,
     required int verifiedAmountCents,
     String? receiptNumber,
+  });
+
+  /// M6-14: Retrieve published variations for a project with optional status filter.
+  /// Contractor internal draft variations are strictly hidden from Owner queries.
+  Future<List<ProjectVariation>> getProjectVariations(
+    String projectId, {
+    VariationStatus? statusFilter,
+  });
+
+  /// M6-14: Retrieve detailed metadata, assessment, and scope comparison for a variation.
+  Future<ProjectVariation> getVariationDetail(
+    String projectId,
+    String variationId,
+  );
+
+  /// M6-14: Owner submits a formal scope change request (Form F14).
+  /// Submitting a proposal never alters the active contract baseline or schedule.
+  Future<ProjectVariation> submitScopeChangeRequest({
+    required String projectId,
+    required String title,
+    required String workItem,
+    required String description,
+    required String reason,
+    int? estimatedCostCents,
+    int? estimatedDays,
+    String? originalScope,
+    String? proposedScope,
+    String? supportingAttachmentName,
+    String? supportingAttachmentPath,
+  });
+
+  /// M6-14: Owner formally approves a Contractor PM-assessed variation.
+  /// Enforces exact-version matching; throws [ConflictException] on stale/mismatched version.
+  /// Applies approved cost/schedule adjustments to active project contract baseline exactly once.
+  Future<ProjectVariation> approveVariation({
+    required String projectId,
+    required String variationId,
+    required int version,
+  });
+
+  /// M6-14: Owner formally rejects an assessed variation proposal with mandatory justification.
+  /// Throws [ArgumentError] if reason is empty.
+  /// Guarded by exact-version matching. Active contract baseline remains untouched.
+  Future<ProjectVariation> rejectVariation({
+    required String projectId,
+    required String variationId,
+    required int version,
+    required String reason,
+  });
+
+  /// M6-14: Owner returns variation with clarification or revised expectation notes.
+  /// Throws [ArgumentError] if clarification note is empty.
+  /// Guarded by exact-version matching. Active contract baseline remains untouched.
+  Future<ProjectVariation> requestVariationClarification({
+    required String projectId,
+    required String variationId,
+    required int version,
+    required String clarificationNote,
+  });
+
+  /// M6-14: Owner withdraws / cancels their own open variation request.
+  /// Only owner-initiated variations in proposed/clarificationRequested status can be withdrawn.
+  Future<ProjectVariation> withdrawVariationRequest({
+    required String projectId,
+    required String variationId,
+    required int version,
+  });
+
+  /// M6-14: Computes the resulting contract impact projection for a project and subject variation.
+  /// Accurately combines immutable baseline, previously approved variations, and proposed impact.
+  Future<ContractImpactProjection> getContractImpactProjection(
+    String projectId, {
+    String? variationId,
+  });
+
+  /// M6-14 Simulation Helper: Simulate Contractor PM completing assessment for a variation.
+  Future<void> simulatePmAssessVariation({
+    required String projectId,
+    required String variationId,
+    required int costImpactCents,
+    required int scheduleDays,
+    required String contractorNotes,
+    int? newVersion,
   });
 }

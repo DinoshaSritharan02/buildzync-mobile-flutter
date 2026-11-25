@@ -265,6 +265,9 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
           icon: Icons.edit_note_outlined,
           badge: '1 Under Review',
           badgeColor: AppTokens.infoBlue,
+          onTap: () {
+            context.push('/project/${project.id}/actions/variations');
+          },
         ),
         _buildActionMenuCard(
           title: 'Project Messaging',
@@ -341,45 +344,55 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
     required IconData icon,
     required String badge,
     required Color badgeColor,
+    VoidCallback? onTap,
   }) {
     return Container(
       margin: const EdgeInsets.only(bottom: AppTokens.space8),
-      padding: const EdgeInsets.all(AppTokens.space12),
       decoration: BoxDecoration(
         color: AppTokens.surfaceWhite,
         borderRadius: BorderRadius.circular(AppTokens.radiusMd),
         border: Border.all(color: AppTokens.borderLight),
       ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(AppTokens.space8),
-            decoration: BoxDecoration(
-              color: AppTokens.navyPrimary.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-            ),
-            child: Icon(icon, color: AppTokens.navyPrimary, size: 20),
-          ),
-          const SizedBox(width: AppTokens.space12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(AppTokens.space12),
+            child: Row(
               children: [
-                Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                const SizedBox(height: AppTokens.space2),
-                Text(subtitle, style: const TextStyle(fontSize: 11, color: AppTokens.textSecondary)),
+                Container(
+                  padding: const EdgeInsets.all(AppTokens.space8),
+                  decoration: BoxDecoration(
+                    color: AppTokens.navyPrimary.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                  ),
+                  child: Icon(icon, color: AppTokens.navyPrimary, size: 20),
+                ),
+                const SizedBox(width: AppTokens.space12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                      const SizedBox(height: AppTokens.space2),
+                      Text(subtitle, style: const TextStyle(fontSize: 11, color: AppTokens.textSecondary)),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: AppTokens.space6, vertical: AppTokens.space2),
+                  decoration: BoxDecoration(
+                    color: badgeColor.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                  ),
+                  child: Text(badge, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: badgeColor)),
+                ),
               ],
             ),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: AppTokens.space6, vertical: AppTokens.space2),
-            decoration: BoxDecoration(
-              color: badgeColor.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-            ),
-            child: Text(badge, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: badgeColor)),
-          ),
-        ],
+        ),
       ),
     );
   }
