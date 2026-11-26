@@ -25,6 +25,9 @@ abstract interface class AuthRepository {
   /// Restores session from secure storage and validates expiry/refresh.
   Future<AuthState> restoreSession();
 
+  /// Explicitly refreshes the current session using the stored refresh token.
+  Future<AuthState> refreshSession();
+
   /// Logs out of BuildZync, revoking the session token and clearing storage.
   Future<void> signOut();
 }

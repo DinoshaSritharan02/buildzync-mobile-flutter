@@ -163,6 +163,21 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<AuthState> refreshSession() async {
+    await Future<void>.value();
+    if (currentSession != null) {
+      final refreshed = currentSession!.copyWith(
+        accessToken: 'bz_refreshed_access_token_mock',
+        refreshToken: 'bz_refreshed_refresh_token_mock',
+        expiresAt: DateTime.now().add(const Duration(minutes: 15)),
+      );
+      currentSession = refreshed;
+      return AuthAuthenticated(refreshed);
+    }
+    return const AuthUnauthenticated();
+  }
+
+  @override
   Future<void> signOut() async {
     await Future<void>.value();
     currentSession = null;

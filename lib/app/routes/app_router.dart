@@ -196,10 +196,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           return ContractorProfileScreen(contractorId: contractorId);
         },
       ),
+
       GoRoute(
         path: RoutePaths.contractorProfileAlias,
         builder: (context, state) {
-          final contractorId = state.pathParameters['contractorId'] ?? '';
+          final contractorId =
+              state.pathParameters['contractorId'] ?? 'c1_harborline';
           return ContractorProfileScreen(contractorId: contractorId);
         },
       ),

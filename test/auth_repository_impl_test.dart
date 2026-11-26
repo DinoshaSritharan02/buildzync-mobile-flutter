@@ -15,6 +15,7 @@ class _RecordingAuthRemoteDataSource extends AuthRemoteDataSource {
   Map<String, dynamic> onboardingResult = {};
   Map<String, dynamic> refreshResult = {};
   int refreshCalls = 0;
+  Duration refreshDelay = Duration.zero;
 
   @override
   Future<Map<String, dynamic>> createGoogleAttempt({
@@ -50,6 +51,9 @@ class _RecordingAuthRemoteDataSource extends AuthRemoteDataSource {
     required String refreshToken,
   }) async {
     refreshCalls++;
+    if (refreshDelay > Duration.zero) {
+      await Future<void>.delayed(refreshDelay);
+    }
     return refreshResult;
   }
 }
@@ -189,6 +193,232 @@ void main() {
           await storage.read('buildzync_owner_session'),
           contains('rotated-access-token'),
         );
+      },
+    );
+
+    test(
+      'serializes concurrent refresh attempts for a single stored credential',
+      () async {
+        await storage.write(
+          'buildzync_owner_session',
+          jsonEncode({
+            'userId': 'usr_test',
+            'email': 'owner@example.test',
+            'accessToken': 'expired-access-token',
+            'refreshToken': 'single-use-refresh-credential',
+            'expiresAt': DateTime.now()
+                .subtract(const Duration(minutes: 1))
+                .toUtc()
+                .toIso8601String(),
+          }),
+        );
+        remote.refreshDelay = const Duration(milliseconds: 20);
+        remote.refreshResult = {
+          'userId': 'usr_test',
+          'email': 'owner@example.test',
+          'accessToken': 'rotated-access-token',
+          'refreshToken': 'rotated-refresh-credential',
+          'expiresAt': DateTime.now()
+              .add(const Duration(minutes: 10))
+              .toUtc()
+              .toIso8601String(),
+        };
+
+        final results = await Future.wait([
+          repository.restoreSession(),
+          repository.restoreSession(),
+        ]);
+
+        expect(remote.refreshCalls, 1);
+        expect(results, everyElement(isA<AuthAuthenticated>()));
+      },
+    );
+
+    test(
+      'serializes two simultaneous refreshSession() calls to a single remote refresh request and preserves profile fields',
+      () async {
+        await storage.write(
+          'buildzync_owner_session',
+          jsonEncode({
+            'userId': 'usr_test_direct',
+            'email': 'owner.direct@example.test',
+            'fullName': 'Sunil Perera',
+            'phoneNumber': '+94771234567',
+            'district': 'Colombo',
+            'userCategory': 'OWNER',
+            'accessToken': 'active-access-token',
+            'refreshToken': 'single-use-refresh-credential',
+            'expiresAt': DateTime.now()
+                .add(const Duration(minutes: 5))
+                .toUtc()
+                .toIso8601String(),
+          }),
+        );
+        remote.refreshDelay = const Duration(milliseconds: 25);
+        remote.refreshResult = {
+          'accessToken': 'rotated-access-token-direct',
+          'refreshToken': 'rotated-refresh-credential-direct',
+          'expiresAt': DateTime.now()
+              .add(const Duration(minutes: 15))
+              .toUtc()
+              .toIso8601String(),
+        };
+
+        final results = await Future.wait([
+          repository.refreshSession(),
+          repository.refreshSession(),
+        ]);
+
+        expect(remote.refreshCalls, 1);
+        expect(results, everyElement(isA<AuthAuthenticated>()));
+        final first = results.first as AuthAuthenticated;
+        expect(first.session.userId, 'usr_test_direct');
+        expect(first.session.fullName, 'Sunil Perera');
+        expect(first.session.accessToken, 'rotated-access-token-direct');
+        expect(first.session.refreshToken, 'rotated-refresh-credential-direct');
+
+        final stored = await storage.read('buildzync_owner_session');
+        expect(stored, isNotNull);
+        final storedJson = jsonDecode(stored!) as Map<String, dynamic>;
+        expect(storedJson['accessToken'], 'rotated-access-token-direct');
+        expect(storedJson['fullName'], 'Sunil Perera');
+      },
+    );
+
+    test(
+      'serializes concurrent restoreSession() and refreshSession() to a single remote refresh request',
+      () async {
+        await storage.write(
+          'buildzync_owner_session',
+          jsonEncode({
+            'userId': 'usr_test_mixed',
+            'email': 'owner.mixed@example.test',
+            'fullName': 'Mixed Test Owner',
+            'accessToken': 'expired-access-token',
+            'refreshToken': 'mixed-refresh-credential',
+            'expiresAt': DateTime.now()
+                .subtract(const Duration(minutes: 2))
+                .toUtc()
+                .toIso8601String(),
+          }),
+        );
+        remote.refreshDelay = const Duration(milliseconds: 25);
+        remote.refreshResult = {
+          'accessToken': 'rotated-access-token-mixed',
+          'refreshToken': 'rotated-refresh-credential-mixed',
+          'expiresAt': DateTime.now()
+              .add(const Duration(minutes: 15))
+              .toUtc()
+              .toIso8601String(),
+        };
+
+        final results = await Future.wait([
+          repository.restoreSession(),
+          repository.refreshSession(),
+        ]);
+
+        expect(remote.refreshCalls, 1);
+        expect(results, everyElement(isA<AuthAuthenticated>()));
+        final session = (results.first as AuthAuthenticated).session;
+        expect(session.userId, 'usr_test_mixed');
+        expect(session.accessToken, 'rotated-access-token-mixed');
+      },
+    );
+
+    test(
+      'failed refreshSession cleans up storage and returns AuthUnauthenticated',
+      () async {
+        await storage.write(
+          'buildzync_owner_session',
+          jsonEncode({
+            'userId': 'usr_test_fail',
+            'email': 'owner.fail@example.test',
+            'accessToken': 'bad-token',
+            'refreshToken': 'bad-refresh-token',
+            'expiresAt': DateTime.now()
+                .subtract(const Duration(minutes: 10))
+                .toUtc()
+                .toIso8601String(),
+          }),
+        );
+        remote.refreshResult = {}; // Empty payload throws FormatException in _requireSession
+
+        final result = await repository.refreshSession();
+
+        expect(result, isA<AuthUnauthenticated>());
+        expect(await storage.read('buildzync_owner_session'), isNull);
+      },
+    );
+
+    test(
+      'signOut clears storage and ensures subsequent calls return unauthenticated',
+      () async {
+        await storage.write(
+          'buildzync_owner_session',
+          jsonEncode({
+            'userId': 'usr_test_signout',
+            'email': 'owner.signout@example.test',
+            'accessToken': 'valid-token',
+            'expiresAt': DateTime.now()
+                .add(const Duration(hours: 1))
+                .toUtc()
+                .toIso8601String(),
+          }),
+        );
+
+        await repository.signOut();
+
+        expect(await storage.read('buildzync_owner_session'), isNull);
+        final restore = await repository.restoreSession();
+        expect(restore, isA<AuthUnauthenticated>());
+      },
+    );
+
+    test(
+      'signOut() invalidates an in-flight refresh so late network return does not persist or restore session',
+      () async {
+        await storage.write(
+          'buildzync_owner_session',
+          jsonEncode({
+            'userId': 'usr_test_signout_race',
+            'email': 'owner.race@example.test',
+            'fullName': 'Sunil Perera',
+            'phoneNumber': '+94771234567',
+            'district': 'Colombo',
+            'userCategory': 'OWNER',
+            'accessToken': 'old-access-token',
+            'refreshToken': 'old-refresh-token',
+            'expiresAt': DateTime.now()
+                .subtract(const Duration(minutes: 5))
+                .toUtc()
+                .toIso8601String(),
+          }),
+        );
+        remote.refreshDelay = const Duration(milliseconds: 50);
+        remote.refreshResult = {
+          'accessToken': 'late-access-token',
+          'refreshToken': 'late-refresh-token',
+          'expiresAt': DateTime.now()
+              .add(const Duration(minutes: 15))
+              .toUtc()
+              .toIso8601String(),
+        };
+
+        // Start refresh in flight
+        final refreshFuture = repository.restoreSession();
+
+        // Immediately sign out while refresh is in-flight
+        await repository.signOut();
+
+        final refreshResult = await refreshFuture;
+
+        // Verify the late refresh was discarded
+        expect(refreshResult, isA<AuthUnauthenticated>());
+        expect(await storage.read('buildzync_owner_session'), isNull);
+
+        // Next restore remains unauthenticated
+        final nextRestore = await repository.restoreSession();
+        expect(nextRestore, isA<AuthUnauthenticated>());
       },
     );
 

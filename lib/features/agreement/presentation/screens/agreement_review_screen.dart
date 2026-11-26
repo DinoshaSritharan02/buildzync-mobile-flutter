@@ -1649,6 +1649,32 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen> {
             runSpacing: 8,
             children: [
               OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 32),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                ),
+                onPressed: () async {
+                  await notifier.simulateContractorConfirmation(
+                    revision: agreement.revision,
+                  );
+                },
+                icon: const Icon(Icons.handshake_outlined, size: 14),
+                label: const Text(
+                  'Simulate Contractor Counter-Sign',
+                  style: TextStyle(fontSize: 11),
+                ),
+              ),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 32),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                ),
                 onPressed: () async {
                   await notifier.simulateAgreementRevision(
                     reason: 'Scope amendment by Contractor',
