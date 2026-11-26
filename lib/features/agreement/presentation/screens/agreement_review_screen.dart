@@ -1606,14 +1606,14 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen> {
     AgreementDraft agreement,
     AgreementDraftNotifier notifier,
   ) {
-    return Container()
+    return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: const Color(0xFFF1F5F9),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: const Color(0xFFCBD5E1)),
       ),
-      child: Column()
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
@@ -1645,7 +1645,13 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen> {
           ),
           const SizedBox(height: 8),
           Wrap(
-            spacing:
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: () async {
+                  await notifier.simulateAgreementRevision(
+                    reason: 'Scope amendment by Contractor',
                   );
                 },
                 icon: const Icon(Icons.update, size: 14),
@@ -1653,7 +1659,6 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen> {
                   'Simulate Revise to v${agreement.revision + 1}',
                   style: const TextStyle(fontSize: 11),
                 ),
-}
               ),
               if (agreement.isDualConfirmed && !agreement.isAuthoritativelyActive)
                 ElevatedButton.icon(

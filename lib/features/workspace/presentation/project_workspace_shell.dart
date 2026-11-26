@@ -179,7 +179,7 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
                     Tab(
                       iconMargin: EdgeInsets.only(bottom: 3),
                       icon: Icon(Icons.folder_open_rounded, size: 19),
-                      text: 'Docs',
+                      text: 'Documents',
                     ),
                     Tab(
                       iconMargin: EdgeInsets.only(bottom: 3),
@@ -341,20 +341,29 @@ class ActionsTabView extends ConsumerWidget {
     final pendingDecisionsAsync = ref.watch(workspacePendingDecisionsCountProvider(project.id));
     final chatThreadAsync = ref.watch(workspaceChatThreadProvider(project.id));
     final variationsAsync = ref.watch(workspaceVariationsProvider(project.id));
+    final handoverBadge = ref.watch(workspaceHandoverStatusBadgeProvider(project.id));
 
     final pendingDecisionsCount = pendingDecisionsAsync.asData?.value ?? 0;
     final chatThread = chatThreadAsync.asData?.value;
     final variations = variationsAsync.asData?.value ?? [];
     final pendingVariationsCount = variations.where((v) => v.status.isPendingDecision || v.status.isInReview).length;
+    final Color handoverBadgeColor;
+    if (handoverBadge == 'Review Required' || handoverBadge == 'Returned') {
+      handoverBadgeColor = AppTokens.amberDark;
+    } else if (handoverBadge == 'Acknowledged' || handoverBadge == 'Project Completed') {
+      handoverBadgeColor = AppTokens.successGreen;
+    } else {
+      handoverBadgeColor = AppTokens.textSecondary;
+    }
 
     return ListView(
       padding: const EdgeInsets.all(AppTokens.space16),
       children: [
         _buildFutureMilestoneNotice(
-          milestoneId: 'Milestone 6 (M6-14 / M6-18)',
+          milestoneId: 'Milestone 6 & Milestone 8',
           title: 'Owner Decision Centre & Project Actions',
           description:
-              'Material selections, scope variations, and direct contractor communication will activate in Milestone 6.',
+              'Material selections, scope variations, direct communication, and digital handover closeouts.',
         ),
         const SizedBox(height: AppTokens.space16),
         _buildActionMenuCard(
@@ -403,8 +412,11 @@ class ActionsTabView extends ConsumerWidget {
           title: 'Digital Handover Review',
           subtitle: 'Closeout checklist, as-built drawings & warranty (OWN-SCR-031)',
           icon: Icons.verified_user_outlined,
-          badge: 'Scheduled for M8',
-          badgeColor: AppTokens.textSecondary,
+          badge: handoverBadge,
+          badgeColor: handoverBadgeColor,
+          onTap: () {
+            context.push('/project/${project.id}/actions/handover');
+          },
         ),
       ],
     );
@@ -537,69 +549,6 @@ class ActionsTabView extends ConsumerWidget {
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-
-  void _showNoticesModal(BuildContext context, List<ActiveProjectNotice> notices) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: AppTokens.surfaceWhite,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppTokens.radiusXl)),
-      ),
-      builder: (context) {
-        return Padding(
-          padding: const EdgeInsets.all(AppTokens.space20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text('Project Notices', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                  IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.of(context).pop()),
-                ],
-              ),
-              const SizedBox(height: AppTokens.space12),
-              Flexible(
-                child: ListView(
-                  shrinkWrap: true,
-                  children: [
-                    ProjectNoticesSection(notices: notices),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  void _showProjectInfoDialog(BuildContext context, ActiveProjectModel project) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(project.title),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Contractor: ${project.contractorName} (${project.contractorGrade})'),
-            const SizedBox(height: AppTokens.space4),
-            Text('Location: ${project.siteLocation}'),
-            const SizedBox(height: AppTokens.space4),
-            Text('Status: ${project.status}'),
-            const SizedBox(height: AppTokens.space4),
-            Text('Contract Baseline: ${Formatters.formatLkr(project.contractAmountMinorUnits)}'),
-            const SizedBox(height: AppTokens.space4),
-            Text('Start Date: ${Formatters.formatDateShort(project.startDate)}'),
-            const SizedBox(height: AppTokens.space4),
-            Text('Target Completion: ${Formatters.formatDateShort(project.targetCompletionDate)}'),
-          ],
         ),
       ),
     );

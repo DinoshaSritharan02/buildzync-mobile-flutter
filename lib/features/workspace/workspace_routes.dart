@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/routes/route_paths.dart';
 import 'presentation/milestone_detail_screen.dart';
 import 'presentation/project_workspace_shell.dart';
+import 'presentation/screens/digital_handover_screen.dart';
 import 'presentation/screens/document_detail_screen.dart';
 import 'presentation/screens/milestone_claim_detail_screen.dart';
 import 'presentation/screens/variation_detail_screen.dart';
@@ -154,6 +155,7 @@ final List<RouteBase> workspaceRoutes = [
               return ProjectMessagesScreen(projectId: projectId);
             },
           ),
+>>>>>>>>> Temporary merge branch 2
         ],
       ),
       GoRoute(
@@ -268,4 +270,5 @@ final List<RouteBase> workspaceRoutes = [
       return const NotificationCentreScreen();
     },
   ),
+>>>>>>>>> Temporary merge branch 2
 ];
