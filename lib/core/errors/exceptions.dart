@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'problem_details.dart';
 
 /// Base Exception class for BuildZync Mobile
@@ -45,4 +46,52 @@ class NotFoundException extends BuildZyncException {
 /// Conflict / Concurrency / Stale version exception (409)
 class ConflictException extends BuildZyncException {
   const ConflictException([super.message = 'This record was modified by another user. Please refresh and try again.']);
+}
+
+/// Unwraps a [DioException] (where [ErrorInterceptor] may have attached a
+/// typed [BuildZyncException] on `error`) into a clean exception object.
+Object unwrapBuildZyncError(Object error) {
+  if (error is BuildZyncException) {
+    return error;
+  }
+  if (error is DioException) {
+    final inner = error.error;
+    if (inner is BuildZyncException) {
+      return inner;
+    }
+    final statusCode = error.response?.statusCode;
+    if (statusCode == 401) {
+      return const UnauthorizedException();
+    }
+    if (statusCode == 403) {
+      return const ForbiddenException();
+    }
+    if (statusCode == 404) {
+      return const NotFoundException();
+    }
+    if (statusCode == 409) {
+      return const ConflictException();
+    }
+    return NetworkException(
+      error.message ?? 'Unable to connect to the BuildZync service.',
+    );
+  }
+  return error;
+}
+
+/// Formats any caught error into a user-friendly string without raw Dart/Dio noise.
+String formatBuildZyncErrorMessage(
+  Object error, {
+  String fallback = 'Something went wrong. Please try again.',
+}) {
+  final unwrapped = unwrapBuildZyncError(error);
+  if (unwrapped is BuildZyncException) {
+    final text = unwrapped.message.trim();
+    return text.isEmpty ? fallback : text;
+  }
+  final raw = unwrapped.toString().trim();
+  if (raw.isEmpty || raw.startsWith('Instance of ')) {
+    return fallback;
+  }
+  return raw;
 }

@@ -1,4 +1,3 @@
-import 'package:buildzync_mobile_flutter/features/auth/presentation/providers/auth_providers.dart';
 import 'package:buildzync_mobile_flutter/features/contractors/presentation/providers/contractor_providers.dart';
 import 'package:buildzync_mobile_flutter/features/projects/presentation/providers/project_draft_providers.dart';
 import 'package:buildzync_mobile_flutter/features/tenders/presentation/providers/tender_providers.dart';
@@ -29,7 +28,6 @@ Widget _buildTestableWidget({
 
   return ProviderScope(
     overrides: [
-      isMockAuthEnabledProvider.overrideWithValue(true),
       isMockContractorsEnabledProvider.overrideWithValue(true),
       isMockTendersEnabledProvider.overrideWithValue(true),
       isMockDraftsEnabledProvider.overrideWithValue(true),

@@ -43,7 +43,6 @@ Widget _buildTestableWidget({
 
   return ProviderScope(
     overrides: [
-      isMockAuthEnabledProvider.overrideWithValue(true),
       isMockAgreementsEnabledProvider.overrideWithValue(true),
       fakeAgreementRepositoryProvider.overrideWithValue(repo),
       agreementRepositoryProvider.overrideWithValue(repo),

@@ -91,6 +91,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       // 2. If unauthenticated, redirect away from protected routes to /auth with intendedRoute
       if (isUnauthenticated) {
         if (!isPublicRoute) {
+          if (location == RoutePaths.profile || location == RoutePaths.account) {
+            return RoutePaths.auth;
+          }
           return Uri(
             path: RoutePaths.auth,
             queryParameters: {'intendedRoute': state.uri.toString()},

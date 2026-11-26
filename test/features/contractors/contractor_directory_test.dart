@@ -1,4 +1,9 @@
+import 'package:buildzync_mobile_flutter/core/errors/exceptions.dart';
+import 'package:buildzync_mobile_flutter/features/auth/domain/auth_state.dart';
+import 'package:buildzync_mobile_flutter/features/auth/domain/user_session.dart';
 import 'package:buildzync_mobile_flutter/features/auth/presentation/providers/auth_providers.dart';
+import 'package:buildzync_mobile_flutter/features/contractors/data/repositories/i_contractor_repository.dart';
+import 'package:buildzync_mobile_flutter/features/contractors/domain/models/contractor.dart';
 import 'package:buildzync_mobile_flutter/features/contractors/presentation/providers/contractor_providers.dart';
 import 'package:buildzync_mobile_flutter/features/contractors/presentation/screens/contractor_directory_screen.dart';
 import 'package:buildzync_mobile_flutter/shared/theme/app_theme.dart';
@@ -6,14 +11,56 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+class _TestDirectoryAuthNotifier extends AuthNotifier {
+  final bool _authenticated;
+  _TestDirectoryAuthNotifier(this._authenticated);
+
+  @override
+  AuthState build() => _authenticated
+      ? AuthAuthenticated(
+          UserSession(
+            userId: 'usr_owner_dir',
+            email: 'owner@buildzync.lk',
+            fullName: 'Sunil Perera',
+            accessToken: 'dir_test_token',
+            expiresAt: DateTime(2030, 1, 1),
+          ),
+        )
+      : const AuthUnauthenticated();
+}
+
+class _UnavailableContractorRepository implements IContractorRepository {
+  @override
+  Future<List<Contractor>> getContractors({
+    String? searchQuery,
+    String? district,
+    String? specialization,
+    bool savedOnly = false,
+  }) async {
+    throw const NotFoundException('Endpoint /v1/contractors/directory not mounted');
+  }
+
+  @override
+  Future<Contractor?> getContractorById(String id) async => null;
+
+  @override
+  Future<Set<String>> getSavedContractorIds() async => {};
+
+  @override
+  Future<bool> toggleSaveContractor(String id) async => false;
+}
+
 Widget _buildTestableWidget({
   required Widget child,
   Size size = const Size(393, 852),
+  bool isAuthenticated = true,
 }) {
   return ProviderScope(
     overrides: [
-      isMockAuthEnabledProvider.overrideWithValue(true),
       isMockContractorsEnabledProvider.overrideWithValue(true),
+      authNotifierProvider.overrideWith(
+        () => _TestDirectoryAuthNotifier(isAuthenticated),
+      ),
     ],
     child: MaterialApp(
       theme: AppTheme.light,
@@ -131,8 +178,12 @@ void main() {
       expect(find.textContaining('Fit'), findsWidgets);
     });
 
-    testWidgets('Renders responsively across 360, 393, and 412 viewports',
+    testWidgets('Renders responsively across 360, 393, and 412 viewports without overflow',
         (tester) async {
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
       final viewports = [
         const Size(360, 640),
         const Size(393, 852),
@@ -140,6 +191,7 @@ void main() {
       ];
 
       for (final size in viewports) {
+        tester.view.physicalSize = size;
         await tester.pumpWidget(
           _buildTestableWidget(
             child: const ContractorDirectoryScreen(),
@@ -150,7 +202,49 @@ void main() {
 
         expect(tester.takeException(), isNull);
         expect(find.text('Find Verified Contractors'), findsOneWidget);
+        expect(find.text('AI Contractor Matchmaker'), findsOneWidget);
       }
+    });
+
+    testWidgets('Shows clean pending card instead of spinning forever when directory API returns 404',
+        (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            contractorRepositoryProvider.overrideWithValue(
+              _UnavailableContractorRepository(),
+            ),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.light,
+            home: const ContractorDirectoryScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Contractor Directory Pending Activation'), findsOneWidget);
+      expect(find.text('Retry'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+    });
+
+    testWidgets('Guest tapping bookmark shows sign-in prompt instead of mutating saved state',
+        (tester) async {
+      await tester.pumpWidget(
+        _buildTestableWidget(
+          child: const ContractorDirectoryScreen(),
+          isAuthenticated: false,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Saved Contractors Only'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Sign in as a Project Owner to save contractors.'),
+        findsOneWidget,
+      );
     });
   });
 }

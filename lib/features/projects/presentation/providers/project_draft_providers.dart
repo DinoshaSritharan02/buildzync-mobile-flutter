@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/network/dio_client.dart';
-import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../data/repositories/fake_project_draft_repository.dart';
 import '../../data/repositories/i_project_draft_repository.dart';
 import '../../data/repositories/project_draft_repository_impl.dart';
@@ -11,10 +10,8 @@ import '../../domain/models/ai_budget_sanity.dart';
 import '../../domain/models/ai_scope_draft.dart';
 import '../../domain/models/project_draft.dart';
 
-/// Provider checking whether M2-06 operates in development mock mode.
-final isMockDraftsEnabledProvider = Provider<bool>((ref) {
-  return ref.watch(isMockAuthEnabledProvider);
-});
+/// Provider checking whether M2-06 operates in test mock mode (tests override explicitly).
+final isMockDraftsEnabledProvider = Provider<bool>((ref) => false);
 
 /// Shared in-memory fake repository for mock development testing.
 final fakeProjectDraftRepositoryProvider =

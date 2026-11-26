@@ -1,18 +1,14 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/network/dio_client.dart';
-import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../data/repositories/agreement_repository_impl.dart';
 import '../../data/repositories/fake_agreement_repository.dart';
 import '../../data/repositories/i_agreement_repository.dart';
 import '../../domain/models/agreement_draft.dart';
 import '../../domain/models/ai_agreement_explanation.dart';
 
-/// Provider checking whether Agreement operations run in mock mode.
-final isMockAgreementsEnabledProvider = Provider<bool>((ref) {
-  if (kReleaseMode) return false;
-  return ref.watch(isMockAuthEnabledProvider);
-});
+/// Provider checking whether Agreement operations run in mock mode (tests override explicitly).
+final isMockAgreementsEnabledProvider = Provider<bool>((ref) => false);
 
 /// Shared in-memory fake repository for Agreements in mock/development mode.
 final fakeAgreementRepositoryProvider = Provider<FakeAgreementRepository>((ref) {

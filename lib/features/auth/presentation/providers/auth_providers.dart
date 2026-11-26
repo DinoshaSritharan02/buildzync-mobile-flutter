@@ -1,12 +1,12 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/errors/problem_details.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/storage/secure_storage_service.dart';
+import '../../../profile/presentation/providers/profile_providers.dart';
 import '../../data/auth_remote_data_source.dart';
 import '../../data/auth_repository.dart';
 import '../../data/auth_repository_impl.dart';
-import '../../data/fake_auth_repository.dart';
+import '../../data/google_sign_in_adapter.dart';
 import '../../domain/auth_state.dart';
 
 /// Provider for the remote data source
@@ -15,29 +15,15 @@ final authRemoteDataSourceProvider = Provider<AuthRemoteDataSource>((ref) {
   return AuthRemoteDataSource(dio);
 });
 
-/// Mock auth is disabled at runtime across all builds; only unit tests override
-/// this provider explicitly when injecting test doubles.
-final isMockAuthEnabledProvider = Provider<bool>((ref) => false);
-
-/// Configures FakeAuthRepository instance for development testing.
-/// Supports `--dart-define=MOCK_NEW_USER=true` to test the first-time Owner onboarding flow.
-final fakeAuthRepositoryProvider = Provider<FakeAuthRepository>((ref) {
-  const isNewUser = bool.fromEnvironment('MOCK_NEW_USER', defaultValue: false);
-  return FakeAuthRepository(simulateNewUser: isNewUser);
-});
-
-/// Provider for AuthRepository.
-///
-/// In explicit mock development mode (and NOT release mode), injects [FakeAuthRepository].
-/// By default and in release builds, injects [AuthRepositoryImpl] for real Dev1 backend integration (M1-09).
+/// Provider for the production [AuthRepository] backed by BuildZync Identity API + Google Sign-In SDK.
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
-  final isMock = ref.watch(isMockAuthEnabledProvider);
-  if (isMock && !kReleaseMode) {
-    return ref.watch(fakeAuthRepositoryProvider);
-  }
   final remoteSource = ref.watch(authRemoteDataSourceProvider);
   final storageService = ref.watch(secureStorageProvider);
-  return AuthRepositoryImpl(remoteSource, storageService);
+  return AuthRepositoryImpl(
+    remoteSource,
+    storageService,
+    googleSignInAdapter: GoogleSignInSdkAdapter(),
+  );
 });
 
 /// Notifier managing reactive authentication session states for BuildZync Owner App.
@@ -144,6 +130,7 @@ class AuthNotifier extends Notifier<AuthState> {
   Future<void> signOut() async {
     state = const AuthAuthenticating(message: 'Signing out...');
     await _repository.signOut();
+    ref.invalidate(profileNotifierProvider);
     state = const AuthUnauthenticated();
   }
 

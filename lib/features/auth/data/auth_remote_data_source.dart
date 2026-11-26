@@ -9,6 +9,16 @@ class AuthRemoteDataSource {
 
   AuthRemoteDataSource(this._dio);
 
+  /// GET /v1/auth/google/config
+  Future<Map<String, dynamic>> fetchGoogleClientConfig() async {
+    try {
+      final response = await _dio.get(ApiEndpoints.authGoogleConfig);
+      return response.data as Map<String, dynamic>;
+    } on DioException catch (e) {
+      throw _mapDioError(e);
+    }
+  }
+
   /// POST /v1/auth/google/attempts
   Future<Map<String, dynamic>> createGoogleAttempt({
     required String clientPlatform,

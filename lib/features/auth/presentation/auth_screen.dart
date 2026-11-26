@@ -75,7 +75,22 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     super.dispose();
   }
 
+  static final RegExp _emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]{2,}$');
+  static final RegExp _slPhoneRegex = RegExp(r'^(\+94|0)?7[0-9]{8}$');
+
+  String? _validateEmail(String? value, {String emptyMessage = 'Please enter your email'}) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) {
+      return emptyMessage;
+    }
+    if (!_emailRegex.hasMatch(trimmed)) {
+      return 'Please enter a valid email address';
+    }
+    return null;
+  }
+
   void _onSignInWithEmail() {
+    FocusScope.of(context).unfocus();
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() {
       _localError = null;
@@ -433,10 +448,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                     color: AppColors.primaryLight,
                                     borderRadius: BorderRadius.circular(10),
                                   ),
-                                  child: const Row(
+                                  child: Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      SizedBox(
+                                      const SizedBox(
                                         width: 18,
                                         height: 18,
                                         child: CircularProgressIndicator(
@@ -444,11 +459,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                           color: AppColors.primary,
                                         ),
                                       ),
-                                      SizedBox(width: 10),
+                                      const SizedBox(width: 10),
                                       Flexible(
                                         child: Text(
-                                          'Authenticating with Google...',
-                                          style: TextStyle(
+                                          authState is AuthAuthenticating
+                                              ? (authState.message ??
+                                                  'Processing request...')
+                                              : 'Processing request...',
+                                          style: const TextStyle(
                                             color: AppColors.primaryDark,
                                             fontWeight: FontWeight.w600,
                                             fontSize: AppTypography.fontSizeCaption,
@@ -594,14 +612,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                   ),
-                                  validator: (val) {
-                                    if (val == null ||
-                                        !val.contains('@') ||
-                                        !val.contains('.')) {
-                                      return 'Please enter a valid email address';
-                                    }
-                                    return null;
-                                  },
+                                  validator: _validateEmail,
                                 ),
                                 if (_recoveryCodeSent) ...[
                                   const SizedBox(height: 14),
@@ -647,6 +658,18 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                         color: AppColors.textMuted,
                                         size: 20,
                                       ),
+                                      suffixIcon: IconButton(
+                                        icon: Icon(
+                                          _obscurePassword
+                                              ? Icons.visibility_outlined
+                                              : Icons.visibility_off_outlined,
+                                          color: AppColors.textMuted,
+                                          size: 20,
+                                        ),
+                                        onPressed: () => setState(() {
+                                          _obscurePassword = !_obscurePassword;
+                                        }),
+                                      ),
                                       filled: true,
                                       fillColor: const Color(0xFFFAFAFA),
                                       border: OutlineInputBorder(
@@ -670,6 +693,18 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                         Icons.lock_outline_rounded,
                                         color: AppColors.textMuted,
                                         size: 20,
+                                      ),
+                                      suffixIcon: IconButton(
+                                        icon: Icon(
+                                          _obscurePassword
+                                              ? Icons.visibility_outlined
+                                              : Icons.visibility_off_outlined,
+                                          color: AppColors.textMuted,
+                                          size: 20,
+                                        ),
+                                        onPressed: () => setState(() {
+                                          _obscurePassword = !_obscurePassword;
+                                        }),
                                       ),
                                       filled: true,
                                       fillColor: const Color(0xFFFAFAFA),
@@ -776,6 +811,15 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                         ),
                                       ),
                                     ),
+                                    validator: (val) {
+                                      final clean = (val ?? '')
+                                          .replaceAll(RegExp(r'[\s\-]'), '');
+                                      if (clean.isEmpty) return null;
+                                      if (!_slPhoneRegex.hasMatch(clean)) {
+                                        return 'Enter valid Sri Lankan number (e.g. 0771234567)';
+                                      }
+                                      return null;
+                                    },
                                   ),
                                   const SizedBox(height: 14),
                                   TextFormField(
@@ -836,16 +880,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                       ),
                                     ),
                                   ),
-                                  validator: (value) {
-                                    if (value == null || value.trim().isEmpty) {
-                                      return 'Please enter your email';
-                                    }
-                                    if (!value.contains('@') ||
-                                        !value.contains('.')) {
-                                      return 'Please enter a valid email address';
-                                    }
-                                    return null;
-                                  },
+                                  validator: _validateEmail,
                                 ),
                                 const SizedBox(height: 14),
 
@@ -1117,7 +1152,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         children: [
           Expanded(
             child: GestureDetector(
-              onTap: () => setState(() => _currentMode = 'login'),
+              onTap: () {
+                ref.read(authNotifierProvider.notifier).clearError();
+                setState(() {
+                  _currentMode = 'login';
+                  _localError = null;
+                  _infoMessage = null;
+                });
+              },
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
                 decoration: BoxDecoration(
@@ -1148,7 +1190,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           ),
           Expanded(
             child: GestureDetector(
-              onTap: () => setState(() => _currentMode = 'register'),
+              onTap: () {
+                ref.read(authNotifierProvider.notifier).clearError();
+                setState(() {
+                  _currentMode = 'register';
+                  _localError = null;
+                  _infoMessage = null;
+                });
+              },
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
                 decoration: BoxDecoration(

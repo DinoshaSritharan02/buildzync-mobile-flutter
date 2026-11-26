@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:buildzync_mobile_flutter/features/auth/data/fake_auth_repository.dart';
+import 'support/fake_auth_repository.dart';
 import 'package:buildzync_mobile_flutter/features/auth/presentation/providers/auth_providers.dart';
 import 'package:buildzync_mobile_flutter/features/profile/data/profile_repository.dart';
 import 'package:buildzync_mobile_flutter/features/profile/domain/user_profile.dart';
@@ -101,5 +101,38 @@ void main() {
 
       expect(fakeAuthRepo.currentSession, isNull);
     });
+
+    testWidgets('shows sign out action even when profile load fails', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            profileNotifierProvider.overrideWith(_ErrorProfileNotifier.new),
+            authRepositoryProvider.overrideWithValue(fakeAuthRepo),
+          ],
+          child: const MaterialApp(
+            home: OwnerProfileScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Failed to load profile details'), findsOneWidget);
+      await tester.tap(find.text('Sign Out'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('dialog_btn_signout_confirm')));
+      await tester.pumpAndSettle();
+
+      expect(fakeAuthRepo.currentSession, isNull);
+    });
   });
+}
+
+class _ErrorProfileNotifier extends ProfileNotifier {
+  @override
+  Future<UserProfile> build() => Future.error(Exception('Profile load failed'));
 }

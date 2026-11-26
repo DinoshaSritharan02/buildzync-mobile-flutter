@@ -1,12 +1,13 @@
 import 'dart:async';
-import '../../../core/errors/problem_details.dart';
-import '../domain/auth_state.dart';
-import '../domain/onboarding_ticket.dart';
-import '../domain/user_session.dart';
-import 'auth_repository.dart';
+
+import 'package:buildzync_mobile_flutter/core/errors/problem_details.dart';
+import 'package:buildzync_mobile_flutter/features/auth/data/auth_repository.dart';
+import 'package:buildzync_mobile_flutter/features/auth/domain/auth_state.dart';
+import 'package:buildzync_mobile_flutter/features/auth/domain/onboarding_ticket.dart';
+import 'package:buildzync_mobile_flutter/features/auth/domain/user_session.dart';
 
 /// Test double / Fake adapter for [AuthRepository].
-/// Enables deterministic unit and widget tests without live network or Google credentials.
+/// Used strictly in automated unit and widget tests (`test/`) without live network.
 class FakeAuthRepository implements AuthRepository {
   bool simulateExistingUser = true;
   bool simulateNewUser = false;
@@ -64,7 +65,6 @@ class FakeAuthRepository implements AuthRepository {
       );
     }
 
-    // Default: Authenticated existing owner
     final session = currentSession ??
         UserSession(
           userId: 'user-owner-colombo-001',

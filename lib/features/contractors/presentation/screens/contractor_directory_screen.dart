@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/routes/route_paths.dart';
+import '../../../../core/errors/exceptions.dart';
 import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/theme/app_tokens.dart';
 import '../../../../shared/theme/app_typography.dart';
-import '../../../../shared/widgets/bz_app_bar.dart';
 import '../../../../shared/widgets/bz_card.dart';
+import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../domain/models/contractor.dart';
 import '../providers/contractor_providers.dart';
 import '../widgets/ai_matchmaker_banner.dart';
@@ -46,34 +47,115 @@ class _ContractorDirectoryScreenState
     super.dispose();
   }
 
+  void _promptSignInToSave(BuildContext context) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: const Text('Sign in as a Project Owner to save contractors.'),
+          action: SnackBarAction(
+            label: 'Sign In',
+            textColor: AppColors.primary,
+            onPressed: () => context.push(RoutePaths.auth),
+          ),
+        ),
+      );
+  }
+
+  Future<void> _handleBookmarkTap(
+    BuildContext context,
+    String contractorId,
+    bool isGuest,
+  ) async {
+    if (isGuest) {
+      _promptSignInToSave(context);
+      return;
+    }
+    final ok = await ref
+        .read(contractorListProvider.notifier)
+        .toggleSave(contractorId);
+    if (!ok && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not update saved contractor right now.'),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final contractorsAsync = ref.watch(contractorListProvider);
     final filterState = ref.watch(contractorFilterProvider);
+    final isGuest = ref.watch(authNotifierProvider).isGuest;
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: BzAppBar(
-        title: 'Find Verified Contractors',
-        actions: [
-          IconButton(
-            icon: Icon(
-              filterState.savedOnly ? Icons.bookmark : Icons.bookmark_border,
-              color: filterState.savedOnly ? AppColors.primary : null,
+      body: SafeArea(
+        top: false,
+        child: RefreshIndicator(
+          onRefresh: () => ref.read(contractorListProvider.notifier).refresh(),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(
+              AppTokens.space16,
+              AppTokens.space12,
+              AppTokens.space16,
+              104,
             ),
-            tooltip: 'Saved Contractors Only',
-            onPressed: () {
-              ref.read(contractorFilterProvider.notifier).toggleSavedOnly();
-            },
-          ),
-        ],
-      ),
-      body: RefreshIndicator(
-        onRefresh: () => ref.read(contractorListProvider.notifier).refresh(),
-        child: ListView(
-          padding: const EdgeInsets.all(AppTokens.space16),
-          children: [
-            // Search Input Field
+            children: [
+              // Clean Page Title Row (hosted inside GlobalShellScaffold)
+              Row(
+                children: [
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Find Verified Contractors',
+                          style: TextStyle(
+                            fontFamily: AppTypography.fontFamily,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.navy,
+                          ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          'Browse CIDA-registered construction firms',
+                          style: TextStyle(
+                            fontFamily: AppTypography.fontFamily,
+                            fontSize: AppTypography.fontSizeCaption,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    icon: Icon(
+                      filterState.savedOnly
+                          ? Icons.bookmark
+                          : Icons.bookmark_border,
+                      color: filterState.savedOnly
+                          ? AppColors.primary
+                          : AppColors.navy,
+                    ),
+                    tooltip: 'Saved Contractors Only',
+                    onPressed: () {
+                      if (isGuest && !filterState.savedOnly) {
+                        _promptSignInToSave(context);
+                        return;
+                      }
+                      ref
+                          .read(contractorFilterProvider.notifier)
+                          .toggleSavedOnly();
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+
+              // Search Input Field
             TextField(
               controller: _searchController,
               decoration: InputDecoration(
@@ -129,12 +211,16 @@ class _ContractorDirectoryScreenState
                         const Text('Saved Only'),
                       ],
                     ),
-                    selected: filterState.savedOnly,
-                    onSelected: (_) {
-                      ref
-                          .read(contractorFilterProvider.notifier)
-                          .toggleSavedOnly();
-                    },
+                      selected: filterState.savedOnly,
+                      onSelected: (_) {
+                        if (isGuest && !filterState.savedOnly) {
+                          _promptSignInToSave(context);
+                          return;
+                        }
+                        ref
+                            .read(contractorFilterProvider.notifier)
+                            .toggleSavedOnly();
+                      },
                     selectedColor: AppColors.primary,
                     labelStyle: TextStyle(
                       color: filterState.savedOnly
@@ -252,7 +338,7 @@ class _ContractorDirectoryScreenState
 
                 return Column(
                   children: contractors.map((contractor) {
-                    return _buildContractorCard(context, contractor);
+                    return _buildContractorCard(context, contractor, isGuest);
                   }).toList(),
                 );
               },
@@ -265,41 +351,87 @@ class _ContractorDirectoryScreenState
                   ),
                 ),
               ),
-              error: (err, _) => Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Colors.red.shade50,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.red.shade200),
-                ),
-                child: Column(
-                  children: [
-                    const Icon(Icons.error_outline,
-                        color: AppColors.error, size: 36),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Failed to load contractors: $err',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: AppColors.error),
+              error: (err, _) {
+                final isEndpointUnavailable = err is NotFoundException;
+                final message = err is BuildZyncException
+                    ? err.message
+                    : 'Unable to reach the contractor directory service.';
+                return Container(
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: isEndpointUnavailable
+                        ? Colors.white
+                        : Colors.red.shade50,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: isEndpointUnavailable
+                          ? AppColors.cardBorder
+                          : Colors.red.shade200,
                     ),
-                    const SizedBox(height: 12),
-                    ElevatedButton(
-                      onPressed: () =>
-                          ref.read(contractorListProvider.notifier).refresh(),
-                      child: const Text('Retry'),
-                    ),
-                  ],
-                ),
-              ),
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(
+                        isEndpointUnavailable
+                            ? Icons.engineering_outlined
+                            : Icons.error_outline,
+                        color: isEndpointUnavailable
+                            ? AppColors.navy
+                            : AppColors.error,
+                        size: 40,
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        isEndpointUnavailable
+                            ? 'Contractor Directory Pending Activation'
+                            : 'Could Not Load Contractors',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: AppTypography.fontSizeCardTitle,
+                          color: AppColors.navy,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        isEndpointUnavailable
+                            ? 'The public contractor directory API endpoint is not yet active on this backend server.'
+                            : message,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: AppTypography.fontSizeCaption,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      ElevatedButton.icon(
+                        onPressed: () =>
+                            ref.read(contractorListProvider.notifier).refresh(),
+                        icon: const Icon(Icons.refresh, size: 16),
+                        label: const Text('Retry'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.navy,
+                          foregroundColor: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
             ),
             const SizedBox(height: 24),
           ],
+        ),
         ),
       ),
     );
   }
 
-  Widget _buildContractorCard(BuildContext context, Contractor contractor) {
+  Widget _buildContractorCard(
+    BuildContext context,
+    Contractor contractor,
+    bool isGuest,
+  ) {
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       child: BzCard(
@@ -380,11 +512,8 @@ class _ContractorDirectoryScreenState
                   ),
                   tooltip:
                       contractor.isSaved ? 'Remove Bookmark' : 'Save Contractor',
-                  onPressed: () {
-                    ref
-                        .read(contractorListProvider.notifier)
-                        .toggleSave(contractor.id);
-                  },
+                  onPressed: () =>
+                      _handleBookmarkTap(context, contractor.id, isGuest),
                 ),
               ],
             ),
@@ -407,29 +536,42 @@ class _ContractorDirectoryScreenState
 
             // Badges Row
             Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                _buildBadge(contractor.cidaGrade, AppTokens.navyPrimary),
+                Expanded(
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      _buildBadge(contractor.cidaGrade, AppTokens.navyPrimary),
+                      _buildBadge(
+                        '${contractor.completedProjectsCount} Projects',
+                        AppTokens.textSecondary,
+                      ),
+                    ],
+                  ),
+                ),
                 const SizedBox(width: 8),
-                _buildBadge(
-                  '${contractor.completedProjectsCount} Projects',
-                  AppTokens.textSecondary,
-                ),
-                const Spacer(),
-                const Icon(Icons.star, size: 16, color: AppTokens.amber),
-                const SizedBox(width: 4),
-                Text(
-                  contractor.rating.toStringAsFixed(1),
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: AppTokens.fontSizeSecondaryBody,
-                  ),
-                ),
-                Text(
-                  ' (${contractor.reviewCount})',
-                  style: const TextStyle(
-                    fontSize: AppTokens.fontSizeCaption,
-                    color: AppTokens.textMuted,
-                  ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.star, size: 16, color: AppTokens.amber),
+                    const SizedBox(width: 4),
+                    Text(
+                      contractor.rating.toStringAsFixed(1),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: AppTokens.fontSizeSecondaryBody,
+                      ),
+                    ),
+                    Text(
+                      ' (${contractor.reviewCount})',
+                      style: const TextStyle(
+                        fontSize: AppTokens.fontSizeCaption,
+                        color: AppTokens.textMuted,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),

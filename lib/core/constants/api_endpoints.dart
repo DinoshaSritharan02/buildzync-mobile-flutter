@@ -5,6 +5,7 @@ abstract final class ApiEndpoints {
   static const String defaultBaseUrl = 'https://api.buildzync.com';
 
   // Auth & Identity (Dev1)
+  static const String authGoogleConfig = '$apiVersion/auth/google/config';
   static const String authGoogleAttempts = '$apiVersion/auth/google/attempts';
   static const String authGoogleExchange = '$apiVersion/auth/google/exchange';
   static const String authGoogleOnboarding = '$apiVersion/auth/google/onboarding/complete';

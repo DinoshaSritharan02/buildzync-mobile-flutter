@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:buildzync_mobile_flutter/features/auth/data/fake_auth_repository.dart';
+import 'support/fake_auth_repository.dart';
 import 'package:buildzync_mobile_flutter/features/auth/presentation/owner_onboarding_screen.dart';
 import 'package:buildzync_mobile_flutter/features/auth/presentation/providers/auth_providers.dart';
 

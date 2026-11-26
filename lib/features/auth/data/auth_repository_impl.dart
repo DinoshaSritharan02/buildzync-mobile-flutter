@@ -4,35 +4,169 @@ import '../../../core/errors/exceptions.dart';
 import '../../../core/errors/problem_details.dart';
 import '../../../core/storage/secure_storage_service.dart';
 import '../domain/auth_state.dart';
+import '../domain/onboarding_ticket.dart';
 import '../domain/user_session.dart';
 import 'auth_remote_data_source.dart';
 import 'auth_repository.dart';
+import 'google_sign_in_adapter.dart';
 
 /// Production implementation of [AuthRepository] integrating with Dev1 endpoints (API v2.4).
 class AuthRepositoryImpl implements AuthRepository {
   final AuthRemoteDataSource _remoteDataSource;
   final SecureStorageService _storageService;
+  final GoogleSignInAdapter? _googleSignInAdapter;
 
   static const String _sessionStorageKey = 'buildzync_owner_session';
   Future<AuthState>? _restoreInFlight;
   Future<AuthState>? _refreshCoordinatorInFlight;
   int _sessionGeneration = 0;
 
-  AuthRepositoryImpl(this._remoteDataSource, this._storageService);
+  AuthRepositoryImpl(
+    this._remoteDataSource,
+    this._storageService, {
+    GoogleSignInAdapter? googleSignInAdapter,
+    // ignore: prefer_initializing_formals
+  }) : _googleSignInAdapter = googleSignInAdapter;
 
   @override
   Future<AuthState> initiateGoogleAuth({String? returnRoute}) async {
-    // The real Google Sign-In SDK/proof adapter is not present in this app yet.
-    // Fail closed instead of sending a fabricated ID token to the identity API.
-    // `returnRoute` remains part of the repository interface for the future provider flow.
-    return AuthError(
-      const ProblemDetails(
-        type: 'urn:buildzync:error:google-provider-not-configured',
-        title: 'Google Sign-In is not configured',
-        status: 501,
-        detail: 'No authentication request was sent. Configure the approved Google provider adapter first.',
-      ),
-    );
+    final adapter = _googleSignInAdapter;
+    if (adapter == null) {
+      // Fail closed in direct/test instantiations without an approved Google provider adapter.
+      return const AuthError(
+        ProblemDetails(
+          type: 'urn:buildzync:error:google-provider-not-configured',
+          title: 'Google Sign-In is not configured',
+          status: 501,
+          detail:
+              'No authentication request was sent. Configure the approved Google provider adapter first.',
+        ),
+      );
+    }
+
+    try {
+      final config = await _remoteDataSource.fetchGoogleClientConfig();
+      final enabled = config['enabled'] == true;
+      final ownerClientId = (config['ownerClientId'] as String?)?.trim() ?? '';
+      if (!enabled || ownerClientId.isEmpty) {
+        return const AuthError(
+          ProblemDetails(
+            type: 'urn:buildzync:error:google-provider-not-configured',
+            title: 'Google Sign-In is not configured',
+            status: 501,
+            detail:
+                'Google Sign-In is not enabled on the server. Configure Google OAuth Client IDs first.',
+          ),
+        );
+      }
+
+      final attempt = await _remoteDataSource.createGoogleAttempt(
+        clientPlatform: 'FlutterOwner',
+        returnRoute: returnRoute,
+        requestedCategory: 'OWNER',
+      );
+      final attemptId = (attempt['attemptId'] as String?)?.trim() ?? '';
+      final state = (attempt['state'] as String?)?.trim() ?? '';
+      final nonce = (attempt['nonce'] as String?)?.trim() ?? '';
+      if (attemptId.isEmpty || state.isEmpty || nonce.isEmpty) {
+        return const AuthError(
+          ProblemDetails(
+            type: 'urn:buildzync:error:google-invalid-attempt',
+            title: 'Google Authentication Error',
+            status: 502,
+            detail: 'Identity service returned an incomplete Google authentication challenge.',
+          ),
+        );
+      }
+
+      final credential = await adapter.authenticate(
+        clientId: ownerClientId,
+        nonce: nonce,
+      );
+
+      final exchange = await _remoteDataSource.exchangeGoogleProof(
+        attemptId: attemptId,
+        state: state,
+        clientPlatform: 'FlutterOwner',
+        proof: {'idToken': credential.idToken},
+      );
+
+      final outcome = (exchange['outcome'] as String?)?.trim() ?? '';
+      if (outcome == 'OnboardingRequired') {
+        final ticketId = (exchange['onboardingTicket'] as String?)?.trim() ?? '';
+        if (ticketId.isEmpty) {
+          return const AuthError(
+            ProblemDetails(
+              type: 'urn:buildzync:error:google-missing-onboarding-ticket',
+              title: 'Onboarding Ticket Missing',
+              status: 502,
+              detail: 'Google proof verification did not include an onboarding ticket.',
+            ),
+          );
+        }
+        final responseEmail = (exchange['email'] as String?)?.trim();
+        final responseName = (exchange['fullName'] as String?)?.trim();
+        final expiresAtRaw = exchange['expiresAt'];
+        return AuthOnboardingRequired(
+          OnboardingTicket(
+            ticketId: ticketId,
+            email: (responseEmail != null && responseEmail.isNotEmpty)
+                ? responseEmail
+                : credential.email,
+            suggestedName: (responseName != null && responseName.isNotEmpty)
+                ? responseName
+                : credential.displayName,
+            expiresAt: expiresAtRaw is String ? DateTime.tryParse(expiresAtRaw) : null,
+          ),
+        );
+      }
+
+      if (outcome == 'AccountLinkRequired') {
+        final reason = (exchange['reason'] as String?)?.trim();
+        return AuthError(
+          ProblemDetails(
+            type: 'urn:buildzync:error:google-account-link-required',
+            title: 'Account Linking Required',
+            status: 409,
+            detail: (reason != null && reason.isNotEmpty)
+                ? reason
+                : 'Sign in with your existing BuildZync email & password to link your Google account.',
+          ),
+        );
+      }
+
+      if (outcome != 'Authenticated') {
+        final reason = (exchange['reason'] as String?)?.trim();
+        return AuthError(
+          ProblemDetails(
+            type: 'urn:buildzync:error:google-auth-failed',
+            title: 'Google Sign-In Failed',
+            status: 401,
+            detail: (reason != null && reason.isNotEmpty)
+                ? reason
+                : 'Google sign-in could not be verified.',
+          ),
+        );
+      }
+
+      final rawSession = exchange['session'];
+      final sessionJson =
+          rawSession is Map<String, dynamic> ? rawSession : exchange;
+      final session = _requireSession(sessionJson);
+      await _persistSession(session);
+      return AuthAuthenticated(session);
+    } on ApiException catch (e) {
+      return AuthError(e.problemDetails);
+    } catch (e) {
+      return AuthError(
+        ProblemDetails(
+          type: 'urn:buildzync:error:google-auth-failed',
+          title: 'Google Sign-In Failed',
+          status: 400,
+          detail: e.toString(),
+        ),
+      );
+    }
   }
 
   @override
@@ -267,9 +401,10 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   Future<AuthState> _restoreSessionFromStorage() async {
+    final generation = _sessionGeneration;
     try {
       final raw = await _storageService.read(_sessionStorageKey);
-      if (raw == null) {
+      if (raw == null || generation != _sessionGeneration) {
         return const AuthUnauthenticated();
       }
 
@@ -277,7 +412,11 @@ class AuthRepositoryImpl implements AuthRepository {
       final session = _requireSession(json, requireFutureExpiry: false);
 
       if (session.isExpired) {
-        return await _executeRefresh(session);
+        return await _executeRefresh(session, expectedGeneration: generation);
+      }
+
+      if (generation != _sessionGeneration) {
+        return const AuthUnauthenticated();
       }
 
       return AuthAuthenticated(session);
@@ -289,6 +428,7 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<AuthState> refreshSession() async {
+    final generation = _sessionGeneration;
     final activeRefresh = _refreshCoordinatorInFlight;
     if (activeRefresh != null) {
       return activeRefresh;
@@ -301,27 +441,33 @@ class AuthRepositoryImpl implements AuthRepository {
 
     try {
       final raw = await _storageService.read(_sessionStorageKey);
-      if (raw == null) {
+      if (raw == null || generation != _sessionGeneration) {
         return const AuthUnauthenticated();
       }
 
       final json = jsonDecode(raw) as Map<String, dynamic>;
       final session = _requireSession(json, requireFutureExpiry: false);
 
-      return await _executeRefresh(session);
+      return await _executeRefresh(session, expectedGeneration: generation);
     } catch (_) {
       await _storageService.delete(_sessionStorageKey);
       return const AuthUnauthenticated();
     }
   }
 
-  Future<AuthState> _executeRefresh(UserSession session) {
+  Future<AuthState> _executeRefresh(
+    UserSession session, {
+    int? expectedGeneration,
+  }) {
     final active = _refreshCoordinatorInFlight;
     if (active != null) {
       return active;
     }
 
-    final operation = _performRefresh(session);
+    final operation = _performRefresh(
+      session,
+      expectedGeneration: expectedGeneration ?? _sessionGeneration,
+    );
     _refreshCoordinatorInFlight = operation;
     return operation.whenComplete(() {
       if (identical(_refreshCoordinatorInFlight, operation)) {
@@ -330,9 +476,14 @@ class AuthRepositoryImpl implements AuthRepository {
     });
   }
 
-  Future<AuthState> _performRefresh(UserSession session) async {
-    final generation = _sessionGeneration;
+  Future<AuthState> _performRefresh(
+    UserSession session, {
+    required int expectedGeneration,
+  }) async {
     try {
+      if (expectedGeneration != _sessionGeneration) {
+        return const AuthUnauthenticated();
+      }
       if (session.refreshToken == null || session.refreshToken!.trim().isEmpty) {
         await _storageService.delete(_sessionStorageKey);
         return const AuthUnauthenticated();
@@ -344,7 +495,7 @@ class AuthRepositoryImpl implements AuthRepository {
 
       // SECURITY SAFEGUARD: If signOut was called while refresh was in-flight,
       // drop the late result and ensure the session is not resurrected.
-      if (generation != _sessionGeneration) {
+      if (expectedGeneration != _sessionGeneration) {
         return const AuthUnauthenticated();
       }
 
@@ -366,19 +517,33 @@ class AuthRepositoryImpl implements AuthRepository {
     _sessionGeneration++;
     _restoreInFlight = null;
     _refreshCoordinatorInFlight = null;
+    String? accessToken;
     try {
       final raw = await _storageService.read(_sessionStorageKey);
       if (raw != null) {
         final json = jsonDecode(raw) as Map<String, dynamic>;
-        final token = json['accessToken'] as String?;
-        if (token != null) {
-          await _remoteDataSource.signOut(accessToken: token);
-        }
+        accessToken = json['accessToken'] as String?;
       }
     } catch (_) {
-      // Ignore network errors on sign out; local purge is guaranteed
+      // Ignore storage read errors; proceed to delete local credentials
     } finally {
       await _storageService.delete(_sessionStorageKey);
+    }
+
+    if (accessToken != null && accessToken.trim().isNotEmpty) {
+      try {
+        await _remoteDataSource
+            .signOut(accessToken: accessToken)
+            .timeout(const Duration(seconds: 3));
+      } catch (_) {
+        // Best-effort server revocation; local session is already purged
+      }
+    }
+
+    try {
+      await _googleSignInAdapter?.signOut();
+    } catch (_) {
+      // Best-effort Google SDK session reset
     }
   }
 

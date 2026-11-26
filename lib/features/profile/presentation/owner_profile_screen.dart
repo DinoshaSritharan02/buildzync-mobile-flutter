@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/routes/route_paths.dart';
+import '../../../core/errors/exceptions.dart';
 import '../../../core/localization/locale_provider.dart';
 import '../../../shared/theme/app_colors.dart';
 import '../../../shared/theme/app_typography.dart';
@@ -27,6 +28,8 @@ class OwnerProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profileAsync = ref.watch(profileNotifierProvider);
+    final authState = ref.watch(authNotifierProvider);
+    final isSigningOut = authState.isAuthenticating;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
@@ -37,13 +40,15 @@ class OwnerProfileScreen extends ConsumerWidget {
           elevation: 0,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back, color: Colors.white),
-            onPressed: () {
-              if (context.canPop()) {
-                context.pop();
-              } else {
-                context.go(RoutePaths.myProjects);
-              }
-            },
+            onPressed: isSigningOut
+                ? null
+                : () {
+                    if (context.canPop()) {
+                      context.pop();
+                    } else {
+                      context.go(RoutePaths.myProjects);
+                    }
+                  },
           ),
           title: const Text(
             'Account & Profile',
@@ -53,6 +58,15 @@ class OwnerProfileScreen extends ConsumerWidget {
               color: Colors.white,
             ),
           ),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.logout_rounded, color: Colors.white),
+              tooltip: 'Sign Out',
+              onPressed: isSigningOut
+                  ? null
+                  : () => _showSignOutDialog(context, ref),
+            ),
+          ],
         ),
         body: AppBackground(
           blueprintOpacity: 0.06,
@@ -79,7 +93,10 @@ class OwnerProfileScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      err.toString(),
+                      formatBuildZyncErrorMessage(
+                        err,
+                        fallback: 'Unable to load your profile right now.',
+                      ),
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         color: AppColors.textSecondary,
@@ -92,6 +109,15 @@ class OwnerProfileScreen extends ConsumerWidget {
                       onPressed: () =>
                           ref.read(profileNotifierProvider.notifier).loadProfile(),
                     ),
+                    const SizedBox(height: 12),
+                    BuildZyncButton(
+                      text: 'Sign Out',
+                      icon: Icons.logout_rounded,
+                      isOutlined: true,
+                      onPressed: isSigningOut
+                          ? null
+                          : () => _showSignOutDialog(context, ref),
+                    ),
                   ],
                 ),
               ),
@@ -99,6 +125,45 @@ class OwnerProfileScreen extends ConsumerWidget {
             data: (profile) => _AuthenticatedProfileContent(profile: profile),
           ),
         ),
+      ),
+    );
+  }
+
+  void _showSignOutDialog(BuildContext context, WidgetRef ref) {
+    showDialog(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        title: const Text(
+          'Sign Out',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: AppColors.navy,
+          ),
+        ),
+        content: const Text(
+          'Are you sure you want to sign out of BuildZync?',
+          style: TextStyle(color: AppColors.textSecondary),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            key: const Key('dialog_btn_signout_confirm'),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.error,
+            ),
+            onPressed: () async {
+              Navigator.of(dialogCtx).pop();
+              await ref.read(authNotifierProvider.notifier).signOut();
+            },
+            child: const Text('Sign Out'),
+          ),
+        ],
       ),
     );
   }
@@ -112,7 +177,10 @@ class _AuthenticatedProfileContent extends ConsumerWidget {
   void _showEditProfileSheet(BuildContext context, WidgetRef ref) {
     final nameController = TextEditingController(text: profile.name);
     final phoneController = TextEditingController(text: profile.phone ?? '');
-    String selectedDistrict = profile.district ?? 'Colombo';
+    String selectedDistrict =
+        OwnerOnboardingScreen.sriLankaDistricts.contains(profile.district)
+            ? profile.district!
+            : 'Colombo';
     final formKey = GlobalKey<FormState>();
 
     showModalBottomSheet(
@@ -221,10 +289,16 @@ class _AuthenticatedProfileContent extends ConsumerWidget {
                           if (ctx.mounted) {
                             Navigator.of(ctx).pop();
                           }
-                          if (success && context.mounted) {
+                          if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Profile updated successfully.'),
+                              SnackBar(
+                                content: Text(
+                                  success
+                                      ? 'Profile updated successfully.'
+                                      : 'Could not save profile changes. Please try again.',
+                                ),
+                                backgroundColor:
+                                    success ? null : AppColors.error,
                               ),
                             );
                           }
@@ -238,45 +312,6 @@ class _AuthenticatedProfileContent extends ConsumerWidget {
           },
         );
       },
-    );
-  }
-
-  void _showSignOutDialog(BuildContext context, WidgetRef ref) {
-    showDialog(
-      context: context,
-      builder: (dialogCtx) => AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        title: const Text(
-          'Sign Out',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: AppColors.navy,
-          ),
-        ),
-        content: const Text(
-          'Are you sure you want to sign out of BuildZync?',
-          style: TextStyle(color: AppColors.textSecondary),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogCtx).pop(),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            key: const Key('dialog_btn_signout_confirm'),
-            style: TextButton.styleFrom(
-              foregroundColor: AppColors.error,
-            ),
-            onPressed: () {
-              Navigator.of(dialogCtx).pop();
-              ref.read(authNotifierProvider.notifier).signOut();
-            },
-            child: const Text('Sign Out'),
-          ),
-        ],
-      ),
     );
   }
 
@@ -463,12 +498,16 @@ class _AuthenticatedProfileContent extends ConsumerWidget {
                 _buildInfoTile('Email', profile.email, Icons.mail_outline),
                 _buildInfoTile(
                   'Phone Number',
-                  profile.phone ?? 'Not provided',
+                  (profile.phone?.trim().isNotEmpty ?? false)
+                      ? profile.phone!.trim()
+                      : 'Not provided',
                   Icons.phone_outlined,
                 ),
                 _buildInfoTile(
                   'Primary District',
-                  profile.district ?? 'Colombo',
+                  (profile.district?.trim().isNotEmpty ?? false)
+                      ? profile.district!.trim()
+                      : 'Colombo',
                   Icons.location_on_outlined,
                 ),
                 _buildInfoTile('Account Role', 'Project Owner', Icons.badge_outlined),
@@ -551,7 +590,8 @@ class _AuthenticatedProfileContent extends ConsumerWidget {
             text: 'Sign Out',
             icon: Icons.logout_rounded,
             isOutlined: true,
-            onPressed: () => _showSignOutDialog(context, ref),
+            onPressed: () =>
+                const OwnerProfileScreen()._showSignOutDialog(context, ref),
           ),
           const SizedBox(height: 16),
         ],
