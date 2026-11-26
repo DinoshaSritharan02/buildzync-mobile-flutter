@@ -50,4 +50,3 @@ class BuildZyncScrollBehavior extends MaterialScrollBehavior {
     return const ClampingScrollPhysics();
   }
 }
-

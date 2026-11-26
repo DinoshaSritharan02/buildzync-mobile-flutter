@@ -198,6 +198,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           return ContractorProfileScreen(contractorId: contractorId);
         },
       ),
+
       GoRoute(
         path: RoutePaths.directContractorIntake,
         builder: (context, state) {

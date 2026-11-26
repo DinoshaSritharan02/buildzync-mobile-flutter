@@ -271,16 +271,23 @@ final List<RouteBase> workspaceRoutes = [
     },
   ),
   GoRoute(
-    path: '/project/:projectId/actions/handover',
+    path: '/notifications',
+    builder: (context, state) {
+      return const NotificationCentreScreen();
+    },
+  ),
+  GoRoute(
+    path: RoutePaths.workspaceHandover,
     builder: (context, state) {
       final projectId = state.pathParameters['projectId'] ?? 'default-project';
       return DigitalHandoverScreen(projectId: projectId);
     },
   ),
   GoRoute(
-    path: '/notifications',
+    path: RoutePaths.projectHandoverAlias,
     builder: (context, state) {
-      return const NotificationCentreScreen();
+      final projectId = state.pathParameters['projectId'] ?? 'default-project';
+      return DigitalHandoverScreen(projectId: projectId);
     },
   ),
 ];

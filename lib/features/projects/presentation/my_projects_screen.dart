@@ -280,6 +280,17 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                     child: ListView(
                       padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
                       children: [
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: 12),
+                          child: Text(
+                            'Active Projects',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.navy,
+                            ),
+                          ),
+                        ),
                         _buildActiveProjectCard(context, activeProject),
                       ],
                     ),
