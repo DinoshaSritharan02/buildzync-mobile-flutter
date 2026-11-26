@@ -14,21 +14,9 @@ final authRemoteDataSourceProvider = Provider<AuthRemoteDataSource>((ref) {
   return AuthRemoteDataSource(dio);
 });
 
-/// Controls whether mock authentication is enabled for local development/testing.
-///
-/// Can be explicitly enabled via:
-/// `--dart-define=USE_MOCK_AUTH=true` or `--dart-define=MOCK_AUTH=true`
-///
-/// SECURITY INVARIANT:
-/// In Android release builds ([kReleaseMode] == true), mock authentication is STRICTLY
-/// DISABLED regardless of any environment flags, preventing any production auth bypass.
-final isMockAuthEnabledProvider = Provider<bool>((ref) {
-  if (kReleaseMode) {
-    return false;
-  }
-  return const bool.fromEnvironment('USE_MOCK_AUTH', defaultValue: true) ||
-      const bool.fromEnvironment('MOCK_AUTH', defaultValue: true);
-});
+/// Mock auth is disabled at runtime across all builds; only unit tests override
+/// this provider explicitly when injecting test doubles.
+final isMockAuthEnabledProvider = Provider<bool>((ref) => false);
 
 /// Configures FakeAuthRepository instance for development testing.
 /// Supports `--dart-define=MOCK_NEW_USER=true` to test the first-time Owner onboarding flow.
@@ -107,18 +95,6 @@ class AuthNotifier extends Notifier<AuthState> {
     state = const AuthAuthenticating(message: 'Signing out...');
     await _repository.signOut();
     state = const AuthUnauthenticated();
-  }
-
-  /// Signs in immediately using a mock Owner session (Development & Testing only).
-  Future<void> signInWithMock({bool isNewUser = false, String? email}) async {
-    if (kReleaseMode) return;
-    state = const AuthAuthenticating(message: 'Logging in with Mock Owner...');
-    final fakeRepo = ref.read(fakeAuthRepositoryProvider);
-    fakeRepo.simulateNewUser = isNewUser;
-    final result = isNewUser
-        ? await fakeRepo.initiateGoogleAuth()
-        : await fakeRepo.signInWithEmail(email ?? 'sunil.perera@buildzync.lk', 'mock_password123');
-    state = result;
   }
 
   /// Clears error state back to unauthenticated.

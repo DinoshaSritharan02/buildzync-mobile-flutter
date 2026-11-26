@@ -3,9 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../constants/api_endpoints.dart';
 import 'error_interceptor.dart';
 
-/// Base URL provider for BuildZync API
+/// Base URL provider for BuildZync API. Override locally via `--dart-define=API_BASE_URL=http://10.0.2.2:5090`.
 final apiBaseUrlProvider = Provider<String>((ref) {
-  return ApiEndpoints.defaultBaseUrl;
+  return const String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: ApiEndpoints.defaultBaseUrl,
+  );
 });
 
 /// Riverpod provider for configuring the shared Dio HTTP Client

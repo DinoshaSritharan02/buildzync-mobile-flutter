@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -583,12 +582,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         ),
                       ),
 
-                      // Developer Quick Mock Login (Development Mode Only)
-                      if (!kReleaseMode) ...[
-                        const SizedBox(height: 14),
-                        _buildDevMockLoginCard(context, isLoading),
-                      ],
-
                       const SizedBox(height: 14),
 
                       // Guest Explore Shortcut
@@ -718,149 +711,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 ),
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDevMockLoginCard(BuildContext context, bool isLoading) {
-    final isMockEnabled = ref.watch(isMockAuthEnabledProvider);
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF0FDF4),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: const Color(0xFF86EFAC),
-          width: 1.2,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFDCFCE7),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Icon(
-                  Icons.terminal_rounded,
-                  size: 16,
-                  color: Color(0xFF15803D),
-                ),
-              ),
-              const SizedBox(width: 8),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'DEV MOCK LOGIN',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF15803D),
-                        letterSpacing: 0.8,
-                      ),
-                    ),
-                    Text(
-                      'No backend required • Instant Owner access',
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: Color(0xFF166534),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: isMockEnabled
-                      ? const Color(0xFFBBF7D0)
-                      : const Color(0xFFFED7AA),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  isMockEnabled ? 'MOCK ON' : 'BACKEND',
-                  style: TextStyle(
-                    fontSize: 9,
-                    fontWeight: FontWeight.bold,
-                    color: isMockEnabled
-                        ? const Color(0xFF14532D)
-                        : const Color(0xFF9A3412),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          ElevatedButton.icon(
-            key: const Key('btn_quick_mock_login'),
-            icon: const Icon(Icons.bolt, size: 16, color: Colors.white),
-            label: const Text(
-              'Quick Login as Owner (Sunil Perera)',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 12.5,
-                color: Colors.white,
-              ),
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF15803D),
-              foregroundColor: Colors.white,
-              elevation: 0,
-              minimumSize: const Size.fromHeight(42),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-            onPressed: isLoading
-                ? null
-                : () async {
-                    _emailController.text = 'sunil.perera@buildzync.lk';
-                    _passwordController.text = 'mock_owner_pass';
-                    await ref.read(authNotifierProvider.notifier).signInWithMock();
-                    if (context.mounted) {
-                      context.go(RoutePaths.myProjects);
-                    }
-                  },
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            key: const Key('btn_mock_onboarding'),
-            icon: const Icon(Icons.person_add_outlined,
-                size: 14, color: Color(0xFF15803D)),
-            label: const Text(
-              'Test New Owner Onboarding Flow',
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 11.5,
-                color: Color(0xFF15803D),
-              ),
-            ),
-            style: OutlinedButton.styleFrom(
-              side: const BorderSide(color: Color(0xFF86EFAC)),
-              minimumSize: const Size.fromHeight(36),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-            onPressed: isLoading
-                ? null
-                : () async {
-                    await ref
-                        .read(authNotifierProvider.notifier)
-                        .signInWithMock(isNewUser: true);
-                    if (context.mounted) {
-                      context.go(RoutePaths.onboarding);
-                    }
-                  },
           ),
         ],
       ),
