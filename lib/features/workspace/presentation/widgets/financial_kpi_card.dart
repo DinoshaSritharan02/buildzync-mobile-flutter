@@ -96,17 +96,17 @@ class FinancialKpiCard extends StatelessWidget {
             children: [
               _buildMetricColumn(
                 label: 'Approved Contract',
-                value: Formatters.formatLkrCompact(contractAmountMinorUnits),
+                value: Formatters.formatLkr(contractAmountMinorUnits),
                 color: AppTokens.textPrimary,
               ),
               _buildMetricColumn(
                 label: 'Verified Paid',
-                value: Formatters.formatLkrCompact(paidAmountMinorUnits),
+                value: Formatters.formatLkr(paidAmountMinorUnits),
                 color: AppTokens.emeraldDark,
               ),
               _buildMetricColumn(
                 label: 'Remaining Balance',
-                value: Formatters.formatLkrCompact(remainingMinorUnits),
+                value: Formatters.formatLkr(remainingMinorUnits),
                 color: AppTokens.infoBlue,
               ),
             ],
@@ -183,15 +183,18 @@ class FinancialKpiCard extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: AppTokens.space4),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
-              color: color,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
+              maxLines: 1,
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),
