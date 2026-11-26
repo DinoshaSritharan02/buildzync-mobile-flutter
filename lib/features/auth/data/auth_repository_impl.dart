@@ -15,6 +15,8 @@ class AuthRepositoryImpl implements AuthRepository {
 
   static const String _sessionStorageKey = 'buildzync_owner_session';
   Future<AuthState>? _restoreInFlight;
+  Future<AuthState>? _refreshCoordinatorInFlight;
+  int _sessionGeneration = 0;
 
   AuthRepositoryImpl(this._remoteDataSource, this._storageService);
 
@@ -113,6 +115,11 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<AuthState> restoreSession() {
+    final activeRefresh = _refreshCoordinatorInFlight;
+    if (activeRefresh != null) {
+      return activeRefresh;
+    }
+
     final activeRestore = _restoreInFlight;
     if (activeRestore != null) {
       return activeRestore;
@@ -138,17 +145,7 @@ class AuthRepositoryImpl implements AuthRepository {
       final session = _requireSession(json, requireFutureExpiry: false);
 
       if (session.isExpired) {
-        if (session.refreshToken != null) {
-          final refreshed = await _remoteDataSource.refreshSession(
-            refreshToken: session.refreshToken!,
-          );
-          final newSession = _requireSession(refreshed);
-          await _persistSession(newSession);
-          return AuthAuthenticated(newSession);
-        } else {
-          await _storageService.delete(_sessionStorageKey);
-          return const AuthUnauthenticated();
-        }
+        return await _executeRefresh(session);
       }
 
       return AuthAuthenticated(session);
@@ -159,7 +156,84 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<AuthState> refreshSession() async {
+    final activeRefresh = _refreshCoordinatorInFlight;
+    if (activeRefresh != null) {
+      return activeRefresh;
+    }
+
+    final activeRestore = _restoreInFlight;
+    if (activeRestore != null) {
+      return activeRestore;
+    }
+
+    try {
+      final raw = await _storageService.read(_sessionStorageKey);
+      if (raw == null) {
+        return const AuthUnauthenticated();
+      }
+
+      final json = jsonDecode(raw) as Map<String, dynamic>;
+      final session = _requireSession(json, requireFutureExpiry: false);
+
+      return await _executeRefresh(session);
+    } catch (_) {
+      await _storageService.delete(_sessionStorageKey);
+      return const AuthUnauthenticated();
+    }
+  }
+
+  Future<AuthState> _executeRefresh(UserSession session) {
+    final active = _refreshCoordinatorInFlight;
+    if (active != null) {
+      return active;
+    }
+
+    final operation = _performRefresh(session);
+    _refreshCoordinatorInFlight = operation;
+    return operation.whenComplete(() {
+      if (identical(_refreshCoordinatorInFlight, operation)) {
+        _refreshCoordinatorInFlight = null;
+      }
+    });
+  }
+
+  Future<AuthState> _performRefresh(UserSession session) async {
+    final generation = _sessionGeneration;
+    try {
+      if (session.refreshToken == null || session.refreshToken!.trim().isEmpty) {
+        await _storageService.delete(_sessionStorageKey);
+        return const AuthUnauthenticated();
+      }
+
+      final refreshed = await _remoteDataSource.refreshSession(
+        refreshToken: session.refreshToken!,
+      );
+
+      // SECURITY SAFEGUARD: If signOut was called while refresh was in-flight,
+      // drop the late result and ensure the session is not resurrected.
+      if (generation != _sessionGeneration) {
+        return const AuthUnauthenticated();
+      }
+
+      final merged = <String, dynamic>{
+        ...session.toJson(),
+        ...refreshed,
+      };
+      final newSession = _requireSession(merged);
+      await _persistSession(newSession);
+      return AuthAuthenticated(newSession);
+    } catch (_) {
+      await _storageService.delete(_sessionStorageKey);
+      return const AuthUnauthenticated();
+    }
+  }
+
+  @override
   Future<void> signOut() async {
+    _sessionGeneration++;
+    _restoreInFlight = null;
+    _refreshCoordinatorInFlight = null;
     try {
       final raw = await _storageService.read(_sessionStorageKey);
       if (raw != null) {
