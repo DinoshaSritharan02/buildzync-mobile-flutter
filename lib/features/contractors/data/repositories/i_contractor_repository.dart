@@ -15,3 +15,4 @@ abstract class IContractorRepository {
 
   Future<Set<String>> getSavedContractorIds();
 }
+
