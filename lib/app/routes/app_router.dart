@@ -10,8 +10,6 @@ import '../../features/auth/presentation/owner_onboarding_screen.dart';
 import '../../features/auth/presentation/providers/auth_providers.dart';
 import '../../features/auth/presentation/start_screen.dart';
 import '../../features/auth/presentation/welcome_screen.dart';
-import '../../features/discovery/presentation/contractor_directory_screen.dart';
-import '../../features/discovery/presentation/contractor_profile_screen.dart';
 import '../../features/contractors/presentation/screens/contractor_directory_screen.dart';
 import '../../features/contractors/presentation/screens/contractor_profile_screen.dart';
 import '../../features/profile/presentation/owner_profile_screen.dart';

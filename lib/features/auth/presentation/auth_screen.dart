@@ -100,11 +100,15 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             : RoutePaths.myProjects;
 
         if (context.mounted) {
-          context.go(destination);
+          try {
+            context.go(destination);
+          } catch (_) {}
         }
       } else if (next is AuthOnboardingRequired) {
         if (context.mounted) {
-          context.go(RoutePaths.onboarding);
+          try {
+            context.go(RoutePaths.onboarding);
+          } catch (_) {}
         }
       }
     });

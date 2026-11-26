@@ -50,8 +50,10 @@ void main() {
         overrides: [
           authRepositoryProvider.overrideWithValue(fakeAuthRepo),
           profileRepositoryProvider.overrideWithValue(fakeProfileRepo),
+          isMockAuthEnabledProvider.overrideWithValue(true),
         ],
       );
+      addTearDown(container.dispose);
 
       final router = container.read(routerProvider);
 
@@ -79,8 +81,10 @@ void main() {
         overrides: [
           authRepositoryProvider.overrideWithValue(fakeAuthRepo),
           profileRepositoryProvider.overrideWithValue(fakeProfileRepo),
+          isMockAuthEnabledProvider.overrideWithValue(true),
         ],
       );
+      addTearDown(container.dispose);
 
       final router = container.read(routerProvider);
 
@@ -109,8 +113,10 @@ void main() {
         overrides: [
           authRepositoryProvider.overrideWithValue(fakeAuthRepo),
           profileRepositoryProvider.overrideWithValue(fakeProfileRepo),
+          isMockAuthEnabledProvider.overrideWithValue(true),
         ],
       );
+      addTearDown(container.dispose);
 
       final router = container.read(routerProvider);
 
@@ -152,8 +158,10 @@ void main() {
         overrides: [
           authRepositoryProvider.overrideWithValue(fakeAuthRepo),
           profileRepositoryProvider.overrideWithValue(fakeProfileRepo),
+          isMockAuthEnabledProvider.overrideWithValue(true),
         ],
       );
+      addTearDown(container.dispose);
 
       final router = container.read(routerProvider);
 
@@ -207,8 +215,10 @@ void main() {
         overrides: [
           authRepositoryProvider.overrideWithValue(fakeAuthRepo),
           profileRepositoryProvider.overrideWithValue(fakeProfileRepo),
+          isMockAuthEnabledProvider.overrideWithValue(true),
         ],
       );
+      addTearDown(container.dispose);
 
       final router = container.read(routerProvider);
 

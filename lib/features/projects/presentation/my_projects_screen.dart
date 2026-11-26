@@ -6,7 +6,6 @@ import '../../../app/routes/route_paths.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../mock/fixtures/active_project_fixture.dart';
 import '../../../shared/theme/app_colors.dart';
-import '../../../shared/theme/app_tokens.dart';
 import '../../../shared/widgets/app_background.dart';
 import '../../../shared/widgets/buildzync_button.dart';
 import '../../../shared/widgets/safe_asset_image.dart';
@@ -281,6 +280,17 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                     child: ListView(
                       padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
                       children: [
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: 12),
+                          child: Text(
+                            'Active Projects',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.navy,
+                            ),
+                          ),
+                        ),
                         _buildActiveProjectCard(context, activeProject),
                       ],
                     ),
@@ -318,7 +328,7 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                         return ListView.separated(
                           padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
                           itemCount: draftList.length,
-                          separatorBuilder: (_, __) => const SizedBox(height: 14),
+                          separatorBuilder: (_, _) => const SizedBox(height: 14),
                           itemBuilder: (context, index) {
                             return _buildDraftCard(context, draftList[index]);
                           },

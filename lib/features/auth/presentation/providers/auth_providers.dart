@@ -26,8 +26,8 @@ final isMockAuthEnabledProvider = Provider<bool>((ref) {
   if (kReleaseMode) {
     return false;
   }
-  return const bool.fromEnvironment('USE_MOCK_AUTH', defaultValue: true) ||
-      const bool.fromEnvironment('MOCK_AUTH', defaultValue: true);
+  return const bool.fromEnvironment('USE_MOCK_AUTH', defaultValue: false) ||
+      const bool.fromEnvironment('MOCK_AUTH', defaultValue: false);
 });
 
 /// Configures FakeAuthRepository instance for development testing.
