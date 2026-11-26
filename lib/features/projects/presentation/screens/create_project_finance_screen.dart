@@ -164,10 +164,10 @@ class _CreateProjectFinanceScreenState
           },
         ),
         title: const Text(
-          'Budget & Timeline',
+          'Project Budget',
           style: TextStyle(
             color: Colors.white,
-            fontSize: AppTypography.fontSizeSectionHeading,
+            fontSize: 18,
             fontWeight: FontWeight.bold,
           ),
         ),

@@ -14,12 +14,12 @@ class DraftStepIndicator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: const BoxDecoration(
         color: AppColors.navy,
         borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(16),
-          bottomRight: Radius.circular(16),
+          bottomLeft: Radius.circular(18),
+          bottomRight: Radius.circular(18),
         ),
       ),
       child: Row(
@@ -62,26 +62,26 @@ class DraftStepIndicator extends StatelessWidget {
     if (isCompleted) {
       circleColor = AppColors.success;
       textColor = Colors.white;
-      iconWidget = const Icon(Icons.check, size: 14, color: Colors.white);
+      iconWidget = const Icon(Icons.check, size: 15, color: Colors.white);
     } else if (isActive) {
       circleColor = AppColors.primary;
-      textColor = AppColors.primary;
+      textColor = const Color(0xFFFF8A1F);
       iconWidget = Text(
         '$stepNumber',
         style: const TextStyle(
           color: Colors.white,
-          fontSize: 12,
+          fontSize: 13,
           fontWeight: FontWeight.bold,
         ),
       );
     } else {
       circleColor = const Color(0xFF334155);
-      textColor = AppColors.textMuted;
+      textColor = const Color(0xFF94A3B8);
       iconWidget = Text(
         '$stepNumber',
         style: const TextStyle(
-          color: Colors.white70,
-          fontSize: 12,
+          color: Color(0xFFCBD5E1),
+          fontSize: 13,
           fontWeight: FontWeight.w600,
         ),
       );
@@ -92,8 +92,8 @@ class DraftStepIndicator extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 22,
-            height: 22,
+            width: 25,
+            height: 25,
             decoration: BoxDecoration(
               color: circleColor,
               shape: BoxShape.circle,
@@ -101,15 +101,16 @@ class DraftStepIndicator extends StatelessWidget {
             alignment: Alignment.center,
             child: iconWidget,
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 7),
           Flexible(
             child: Text(
               title,
               style: TextStyle(
                 fontFamily: AppTypography.fontFamily,
-                fontSize: AppTypography.fontSizeMicro,
-                fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                fontSize: 13.5,
+                fontWeight: isActive ? FontWeight.w700 : FontWeight.w600,
                 color: textColor,
+                letterSpacing: 0.1,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

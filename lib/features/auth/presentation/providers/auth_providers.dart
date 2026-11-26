@@ -109,6 +109,18 @@ class AuthNotifier extends Notifier<AuthState> {
     state = const AuthUnauthenticated();
   }
 
+  /// Signs in immediately using a mock Owner session (Development & Testing only).
+  Future<void> signInWithMock({bool isNewUser = false, String? email}) async {
+    if (kReleaseMode) return;
+    state = const AuthAuthenticating(message: 'Logging in with Mock Owner...');
+    final fakeRepo = ref.read(fakeAuthRepositoryProvider);
+    fakeRepo.simulateNewUser = isNewUser;
+    final result = isNewUser
+        ? await fakeRepo.initiateGoogleAuth()
+        : await fakeRepo.signInWithEmail(email ?? 'sunil.perera@buildzync.lk', 'mock_password123');
+    state = result;
+  }
+
   /// Clears error state back to unauthenticated.
   void clearError() {
     if (state is AuthError) {

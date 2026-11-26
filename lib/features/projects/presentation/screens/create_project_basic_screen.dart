@@ -288,11 +288,11 @@ class _CreateProjectBasicScreenState
           ),
           title: Text(
             draftState.draft.title.isEmpty
-                ? 'Create Project Draft'
-                : 'Edit Project Draft',
+                ? 'Create Project'
+                : 'Edit Project',
             style: const TextStyle(
               color: Colors.white,
-              fontSize: AppTypography.fontSizeSectionHeading,
+              fontSize: 18,
               fontWeight: FontWeight.bold,
             ),
           ),

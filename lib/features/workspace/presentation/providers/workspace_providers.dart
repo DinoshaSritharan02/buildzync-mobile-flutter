@@ -9,9 +9,15 @@ import '../../domain/models/external_payment_record.dart';
 import '../../domain/models/owner_finance_summary.dart';
 import '../../domain/models/project_claim.dart';
 import '../../domain/models/project_document.dart';
+import '../../domain/models/project_variation.dart';
 import '../../domain/models/published_evidence_revision.dart';
 import '../../domain/models/published_revision_notification.dart';
 import '../../domain/models/rectification_history_entry.dart';
+import '../../domain/models/app_notification_item.dart';
+import '../../domain/models/owner_decision_item.dart';
+import '../../domain/models/project_chat_message.dart';
+import '../../domain/models/project_chat_thread.dart';
+import '../../domain/models/digital_handover_package.dart';
 import '../../domain/repositories/i_workspace_repository.dart';
 
 /// Provider for the active workspace repository contract.
@@ -909,4 +915,1194 @@ class WorkspaceFinanceActionNotifier extends Notifier<FinanceActionState> {
 final workspaceFinanceActionNotifierProvider =
     NotifierProvider<WorkspaceFinanceActionNotifier, FinanceActionState>(
   WorkspaceFinanceActionNotifier.new,
+);
+
+// ==========================================
+// M6-14: SCOPE VARIATIONS & CONTRACT IMPACT
+// ==========================================
+
+/// FutureProvider that fetches all Owner-visible variations for a project.
+final workspaceVariationsProvider =
+    FutureProvider.family<List<ProjectVariation>, String>((ref, projectId) async {
+  final repository = ref.watch(workspaceRepositoryProvider);
+  return repository.getProjectVariations(projectId);
+});
+
+/// Variation Filter Option enum for list filtering tabs.
+enum VariationFilterOption {
+  all,
+  pendingDecision,
+  inReview,
+  approved,
+  rejected,
+}
+
+/// Notifier for managing the active variation list filter selection.
+class VariationFilterNotifier extends Notifier<VariationFilterOption> {
+  @override
+  VariationFilterOption build() => VariationFilterOption.all;
+
+  void setFilter(VariationFilterOption filter) {
+    state = filter;
+  }
+}
+
+final workspaceVariationFilterProvider =
+    NotifierProvider<VariationFilterNotifier, VariationFilterOption>(
+  VariationFilterNotifier.new,
+);
+
+/// FutureProvider that provides filtered variations based on active filter.
+final workspaceFilteredVariationsProvider =
+    FutureProvider.family<List<ProjectVariation>, String>((ref, projectId) async {
+  final variations = await ref.watch(workspaceVariationsProvider(projectId).future);
+  final filter = ref.watch(workspaceVariationFilterProvider);
+
+  switch (filter) {
+    case VariationFilterOption.all:
+      return variations;
+    case VariationFilterOption.pendingDecision:
+      return variations.where((v) => v.status.isPendingDecision).toList();
+    case VariationFilterOption.inReview:
+      return variations.where((v) => v.status.isInReview).toList();
+    case VariationFilterOption.approved:
+      return variations.where((v) => v.status.isApproved).toList();
+    case VariationFilterOption.rejected:
+      return variations.where((v) => v.status.isRejectedOrWithdrawn).toList();
+  }
+});
+
+/// Scoped query key for single variation operations.
+class VariationQueryKey {
+  final String projectId;
+  final String variationId;
+
+  const VariationQueryKey({
+    required this.projectId,
+    required this.variationId,
+  });
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VariationQueryKey &&
+          runtimeType == other.runtimeType &&
+          projectId == other.projectId &&
+          variationId == other.variationId;
+
+  @override
+  int get hashCode => Object.hash(projectId, variationId);
+}
+
+/// FutureProvider that fetches single variation detail including assessment & scope.
+final workspaceVariationDetailProvider =
+    FutureProvider.family<ProjectVariation, VariationQueryKey>((ref, key) async {
+  final repository = ref.watch(workspaceRepositoryProvider);
+  return repository.getVariationDetail(key.projectId, key.variationId);
+});
+
+/// FutureProvider that computes the resulting contract impact projection for a variation.
+final workspaceContractImpactProvider =
+    FutureProvider.family<ContractImpactProjection, VariationQueryKey>((ref, key) async {
+  final repository = ref.watch(workspaceRepositoryProvider);
+  return repository.getContractImpactProjection(
+    key.projectId,
+    variationId: key.variationId,
+  );
+});
+
+/// Sealed states for Variation actions (submit, approve, reject, clarify, withdraw).
+sealed class VariationActionState {
+  const VariationActionState();
+}
+
+class VariationActionIdle extends VariationActionState {
+  const VariationActionIdle();
+}
+
+class VariationActionLoading extends VariationActionState {
+  const VariationActionLoading();
+}
+
+class VariationActionSuccess extends VariationActionState {
+  final String message;
+  const VariationActionSuccess(this.message);
+}
+
+class VariationActionError extends VariationActionState {
+  final String error;
+  const VariationActionError(this.error);
+}
+
+/// Notifier executing M6-14 variation actions and managing optimistic state updates.
+class WorkspaceVariationActionNotifier extends Notifier<VariationActionState> {
+  @override
+  VariationActionState build() => const VariationActionIdle();
+
+  /// Submit a formal scope change request (Form F14).
+  Future<bool> submitScopeChangeRequest({
+    required String projectId,
+    required String title,
+    required String workItem,
+    required String description,
+    required String reason,
+    int? estimatedCostCents,
+    int? estimatedDays,
+    String? originalScope,
+    String? proposedScope,
+    String? supportingAttachmentName,
+    String? supportingAttachmentPath,
+  }) async {
+    state = const VariationActionLoading();
+    try {
+      final repository = ref.read(workspaceRepositoryProvider);
+      await repository.submitScopeChangeRequest(
+        projectId: projectId,
+        title: title,
+        workItem: workItem,
+        description: description,
+        reason: reason,
+        estimatedCostCents: estimatedCostCents,
+        estimatedDays: estimatedDays,
+        originalScope: originalScope,
+        proposedScope: proposedScope,
+        supportingAttachmentName: supportingAttachmentName,
+        supportingAttachmentPath: supportingAttachmentPath,
+      );
+
+      _invalidateVariations(projectId, '');
+      state = const VariationActionSuccess(
+        'Scope change request submitted. Awaiting Contractor assessment.',
+      );
+      return true;
+    } catch (e) {
+      state = VariationActionError(e.toString());
+      return false;
+    }
+  }
+
+  /// Formally approve an assessed variation and apply to contract baseline.
+  Future<bool> approveVariation({
+    required String projectId,
+    required String variationId,
+    required int version,
+  }) async {
+    state = const VariationActionLoading();
+    try {
+      final repository = ref.read(workspaceRepositoryProvider);
+      await repository.approveVariation(
+        projectId: projectId,
+        variationId: variationId,
+        version: version,
+      );
+
+      _invalidateVariations(projectId, variationId);
+      state = const VariationActionSuccess(
+        'Variation approved. Active project contract baseline updated.',
+      );
+      return true;
+    } catch (e) {
+      state = VariationActionError(e.toString());
+      return false;
+    }
+  }
+
+  /// Formally reject an assessed variation with mandatory justification.
+  Future<bool> rejectVariation({
+    required String projectId,
+    required String variationId,
+    required int version,
+    required String reason,
+  }) async {
+    state = const VariationActionLoading();
+    try {
+      final repository = ref.read(workspaceRepositoryProvider);
+      await repository.rejectVariation(
+        projectId: projectId,
+        variationId: variationId,
+        version: version,
+        reason: reason,
+      );
+
+      _invalidateVariations(projectId, variationId);
+      state = const VariationActionSuccess('Variation proposal rejected.');
+      return true;
+    } catch (e) {
+      state = VariationActionError(e.toString());
+      return false;
+    }
+  }
+
+  /// Request clarification or return variation with notes.
+  Future<bool> requestVariationClarification({
+    required String projectId,
+    required String variationId,
+    required int version,
+    required String clarificationNote,
+  }) async {
+    state = const VariationActionLoading();
+    try {
+      final repository = ref.read(workspaceRepositoryProvider);
+      await repository.requestVariationClarification(
+        projectId: projectId,
+        variationId: variationId,
+        version: version,
+        clarificationNote: clarificationNote,
+      );
+
+      _invalidateVariations(projectId, variationId);
+      state = const VariationActionSuccess('Clarification note sent to Contractor PM.');
+      return true;
+    } catch (e) {
+      state = VariationActionError(e.toString());
+      return false;
+    }
+  }
+
+  /// Withdraw / cancel an open Owner variation request.
+  Future<bool> withdrawVariationRequest({
+    required String projectId,
+    required String variationId,
+    required int version,
+  }) async {
+    state = const VariationActionLoading();
+    try {
+      final repository = ref.read(workspaceRepositoryProvider);
+      await repository.withdrawVariationRequest(
+        projectId: projectId,
+        variationId: variationId,
+        version: version,
+      );
+
+      _invalidateVariations(projectId, variationId);
+      state = const VariationActionSuccess('Variation request withdrawn.');
+      return true;
+    } catch (e) {
+      state = VariationActionError(e.toString());
+      return false;
+    }
+  }
+
+  /// Simulation helper for test harness
+  Future<bool> simulatePmAssessVariation({
+    required String projectId,
+    required String variationId,
+    required int costImpactCents,
+    required int scheduleDays,
+    required String contractorNotes,
+    int? newVersion,
+  }) async {
+    state = const VariationActionLoading();
+    try {
+      final repository = ref.read(workspaceRepositoryProvider);
+      await repository.simulatePmAssessVariation(
+        projectId: projectId,
+        variationId: variationId,
+        costImpactCents: costImpactCents,
+        scheduleDays: scheduleDays,
+        contractorNotes: contractorNotes,
+        newVersion: newVersion,
+      );
+
+      _invalidateVariations(projectId, variationId);
+      state = const VariationActionSuccess('Contractor assessment published.');
+      return true;
+    } catch (e) {
+      state = VariationActionError(e.toString());
+      return false;
+    }
+  }
+
+  void _invalidateVariations(String projectId, String variationId) {
+    ref.invalidate(workspaceVariationsProvider(projectId));
+    ref.invalidate(workspaceFilteredVariationsProvider(projectId));
+    if (variationId.isNotEmpty) {
+      ref.invalidate(
+        workspaceVariationDetailProvider(
+          VariationQueryKey(projectId: projectId, variationId: variationId),
+        ),
+      );
+      ref.invalidate(
+        workspaceContractImpactProvider(
+          VariationQueryKey(projectId: projectId, variationId: variationId),
+        ),
+      );
+    }
+    // Also invalidate project and finance summary so baseline changes reflect immediately
+    ref.invalidate(workspaceFinanceSummaryProvider(projectId));
+    ref.invalidate(workspaceProjectProvider(projectId));
+  }
+
+  void reset() {
+    state = const VariationActionIdle();
+  }
+}
+
+final workspaceVariationActionNotifierProvider =
+    NotifierProvider<WorkspaceVariationActionNotifier, VariationActionState>(
+  WorkspaceVariationActionNotifier.new,
+);
+
+// ==========================================
+// M6-18: MATERIAL & FINISH DECISIONS (OWN-SCR-026 & 027)
+// ==========================================
+
+/// FutureProvider that fetches all published decisions for a project.
+final workspaceDecisionsProvider =
+    FutureProvider.family<List<OwnerDecisionItem>, String>((ref, projectId) async {
+  final repository = ref.watch(workspaceRepositoryProvider);
+  return repository.getProjectDecisions(projectId);
+});
+
+/// Filter option for Decision Centre list view.
+enum DecisionFilterOption {
+  all,
+  pending,
+  approved,
+  rejected,
+  paymentSent;
+
+  String get label {
+    switch (this) {
+      case DecisionFilterOption.all:
+        return 'All';
+      case DecisionFilterOption.pending:
+        return 'Pending';
+      case DecisionFilterOption.approved:
+        return 'Approved';
+      case DecisionFilterOption.rejected:
+        return 'Rejected';
+      case DecisionFilterOption.paymentSent:
+        return 'Payment Sent';
+    }
+  }
+}
+
+/// Notifier managing active Decision Centre filter.
+class DecisionFilterNotifier extends Notifier<DecisionFilterOption> {
+  @override
+  DecisionFilterOption build() => DecisionFilterOption.all;
+
+  void setFilter(DecisionFilterOption filter) {
+    state = filter;
+  }
+}
+
+final workspaceDecisionFilterProvider =
+    NotifierProvider<DecisionFilterNotifier, DecisionFilterOption>(
+  DecisionFilterNotifier.new,
+);
+
+/// Filtered decisions based on active filter.
+final workspaceFilteredDecisionsProvider =
+    FutureProvider.family<List<OwnerDecisionItem>, String>((ref, projectId) async {
+  final decisions = await ref.watch(workspaceDecisionsProvider(projectId).future);
+  final filter = ref.watch(workspaceDecisionFilterProvider);
+
+  switch (filter) {
+    case DecisionFilterOption.all:
+      return decisions;
+    case DecisionFilterOption.pending:
+      return decisions.where((d) => d.status.isPending).toList();
+    case DecisionFilterOption.approved:
+      return decisions.where((d) => d.status.isApproved).toList();
+    case DecisionFilterOption.rejected:
+      return decisions.where((d) => d.status.isRejected).toList();
+    case DecisionFilterOption.paymentSent:
+      return decisions
+          .where((d) => d.status.isPaymentSent || d.status.isPaidAcknowledged)
+          .toList();
+  }
+});
+
+/// Provider for badge count of pending decisions on Actions Hub.
+final workspacePendingDecisionsCountProvider =
+    FutureProvider.family<int, String>((ref, projectId) async {
+  final decisions = await ref.watch(workspaceDecisionsProvider(projectId).future);
+  return decisions.where((d) => d.status.isPending).length;
+});
+
+/// Scoped query key for single decision detail lookup.
+class DecisionQueryKey {
+  final String projectId;
+  final String decisionId;
+
+  const DecisionQueryKey({
+    required this.projectId,
+    required this.decisionId,
+  });
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DecisionQueryKey &&
+          runtimeType == other.runtimeType &&
+          projectId == other.projectId &&
+          decisionId == other.decisionId;
+
+  @override
+  int get hashCode => Object.hash(projectId, decisionId);
+}
+
+/// FutureProvider that fetches single decision detail item.
+final workspaceDecisionDetailProvider =
+    FutureProvider.family<OwnerDecisionItem, DecisionQueryKey>((ref, key) async {
+  final repository = ref.watch(workspaceRepositoryProvider);
+  return repository.getDecisionDetail(key.projectId, key.decisionId);
+});
+
+/// Sealed states for decision actions.
+sealed class DecisionActionState {
+  const DecisionActionState();
+}
+
+class DecisionActionIdle extends DecisionActionState {
+  const DecisionActionIdle();
+}
+
+class DecisionActionLoading extends DecisionActionState {
+  const DecisionActionLoading();
+}
+
+class DecisionActionSuccess extends DecisionActionState {
+  final String message;
+  const DecisionActionSuccess(this.message);
+}
+
+class DecisionActionError extends DecisionActionState {
+  final String error;
+  const DecisionActionError(this.error);
+}
+
+/// Notifier executing M6-18 decision actions (confirm, reject, standard spec, advance proof).
+class WorkspaceDecisionActionNotifier extends Notifier<DecisionActionState> {
+  @override
+  DecisionActionState build() => const DecisionActionIdle();
+
+  /// Owner selects a curated finish option.
+  Future<bool> selectOption({
+    required String projectId,
+    required String decisionId,
+    required int version,
+    required String optionId,
+    String? notes,
+  }) async {
+    state = const DecisionActionLoading();
+    try {
+      final repository = ref.read(workspaceRepositoryProvider);
+      await repository.selectDecisionOption(
+        projectId: projectId,
+        decisionId: decisionId,
+        version: version,
+        optionId: optionId,
+        notes: notes,
+      );
+
+      _invalidate(projectId, decisionId);
+      state = const DecisionActionSuccess('Finish selection confirmed.');
+      return true;
+    } catch (e) {
+      state = DecisionActionError(e.toString());
+      return false;
+    }
+  }
+
+  /// Owner rejects curated finish options with mandatory reason.
+  Future<bool> rejectOptions({
+    required String projectId,
+    required String decisionId,
+    required int version,
+    required String reason,
+  }) async {
+    state = const DecisionActionLoading();
+    try {
+      final repository = ref.read(workspaceRepositoryProvider);
+      await repository.rejectDecisionOptions(
+        projectId: projectId,
+        decisionId: decisionId,
+        version: version,
+        reason: reason,
+      );
+
+      _invalidate(projectId, decisionId);
+      state = const DecisionActionSuccess('Decision options rejected.');
+      return true;
+    } catch (e) {
+      state = DecisionActionError(e.toString());
+      return false;
+    }
+  }
+
+  /// Owner decides on a standard material specification.
+  Future<bool> decideStandardMaterial({
+    required String projectId,
+    required String decisionId,
+    required int version,
+    required bool approve,
+    String? notes,
+    String? rejectionReason,
+  }) async {
+    state = const DecisionActionLoading();
+    try {
+      final repository = ref.read(workspaceRepositoryProvider);
+      await repository.decideStandardMaterial(
+        projectId: projectId,
+        decisionId: decisionId,
+        version: version,
+        approve: approve,
+        notes: notes,
+        rejectionReason: rejectionReason,
+      );
+
+      _invalidate(projectId, decisionId);
+      state = DecisionActionSuccess(
+        approve ? 'Standard specification approved.' : 'Standard specification rejected.',
+      );
+      return true;
+    } catch (e) {
+      state = DecisionActionError(e.toString());
+      return false;
+    }
+  }
+
+  /// Owner records external bank payment sent for material advance.
+  Future<bool> recordMaterialAdvancePaymentSent({
+    required String projectId,
+    required String decisionId,
+    required int version,
+    required int amountCents,
+    required String referenceNumber,
+    required DateTime dateSent,
+    String? receiptName,
+    String? note,
+  }) async {
+    state = const DecisionActionLoading();
+    try {
+      final repository = ref.read(workspaceRepositoryProvider);
+      await repository.recordMaterialAdvancePaymentSent(
+        projectId: projectId,
+        decisionId: decisionId,
+        version: version,
+        amountCents: amountCents,
+        referenceNumber: referenceNumber,
+        dateSent: dateSent,
+        receiptName: receiptName,
+        note: note,
+      );
+
+      _invalidate(projectId, decisionId);
+      state = const DecisionActionSuccess(
+        'Advance payment recorded. Awaiting Contractor bank verification.',
+      );
+      return true;
+    } catch (e) {
+      state = DecisionActionError(e.toString());
+      return false;
+    }
+  }
+
+  /// Simulation helper for tests
+  Future<bool> simulatePmVerifyMaterialAdvancePayment({
+    required String projectId,
+    required String decisionId,
+    required int verifiedAmountCents,
+    String? receiptNumber,
+  }) async {
+    state = const DecisionActionLoading();
+    try {
+      final repository = ref.read(workspaceRepositoryProvider);
+      await repository.simulatePmVerifyMaterialAdvancePayment(
+        projectId: projectId,
+        decisionId: decisionId,
+        verifiedAmountCents: verifiedAmountCents,
+        receiptNumber: receiptNumber,
+      );
+
+      _invalidate(projectId, decisionId);
+      state = const DecisionActionSuccess('Material advance payment verified by Contractor PM.');
+      return true;
+    } catch (e) {
+      state = DecisionActionError(e.toString());
+      return false;
+    }
+  }
+
+  void _invalidate(String projectId, String decisionId) {
+    ref.invalidate(workspaceDecisionsProvider(projectId));
+    ref.invalidate(workspaceFilteredDecisionsProvider(projectId));
+    ref.invalidate(workspacePendingDecisionsCountProvider(projectId));
+    ref.invalidate(
+      workspaceDecisionDetailProvider(
+        DecisionQueryKey(projectId: projectId, decisionId: decisionId),
+      ),
+    );
+  }
+
+  void reset() {
+    state = const DecisionActionIdle();
+  }
+}
+
+final workspaceDecisionActionNotifierProvider =
+    NotifierProvider<WorkspaceDecisionActionNotifier, DecisionActionState>(
+  WorkspaceDecisionActionNotifier.new,
+);
+
+// ==========================================
+// M6-18: PROJECT CHAT & MESSAGING (OWN-SCR-030)
+// ==========================================
+
+/// FutureProvider that fetches the Owner–PM conversation thread.
+final workspaceChatThreadProvider =
+    FutureProvider.family<ProjectChatThread, String>((ref, projectId) async {
+  final repository = ref.watch(workspaceRepositoryProvider);
+  return repository.getProjectChatThread(projectId);
+});
+
+/// Query key for project chat messages.
+class ChatQueryKey {
+  final String projectId;
+  final String threadId;
+
+  const ChatQueryKey({
+    required this.projectId,
+    required this.threadId,
+  });
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ChatQueryKey &&
+          runtimeType == other.runtimeType &&
+          projectId == other.projectId &&
+          threadId == other.threadId;
+
+  @override
+  int get hashCode => Object.hash(projectId, threadId);
+}
+
+/// FutureProvider that fetches messages for a project thread.
+final workspaceChatMessagesProvider =
+    FutureProvider.family<List<ProjectChatMessage>, ChatQueryKey>((ref, key) async {
+  final repository = ref.watch(workspaceRepositoryProvider);
+  return repository.getChatMessages(key.projectId, key.threadId);
+});
+
+/// Active read-language filter notifier for AiChatLanguageFilterBar.
+class ChatReadLanguageNotifier extends Notifier<String> {
+  @override
+  String build() => 'original'; // 'original', 'en', 'ta', 'si'
+
+  void setLanguage(String lang) {
+    state = lang;
+  }
+}
+
+final workspaceChatReadLanguageProvider =
+    NotifierProvider<ChatReadLanguageNotifier, String>(
+  ChatReadLanguageNotifier.new,
+);
+
+/// Sealed states for chat messaging actions.
+sealed class ChatActionState {
+  const ChatActionState();
+}
+
+class ChatActionIdle extends ChatActionState {
+  const ChatActionIdle();
+}
+
+class ChatActionSending extends ChatActionState {
+  const ChatActionSending();
+}
+
+class ChatActionSuccess extends ChatActionState {
+  final ProjectChatMessage message;
+  const ChatActionSuccess(this.message);
+}
+
+class ChatActionError extends ChatActionState {
+  final String error;
+  const ChatActionError(this.error);
+}
+
+/// Notifier executing chat message sending, offline retry, and AI translation/formalization.
+class WorkspaceChatActionNotifier extends Notifier<ChatActionState> {
+  @override
+  ChatActionState build() => const ChatActionIdle();
+
+  /// Send message with idempotency key and offline retry support.
+  Future<ProjectChatMessage?> sendMessage({
+    required String projectId,
+    required String threadId,
+    required String text,
+    String? idempotencyKey,
+    List<MessageAttachment>? attachments,
+  }) async {
+    state = const ChatActionSending();
+    try {
+      final repository = ref.read(workspaceRepositoryProvider);
+      final sent = await repository.sendChatMessage(
+        projectId: projectId,
+        threadId: threadId,
+        text: text,
+        idempotencyKey: idempotencyKey,
+        attachments: attachments,
+      );
+
+      ref.invalidate(
+        workspaceChatMessagesProvider(
+          ChatQueryKey(projectId: projectId, threadId: threadId),
+        ),
+      );
+      ref.invalidate(workspaceChatThreadProvider(projectId));
+      state = ChatActionSuccess(sent);
+      return sent;
+    } catch (e) {
+      state = ChatActionError(e.toString());
+      return null;
+    }
+  }
+
+  /// Phase-2 Trilingual AI: Translate existing message.
+  Future<String?> translateMessage({
+    required String projectId,
+    required String threadId,
+    required String messageId,
+    required String targetLanguage,
+  }) async {
+    try {
+      final repository = ref.read(workspaceRepositoryProvider);
+      return await repository.translateChatMessage(
+        projectId: projectId,
+        threadId: threadId,
+        messageId: messageId,
+        targetLanguage: targetLanguage,
+      );
+    } catch (e) {
+      state = ChatActionError(e.toString());
+      return null;
+    }
+  }
+
+  /// Phase-2 Trilingual AI: Polish/translate draft to formal English.
+  Future<String?> polishDraftForContractor({
+    required String projectId,
+    required String draftText,
+    required String sourceLanguage,
+  }) async {
+    try {
+      final repository = ref.read(workspaceRepositoryProvider);
+      return await repository.polishDraftForContractor(
+        projectId: projectId,
+        draftText: draftText,
+        sourceLanguage: sourceLanguage,
+      );
+    } catch (e) {
+      state = ChatActionError(e.toString());
+      return null;
+    }
+  }
+
+  void reset() {
+    state = const ChatActionIdle();
+  }
+}
+
+final workspaceChatActionNotifierProvider =
+    NotifierProvider<WorkspaceChatActionNotifier, ChatActionState>(
+  WorkspaceChatActionNotifier.new,
+);
+
+// ==========================================
+// M6-18: NOTIFICATION CENTRE & DEEP LINKS (OWN-SCR-032)
+// ==========================================
+
+/// Category filter for notification inbox.
+enum NotificationFilterOption {
+  all,
+  unread,
+  approvals,
+  finance,
+  chat,
+  tender;
+
+  String get label {
+    switch (this) {
+      case NotificationFilterOption.all:
+        return 'All';
+      case NotificationFilterOption.unread:
+        return 'Unread';
+      case NotificationFilterOption.approvals:
+        return 'Approvals';
+      case NotificationFilterOption.finance:
+        return 'Finance';
+      case NotificationFilterOption.chat:
+        return 'Messages';
+      case NotificationFilterOption.tender:
+        return 'Tenders';
+    }
+  }
+}
+
+class NotificationFilterNotifier extends Notifier<NotificationFilterOption> {
+  @override
+  NotificationFilterOption build() => NotificationFilterOption.all;
+
+  void setFilter(NotificationFilterOption filter) {
+    state = filter;
+  }
+}
+
+final appNotificationFilterProvider =
+    NotifierProvider<NotificationFilterNotifier, NotificationFilterOption>(
+  NotificationFilterNotifier.new,
+);
+
+/// FutureProvider that fetches all notifications with optional project scoping.
+final appNotificationsProvider =
+    FutureProvider.family<List<AppNotificationItem>, String?>((ref, projectId) async {
+  final repository = ref.watch(workspaceRepositoryProvider);
+  return repository.getNotifications(projectId: projectId);
+});
+
+/// Filtered notifications list.
+final filteredAppNotificationsProvider =
+    FutureProvider.family<List<AppNotificationItem>, String?>((ref, projectId) async {
+  final notifications = await ref.watch(appNotificationsProvider(projectId).future);
+  final filter = ref.watch(appNotificationFilterProvider);
+
+  switch (filter) {
+    case NotificationFilterOption.all:
+      return notifications;
+    case NotificationFilterOption.unread:
+      return notifications.where((n) => !n.isRead).toList();
+    case NotificationFilterOption.approvals:
+      return notifications.where((n) => n.category == NotificationCategory.approvals).toList();
+    case NotificationFilterOption.finance:
+      return notifications.where((n) => n.category == NotificationCategory.finance).toList();
+    case NotificationFilterOption.chat:
+      return notifications.where((n) => n.category == NotificationCategory.chat).toList();
+    case NotificationFilterOption.tender:
+      return notifications.where((n) => n.category == NotificationCategory.tender).toList();
+  }
+});
+
+/// Badge count for unread notifications.
+final unreadAppNotificationsCountProvider =
+    FutureProvider.family<int, String?>((ref, projectId) async {
+  final notifications = await ref.watch(appNotificationsProvider(projectId).future);
+  return notifications.where((n) => !n.isRead).length;
+});
+
+/// Sealed states for notification actions.
+sealed class NotificationActionState {
+  const NotificationActionState();
+}
+
+class NotificationActionIdle extends NotificationActionState {
+  const NotificationActionIdle();
+}
+
+class NotificationActionLoading extends NotificationActionState {
+  const NotificationActionLoading();
+}
+
+class NotificationActionSuccess extends NotificationActionState {
+  final String message;
+  const NotificationActionSuccess(this.message);
+}
+
+class NotificationActionError extends NotificationActionState {
+  final String error;
+  const NotificationActionError(this.error);
+}
+
+/// Notifier executing mark-read, mark-all-read, and secure deep-link evaluation.
+class WorkspaceNotificationActionNotifier extends Notifier<NotificationActionState> {
+  @override
+  NotificationActionState build() => const NotificationActionIdle();
+
+  Future<void> markRead(String notificationId, {String? projectId}) async {
+    try {
+      final repository = ref.read(workspaceRepositoryProvider);
+      await repository.markNotificationRead(notificationId);
+      ref.invalidate(appNotificationsProvider(projectId));
+      ref.invalidate(filteredAppNotificationsProvider(projectId));
+      ref.invalidate(unreadAppNotificationsCountProvider(projectId));
+    } catch (e) {
+      state = NotificationActionError(e.toString());
+    }
+  }
+
+  Future<void> markAllRead({String? projectId}) async {
+    state = const NotificationActionLoading();
+    try {
+      final repository = ref.read(workspaceRepositoryProvider);
+      await repository.markAllNotificationsRead(projectId: projectId);
+      ref.invalidate(appNotificationsProvider(projectId));
+      ref.invalidate(filteredAppNotificationsProvider(projectId));
+      ref.invalidate(unreadAppNotificationsCountProvider(projectId));
+      state = const NotificationActionSuccess('All notifications marked as read.');
+    } catch (e) {
+      state = NotificationActionError(e.toString());
+    }
+  }
+
+  /// Secure Deep-Link Resolution: Re-verifies project authorization and target resource.
+  Future<DeepLinkResolutionResult> resolveDeepLink({
+    required String currentProjectId,
+    required AppNotificationItem notification,
+  }) async {
+    final repository = ref.read(workspaceRepositoryProvider);
+    final result = await repository.validateAndResolveDeepLink(
+      currentProjectId: currentProjectId,
+      notification: notification,
+    );
+
+    // Invalidate notification caches so read state updates
+    ref.invalidate(appNotificationsProvider(currentProjectId));
+    ref.invalidate(filteredAppNotificationsProvider(currentProjectId));
+    ref.invalidate(unreadAppNotificationsCountProvider(currentProjectId));
+
+    return result;
+  }
+
+  void reset() {
+    state = const NotificationActionIdle();
+  }
+}
+
+final workspaceNotificationActionNotifierProvider =
+    NotifierProvider<WorkspaceNotificationActionNotifier, NotificationActionState>(
+  WorkspaceNotificationActionNotifier.new,
+);
+
+// ==========================================
+// M8-03: DIGITAL HANDOVER & CONTRACTOR REVIEW (OWN-SCR-031)
+// ==========================================
+
+/// Provider for retrieving the published digital handover package for a project.
+final workspaceHandoverProvider =
+    FutureProvider.family<DigitalHandoverPackage, String>((ref, projectId) async {
+  final repository = ref.watch(workspaceRepositoryProvider);
+  return repository.getDigitalHandoverPackage(projectId);
+});
+
+/// Provider for retrieving immutable handover event history for a project.
+final workspaceHandoverHistoryProvider =
+    FutureProvider.family<List<HandoverHistoryEvent>, String>((ref, projectId) async {
+  final repository = ref.watch(workspaceRepositoryProvider);
+  return repository.getHandoverHistory(projectId);
+});
+
+/// Computes an accurate state-dependent badge label for the Actions Hub Handover Card
+final workspaceHandoverStatusBadgeProvider =
+    Provider.family<String, String>((ref, projectId) {
+  final handoverAsync = ref.watch(workspaceHandoverProvider(projectId));
+  return handoverAsync.when(
+    data: (handover) {
+      switch (handover.status) {
+        case HandoverStatus.draft:
+          return 'Draft in Prep';
+        case HandoverStatus.published:
+          return 'Ready for Review';
+        case HandoverStatus.returnedForCompletion:
+          return 'Returned for Correction';
+        case HandoverStatus.acknowledged:
+          return 'Acknowledged';
+        case HandoverStatus.completed:
+          return 'Completed';
+      }
+    },
+    loading: () => 'Loading...',
+    error: (err, stack) => 'Awaiting Dossier',
+  );
+});
+
+/// Action state for Handover operations (Acknowledgement, Return, Review).
+sealed class HandoverActionState {
+  const HandoverActionState();
+}
+
+class HandoverActionIdle extends HandoverActionState {
+  const HandoverActionIdle();
+}
+
+class HandoverActionLoading extends HandoverActionState {
+  const HandoverActionLoading();
+}
+
+class HandoverActionSuccess extends HandoverActionState {
+  final String message;
+  const HandoverActionSuccess(this.message);
+}
+
+class HandoverActionError extends HandoverActionState {
+  final String message;
+  final bool isConflict;
+  final bool isForbidden;
+  const HandoverActionError(
+    this.message, {
+    this.isConflict = false,
+    this.isForbidden = false,
+  });
+}
+
+/// Notifier handling Handover Acknowledgement, Return, Review, and Simulation operations.
+class WorkspaceHandoverActionNotifier extends Notifier<HandoverActionState> {
+  @override
+  HandoverActionState build() => const HandoverActionIdle();
+
+  void _invalidateHandover(String projectId) {
+    ref.invalidate(workspaceHandoverProvider(projectId));
+    ref.invalidate(workspaceHandoverHistoryProvider(projectId));
+    ref.invalidate(workspaceProjectProvider(projectId));
+    ref.invalidate(workspaceHandoverStatusBadgeProvider(projectId));
+  }
+
+  /// Exact-version Handover Acknowledgement
+  Future<bool> acknowledgeHandover({
+    required String projectId,
+    required String packageId,
+    required int expectedVersion,
+    String? idempotencyKey,
+  }) async {
+    state = const HandoverActionLoading();
+    try {
+      final repository = ref.read(workspaceRepositoryProvider);
+      await repository.acknowledgeHandoverPackage(
+        projectId: projectId,
+        packageId: packageId,
+        expectedVersion: expectedVersion,
+        idempotencyKey: idempotencyKey,
+      );
+
+      _invalidateHandover(projectId);
+      state = const HandoverActionSuccess('Handover package acknowledged successfully.');
+      return true;
+    } on ConflictException catch (e) {
+      state = HandoverActionError(e.message, isConflict: true);
+      return false;
+    } on ForbiddenException catch (e) {
+      state = HandoverActionError(e.message, isForbidden: true);
+      return false;
+    } catch (e) {
+      final msg = e.toString();
+      final isConflict = msg.contains('409') || msg.toLowerCase().contains('mismatch') || msg.toLowerCase().contains('conflict');
+      final isForbidden = msg.contains('403') || msg.toLowerCase().contains('denied') || msg.toLowerCase().contains('forbidden');
+      state = HandoverActionError(msg, isConflict: isConflict, isForbidden: isForbidden);
+      return false;
+    }
+  }
+
+  /// Return Handover Package for Rectification (Form F11)
+  Future<bool> returnHandoverForRectification({
+    required String projectId,
+    required String packageId,
+    required int expectedVersion,
+    required String reason,
+    String? idempotencyKey,
+  }) async {
+    state = const HandoverActionLoading();
+    try {
+      final repository = ref.read(workspaceRepositoryProvider);
+      await repository.returnHandoverForRectification(
+        projectId: projectId,
+        packageId: packageId,
+        expectedVersion: expectedVersion,
+        reason: reason,
+        idempotencyKey: idempotencyKey,
+      );
+
+      _invalidateHandover(projectId);
+      state = const HandoverActionSuccess('Handover package returned to contractor.');
+      return true;
+    } on ConflictException catch (e) {
+      state = HandoverActionError(e.message, isConflict: true);
+      return false;
+    } on ForbiddenException catch (e) {
+      state = HandoverActionError(e.message, isForbidden: true);
+      return false;
+    } catch (e) {
+      final msg = e.toString();
+      final isConflict = msg.contains('409') || msg.toLowerCase().contains('mismatch') || msg.toLowerCase().contains('conflict');
+      final isForbidden = msg.contains('403') || msg.toLowerCase().contains('denied') || msg.toLowerCase().contains('forbidden');
+      state = HandoverActionError(msg, isConflict: isConflict, isForbidden: isForbidden);
+      return false;
+    }
+  }
+
+  /// Submit Contractor Review (Form F15)
+  Future<bool> submitContractorReview({
+    required String projectId,
+    required String packageId,
+    required int overallRating,
+    int? punctualityRating,
+    int? qualityRating,
+    int? budgetRating,
+    required String reviewComment,
+  }) async {
+    state = const HandoverActionLoading();
+    try {
+      final repository = ref.read(workspaceRepositoryProvider);
+      await repository.submitContractorReview(
+        projectId: projectId,
+        packageId: packageId,
+        overallRating: overallRating,
+        punctualityRating: punctualityRating,
+        qualityRating: qualityRating,
+        budgetRating: budgetRating,
+        reviewComment: reviewComment,
+      );
+
+      _invalidateHandover(projectId);
+      state = const HandoverActionSuccess('Contractor review submitted successfully.');
+      return true;
+    } catch (e) {
+      state = HandoverActionError(e.toString());
+      return false;
+    }
+  }
+
+  /// Simulation helper for PM publishing a revised package
+  Future<void> simulatePmPublishRevisedHandover({
+    required String projectId,
+    required String packageId,
+    required int newVersion,
+    required List<HandoverChecklistItem> revisedChecklist,
+    String? publicationNote,
+  }) async {
+    final repository = ref.read(workspaceRepositoryProvider);
+    await repository.simulatePmPublishRevisedHandover(
+      projectId: projectId,
+      packageId: packageId,
+      newVersion: newVersion,
+      revisedChecklist: revisedChecklist,
+      publicationNote: publicationNote,
+    );
+    _invalidateHandover(projectId);
+  }
+
+  /// Simulation helper for backend completing project
+  Future<void> simulateBackendCompleteProject({
+    required String projectId,
+    required String packageId,
+  }) async {
+    final repository = ref.read(workspaceRepositoryProvider);
+    await repository.simulateBackendCompleteProject(
+      projectId: projectId,
+      packageId: packageId,
+    );
+    _invalidateHandover(projectId);
+  }
+
+  void reset() {
+    state = const HandoverActionIdle();
+  }
+}
+
+final workspaceHandoverActionNotifierProvider =
+    NotifierProvider<WorkspaceHandoverActionNotifier, HandoverActionState>(
+  WorkspaceHandoverActionNotifier.new,
 );

@@ -4,6 +4,7 @@ abstract final class RoutePaths {
   static const String start = '/start';
   static const String welcome = '/';
   static const String welcomeAlias = '/welcome';
+  static const String home = '/home';
   static const String languageSelection = '/language-selection';
   static const String languageAlias = '/language';
   static const String auth = '/auth';
@@ -50,4 +51,6 @@ abstract final class RoutePaths {
   static const String workspaceDocuments = '/workspace/:projectId/documents';
   static const String workspaceFinance = '/workspace/:projectId/finance';
   static const String workspaceActions = '/workspace/:projectId/actions';
+  static const String workspaceHandover = '/workspace/:projectId/actions/handover';
+  static const String projectHandoverAlias = '/project/:projectId/actions/handover';
 }

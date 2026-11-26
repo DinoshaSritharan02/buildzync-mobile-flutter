@@ -101,4 +101,10 @@ abstract final class AppTokens {
       spreadRadius: -3,
     ),
   ];
+
+  // Token Aliases
+  static const double radius8 = radiusMd;
+  static const double radius12 = radiusLg;
+  static const Color successGreen = emerald;
+  static const Color slateNeutral = Color(0xFF64748B);
 }

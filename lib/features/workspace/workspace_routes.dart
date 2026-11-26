@@ -3,8 +3,15 @@ import 'package:go_router/go_router.dart';
 import '../../app/routes/route_paths.dart';
 import 'presentation/milestone_detail_screen.dart';
 import 'presentation/project_workspace_shell.dart';
+import 'presentation/screens/digital_handover_screen.dart';
 import 'presentation/screens/document_detail_screen.dart';
 import 'presentation/screens/milestone_claim_detail_screen.dart';
+import 'presentation/screens/variation_detail_screen.dart';
+import 'presentation/screens/variation_list_screen.dart';
+import 'presentation/screens/finish_decision_detail_screen.dart';
+import 'presentation/screens/notification_centre_screen.dart';
+import 'presentation/screens/owner_decision_centre_screen.dart';
+import 'presentation/screens/project_messages_screen.dart';
 import 'presentation/screens/workspace_notifications_screen.dart';
 
 /// Workspace Routes for Dev6 (Active Project Features: OWN-SCR-017..033)
@@ -100,6 +107,55 @@ final List<RouteBase> workspaceRoutes = [
             initialTabIndex: 4,
           );
         },
+        routes: [
+          GoRoute(
+            path: 'variations',
+            builder: (context, state) {
+              final projectId = state.pathParameters['projectId'] ?? 'default-project';
+              return VariationListScreen(projectId: projectId);
+            },
+            routes: [
+              GoRoute(
+                path: ':variationId',
+                builder: (context, state) {
+                  final projectId = state.pathParameters['projectId'] ?? 'default-project';
+                  final variationId = state.pathParameters['variationId'] ?? '';
+                  return VariationDetailScreen(
+                    projectId: projectId,
+                    variationId: variationId,
+                  );
+                },
+              ),
+            ],
+          ),
+          GoRoute(
+            path: 'decisions',
+            builder: (context, state) {
+              final projectId = state.pathParameters['projectId'] ?? 'default-project';
+              return OwnerDecisionCentreScreen(projectId: projectId);
+            },
+            routes: [
+              GoRoute(
+                path: ':decisionId',
+                builder: (context, state) {
+                  final projectId = state.pathParameters['projectId'] ?? 'default-project';
+                  final decisionId = state.pathParameters['decisionId'] ?? '';
+                  return FinishDecisionDetailScreen(
+                    projectId: projectId,
+                    decisionId: decisionId,
+                  );
+                },
+              ),
+            ],
+          ),
+          GoRoute(
+            path: 'messages',
+            builder: (context, state) {
+              final projectId = state.pathParameters['projectId'] ?? 'default-project';
+              return ProjectMessagesScreen(projectId: projectId);
+            },
+          ),
+        ],
       ),
       GoRoute(
         path: 'notifications',
@@ -160,6 +216,71 @@ final List<RouteBase> workspaceRoutes = [
         projectId: projectId,
         claimId: claimId,
       );
+    },
+  ),
+  // M6-14: Direct routes supporting prototype path convention
+  GoRoute(
+    path: '/project/:projectId/actions/variations',
+    builder: (context, state) {
+      final projectId = state.pathParameters['projectId'] ?? 'default-project';
+      return VariationListScreen(projectId: projectId);
+    },
+  ),
+  GoRoute(
+    path: '/project/:projectId/actions/variations/:variationId',
+    builder: (context, state) {
+      final projectId = state.pathParameters['projectId'] ?? 'default-project';
+      final variationId = state.pathParameters['variationId'] ?? '';
+      return VariationDetailScreen(
+        projectId: projectId,
+        variationId: variationId,
+      );
+    },
+  ),
+  // M6-18: Direct routes supporting prototype path convention (OWN-SCR-026, 027, 030, 032)
+  GoRoute(
+    path: '/project/:projectId/actions/decisions',
+    builder: (context, state) {
+      final projectId = state.pathParameters['projectId'] ?? 'default-project';
+      return OwnerDecisionCentreScreen(projectId: projectId);
+    },
+  ),
+  GoRoute(
+    path: '/project/:projectId/actions/decisions/:decisionId',
+    builder: (context, state) {
+      final projectId = state.pathParameters['projectId'] ?? 'default-project';
+      final decisionId = state.pathParameters['decisionId'] ?? '';
+      return FinishDecisionDetailScreen(
+        projectId: projectId,
+        decisionId: decisionId,
+      );
+    },
+  ),
+  GoRoute(
+    path: '/project/:projectId/actions/messages',
+    builder: (context, state) {
+      final projectId = state.pathParameters['projectId'] ?? 'default-project';
+      return ProjectMessagesScreen(projectId: projectId);
+    },
+  ),
+  GoRoute(
+    path: '/notifications',
+    builder: (context, state) {
+      return const NotificationCentreScreen();
+    },
+  ),
+  GoRoute(
+    path: RoutePaths.workspaceHandover,
+    builder: (context, state) {
+      final projectId = state.pathParameters['projectId'] ?? 'default-project';
+      return DigitalHandoverScreen(projectId: projectId);
+    },
+  ),
+  GoRoute(
+    path: RoutePaths.projectHandoverAlias,
+    builder: (context, state) {
+      final projectId = state.pathParameters['projectId'] ?? 'default-project';
+      return DigitalHandoverScreen(projectId: projectId);
     },
   ),
 ];

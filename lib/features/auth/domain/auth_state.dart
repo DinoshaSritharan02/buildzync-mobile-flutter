@@ -11,6 +11,7 @@ sealed class AuthState {
   bool get isOnboardingRequired => this is AuthOnboardingRequired;
   bool get isUnauthenticated => this is AuthUnauthenticated;
   bool get isError => this is AuthError;
+  bool get isGuest => !isAuthenticated;
 
   UserSession? get sessionOrNull => switch (this) {
         AuthAuthenticated(:final session) => session,
