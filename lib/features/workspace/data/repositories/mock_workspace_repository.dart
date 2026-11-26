@@ -11,6 +11,11 @@ import '../../domain/models/published_evidence_revision.dart';
 import '../../domain/models/published_revision_notification.dart';
 import '../../domain/models/rectification_history_entry.dart';
 import '../../domain/models/project_variation.dart';
+import '../../domain/models/app_notification_item.dart';
+import '../../domain/models/owner_decision_item.dart';
+import '../../domain/models/project_chat_message.dart';
+import '../../domain/models/project_chat_thread.dart';
+import '../../domain/models/digital_handover_package.dart';
 import '../../domain/repositories/i_workspace_repository.dart';
 
 /// In-memory test/demo workspace repository for Dev6 Active Project inspection and reinspection.
@@ -26,6 +31,26 @@ class MockWorkspaceRepository implements IWorkspaceRepository {
   final Map<String, List<ProjectClaim>> _claims = {};
   final Map<String, List<ExternalPaymentRecord>> _paymentRecords = {};
   final Map<String, List<ProjectVariation>> _variations = {};
+  final Map<String, List<OwnerDecisionItem>> _decisions = {};
+  final Map<String, ProjectChatThread> _threads = {};
+  final Map<String, List<ProjectChatMessage>> _messages = {};
+  final List<AppNotificationItem> _appNotifications = [];
+  final Set<String> _sentMessageIdempotencyKeys = {};
+  final Map<String, DigitalHandoverPackage> _handovers = {};
+  final Map<String, List<HandoverHistoryEvent>> _handoverHistory = {};
+  final Set<String> _handoverIdempotencyKeys = {};
+  final Set<String> _revokedProjects = {};
+  final Set<String> _authorizedProjectsForOwner = {
+    'colombo-villa-active',
+    'proj-colombo-residence-01',
+    'default-project',
+    'unconfirmed-project',
+    'proj-incomplete-01',
+    'proj-returned-01',
+    'proj-revised-01',
+    'proj-completed-01',
+    'proj-draft-01',
+  };
   final Map<String, int> _baselineContracts = {};
   final Map<String, int> _approvedVariations = {};
   final Map<String, int> _approvedUnforeseen = {};
@@ -33,11 +58,18 @@ class MockWorkspaceRepository implements IWorkspaceRepository {
   MockWorkspaceRepository({
     this.simulatedDelay = Duration.zero,
     Map<String, ActiveProjectModel>? initialProjects,
+    Set<String>? authorizedProjects,
   }) : _projects = {
           if (initialProjects == null)
             ActiveProjectFixture.colomboVilla.id: ActiveProjectFixture.colomboVilla,
           ...?initialProjects,
         } {
+    if (initialProjects != null) {
+      _authorizedProjectsForOwner.addAll(initialProjects.keys);
+    }
+    if (authorizedProjects != null) {
+      _authorizedProjectsForOwner.addAll(authorizedProjects);
+    }
     _initializeSeedData();
   }
 
@@ -750,6 +782,820 @@ class MockWorkspaceRepository implements IWorkspaceRepository {
         version: 1,
         createdAt: DateTime(2026, 2, 1, 10, 0),
         appliedToContract: false,
+      ),
+    ];
+
+    // ==========================================
+    // M6-18: SEED MATERIAL & FINISH DECISIONS
+    // ==========================================
+    _decisions[colomboId] = [
+      OwnerDecisionItem(
+        id: 'dec-01',
+        projectId: colomboId,
+        title: 'Master Bathroom Floor & Wall Tiles Package',
+        workItem: 'Tiling & Wet Area Finishes',
+        category: 'Tiles',
+        decisionType: DecisionType.curatedFinishPackage,
+        status: DecisionStatus.pending,
+        version: 1,
+        dueDate: DateTime.now().add(const Duration(days: 3)),
+        createdAt: DateTime(2026, 2, 15, 10, 0),
+        contractorContext:
+            'Four curated options submitted based on approved architectural palette. Allowance in contract is LKR 7,000/sqm.',
+        options: const [
+          DecisionOption(
+            id: 'opt-01',
+            name: 'Italian Statuario Glazed Porcelain (600x600mm)',
+            brand: 'Marazzi Italy',
+            details: 'Rectified edge, R10 slip resistance, anti-stain nano seal finish.',
+            unitPriceCents: 850000, // LKR 8,500.00
+            costVarianceCents: 150000, // + LKR 1,500.00
+            isRecommended: true,
+            imageUrl: 'assets/images/tile_statuario.jpg',
+            specificationSheetName: 'marazzi_statuario_spec.pdf',
+          ),
+          DecisionOption(
+            id: 'opt-02',
+            name: 'Spanish Concrete Light Grey Matte Porcelain (600x1200mm)',
+            brand: 'Porcelanosa Spain',
+            details: 'Large format porcelain slab, seamless joint installation.',
+            unitPriceCents: 720000, // LKR 7,200.00
+            costVarianceCents: 20000, // + LKR 200.00
+            isRecommended: false,
+            imageUrl: 'assets/images/tile_spanish_grey.jpg',
+            specificationSheetName: 'porcelanosa_concrete_spec.pdf',
+          ),
+          DecisionOption(
+            id: 'opt-03',
+            name: 'Lanka Tile High-Traffic Homogeneous Ceramic (300x600mm)',
+            brand: 'Lanka Tiles PLC',
+            details: 'Local commercial grade vitrified ceramic tile, high abrasion resistance.',
+            unitPriceCents: 500000, // LKR 5,000.00
+            costVarianceCents: -200000, // - LKR 2,000.00 net saving
+            isRecommended: false,
+            imageUrl: 'assets/images/tile_lanka.jpg',
+            specificationSheetName: 'lanka_tiles_spec.pdf',
+          ),
+          DecisionOption(
+            id: 'opt-04',
+            name: 'Rocell Anthracite Textured Slate Porcelain (600x600mm)',
+            brand: 'Rocell Ceramic',
+            details: 'Textured natural stone appearance, matched budget allowance.',
+            unitPriceCents: 700000, // LKR 7,000.00
+            costVarianceCents: 0, // Exactly at allowance
+            isRecommended: false,
+            imageUrl: 'assets/images/tile_rocell.jpg',
+            specificationSheetName: 'rocell_slate_spec.pdf',
+          ),
+        ],
+      ),
+      OwnerDecisionItem(
+        id: 'dec-02',
+        projectId: colomboId,
+        title: 'Powder Room Sanitaryware & Tapware Set',
+        workItem: 'Plumbing & Sanitary Fixtures',
+        category: 'Sanitaryware',
+        decisionType: DecisionType.curatedFinishPackage,
+        status: DecisionStatus.pending,
+        version: 1,
+        dueDate: DateTime.now().add(const Duration(days: 7)),
+        createdAt: DateTime(2026, 2, 18, 14, 30),
+        contractorContext:
+            'Selection between brushed brass modern mixer or chrome European standard fixture.',
+        options: const [
+          DecisionOption(
+            id: 'opt-san-01',
+            name: 'Kohler Purist Single-Handle Brushed Brass Mixer',
+            brand: 'Kohler USA',
+            details: 'Ceramic disc valves, vibrant modern brass finish with pop-up drain.',
+            unitPriceCents: 4500000, // LKR 45,000.00
+            costVarianceCents: 500000, // + LKR 5,000.00
+            isRecommended: true,
+            imageUrl: 'assets/images/kohler_purist.jpg',
+          ),
+          DecisionOption(
+            id: 'opt-san-02',
+            name: 'Grohe Essence Single-Lever Chrome Basin Tap',
+            brand: 'Grohe Germany',
+            details: 'SilkMove 28mm ceramic cartridge, StarLight chrome finish.',
+            unitPriceCents: 3800000, // LKR 38,000.00
+            costVarianceCents: -200000, // - LKR 2,000.00
+            isRecommended: false,
+            imageUrl: 'assets/images/grohe_essence.jpg',
+          ),
+        ],
+      ),
+      OwnerDecisionItem(
+        id: 'dec-03',
+        projectId: colomboId,
+        title: 'Foundation Grade 30 Ready-Mix Concrete Specification',
+        workItem: 'Substructure & Foundation',
+        category: 'Structural',
+        decisionType: DecisionType.standardMaterialSpec,
+        status: DecisionStatus.pending,
+        version: 1,
+        dueDate: DateTime.now().add(const Duration(days: 2)),
+        createdAt: DateTime(2026, 2, 20, 8, 0),
+        contractorContext:
+            'Technical engineering specification submitted for foundation ground beam casting.',
+        standardSpecDescription:
+            'C30/37 (4350 psi) ready-mix concrete with sulphate-resisting Portland cement (SRPC) conforming to BS 8500-2 for coastal saline soil conditions. Minimum slump 125mm with high-range water reducer.',
+        productReference: 'Tokyo Supermix C30/37 Marine Grade SRPC',
+        technicalComplianceNotes:
+            'Tested for chloride permeability and 28-day cylinder compressive strength test certificate supplied.',
+      ),
+      OwnerDecisionItem(
+        id: 'dec-04',
+        projectId: colomboId,
+        title: 'High-Yield Tor Steel Rebar Procurement & Advance',
+        workItem: 'Reinforced Concrete Superstructure',
+        category: 'Structural',
+        decisionType: DecisionType.standardMaterialSpec,
+        status: DecisionStatus.approved,
+        version: 1,
+        dueDate: DateTime(2026, 2, 10, 17, 0),
+        createdAt: DateTime(2026, 2, 1, 9, 0),
+        decidedAt: DateTime(2026, 2, 5, 11, 0),
+        contractorContext:
+            'Approved 500W grade thermo-mechanically treated (TMT) steel reinforcement bars. Advance payment required for mill dispatch.',
+        standardSpecDescription:
+            'Melwa/Lanwa Grade 500W TMT high-yield deformed bars conforming to SLS 375:2009. Total lot requirement: 14.5 metric tons.',
+        productReference: 'Melwa Supreme 500W SLS Certified',
+        technicalComplianceNotes: 'Yield strength >= 500 MPa, elongation >= 14.5%. Mill test certificates provided.',
+        requiresAdvancePayment: true,
+        advanceAmountCents: 75000000, // LKR 750,000.00
+        advanceReferenceNumber: 'TXN-MAT-9901',
+        advanceDateSent: DateTime(2026, 2, 7, 14, 15),
+        advanceReceiptName: 'CommercialBank_Slip_TXN9901.pdf',
+        contractorBankVerified: false, // In Transit / Awaiting PM bank receipt confirmation
+      ),
+      OwnerDecisionItem(
+        id: 'dec-05',
+        projectId: colomboId,
+        title: 'Living Room Internal Acrylic Emulsion Paint',
+        workItem: 'Finishes & Painting',
+        category: 'Paint',
+        decisionType: DecisionType.curatedFinishPackage,
+        status: DecisionStatus.approved,
+        version: 2,
+        dueDate: DateTime(2026, 2, 1, 17, 0),
+        createdAt: DateTime(2026, 1, 20, 10, 0),
+        decidedAt: DateTime(2026, 1, 24, 16, 20),
+        contractorContext: 'Owner selected Dulux Pearl White on revised option palette v2.',
+        options: const [
+          DecisionOption(
+            id: 'opt-paint-01',
+            name: 'Dulux Weathershield Interior Pearl White (Matt)',
+            brand: 'Dulux AkzoNobel',
+            details: 'Washable anti-bacterial emulsion with low VOC.',
+            unitPriceCents: 320000,
+            costVarianceCents: 0,
+            isRecommended: true,
+          ),
+          DecisionOption(
+            id: 'opt-paint-02',
+            name: 'Nippon Paint EasyWash Warm White',
+            brand: 'Nippon Paint',
+            details: 'Stain resistant interior formula with eggshell finish.',
+            unitPriceCents: 300000,
+            costVarianceCents: -20000,
+            isRecommended: false,
+          ),
+        ],
+        selectedOptionId: 'opt-paint-01',
+        ownerSelectionNotes: 'Preferred pearl white matte tone matching interior ceiling wood accents.',
+      ),
+      OwnerDecisionItem(
+        id: 'dec-06',
+        projectId: colomboId,
+        title: 'Exterior Perimeter Gate Decorative Wrought Iron',
+        workItem: 'External Works & Boundary',
+        category: 'Metalwork',
+        decisionType: DecisionType.curatedFinishPackage,
+        status: DecisionStatus.rejected,
+        version: 1,
+        dueDate: DateTime(2026, 1, 15, 17, 0),
+        createdAt: DateTime(2026, 1, 8, 9, 30),
+        decidedAt: DateTime(2026, 1, 12, 10, 15),
+        contractorContext: 'Wrought iron scroll gate design submitted by contractor.',
+        options: const [
+          DecisionOption(
+            id: 'opt-gate-01',
+            name: 'Traditional Wrought Iron Ornamental Scroll Gate',
+            brand: 'Custom Fabrication',
+            details: 'Heavy 16mm solid square bar with zinc chromate primer.',
+            unitPriceCents: 35000000,
+            costVarianceCents: 5000000,
+            isRecommended: true,
+          ),
+        ],
+        rejectionReason:
+            'Prefer powder-coated aluminum slat gate for coastal corrosion resistance rather than wrought iron.',
+      ),
+    ];
+
+    // ==========================================
+    // M6-18: SEED PROJECT CHAT THREADS & MESSAGES
+    // ==========================================
+    final threadColombo = ProjectChatThread(
+      id: 'thread-colombo-01',
+      projectId: colomboId,
+      threadType: ProjectThreadType.ownerPm,
+      title: 'Colombo Luxury Villa - Contractor PM Channel',
+      contractorName: 'Eng. Nuwan Bandara',
+      contractorRole: 'Lead Project Manager',
+      isConfirmedAgreement: true,
+      lastMessageAt: DateTime.now().subtract(const Duration(hours: 3)),
+      unreadCount: 1,
+    );
+    _threads[colomboId] = threadColombo;
+    _threads['colombo-villa-active'] = threadColombo;
+
+    _messages['thread-colombo-01'] = [
+      ProjectChatMessage(
+        id: 'msg-01',
+        threadId: 'thread-colombo-01',
+        projectId: colomboId,
+        senderId: 'pm-nuwan-01',
+        senderName: 'Eng. Nuwan Bandara',
+        senderRole: ChatSenderRole.contractorPm,
+        text: 'Good morning Mr. Perera. Site excavation completed yesterday. Foundation casting begins on Thursday.',
+        createdAt: DateTime.now().subtract(const Duration(days: 2, hours: 4)),
+        deliveryState: MessageDeliveryState.read,
+      ),
+      ProjectChatMessage(
+        id: 'msg-02',
+        threadId: 'thread-colombo-01',
+        projectId: colomboId,
+        senderId: 'owner-charan-01',
+        senderName: 'Charan Perera',
+        senderRole: ChatSenderRole.owner,
+        text: 'Thank you Nuwan. Please ensure soil compaction test reports are uploaded to the documents tab before pouring.',
+        createdAt: DateTime.now().subtract(const Duration(days: 2, hours: 2)),
+        deliveryState: MessageDeliveryState.read,
+      ),
+      ProjectChatMessage(
+        id: 'msg-03',
+        threadId: 'thread-colombo-01',
+        projectId: colomboId,
+        senderId: 'pm-nuwan-01',
+        senderName: 'Eng. Nuwan Bandara',
+        senderRole: ChatSenderRole.contractorPm,
+        text: 'Understood. The certified laboratory soil compaction report has been uploaded to the Documents Vault.',
+        createdAt: DateTime.now().subtract(const Duration(days: 1)),
+        deliveryState: MessageDeliveryState.read,
+      ),
+      ProjectChatMessage(
+        id: 'msg-04',
+        threadId: 'thread-colombo-01',
+        projectId: colomboId,
+        senderId: 'owner-charan-01',
+        senderName: 'Charan Perera',
+        senderRole: ChatSenderRole.owner,
+        text: 'வணக்கம், மாஸ்டர் பாத்ரூம் டைல்ஸ் தெரிவு செய்ய வேண்டிய முடிவு வந்துள்ளதா?',
+        createdAt: DateTime.now().subtract(const Duration(hours: 5)),
+        deliveryState: MessageDeliveryState.read,
+        translations: const {
+          'en': 'Hello, has the decision for master bathroom tiles arrived?',
+          'ta': 'வணக்கம், மாஸ்டர் பாத்ரூம் டைல்ஸ் தெரிவு செய்ய வேண்டிய முடிவு வந்துள்ளதா?',
+          'si': 'ආයුබෝවන්, ප්‍රධාන නාන කාමරයේ ටයිල් තෝරාගැනීමේ තීරණය ලැබී තිබේද?',
+        },
+      ),
+      ProjectChatMessage(
+        id: 'msg-05',
+        threadId: 'thread-colombo-01',
+        projectId: colomboId,
+        senderId: 'pm-nuwan-01',
+        senderName: 'Eng. Nuwan Bandara',
+        senderRole: ChatSenderRole.contractorPm,
+        text: 'ඔව්, තෝරාගත් ටයිල් සාම්පල 4ක් තීරණ මධ්‍යස්ථානයේ පළ කර ඇත.',
+        createdAt: DateTime.now().subtract(const Duration(hours: 4)),
+        deliveryState: MessageDeliveryState.read,
+        translations: const {
+          'en': 'Yes, 4 selected tile samples have been published in the Decision Centre.',
+          'ta': 'ஆம், 4 தெரிவு செய்யப்பட்ட டைல்ஸ் மாதிரிகள் முடிவு மையத்தில் வெளியிடப்பட்டுள்ளன.',
+          'si': 'ඔව්, තෝරාගත් ටයිල් සාම්පල 4ක් තීරණ මධ්‍යස්ථානයේ පළ කර ඇත.',
+        },
+      ),
+      ProjectChatMessage(
+        id: 'msg-06',
+        threadId: 'thread-colombo-01',
+        projectId: colomboId,
+        senderId: 'pm-nuwan-01',
+        senderName: 'Eng. Nuwan Bandara',
+        senderRole: ChatSenderRole.contractorPm,
+        text: 'Please review the tile package by Friday so procurement lead time is not affected.',
+        createdAt: DateTime.now().subtract(const Duration(hours: 3)),
+        deliveryState: MessageDeliveryState.sent,
+        attachments: const [
+          MessageAttachment(
+            id: 'att-01',
+            name: 'marazzi_tile_catalog_extract.pdf',
+            fileType: 'application/pdf',
+            fileSizeBytes: 2450000,
+            url: 'https://storage.buildzync.lk/docs/marazzi_spec.pdf',
+          ),
+        ],
+      ),
+    ];
+
+    // Seed Unconfirmed Project Thread (agreement unconfirmed -> composer locked!)
+    final threadUnconfirmed = ProjectChatThread(
+      id: 'thread-unconfirmed-01',
+      projectId: 'unconfirmed-project',
+      threadType: ProjectThreadType.ownerPm,
+      title: 'Unconfirmed Project Chat Channel',
+      contractorName: 'Eng. Kasun Silva',
+      contractorRole: 'Site Engineer',
+      isConfirmedAgreement: false, // Locked until dual contract agreement confirmed!
+      lastMessageAt: DateTime.now().subtract(const Duration(days: 1)),
+      unreadCount: 0,
+    );
+    _threads['unconfirmed-project'] = threadUnconfirmed;
+    _messages['thread-unconfirmed-01'] = [];
+
+    // ==========================================
+    // M6-18: SEED NOTIFICATION CENTRE INBOX
+    // ==========================================
+    _appNotifications.addAll([
+      AppNotificationItem(
+        id: 'notif-01',
+        recipientId: 'owner-charan-01',
+        projectId: colomboId,
+        title: 'Material Decision Required',
+        message: 'Master Bathroom Tile package requires your selection by Friday.',
+        category: NotificationCategory.approvals,
+        createdAt: DateTime.now().subtract(const Duration(hours: 2)),
+        isRead: false,
+        targetRoute: '/project/$colomboId/actions/decisions/dec-01',
+        targetType: NotificationTargetType.decision,
+        targetId: 'dec-01',
+      ),
+      AppNotificationItem(
+        id: 'notif-02',
+        recipientId: 'owner-charan-01',
+        projectId: colomboId,
+        title: 'Milestone Claim Submitted',
+        message: 'Claim #CLM-002 for Substructure casting submitted for LKR 1,200,000.',
+        category: NotificationCategory.finance,
+        createdAt: DateTime.now().subtract(const Duration(hours: 6)),
+        isRead: false,
+        targetRoute: '/project/$colomboId/finance/claim/clm-02',
+        targetType: NotificationTargetType.claim,
+        targetId: 'clm-02',
+      ),
+      AppNotificationItem(
+        id: 'notif-03',
+        recipientId: 'owner-charan-01',
+        projectId: colomboId,
+        title: 'New Contractor Message',
+        message: 'Eng. Nuwan Bandara: Please review the tile package by Friday...',
+        category: NotificationCategory.chat,
+        createdAt: DateTime.now().subtract(const Duration(hours: 3)),
+        isRead: false,
+        targetRoute: '/project/$colomboId/actions/messages',
+        targetType: NotificationTargetType.message,
+        targetId: 'msg-06',
+      ),
+      AppNotificationItem(
+        id: 'notif-04',
+        recipientId: 'owner-charan-01',
+        projectId: colomboId,
+        title: 'Tender Quotation Received',
+        message: 'New quotation received from Apex Builders for review.',
+        category: NotificationCategory.tender,
+        createdAt: DateTime.now().subtract(const Duration(days: 1)),
+        isRead: true,
+        readAt: DateTime.now().subtract(const Duration(hours: 18)),
+        targetRoute: '/projects/$colomboId/quotations',
+        targetType: NotificationTargetType.externalInvalid,
+      ),
+      AppNotificationItem(
+        id: 'notif-05',
+        recipientId: 'owner-charan-01',
+        projectId: 'project-beta-restricted', // Foreign project!
+        title: 'Restricted Project Notification Test',
+        message: 'Attempted deep-link access to restricted Project Beta.',
+        category: NotificationCategory.approvals,
+        createdAt: DateTime.now().subtract(const Duration(hours: 12)),
+        isRead: false,
+        targetRoute: '/project/project-beta-restricted/actions/decisions/dec-99',
+        targetType: NotificationTargetType.decision,
+        targetId: 'dec-99',
+      ),
+      AppNotificationItem(
+        id: 'notif-06',
+        recipientId: 'owner-charan-01',
+        projectId: colomboId,
+        title: 'External URL Phishing Attempt Test',
+        message: 'Notification containing malicious external URL redirect.',
+        category: NotificationCategory.general,
+        createdAt: DateTime.now().subtract(const Duration(days: 2)),
+        isRead: false,
+        targetRoute: 'https://malicious-phishing.com/steal-creds',
+        targetType: NotificationTargetType.externalInvalid,
+      ),
+    ]);
+
+    // ========================================================
+    // M8-03: DIGITAL HANDOVER SEED FIXTURES (PROJECTS A through E)
+    // ========================================================
+
+    // Common Documents
+    final warrantyDocs = [
+      HandoverDocument(
+        id: 'doc-w-01',
+        title: '10-Year Structural Guarantee Certificate.pdf',
+        documentType: '10-Year Warranty Certificate',
+        category: 'warranty',
+        version: 'v1.0',
+        publicationDate: DateTime.now().subtract(const Duration(days: 5)),
+        authorOrIssuer: 'PrimeBuild Construction Ltd & CIDA Qualified Signatory',
+        subtitle: 'Certified contractor structural integrity guarantee covering foundation, columns and beams.',
+      ),
+      HandoverDocument(
+        id: 'doc-w-02',
+        title: 'Roof Waterproofing 10-Year Warranty.pdf',
+        documentType: '10-Year Warranty Certificate',
+        category: 'warranty',
+        version: 'v1.0',
+        publicationDate: DateTime.now().subtract(const Duration(days: 6)),
+        authorOrIssuer: 'Sika Sri Lanka (Pvt) Ltd',
+        subtitle: 'Certified applicator polymer membrane and slab waterproofing guarantee.',
+      ),
+    ];
+
+    final asBuiltDocs = [
+      HandoverDocument(
+        id: 'doc-ab-01',
+        title: 'As-Built Architectural Plans.pdf',
+        documentType: 'As-Built Architectural Drawing',
+        category: 'asBuilt',
+        version: 'v2.1',
+        publicationDate: DateTime.now().subtract(const Duration(days: 4)),
+        authorOrIssuer: 'ArchDesign Studio (Chartered Architects)',
+        subtitle: 'Final as-constructed spatial plans with room dimensions and door schedules.',
+      ),
+      HandoverDocument(
+        id: 'doc-ab-02',
+        title: 'As-Built MEP Layout & Conduits.pdf',
+        documentType: 'As-Built MEP Drawing',
+        category: 'asBuilt',
+        version: 'v2.0',
+        publicationDate: DateTime.now().subtract(const Duration(days: 4)),
+        authorOrIssuer: 'Eng. Consultants Lanka',
+        subtitle: 'Electrical, water supply, and sewer lines as built on site.',
+      ),
+    ];
+
+    final manualDocs = [
+      HandoverDocument(
+        id: 'doc-m-01',
+        title: 'Solar PV & Hybrid Inverter Manual.pdf',
+        documentType: 'Operation & Maintenance Manual',
+        category: 'manual',
+        version: 'v1.0',
+        publicationDate: DateTime.now().subtract(const Duration(days: 7)),
+        authorOrIssuer: 'SolarTech Lanka',
+        subtitle: 'Operating instructions, circuit breaker safety switches, and inverter maintenance.',
+      ),
+      HandoverDocument(
+        id: 'doc-m-02',
+        title: 'Pressure Booster Pump Guide.pdf',
+        documentType: 'Operation & Maintenance Manual',
+        category: 'manual',
+        version: 'v1.0',
+        publicationDate: DateTime.now().subtract(const Duration(days: 7)),
+        authorOrIssuer: 'Grundfos Lanka',
+        subtitle: 'Routine maintenance and filter cleaning instructions.',
+      ),
+    ];
+
+    // Project A: Published Ready Handover Package (All required items complete, eligible for Ack)
+    _handovers['proj-colombo-residence-01'] = DigitalHandoverPackage(
+      id: 'handover-colombo-01',
+      projectId: 'proj-colombo-residence-01',
+      version: 1,
+      status: HandoverStatus.published,
+      submissionDate: DateTime.now().subtract(const Duration(days: 3)),
+      publishedAt: DateTime.now().subtract(const Duration(days: 3)),
+      title: 'Handover Dossier — Colombo Villa Residence',
+      dossierSummary:
+          'Official Handover Dossier containing municipal authority certificates, structural engineer compliance sign-offs, as-built technical drawings, and transferrable manufacturer warranties.',
+      checklistItems: [
+        const HandoverChecklistItem(
+          id: 'chk-01',
+          title: 'Certificate of Conformity (COC)',
+          description: 'Municipal Council compliance certificate',
+          isCompleted: true,
+          isRequired: true,
+          documentTitle: 'COC-Kandy-2026.pdf',
+          documentType: 'Statutory Compliance Record',
+          authorOrIssuer: 'Municipal Council of Kandy',
+        ),
+        const HandoverChecklistItem(
+          id: 'chk-02',
+          title: 'Structural Engineer Sign-off',
+          description: 'Chartered Structural Engineer final certification',
+          isCompleted: true,
+          isRequired: true,
+          documentTitle: 'Structural-Signoff-Final.pdf',
+          documentType: 'Engineering Sign-off',
+          authorOrIssuer: 'Chartered Lead Engineer',
+        ),
+        const HandoverChecklistItem(
+          id: 'chk-03',
+          title: 'MEP Compliance Certificates',
+          description: 'Electrical wiring & plumbing pressure tests',
+          isCompleted: true,
+          isRequired: true,
+          documentTitle: 'MEP-Testing-Signoff.pdf',
+          documentType: 'Testing Certificate',
+          authorOrIssuer: 'Chartered MEP Consultant',
+        ),
+        const HandoverChecklistItem(
+          id: 'chk-04',
+          title: 'Fire Safety Clearance',
+          description: 'Fire & Rescue Services clearance',
+          isCompleted: true,
+          isRequired: true,
+          documentTitle: 'Fire-Clearance-2026.pdf',
+          documentType: 'Safety Clearance',
+          authorOrIssuer: 'Fire & Rescue Services Dept',
+        ),
+        const HandoverChecklistItem(
+          id: 'chk-05',
+          title: 'Key Handover & Smart Lock Codes',
+          description: 'Physical brass keys and digital lock master codes',
+          isCompleted: true,
+          isRequired: false,
+        ),
+      ],
+      warrantyDocuments: warrantyDocs,
+      asBuiltDrawings: asBuiltDocs,
+      operationManuals: manualDocs,
+      outstandingDefects: const [],
+    );
+
+    _handoverHistory['proj-colombo-residence-01'] = [
+      HandoverHistoryEvent(
+        id: 'h-ev-01',
+        packageId: 'handover-colombo-01',
+        version: 1,
+        eventType: HandoverEventType.prepared,
+        actorRole: 'Contractor PM',
+        timestamp: DateTime.now().subtract(const Duration(days: 4)),
+        summary: 'Handover dossier compiled with municipal COC and engineer sign-offs.',
+      ),
+      HandoverHistoryEvent(
+        id: 'h-ev-02',
+        packageId: 'handover-colombo-01',
+        version: 1,
+        eventType: HandoverEventType.published,
+        actorRole: 'Contractor PM',
+        timestamp: DateTime.now().subtract(const Duration(days: 3)),
+        summary: 'Handover Package 1 published for Owner formal review.',
+      ),
+    ];
+
+    // Project B: Incomplete Package (Required item incomplete -> Ack blocked)
+    _handovers['proj-incomplete-01'] = DigitalHandoverPackage(
+      id: 'handover-incomplete-01',
+      projectId: 'proj-incomplete-01',
+      version: 1,
+      status: HandoverStatus.published,
+      submissionDate: DateTime.now().subtract(const Duration(days: 2)),
+      publishedAt: DateTime.now().subtract(const Duration(days: 2)),
+      title: 'Handover Dossier — Incomplete Inspection',
+      dossierSummary: 'Handover dossier awaiting pending municipal inspection.',
+      checklistItems: [
+        const HandoverChecklistItem(
+          id: 'chk-inc-01',
+          title: 'Certificate of Conformity (COC)',
+          description: 'Municipal Council compliance certificate pending',
+          isCompleted: false, // Incomplete!
+          isRequired: true,
+        ),
+        const HandoverChecklistItem(
+          id: 'chk-inc-02',
+          title: 'Structural Engineer Sign-off',
+          description: 'Chartered Structural Engineer final certification',
+          isCompleted: true,
+          isRequired: true,
+        ),
+      ],
+      warrantyDocuments: [warrantyDocs.first],
+      asBuiltDrawings: [asBuiltDocs.first],
+      outstandingDefects: const [
+        'Defect #14: External porch drainage slope rectification pending',
+      ],
+    );
+
+    _handoverHistory['proj-incomplete-01'] = [
+      HandoverHistoryEvent(
+        id: 'h-ev-inc-01',
+        packageId: 'handover-incomplete-01',
+        version: 1,
+        eventType: HandoverEventType.published,
+        actorRole: 'Contractor PM',
+        timestamp: DateTime.now().subtract(const Duration(days: 2)),
+        summary: 'Handover Package 1 published with pending COC note.',
+      ),
+    ];
+
+    // Project C: Returned Package (Owner returned for correction)
+    _handovers['proj-returned-01'] = DigitalHandoverPackage(
+      id: 'handover-returned-01',
+      projectId: 'proj-returned-01',
+      version: 1,
+      status: HandoverStatus.returnedForCompletion,
+      submissionDate: DateTime.now().subtract(const Duration(days: 5)),
+      publishedAt: DateTime.now().subtract(const Duration(days: 5)),
+      returnedAt: DateTime.now().subtract(const Duration(days: 2)),
+      returnReason: 'Please complete pending drainage inspection and resolve plaster hairline cracks.',
+      title: 'Handover Dossier — Hillside Villa',
+      dossierSummary: 'Returned package awaiting contractor rectification.',
+      checklistItems: [
+        const HandoverChecklistItem(
+          id: 'chk-ret-01',
+          title: 'Certificate of Conformity (COC)',
+          isCompleted: true,
+          isRequired: true,
+        ),
+      ],
+      warrantyDocuments: warrantyDocs,
+      outstandingDefects: const [
+        'Hairline plaster cracks in living room west wall',
+      ],
+    );
+
+    _handoverHistory['proj-returned-01'] = [
+      HandoverHistoryEvent(
+        id: 'h-ev-ret-01',
+        packageId: 'handover-returned-01',
+        version: 1,
+        eventType: HandoverEventType.published,
+        actorRole: 'Contractor PM',
+        timestamp: DateTime.now().subtract(const Duration(days: 5)),
+        summary: 'Handover Package 1 published.',
+      ),
+      HandoverHistoryEvent(
+        id: 'h-ev-ret-02',
+        packageId: 'handover-returned-01',
+        version: 1,
+        eventType: HandoverEventType.returned,
+        actorRole: 'Project Owner',
+        timestamp: DateTime.now().subtract(const Duration(days: 2)),
+        summary: 'Owner returned package for rectification.',
+        details: 'Please complete pending drainage inspection and resolve plaster hairline cracks.',
+      ),
+    ];
+
+    // Project D: Revised Package Available (v1 returned, v2 published)
+    _handovers['proj-revised-01'] = DigitalHandoverPackage(
+      id: 'handover-revised-01',
+      projectId: 'proj-revised-01',
+      version: 2,
+      status: HandoverStatus.published,
+      submissionDate: DateTime.now().subtract(const Duration(days: 6)),
+      publishedAt: DateTime.now().subtract(const Duration(hours: 10)),
+      title: 'Handover Dossier — Revised Scope',
+      dossierSummary: 'Revised handover package with all defect rectifications verified.',
+      checklistItems: [
+        const HandoverChecklistItem(
+          id: 'chk-rev-01',
+          title: 'Certificate of Conformity (COC)',
+          isCompleted: true,
+          isRequired: true,
+        ),
+        const HandoverChecklistItem(
+          id: 'chk-rev-02',
+          title: 'Boundary Wall Re-plastering & Paint Sign-off',
+          description: 'Rectification of hairline cracks verified by supervisor',
+          isCompleted: true,
+          isRequired: true,
+        ),
+      ],
+      warrantyDocuments: warrantyDocs,
+      asBuiltDrawings: asBuiltDocs,
+      outstandingDefects: const [],
+    );
+
+    _handoverHistory['proj-revised-01'] = [
+      HandoverHistoryEvent(
+        id: 'h-ev-rev-01',
+        packageId: 'handover-revised-01',
+        version: 1,
+        eventType: HandoverEventType.published,
+        actorRole: 'Contractor PM',
+        timestamp: DateTime.now().subtract(const Duration(days: 6)),
+        summary: 'Handover Package 1 published.',
+      ),
+      HandoverHistoryEvent(
+        id: 'h-ev-rev-02',
+        packageId: 'handover-revised-01',
+        version: 1,
+        eventType: HandoverEventType.returned,
+        actorRole: 'Project Owner',
+        timestamp: DateTime.now().subtract(const Duration(days: 3)),
+        summary: 'Package 1 returned with defect list.',
+        details: 'Hairline cracks on boundary wall require repair.',
+      ),
+      HandoverHistoryEvent(
+        id: 'h-ev-rev-03',
+        packageId: 'handover-revised-01',
+        version: 2,
+        eventType: HandoverEventType.pmCorrected,
+        actorRole: 'Contractor PM',
+        timestamp: DateTime.now().subtract(const Duration(days: 1)),
+        summary: 'Contractor rectified defects and attached supervisor sign-off.',
+      ),
+      HandoverHistoryEvent(
+        id: 'h-ev-rev-04',
+        packageId: 'handover-revised-01',
+        version: 2,
+        eventType: HandoverEventType.revisedPublished,
+        actorRole: 'Contractor PM',
+        timestamp: DateTime.now().subtract(const Duration(hours: 10)),
+        summary: 'Handover Package 2 published for Owner re-review.',
+      ),
+    ];
+
+    // Project E: Completed Project (Owner acknowledged, backend completed, contractor reviewed)
+    _handovers['proj-completed-01'] = DigitalHandoverPackage(
+      id: 'handover-completed-01',
+      projectId: 'proj-completed-01',
+      version: 1,
+      status: HandoverStatus.completed,
+      submissionDate: DateTime.now().subtract(const Duration(days: 10)),
+      publishedAt: DateTime.now().subtract(const Duration(days: 10)),
+      acknowledgedAt: DateTime.now().subtract(const Duration(days: 2)),
+      title: 'Handover Dossier — Completed Project',
+      dossierSummary: 'Handover acknowledged, retention period begun, project marked completed.',
+      checklistItems: [
+        const HandoverChecklistItem(
+          id: 'chk-comp-01',
+          title: 'Certificate of Conformity (COC)',
+          isCompleted: true,
+          isRequired: true,
+        ),
+      ],
+      warrantyDocuments: warrantyDocs,
+      asBuiltDrawings: asBuiltDocs,
+      operationManuals: manualDocs,
+      outstandingDefects: const [],
+      ownerRating: 5.0,
+      punctualityRating: 5,
+      qualityRating: 5,
+      budgetRating: 5,
+      isReviewVerifiedByPlatform: true,
+      ownerReviewComment: 'Exceptional craftsmanship by PrimeBuild. Completed ahead of schedule with zero defect residue.',
+    );
+
+    // Project G: Unpublished Draft (Draft state, isPublishedToOwner: false -> Access Denied to Owner)
+    _handovers['proj-draft-01'] = DigitalHandoverPackage(
+      id: 'handover-draft-01',
+      projectId: 'proj-draft-01',
+      version: 1,
+      status: HandoverStatus.draft,
+      isPublishedToOwner: false,
+      submissionDate: DateTime.now(),
+      title: 'Handover Dossier — Draft Preparation',
+      dossierSummary: 'Unpublished contractor PM internal draft dossier.',
+      checklistItems: const [],
+      warrantyDocuments: const [],
+      asBuiltDrawings: const [],
+      operationManuals: const [],
+      outstandingDefects: const [],
+    );
+
+    _handoverHistory['proj-completed-01'] = [
+      HandoverHistoryEvent(
+        id: 'h-ev-comp-01',
+        packageId: 'handover-completed-01',
+        version: 1,
+        eventType: HandoverEventType.published,
+        actorRole: 'Contractor PM',
+        timestamp: DateTime.now().subtract(const Duration(days: 10)),
+        summary: 'Handover Package 1 published.',
+      ),
+      HandoverHistoryEvent(
+        id: 'h-ev-comp-02',
+        packageId: 'handover-completed-01',
+        version: 1,
+        eventType: HandoverEventType.acknowledged,
+        actorRole: 'Project Owner',
+        timestamp: DateTime.now().subtract(const Duration(days: 2)),
+        summary: 'Project Owner acknowledged Handover Package 1.',
+      ),
+      HandoverHistoryEvent(
+        id: 'h-ev-comp-03',
+        packageId: 'handover-completed-01',
+        version: 1,
+        eventType: HandoverEventType.projectCompleted,
+        actorRole: 'System',
+        timestamp: DateTime.now().subtract(const Duration(days: 2)),
+        summary: 'All backend completion gates passed. Project transitioned to Completed.',
       ),
     ];
   }
@@ -2317,6 +3163,968 @@ class MockWorkspaceRepository implements IWorkspaceRepository {
       contractorNotes: contractorNotes,
       assessedAt: DateTime.now(),
       version: newVersion ?? (target.version + 1),
+    );
+  }
+
+  // ==========================================
+  // M6-18: MATERIAL & FINISH DECISIONS IMPLEMENTATION
+  // ==========================================
+
+  @override
+  Future<List<OwnerDecisionItem>> getProjectDecisions(
+    String projectId, {
+    DecisionStatus? statusFilter,
+  }) async {
+    await _wait();
+    _checkProjectAuthorization(projectId);
+
+    final resolvedId = _resolveProjectId(projectId);
+    final list = _decisions[resolvedId] ?? _decisions['proj-colombo-residence-01'] ?? _decisions['colombo-villa-active'] ?? [];
+
+    if (statusFilter == null) {
+      return List.unmodifiable(list);
+    }
+    return List.unmodifiable(list.where((d) => d.status == statusFilter));
+  }
+
+  @override
+  Future<OwnerDecisionItem> getDecisionDetail(
+    String projectId,
+    String decisionId,
+  ) async {
+    await _wait();
+    _checkProjectAuthorization(projectId);
+
+    final resolvedId = _resolveProjectId(projectId);
+    final list = _decisions[resolvedId] ?? _decisions['proj-colombo-residence-01'] ?? _decisions['colombo-villa-active'] ?? [];
+
+    final decision = list.cast<OwnerDecisionItem?>().firstWhere(
+          (d) => d?.id == decisionId,
+          orElse: () => null,
+        );
+
+    if (decision == null) {
+      throw NotFoundException('Decision item "$decisionId" not found in project $projectId.');
+    }
+    return decision;
+  }
+
+  @override
+  Future<OwnerDecisionItem> selectDecisionOption({
+    required String projectId,
+    required String decisionId,
+    required int version,
+    required String optionId,
+    String? notes,
+  }) async {
+    await _wait();
+    _checkProjectAuthorization(projectId);
+
+    final resolvedId = _resolveProjectId(projectId);
+    final list = _decisions[resolvedId] ?? _decisions['proj-colombo-residence-01'] ?? _decisions['colombo-villa-active'] ?? [];
+    final idx = list.indexWhere((d) => d.id == decisionId);
+
+    if (idx == -1) {
+      throw NotFoundException('Decision item "$decisionId" not found.');
+    }
+
+    final current = list[idx];
+
+    // Optimistic concurrency check: exact version matching
+    if (current.version != version) {
+      throw const ConflictException(
+        'Stale decision version. Another update has been published. Please refresh.',
+      );
+    }
+
+    // Verify option exists in curated set
+    final optionExists = current.options.any((opt) => opt.id == optionId);
+    if (!optionExists) {
+      throw ArgumentError('Option "$optionId" does not exist in decision option set.');
+    }
+
+    final updated = current.copyWith(
+      status: DecisionStatus.approved,
+      selectedOptionId: optionId,
+      ownerSelectionNotes: notes,
+      decidedAt: DateTime.now(),
+      version: current.version + 1,
+    );
+
+    list[idx] = updated;
+    return updated;
+  }
+
+  @override
+  Future<OwnerDecisionItem> rejectDecisionOptions({
+    required String projectId,
+    required String decisionId,
+    required int version,
+    required String reason,
+  }) async {
+    await _wait();
+    _checkProjectAuthorization(projectId);
+
+    if (reason.trim().isEmpty) {
+      throw ArgumentError('Rejection reason cannot be empty.');
+    }
+
+    final resolvedId = _resolveProjectId(projectId);
+    final list = _decisions[resolvedId] ?? _decisions['proj-colombo-residence-01'] ?? _decisions['colombo-villa-active'] ?? [];
+    final idx = list.indexWhere((d) => d.id == decisionId);
+
+    if (idx == -1) {
+      throw NotFoundException('Decision item "$decisionId" not found.');
+    }
+
+    final current = list[idx];
+
+    if (current.version != version) {
+      throw const ConflictException(
+        'Stale decision version. Another update has been published. Please refresh.',
+      );
+    }
+
+    final updated = current.copyWith(
+      status: DecisionStatus.rejected,
+      rejectionReason: reason.trim(),
+      decidedAt: DateTime.now(),
+      version: current.version + 1,
+    );
+
+    list[idx] = updated;
+    return updated;
+  }
+
+  @override
+  Future<OwnerDecisionItem> decideStandardMaterial({
+    required String projectId,
+    required String decisionId,
+    required int version,
+    required bool approve,
+    String? notes,
+    String? rejectionReason,
+  }) async {
+    await _wait();
+    _checkProjectAuthorization(projectId);
+
+    if (!approve && (rejectionReason == null || rejectionReason.trim().isEmpty)) {
+      throw ArgumentError('Rejection reason is required when rejecting a standard specification.');
+    }
+
+    final resolvedId = _resolveProjectId(projectId);
+    final list = _decisions[resolvedId] ?? _decisions['proj-colombo-residence-01'] ?? _decisions['colombo-villa-active'] ?? [];
+    final idx = list.indexWhere((d) => d.id == decisionId);
+
+    if (idx == -1) {
+      throw NotFoundException('Decision item "$decisionId" not found.');
+    }
+
+    final current = list[idx];
+
+    if (current.version != version) {
+      throw const ConflictException(
+        'Stale decision version. Another update has been published. Please refresh.',
+      );
+    }
+
+    final updated = current.copyWith(
+      status: approve ? DecisionStatus.approved : DecisionStatus.rejected,
+      ownerSelectionNotes: notes,
+      rejectionReason: approve ? null : rejectionReason?.trim(),
+      decidedAt: DateTime.now(),
+      version: current.version + 1,
+    );
+
+    list[idx] = updated;
+    return updated;
+  }
+
+  @override
+  Future<OwnerDecisionItem> recordMaterialAdvancePaymentSent({
+    required String projectId,
+    required String decisionId,
+    required int version,
+    required int amountCents,
+    required String referenceNumber,
+    required DateTime dateSent,
+    String? receiptName,
+    String? note,
+  }) async {
+    await _wait();
+    _checkProjectAuthorization(projectId);
+
+    if (amountCents <= 0) {
+      throw ArgumentError('Advance amount must be greater than zero.');
+    }
+    if (referenceNumber.trim().isEmpty) {
+      throw ArgumentError('Reference number cannot be empty.');
+    }
+
+    final resolvedId = _resolveProjectId(projectId);
+    final list = _decisions[resolvedId] ?? _decisions['proj-colombo-residence-01'] ?? _decisions['colombo-villa-active'] ?? [];
+    final idx = list.indexWhere((d) => d.id == decisionId);
+
+    if (idx == -1) {
+      throw NotFoundException('Decision item "$decisionId" not found.');
+    }
+
+    final current = list[idx];
+
+    if (current.version != version) {
+      throw const ConflictException('Stale decision version. Please refresh.');
+    }
+
+    final updated = current.copyWith(
+      status: DecisionStatus.paymentSent,
+      advanceAmountCents: amountCents,
+      advanceReferenceNumber: referenceNumber.trim(),
+      advanceDateSent: dateSent,
+      advanceReceiptName: receiptName,
+      contractorBankVerified: false,
+      version: current.version + 1,
+    );
+
+    list[idx] = updated;
+    return updated;
+  }
+
+  @override
+  Future<void> simulatePmVerifyMaterialAdvancePayment({
+    required String projectId,
+    required String decisionId,
+    required int verifiedAmountCents,
+    String? receiptNumber,
+  }) async {
+    await _wait();
+    final resolvedId = _resolveProjectId(projectId);
+    final list = _decisions[resolvedId] ?? _decisions['proj-colombo-residence-01'] ?? _decisions['colombo-villa-active'] ?? [];
+    final idx = list.indexWhere((d) => d.id == decisionId);
+
+    if (idx != -1) {
+      final current = list[idx];
+      list[idx] = current.copyWith(
+        status: DecisionStatus.paidAcknowledged,
+        contractorBankVerified: true,
+        contractorReceiptNumber: receiptNumber ?? 'RCPT-ADV-V889',
+        version: current.version + 1,
+      );
+    }
+  }
+
+  @override
+  Future<void> simulatePmPublishRevisedDecision({
+    required String projectId,
+    required String decisionId,
+    required List<DecisionOption> newOptions,
+    required int newVersion,
+  }) async {
+    await _wait();
+    final resolvedId = _resolveProjectId(projectId);
+    final list = _decisions[resolvedId] ?? _decisions['proj-colombo-residence-01'] ?? _decisions['colombo-villa-active'] ?? [];
+    final idx = list.indexWhere((d) => d.id == decisionId);
+
+    if (idx != -1) {
+      final current = list[idx];
+      list[idx] = current.copyWith(
+        options: newOptions,
+        version: newVersion,
+        status: DecisionStatus.pending,
+        clearSelectedOptionId: true,
+        clearRejectionReason: true,
+      );
+    }
+  }
+
+  // ==========================================
+  // M6-18: PROJECT CHAT & MESSAGING IMPLEMENTATION
+  // ==========================================
+
+  @override
+  Future<ProjectChatThread> getProjectChatThread(String projectId) async {
+    await _wait();
+    _checkProjectAuthorization(projectId);
+
+    final resolvedId = _resolveProjectId(projectId);
+    final thread = _threads[resolvedId];
+
+    if (thread == null) {
+      throw NotFoundException('Chat thread for project "$projectId" not found.');
+    }
+    return thread.copyWith(projectId: projectId);
+  }
+
+  @override
+  Future<List<ProjectChatMessage>> getChatMessages(
+    String projectId,
+    String threadId, {
+    int limit = 50,
+    String? beforeMessageId,
+  }) async {
+    await _wait();
+    _checkProjectAuthorization(projectId);
+
+    // SECURITY INVARIANT: Owner cannot access internal contractor team chat
+    if (threadId.contains('internal')) {
+      throw const ForbiddenException(
+        'Internal contractor team chat is strictly restricted from Owner access.',
+      );
+    }
+
+    final messages = _messages[threadId] ?? [];
+    // Sort chronologically ascending
+    final sorted = List<ProjectChatMessage>.from(messages)
+      ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+
+    if (beforeMessageId != null) {
+      final idx = sorted.indexWhere((m) => m.id == beforeMessageId);
+      if (idx > 0) {
+        final start = (idx - limit).clamp(0, idx);
+        return List.unmodifiable(sorted.sublist(start, idx));
+      } else if (idx == 0) {
+        return const [];
+      }
+    }
+
+    if (sorted.length > limit) {
+      return List.unmodifiable(sorted.sublist(sorted.length - limit));
+    }
+
+    return List.unmodifiable(sorted);
+  }
+
+  @override
+  Future<ProjectChatMessage> sendChatMessage({
+    required String projectId,
+    required String threadId,
+    required String text,
+    String? idempotencyKey,
+    List<MessageAttachment>? attachments,
+  }) async {
+    await _wait();
+    _checkProjectAuthorization(projectId);
+
+    // Network error simulation
+    if (projectId == 'network-error-project') {
+      throw const NetworkException('Unable to send chat message. Network connection lost.');
+    }
+
+    final thread = _threads[_resolveProjectId(projectId)];
+    if (thread == null) {
+      throw NotFoundException('Chat thread not found for project $projectId.');
+    }
+
+    // CONFIRMED AGREEMENT GATE: Chat sending locked if isConfirmed == false
+    if (!thread.isConfirmedAgreement) {
+      throw StateError(
+        'Project chat sending is locked until Owner and Contractor agreements are mutually confirmed.',
+      );
+    }
+
+    // Validation: cannot send empty message without attachments
+    final trimmed = text.trim();
+    if (trimmed.isEmpty && (attachments == null || attachments.isEmpty)) {
+      throw ArgumentError('Cannot send an empty message.');
+    }
+
+    // Idempotency check: duplicate send prevention
+    if (idempotencyKey != null && _sentMessageIdempotencyKeys.contains(idempotencyKey)) {
+      final existingList = _messages[threadId] ?? [];
+      final existing = existingList.firstWhere(
+        (m) => m.idempotencyKey == idempotencyKey,
+        orElse: () => throw StateError('Duplicate message idempotency conflict.'),
+      );
+      return existing;
+    }
+
+    final newId = 'msg-${DateTime.now().millisecondsSinceEpoch}';
+    final newMessage = ProjectChatMessage(
+      id: newId,
+      threadId: threadId,
+      projectId: projectId,
+      senderId: 'owner-charan-01',
+      senderName: 'Charan Perera',
+      senderRole: ChatSenderRole.owner,
+      text: trimmed,
+      createdAt: DateTime.now(),
+      deliveryState: MessageDeliveryState.sent,
+      idempotencyKey: idempotencyKey,
+      attachments: attachments ?? const [],
+    );
+
+    if (!_messages.containsKey(threadId)) {
+      _messages[threadId] = [];
+    }
+    _messages[threadId]!.add(newMessage);
+
+    if (idempotencyKey != null) {
+      _sentMessageIdempotencyKeys.add(idempotencyKey);
+    }
+
+    // Update thread last message timestamp
+    _threads[_resolveProjectId(projectId)] = thread.copyWith(
+      lastMessageAt: newMessage.createdAt,
+    );
+
+    return newMessage;
+  }
+
+  @override
+  Future<String> translateChatMessage({
+    required String projectId,
+    required String threadId,
+    required String messageId,
+    required String targetLanguage,
+  }) async {
+    await _wait();
+    _checkProjectAuthorization(projectId);
+
+    final list = _messages[threadId] ?? [];
+    final message = list.firstWhere(
+      (m) => m.id == messageId,
+      orElse: () => throw NotFoundException('Message "$messageId" not found.'),
+    );
+
+    // If pre-translated, return cached translation
+    if (message.translations.containsKey(targetLanguage.toLowerCase())) {
+      return message.translations[targetLanguage.toLowerCase()]!;
+    }
+
+    // Deterministic trilingual AI translation simulation
+    switch (targetLanguage.toLowerCase()) {
+      case 'ta':
+        return 'வணக்கம்: [AI மொழிபெயர்ப்பு] ${message.text}';
+      case 'si':
+        return 'ආයුබෝවන්: [AI පරිවර්තනය] ${message.text}';
+      case 'en':
+      default:
+        return 'Polite translation: ${message.text}';
+    }
+  }
+
+  @override
+  Future<String> polishDraftForContractor({
+    required String projectId,
+    required String draftText,
+    required String sourceLanguage,
+  }) async {
+    await _wait();
+    _checkProjectAuthorization(projectId);
+
+    if (draftText.trim().isEmpty) {
+      throw ArgumentError('Draft text cannot be empty.');
+    }
+
+    // Phase-2 Execution AI: Formalize into polite construction English
+    return 'Dear PM Nuwan, regarding our ongoing progress: ${draftText.trim()}. Please confirm at your earliest convenience.';
+  }
+
+  // ==========================================
+  // M6-18: NOTIFICATION CENTRE IMPLEMENTATION
+  // ==========================================
+
+  @override
+  Future<List<AppNotificationItem>> getNotifications({
+    String? projectId,
+    bool unreadOnly = false,
+  }) async {
+    await _wait();
+
+    if (projectId == 'network-error-project') {
+      throw const NetworkException('Failed to load notifications. Please check your connection.');
+    }
+
+    var list = List<AppNotificationItem>.from(_appNotifications);
+
+    if (projectId != null) {
+      final resolved = _resolveProjectId(projectId);
+      list = list.where((n) {
+        if (n.projectId == resolved || n.projectId == projectId) return true;
+        if (resolved == 'proj-colombo-residence-01' &&
+            (n.projectId == 'colombo-villa-active' || n.projectId == 'proj-colombo-residence-01')) {
+          return true;
+        }
+        return false;
+      }).toList();
+    }
+
+    if (unreadOnly) {
+      list = list.where((n) => !n.isRead).toList();
+    }
+
+    list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return List.unmodifiable(list);
+  }
+
+  @override
+  Future<void> markNotificationRead(String notificationId) async {
+    await _wait();
+    final idx = _appNotifications.indexWhere((n) => n.id == notificationId);
+    if (idx != -1) {
+      final current = _appNotifications[idx];
+      _appNotifications[idx] = current.copyWith(
+        isRead: true,
+        readAt: DateTime.now(),
+      );
+    }
+  }
+
+  @override
+  Future<void> markAllNotificationsRead({String? projectId}) async {
+    await _wait();
+    final resolved = projectId != null ? _resolveProjectId(projectId) : null;
+
+    for (int i = 0; i < _appNotifications.length; i++) {
+      final n = _appNotifications[i];
+      final matches = resolved == null ||
+          n.projectId == resolved ||
+          n.projectId == projectId ||
+          (resolved == 'proj-colombo-residence-01' &&
+              (n.projectId == 'colombo-villa-active' || n.projectId == 'proj-colombo-residence-01'));
+      if (matches) {
+        _appNotifications[i] = n.copyWith(
+          isRead: true,
+          readAt: DateTime.now(),
+        );
+      }
+    }
+  }
+
+  @override
+  Future<DeepLinkResolutionResult> validateAndResolveDeepLink({
+    required String currentProjectId,
+    required AppNotificationItem notification,
+  }) async {
+    await _wait();
+
+    // 1. Route injection & open redirect prevention: Reject absolute external URLs
+    final route = notification.targetRoute.trim();
+    if (route.startsWith('http://') ||
+        route.startsWith('https://') ||
+        route.startsWith('//') ||
+        route.contains('phishing') ||
+        route.contains('malicious')) {
+      return const DeepLinkResolutionResult(
+        status: DeepLinkAccessStatus.invalidDestination,
+        targetRoute: '',
+        denialReason: 'External or unverified URL destinations are strictly rejected.',
+      );
+    }
+
+    // 2. Cross-project membership check
+    final resolvedTargetId = _resolveProjectId(notification.projectId);
+    final resolvedCurrentId = _resolveProjectId(currentProjectId);
+
+    if (resolvedTargetId != resolvedCurrentId) {
+      final isAuthorizedForTarget = _authorizedProjectsForOwner.contains(notification.projectId);
+      if (!isAuthorizedForTarget) {
+        return DeepLinkResolutionResult(
+          status: DeepLinkAccessStatus.deniedWrongProject,
+          targetRoute: route,
+          denialReason:
+              'Cross-project access denied: you do not belong to project "${notification.projectId}".',
+        );
+      }
+    }
+
+    // 3. Typed allowlist check
+    final allowedTypes = {
+      NotificationTargetType.decision,
+      NotificationTargetType.message,
+      NotificationTargetType.variation,
+      NotificationTargetType.claim,
+      NotificationTargetType.document,
+      NotificationTargetType.taskEvidence,
+    };
+
+    if (!allowedTypes.contains(notification.targetType)) {
+      return DeepLinkResolutionResult(
+        status: DeepLinkAccessStatus.invalidDestination,
+        targetRoute: route,
+        denialReason: 'Target destination type "${notification.targetType}" is not allowed.',
+      );
+    }
+
+    // 4. Mark as read upon successful authorization resolution
+    await markNotificationRead(notification.id);
+
+    String resolvedRoute = route;
+    if (resolvedTargetId == resolvedCurrentId) {
+      resolvedRoute = route.replaceAll(notification.projectId, currentProjectId);
+    }
+
+    return DeepLinkResolutionResult(
+      status: DeepLinkAccessStatus.authorized,
+      targetRoute: resolvedRoute,
+    );
+  }
+
+  void _checkProjectAuthorization(String projectId) {
+    if (projectId == 'network-error-project') {
+      throw const NetworkException('Network connection failed.');
+    }
+    final resolvedId = _resolveProjectId(projectId);
+    if (_revokedProjects.contains(projectId) || _revokedProjects.contains(resolvedId)) {
+      throw const ForbiddenException('Access denied: You are not an authorized member of this project.');
+    }
+    if (!_authorizedProjectsForOwner.contains(resolvedId)) {
+      throw const ForbiddenException('Access denied: You are not an authorized member of this project.');
+    }
+  }
+
+  void revokeProjectMembership(String projectId) {
+    _revokedProjects.add(projectId);
+    _revokedProjects.add(_resolveProjectId(projectId));
+  }
+
+  void grantProjectMembership(String projectId) {
+    _revokedProjects.remove(projectId);
+    _revokedProjects.remove(_resolveProjectId(projectId));
+  }
+
+  String _resolveProjectId(String projectId) {
+    if (projectId == 'default-project' ||
+        projectId == 'colombo-villa-active' ||
+        projectId == 'proj-colombo-residence-01') {
+      return 'proj-colombo-residence-01';
+    }
+    return projectId;
+  }
+
+  // ==========================================
+  // M8-03: DIGITAL HANDOVER & CONTRACTOR REVIEW (OWN-SCR-031)
+  // ==========================================
+
+  @override
+  Future<DigitalHandoverPackage> getDigitalHandoverPackage(String projectId) async {
+    await _wait();
+    _checkProjectAuthorization(projectId);
+    final resolvedId = _resolveProjectId(projectId);
+
+    final package = _handovers[resolvedId];
+    if (package == null) {
+      throw NotFoundException('Handover package not found for project "$projectId".');
+    }
+
+    // Resource-level project binding enforcement
+    if (package.projectId != resolvedId) {
+      throw const ForbiddenException('Resource-level binding violation: Handover package does not belong to project.');
+    }
+
+    // Unpublished draft shielding
+    if (package.status == HandoverStatus.draft || !package.isPublishedToOwner) {
+      throw const ForbiddenException('Handover package is in draft state and cannot be accessed by Owner.');
+    }
+
+    return package;
+  }
+
+  @override
+  Future<List<HandoverHistoryEvent>> getHandoverHistory(String projectId) async {
+    await _wait();
+    _checkProjectAuthorization(projectId);
+    final resolvedId = _resolveProjectId(projectId);
+
+    return List.unmodifiable(_handoverHistory[resolvedId] ?? []);
+  }
+
+  @override
+  Future<DigitalHandoverPackage> acknowledgeHandoverPackage({
+    required String projectId,
+    required String packageId,
+    required int expectedVersion,
+    String? idempotencyKey,
+  }) async {
+    await _wait();
+    _checkProjectAuthorization(projectId);
+    final resolvedId = _resolveProjectId(projectId);
+
+    if (idempotencyKey != null && _handoverIdempotencyKeys.contains(idempotencyKey)) {
+      final current = _handovers[resolvedId];
+      if (current != null) return current;
+    }
+
+    final current = _handovers[resolvedId];
+    if (current == null || current.id != packageId) {
+      throw NotFoundException('Handover package "$packageId" not found for project "$projectId".');
+    }
+
+    // Resource-level project binding enforcement
+    if (current.projectId != resolvedId) {
+      throw const ForbiddenException('Resource-level binding violation: Package mismatch for project.');
+    }
+
+    // Version optimistic concurrency check
+    if (current.version != expectedVersion) {
+      throw ConflictException(
+        'Handover package version mismatch: expected v$expectedVersion but active package is v${current.version}. Please review revised package.',
+      );
+    }
+
+    // Status check
+    if (current.status != HandoverStatus.published &&
+        current.status != HandoverStatus.returnedForCompletion) {
+      throw StateError('Handover package is not in an actionable state for acknowledgement (current: ${current.status.name}).');
+    }
+
+    // Partial acknowledgment check: all required checklist items must be complete
+    if (!current.areAllRequiredChecklistItemsComplete) {
+      final missing = current.checklistItems.where((i) => i.isRequired && !i.isCompleted).map((i) => i.title).join(', ');
+      throw StateError('Cannot acknowledge handover package: required checklist item(s) incomplete: $missing.');
+    }
+
+    if (idempotencyKey != null) {
+      _handoverIdempotencyKeys.add(idempotencyKey);
+    }
+
+    final updated = current.copyWith(
+      status: HandoverStatus.acknowledged,
+      acknowledgedAt: DateTime.now(),
+    );
+    _handovers[resolvedId] = updated;
+
+    // Append to immutable history
+    final historyList = _handoverHistory.putIfAbsent(resolvedId, () => []);
+    historyList.add(
+      HandoverHistoryEvent(
+        id: 'h-ev-ack-${DateTime.now().millisecondsSinceEpoch}',
+        packageId: packageId,
+        version: current.version,
+        eventType: HandoverEventType.acknowledged,
+        actorRole: 'Project Owner',
+        timestamp: DateTime.now(),
+        summary: 'Project Owner formally acknowledged Handover Package ${current.version}.',
+      ),
+    );
+
+    return updated;
+  }
+
+  @override
+  Future<DigitalHandoverPackage> returnHandoverForRectification({
+    required String projectId,
+    required String packageId,
+    required int expectedVersion,
+    required String reason,
+    String? idempotencyKey,
+  }) async {
+    await _wait();
+    _checkProjectAuthorization(projectId);
+    final resolvedId = _resolveProjectId(projectId);
+
+    if (reason.trim().isEmpty) {
+      throw ArgumentError('Return reason is mandatory and cannot be empty.');
+    }
+
+    if (idempotencyKey != null && _handoverIdempotencyKeys.contains(idempotencyKey)) {
+      final current = _handovers[resolvedId];
+      if (current != null) return current;
+    }
+
+    final current = _handovers[resolvedId];
+    if (current == null || current.id != packageId) {
+      throw NotFoundException('Handover package "$packageId" not found for project "$projectId".');
+    }
+
+    // Resource-level project binding enforcement
+    if (current.projectId != resolvedId) {
+      throw const ForbiddenException('Resource-level binding violation: Package mismatch for project.');
+    }
+
+    // Version optimistic concurrency check
+    if (current.version != expectedVersion) {
+      throw ConflictException(
+        'Handover package version mismatch: expected v$expectedVersion but active package is v${current.version}.',
+      );
+    }
+
+    if (current.status != HandoverStatus.published &&
+        current.status != HandoverStatus.returnedForCompletion) {
+      throw StateError('Handover package cannot be returned in current state: ${current.status.name}.');
+    }
+
+    if (idempotencyKey != null) {
+      _handoverIdempotencyKeys.add(idempotencyKey);
+    }
+
+    final trimmedReason = reason.trim();
+    final updated = current.copyWith(
+      status: HandoverStatus.returnedForCompletion,
+      returnReason: trimmedReason,
+      returnedAt: DateTime.now(),
+    );
+    _handovers[resolvedId] = updated;
+
+    // Append to immutable history
+    final historyList = _handoverHistory.putIfAbsent(resolvedId, () => []);
+    historyList.add(
+      HandoverHistoryEvent(
+        id: 'h-ev-ret-${DateTime.now().millisecondsSinceEpoch}',
+        packageId: packageId,
+        version: current.version,
+        eventType: HandoverEventType.returned,
+        actorRole: 'Project Owner',
+        timestamp: DateTime.now(),
+        summary: 'Owner returned Handover Package ${current.version} for completion.',
+        details: trimmedReason,
+      ),
+    );
+
+    return updated;
+  }
+
+  @override
+  Future<DigitalHandoverPackage> submitContractorReview({
+    required String projectId,
+    required String packageId,
+    required int overallRating,
+    int? punctualityRating,
+    int? qualityRating,
+    int? budgetRating,
+    required String reviewComment,
+  }) async {
+    await _wait();
+    _checkProjectAuthorization(projectId);
+    final resolvedId = _resolveProjectId(projectId);
+
+    if (overallRating < 1 || overallRating > 5) {
+      throw ArgumentError('Overall rating must be between 1 and 5 stars.');
+    }
+    if (reviewComment.trim().isEmpty) {
+      throw ArgumentError('Review comment cannot be empty.');
+    }
+
+    final current = _handovers[resolvedId];
+    if (current == null || current.id != packageId) {
+      throw NotFoundException('Handover package "$packageId" not found for project "$projectId".');
+    }
+
+    // Resource-level project binding enforcement
+    if (current.projectId != resolvedId) {
+      throw const ForbiddenException('Resource-level binding violation: Package mismatch for project.');
+    }
+
+    // Review eligibility gate: package must be acknowledged or completed
+    if (current.status != HandoverStatus.acknowledged &&
+        current.status != HandoverStatus.completed &&
+        current.acknowledgedAt == null) {
+      throw StateError('Cannot submit contractor review: Handover package must be acknowledged prior to review.');
+    }
+
+    final updated = current.copyWith(
+      ownerRating: overallRating.toDouble(),
+      punctualityRating: punctualityRating ?? overallRating,
+      qualityRating: qualityRating ?? overallRating,
+      budgetRating: budgetRating ?? overallRating,
+      ownerReviewComment: reviewComment.trim(),
+      isReviewVerifiedByPlatform: false, // Platform verification requires backend authority
+    );
+    _handovers[resolvedId] = updated;
+    return updated;
+  }
+
+  @override
+  Future<void> simulatePmPublishRevisedHandover({
+    required String projectId,
+    required String packageId,
+    required int newVersion,
+    required List<HandoverChecklistItem> revisedChecklist,
+    String? publicationNote,
+  }) async {
+    await _wait();
+    _checkProjectAuthorization(projectId);
+    final resolvedId = _resolveProjectId(projectId);
+
+    final current = _handovers[resolvedId];
+    if (current == null || current.id != packageId) {
+      throw NotFoundException('Handover package "$packageId" not found.');
+    }
+
+    // Resource-level project binding enforcement
+    if (current.projectId != resolvedId) {
+      throw const ForbiddenException('Resource-level binding violation: Package mismatch for project.');
+    }
+
+    final updated = current.copyWith(
+      version: newVersion,
+      status: HandoverStatus.published,
+      checklistItems: revisedChecklist,
+      clearReturnReason: true,
+      publishedAt: DateTime.now(),
+    );
+    _handovers[resolvedId] = updated;
+
+    final historyList = _handoverHistory.putIfAbsent(resolvedId, () => []);
+    historyList.add(
+      HandoverHistoryEvent(
+        id: 'h-ev-revpub-${DateTime.now().millisecondsSinceEpoch}',
+        packageId: packageId,
+        version: newVersion,
+        eventType: HandoverEventType.revisedPublished,
+        actorRole: 'Contractor PM',
+        timestamp: DateTime.now(),
+        summary: publicationNote ?? 'Handover Package $newVersion published with revised completion items.',
+      ),
+    );
+  }
+
+  @override
+  Future<void> simulateBackendCompleteProject({
+    required String projectId,
+    required String packageId,
+  }) async {
+    await _wait();
+    _checkProjectAuthorization(projectId);
+    final resolvedId = _resolveProjectId(projectId);
+
+    final current = _handovers[resolvedId];
+    if (current == null || current.id != packageId) {
+      throw NotFoundException('Handover package "$packageId" not found.');
+    }
+
+    // Resource-level project binding enforcement
+    if (current.projectId != resolvedId) {
+      throw const ForbiddenException('Resource-level binding violation: Package mismatch for project.');
+    }
+
+    // Completion Business Gate 1: Handover Acknowledgement
+    if (current.status != HandoverStatus.acknowledged && current.acknowledgedAt == null) {
+      throw StateError(
+        'Premature completion rejected: Handover package has not been acknowledged by Owner (current: ${current.status.name}).',
+      );
+    }
+
+    // Completion Business Gate 2: Blocking Defect Resolution
+    if (current.hasOutstandingDefects) {
+      throw StateError(
+        'Premature completion rejected: Outstanding defects (${current.outstandingDefectsCount}) must be rectified prior to project completion.',
+      );
+    }
+
+    // Completion Business Gate 3: Mandatory Checklist Items
+    if (!current.areAllRequiredChecklistItemsComplete) {
+      final incomplete = current.checklistItems.where((i) => i.isRequired && !i.isCompleted).map((i) => i.title).join(', ');
+      throw StateError(
+        'Premature completion rejected: Mandatory closeout checklist items are incomplete: $incomplete.',
+      );
+    }
+
+    final updated = current.copyWith(
+      status: HandoverStatus.completed,
+    );
+    _handovers[resolvedId] = updated;
+
+    final historyList = _handoverHistory.putIfAbsent(resolvedId, () => []);
+    historyList.add(
+      HandoverHistoryEvent(
+        id: 'h-ev-comp-${DateTime.now().millisecondsSinceEpoch}',
+        packageId: packageId,
+        version: current.version,
+        eventType: HandoverEventType.projectCompleted,
+        actorRole: 'System',
+        timestamp: DateTime.now(),
+        summary: 'All backend completion gates passed. Project transitioned to Completed.',
+      ),
     );
   }
 }

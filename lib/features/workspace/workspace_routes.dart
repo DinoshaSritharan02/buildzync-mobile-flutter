@@ -3,10 +3,15 @@ import 'package:go_router/go_router.dart';
 import '../../app/routes/route_paths.dart';
 import 'presentation/milestone_detail_screen.dart';
 import 'presentation/project_workspace_shell.dart';
+import 'presentation/screens/digital_handover_screen.dart';
 import 'presentation/screens/document_detail_screen.dart';
 import 'presentation/screens/milestone_claim_detail_screen.dart';
 import 'presentation/screens/variation_detail_screen.dart';
 import 'presentation/screens/variation_list_screen.dart';
+import 'presentation/screens/finish_decision_detail_screen.dart';
+import 'presentation/screens/notification_centre_screen.dart';
+import 'presentation/screens/owner_decision_centre_screen.dart';
+import 'presentation/screens/project_messages_screen.dart';
 import 'presentation/screens/workspace_notifications_screen.dart';
 
 /// Workspace Routes for Dev6 (Active Project Features: OWN-SCR-017..033)
@@ -123,6 +128,34 @@ final List<RouteBase> workspaceRoutes = [
               ),
             ],
           ),
+          GoRoute(
+            path: 'decisions',
+            builder: (context, state) {
+              final projectId = state.pathParameters['projectId'] ?? 'default-project';
+              return OwnerDecisionCentreScreen(projectId: projectId);
+            },
+            routes: [
+              GoRoute(
+                path: ':decisionId',
+                builder: (context, state) {
+                  final projectId = state.pathParameters['projectId'] ?? 'default-project';
+                  final decisionId = state.pathParameters['decisionId'] ?? '';
+                  return FinishDecisionDetailScreen(
+                    projectId: projectId,
+                    decisionId: decisionId,
+                  );
+                },
+              ),
+            ],
+          ),
+          GoRoute(
+            path: 'messages',
+            builder: (context, state) {
+              final projectId = state.pathParameters['projectId'] ?? 'default-project';
+              return ProjectMessagesScreen(projectId: projectId);
+            },
+          ),
+>>>>>>>>> Temporary merge branch 2
         ],
       ),
       GoRoute(
@@ -205,4 +238,37 @@ final List<RouteBase> workspaceRoutes = [
       );
     },
   ),
+  // M6-18: Direct routes supporting prototype path convention (OWN-SCR-026, 027, 030, 032)
+  GoRoute(
+    path: '/project/:projectId/actions/decisions',
+    builder: (context, state) {
+      final projectId = state.pathParameters['projectId'] ?? 'default-project';
+      return OwnerDecisionCentreScreen(projectId: projectId);
+    },
+  ),
+  GoRoute(
+    path: '/project/:projectId/actions/decisions/:decisionId',
+    builder: (context, state) {
+      final projectId = state.pathParameters['projectId'] ?? 'default-project';
+      final decisionId = state.pathParameters['decisionId'] ?? '';
+      return FinishDecisionDetailScreen(
+        projectId: projectId,
+        decisionId: decisionId,
+      );
+    },
+  ),
+  GoRoute(
+    path: '/project/:projectId/actions/messages',
+    builder: (context, state) {
+      final projectId = state.pathParameters['projectId'] ?? 'default-project';
+      return ProjectMessagesScreen(projectId: projectId);
+    },
+  ),
+  GoRoute(
+    path: '/notifications',
+    builder: (context, state) {
+      return const NotificationCentreScreen();
+    },
+  ),
+>>>>>>>>> Temporary merge branch 2
 ];

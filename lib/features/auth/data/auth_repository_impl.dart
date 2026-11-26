@@ -146,6 +146,17 @@ class AuthRepositoryImpl implements AuthRepository {
 
       if (session.isExpired) {
         return await _executeRefresh(session);
+        if (session.refreshToken != null) {
+          final refreshed = await _remoteDataSource.refreshSession(
+            refreshToken: session.refreshToken!,
+          );
+          final newSession = _requireSession(refreshed);
+          await _persistSession(newSession);
+          return AuthAuthenticated(newSession);
+        } else {
+          await _storageService.delete(_sessionStorageKey);
+          return const AuthUnauthenticated();
+        }
       }
 
       return AuthAuthenticated(session);
