@@ -155,7 +155,13 @@ final List<RouteBase> workspaceRoutes = [
               return ProjectMessagesScreen(projectId: projectId);
             },
           ),
->>>>>>>>> Temporary merge branch 2
+          GoRoute(
+            path: 'handover',
+            builder: (context, state) {
+              final projectId = state.pathParameters['projectId'] ?? 'default-project';
+              return DigitalHandoverScreen(projectId: projectId);
+            },
+          ),
         ],
       ),
       GoRoute(
@@ -265,10 +271,16 @@ final List<RouteBase> workspaceRoutes = [
     },
   ),
   GoRoute(
+    path: '/project/:projectId/actions/handover',
+    builder: (context, state) {
+      final projectId = state.pathParameters['projectId'] ?? 'default-project';
+      return DigitalHandoverScreen(projectId: projectId);
+    },
+  ),
+  GoRoute(
     path: '/notifications',
     builder: (context, state) {
       return const NotificationCentreScreen();
     },
   ),
->>>>>>>>> Temporary merge branch 2
 ];

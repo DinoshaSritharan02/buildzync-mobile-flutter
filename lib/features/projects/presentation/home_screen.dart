@@ -5,8 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../../app/routes/route_paths.dart';
 import '../../../mock/fixtures/active_project_fixture.dart';
 import '../../../shared/theme/app_colors.dart';
-import '../../../shared/theme/app_tokens.dart';
-import '../../../shared/theme/app_typography.dart';
 import '../../../shared/widgets/app_background.dart';
 import '../../../shared/widgets/buildzync_button.dart';
 import '../../../shared/widgets/safe_asset_image.dart';

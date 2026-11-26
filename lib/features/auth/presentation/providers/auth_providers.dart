@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/errors/problem_details.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/storage/secure_storage_service.dart';
 import '../../data/auth_remote_data_source.dart';
@@ -68,6 +69,55 @@ class AuthNotifier extends Notifier<AuthState> {
     final result = await _repository.signInWithEmail(email, password);
     state = result;
   }
+
+  /// Registers a new Project Owner account and triggers 6-digit email OTP verification.
+  Future<void> registerOwnerWithEmail({
+    required String fullName,
+    required String email,
+    required String password,
+    String? phone,
+    String? district,
+  }) async {
+    state = const AuthAuthenticating(message: 'Creating Owner account...');
+    final result = await _repository.registerOwnerWithEmail(
+      fullName: fullName,
+      email: email,
+      password: password,
+      phone: phone,
+      district: district,
+    );
+    state = result;
+  }
+
+  /// Verifies 6-digit registration OTP and activates the Project Owner session.
+  Future<void> verifyOwnerOtp({
+    required String email,
+    required String code,
+  }) async {
+    state = const AuthAuthenticating(message: 'Verifying OTP code...');
+    final result = await _repository.verifyOwnerOtp(email: email, code: code);
+    state = result;
+  }
+
+  /// Re-issues a 6-digit verification OTP to the Owner email.
+  Future<ProblemDetails?> resendOwnerOtp({required String email}) =>
+      _repository.resendOwnerOtp(email: email);
+
+  /// Sends a 6-digit password recovery code to the Owner email.
+  Future<ProblemDetails?> startPasswordRecovery({required String email}) =>
+      _repository.startPasswordRecovery(email: email);
+
+  /// Completes password recovery with the 6-digit OTP and new password.
+  Future<ProblemDetails?> completePasswordRecovery({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) =>
+      _repository.completePasswordRecovery(
+        email: email,
+        code: code,
+        newPassword: newPassword,
+      );
 
   /// Submits first-time Owner onboarding profile details.
   Future<void> submitOnboarding({

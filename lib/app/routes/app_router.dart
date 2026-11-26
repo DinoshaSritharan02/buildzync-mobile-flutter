@@ -10,8 +10,6 @@ import '../../features/auth/presentation/owner_onboarding_screen.dart';
 import '../../features/auth/presentation/providers/auth_providers.dart';
 import '../../features/auth/presentation/start_screen.dart';
 import '../../features/auth/presentation/welcome_screen.dart';
-import '../../features/discovery/presentation/contractor_directory_screen.dart';
-import '../../features/discovery/presentation/contractor_profile_screen.dart';
 import '../../features/contractors/presentation/screens/contractor_directory_screen.dart';
 import '../../features/contractors/presentation/screens/contractor_profile_screen.dart';
 import '../../features/profile/presentation/owner_profile_screen.dart';
@@ -55,7 +53,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       final location = state.uri.path;
 
       final isUnauthenticated =
-          authState is AuthUnauthenticated || authState is AuthError;
+          authState is AuthUnauthenticated ||
+          authState is AuthError ||
+          authState is AuthOtpVerificationRequired;
       final isOnboardingRequired = authState is AuthOnboardingRequired;
       final isAuthenticated = authState is AuthAuthenticated;
 
@@ -180,23 +180,6 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const MyProjectsScreen(),
           ),
         ],
-      ),
-
-      GoRoute(
-        path: RoutePaths.contractorProfile,
-        builder: (context, state) {
-          final contractorId =
-              state.pathParameters['contractorId'] ?? 'c1_harborline';
-          return ContractorProfileScreen(contractorId: contractorId);
-        },
-      ),
-      GoRoute(
-        path: '/contractor/:contractorId',
-        builder: (context, state) {
-          final contractorId =
-              state.pathParameters['contractorId'] ?? 'c1_harborline';
-          return ContractorProfileScreen(contractorId: contractorId);
-        },
       ),
 
       GoRoute(

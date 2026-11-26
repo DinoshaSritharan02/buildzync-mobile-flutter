@@ -1,3 +1,4 @@
+import '../../../core/errors/problem_details.dart';
 import '../domain/auth_state.dart';
 
 /// Repository contract for Owner authentication and session management
@@ -11,6 +12,34 @@ abstract interface class AuthRepository {
 
   /// Signs in using existing email & password credentials.
   Future<AuthState> signInWithEmail(String email, String password);
+
+  /// Registers a new Project Owner account with email & password and sends a 6-digit OTP.
+  Future<AuthState> registerOwnerWithEmail({
+    required String fullName,
+    required String email,
+    required String password,
+    String? phone,
+    String? district,
+  });
+
+  /// Verifies the 6-digit email OTP for a pending Project Owner registration.
+  Future<AuthState> verifyOwnerOtp({
+    required String email,
+    required String code,
+  });
+
+  /// Re-issues a 6-digit email OTP for a pending Project Owner registration.
+  Future<ProblemDetails?> resendOwnerOtp({required String email});
+
+  /// Initiates password recovery by sending a 6-digit OTP to the account email.
+  Future<ProblemDetails?> startPasswordRecovery({required String email});
+
+  /// Completes password recovery with the 6-digit OTP and new password.
+  Future<ProblemDetails?> completePasswordRecovery({
+    required String email,
+    required String code,
+    required String newPassword,
+  });
 
   /// Completes mandatory onboarding for a new Google-verified identity.
   Future<AuthState> completeOnboarding({

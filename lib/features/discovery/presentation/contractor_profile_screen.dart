@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/routes/route_paths.dart';
 import '../../../shared/theme/app_colors.dart';
-import '../../../shared/theme/app_tokens.dart';
 import '../../../shared/widgets/app_background.dart';
 import '../../../shared/widgets/safe_asset_image.dart';
 import '../../auth/presentation/providers/auth_providers.dart';

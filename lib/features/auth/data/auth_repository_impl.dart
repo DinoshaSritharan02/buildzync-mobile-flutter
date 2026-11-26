@@ -43,6 +43,14 @@ class AuthRepositoryImpl implements AuthRepository {
         password: password,
       );
 
+      if (result['requiresOtp'] == true) {
+        return AuthOtpVerificationRequired(
+          email: email.trim().toLowerCase(),
+          message: result['error'] as String? ??
+              'Email verification is required before signing in.',
+        );
+      }
+
       final session = _requireSession(result);
       await _persistSession(session);
       return AuthAuthenticated(session);
@@ -56,6 +64,130 @@ class AuthRepositoryImpl implements AuthRepository {
           status: 400,
           detail: e.toString(),
         ),
+      );
+    }
+  }
+
+  @override
+  Future<AuthState> registerOwnerWithEmail({
+    required String fullName,
+    required String email,
+    required String password,
+    String? phone,
+    String? district,
+  }) async {
+    try {
+      final result = await _remoteDataSource.registerOwnerWithEmail(
+        fullName: fullName,
+        email: email,
+        password: password,
+        phone: phone,
+        district: district,
+      );
+
+      final resolvedEmail =
+          (result['email'] as String?)?.trim().toLowerCase() ??
+          email.trim().toLowerCase();
+      if (result['requiresOtp'] == true || result['verificationRequired'] == true) {
+        return AuthOtpVerificationRequired(
+          email: resolvedEmail,
+          message: 'A 6-digit verification code has been sent to $resolvedEmail.',
+        );
+      }
+
+      final session = _requireSession(result);
+      await _persistSession(session);
+      return AuthAuthenticated(session);
+    } on ApiException catch (e) {
+      return AuthError(e.problemDetails);
+    } catch (e) {
+      return AuthError(
+        ProblemDetails(
+          type: 'urn:buildzync:error:registration-failed',
+          title: 'Registration Failed',
+          status: 400,
+          detail: e.toString(),
+        ),
+      );
+    }
+  }
+
+  @override
+  Future<AuthState> verifyOwnerOtp({
+    required String email,
+    required String code,
+  }) async {
+    try {
+      final result = await _remoteDataSource.verifyOwnerOtp(
+        email: email,
+        code: code,
+      );
+
+      final session = _requireSession(result);
+      await _persistSession(session);
+      return AuthAuthenticated(session);
+    } on ApiException catch (e) {
+      return AuthError(e.problemDetails);
+    } catch (e) {
+      return AuthError(
+        ProblemDetails(
+          type: 'urn:buildzync:error:otp-failed',
+          title: 'Verification Failed',
+          status: 400,
+          detail: e.toString(),
+        ),
+      );
+    }
+  }
+
+  @override
+  Future<ProblemDetails?> resendOwnerOtp({required String email}) =>
+      _executeAction(
+        () => _remoteDataSource.resendOwnerOtp(email: email),
+        fallbackTitle: 'Resend OTP Failed',
+        fallbackType: 'urn:buildzync:error:otp-resend-failed',
+      );
+
+  @override
+  Future<ProblemDetails?> startPasswordRecovery({required String email}) =>
+      _executeAction(
+        () => _remoteDataSource.startPasswordRecovery(email: email),
+        fallbackTitle: 'Recovery Request Failed',
+        fallbackType: 'urn:buildzync:error:recovery-start-failed',
+      );
+
+  @override
+  Future<ProblemDetails?> completePasswordRecovery({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) =>
+      _executeAction(
+        () => _remoteDataSource.completePasswordRecovery(
+          email: email,
+          code: code,
+          newPassword: newPassword,
+        ),
+        fallbackTitle: 'Password Reset Failed',
+        fallbackType: 'urn:buildzync:error:recovery-complete-failed',
+      );
+
+  Future<ProblemDetails?> _executeAction(
+    Future<Map<String, dynamic>> Function() action, {
+    required String fallbackTitle,
+    required String fallbackType,
+  }) async {
+    try {
+      await action();
+      return null;
+    } on ApiException catch (e) {
+      return e.problemDetails;
+    } catch (e) {
+      return ProblemDetails(
+        type: fallbackType,
+        title: fallbackTitle,
+        status: 400,
+        detail: e.toString(),
       );
     }
   }
@@ -146,17 +278,6 @@ class AuthRepositoryImpl implements AuthRepository {
 
       if (session.isExpired) {
         return await _executeRefresh(session);
-        if (session.refreshToken != null) {
-          final refreshed = await _remoteDataSource.refreshSession(
-            refreshToken: session.refreshToken!,
-          );
-          final newSession = _requireSession(refreshed);
-          await _persistSession(newSession);
-          return AuthAuthenticated(newSession);
-        } else {
-          await _storageService.delete(_sessionStorageKey);
-          return const AuthUnauthenticated();
-        }
       }
 
       return AuthAuthenticated(session);

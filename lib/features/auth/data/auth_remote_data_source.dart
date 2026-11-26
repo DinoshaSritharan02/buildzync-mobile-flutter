@@ -87,6 +87,101 @@ class AuthRemoteDataSource {
         data: {
           'email': email,
           'password': password,
+          'clientPlatform': 'FlutterOwner',
+        },
+      );
+      return response.data as Map<String, dynamic>;
+    } on DioException catch (e) {
+      throw _mapDioError(e);
+    }
+  }
+
+  /// POST /v1/auth/owner/register
+  Future<Map<String, dynamic>> registerOwnerWithEmail({
+    required String fullName,
+    required String email,
+    required String password,
+    String? phone,
+    String? district,
+  }) async {
+    try {
+      final response = await _dio.post(
+        ApiEndpoints.authOwnerRegister,
+        data: {
+          'fullName': fullName,
+          'email': email,
+          'password': password,
+          if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
+          if (district != null && district.trim().isNotEmpty) 'district': district.trim(),
+        },
+      );
+      return response.data as Map<String, dynamic>;
+    } on DioException catch (e) {
+      throw _mapDioError(e);
+    }
+  }
+
+  /// POST /v1/auth/owner/resend-otp
+  Future<Map<String, dynamic>> resendOwnerOtp({required String email}) async {
+    try {
+      final response = await _dio.post(
+        ApiEndpoints.authOwnerResendOtp,
+        data: {'email': email},
+      );
+      return response.data as Map<String, dynamic>;
+    } on DioException catch (e) {
+      throw _mapDioError(e);
+    }
+  }
+
+  /// POST /v1/auth/mfa/verify
+  Future<Map<String, dynamic>> verifyOwnerOtp({
+    required String email,
+    required String code,
+  }) async {
+    try {
+      final response = await _dio.post(
+        ApiEndpoints.authMfaVerify,
+        data: {
+          'email': email,
+          'code': code,
+          'clientPlatform': 'FlutterOwner',
+        },
+      );
+      return response.data as Map<String, dynamic>;
+    } on DioException catch (e) {
+      throw _mapDioError(e);
+    }
+  }
+
+  /// POST /v1/auth/recovery/start
+  Future<Map<String, dynamic>> startPasswordRecovery({
+    required String email,
+  }) async {
+    try {
+      final response = await _dio.post(
+        ApiEndpoints.authRecoveryStart,
+        data: {'email': email},
+      );
+      return response.data as Map<String, dynamic>;
+    } on DioException catch (e) {
+      throw _mapDioError(e);
+    }
+  }
+
+  /// POST /v1/auth/recovery/complete
+  Future<Map<String, dynamic>> completePasswordRecovery({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    try {
+      final response = await _dio.post(
+        ApiEndpoints.authRecoveryComplete,
+        data: {
+          'email': email,
+          'code': code,
+          'newPassword': newPassword,
         },
       );
       return response.data as Map<String, dynamic>;
