@@ -1,9 +1,9 @@
-import '../../domain/models/ai_quotation_analysis.dart';
-import '../../domain/models/boq_line_item.dart';
-import '../../domain/models/owner_quotation.dart';
-import '../../domain/models/quotation_attachment.dart';
-import '../../domain/models/quotation_clarification.dart';
-import 'i_quotation_repository.dart';
+import 'package:buildzync_mobile_flutter/features/quotations/domain/models/ai_quotation_analysis.dart';
+import 'package:buildzync_mobile_flutter/features/quotations/domain/models/boq_line_item.dart';
+import 'package:buildzync_mobile_flutter/features/quotations/domain/models/owner_quotation.dart';
+import 'package:buildzync_mobile_flutter/features/quotations/domain/models/quotation_attachment.dart';
+import 'package:buildzync_mobile_flutter/features/quotations/domain/models/quotation_clarification.dart';
+import 'package:buildzync_mobile_flutter/features/quotations/data/repositories/i_quotation_repository.dart';
 
 /// Seeded in-memory fake repository for Owner Quotations in development and testing.
 class FakeQuotationRepository implements IQuotationRepository {

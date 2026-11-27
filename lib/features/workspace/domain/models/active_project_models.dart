@@ -1,0 +1,322 @@
+library;
+
+/// Domain models for Owner Active Project execution, milestones, tasks, and notices.
+class ActiveProjectModel {
+  final String id;
+  final String title;
+  final String siteLocation;
+  final String contractorName;
+  final String contractorGrade;
+  final String status; // DRAFT, PLANNING, ACTIVE, SUSPENDED, COMPLETED, HANDOVER
+  final int contractAmountMinorUnits;
+  final int claimedAmountMinorUnits;
+  final int paidAmountMinorUnits;
+  final double reportedProgress;
+  final double acceptedProgress;
+  final DateTime startDate;
+  final DateTime targetCompletionDate;
+  final List<ActiveMilestoneModel> milestones;
+  final List<ActiveProjectNotice> notices;
+
+  const ActiveProjectModel({
+    required this.id,
+    required this.title,
+    required this.siteLocation,
+    required this.contractorName,
+    required this.contractorGrade,
+    required this.status,
+    required this.contractAmountMinorUnits,
+    required this.claimedAmountMinorUnits,
+    required this.paidAmountMinorUnits,
+    required this.reportedProgress,
+    required this.acceptedProgress,
+    required this.startDate,
+    required this.targetCompletionDate,
+    required this.milestones,
+    this.notices = const [],
+  });
+
+  ActiveMilestoneModel? get currentActiveMilestone {
+    for (final ms in milestones) {
+      if (ms.status == 'InProgress') {
+        return ms;
+      }
+    }
+    for (final ms in milestones) {
+      if (ms.status != 'Accepted') {
+        return ms;
+      }
+    }
+    return milestones.isNotEmpty ? milestones.last : null;
+  }
+
+  int get remainingBalanceMinorUnits =>
+      (contractAmountMinorUnits - paidAmountMinorUnits).clamp(0, contractAmountMinorUnits);
+
+  ActiveProjectModel copyWith({
+    String? id,
+    String? title,
+    String? siteLocation,
+    String? contractorName,
+    String? contractorGrade,
+    String? status,
+    int? contractAmountMinorUnits,
+    int? claimedAmountMinorUnits,
+    int? paidAmountMinorUnits,
+    double? reportedProgress,
+    double? acceptedProgress,
+    DateTime? startDate,
+    DateTime? targetCompletionDate,
+    List<ActiveMilestoneModel>? milestones,
+    List<ActiveProjectNotice>? notices,
+  }) {
+    return ActiveProjectModel(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      siteLocation: siteLocation ?? this.siteLocation,
+      contractorName: contractorName ?? this.contractorName,
+      contractorGrade: contractorGrade ?? this.contractorGrade,
+      status: status ?? this.status,
+      contractAmountMinorUnits: contractAmountMinorUnits ?? this.contractAmountMinorUnits,
+      claimedAmountMinorUnits: claimedAmountMinorUnits ?? this.claimedAmountMinorUnits,
+      paidAmountMinorUnits: paidAmountMinorUnits ?? this.paidAmountMinorUnits,
+      reportedProgress: reportedProgress ?? this.reportedProgress,
+      acceptedProgress: acceptedProgress ?? this.acceptedProgress,
+      startDate: startDate ?? this.startDate,
+      targetCompletionDate: targetCompletionDate ?? this.targetCompletionDate,
+      milestones: milestones ?? this.milestones,
+      notices: notices ?? this.notices,
+    );
+  }
+}
+
+class ActiveMilestoneModel {
+  final String id;
+  final String title;
+  final int order;
+  final double reportedProgress;
+  final double acceptedProgress;
+  final String status; // Pending, InProgress, Reported, Accepted, Blocked
+  final int targetAmountMinorUnits;
+  final List<ActiveTaskModel> tasks;
+  final DateTime? targetDate;
+  final String? phase;
+  final String? description;
+  final List<String> photoUrls;
+  final DateTime? reportedDate;
+  final DateTime? acceptedDate;
+  final AiPhotoCheckModel? aiCheck;
+
+  const ActiveMilestoneModel({
+    required this.id,
+    required this.title,
+    required this.order,
+    required this.reportedProgress,
+    required this.acceptedProgress,
+    required this.status,
+    required this.targetAmountMinorUnits,
+    this.tasks = const [],
+    this.targetDate,
+    this.phase,
+    this.description,
+    this.photoUrls = const [],
+    this.reportedDate,
+    this.acceptedDate,
+    this.aiCheck,
+  });
+
+  int get flaggedTasksCount =>
+      tasks.where((t) => t.status == 'FlaggedIssue' || t.ownerIssueStatus == 'Open').length;
+
+  int get acceptedTasksCount =>
+      tasks.where((t) => t.status == 'Accepted' || t.ownerAccepted).length;
+
+  int get publishedTasksCount =>
+      tasks.where((t) => t.publishedToOwner).length;
+
+  int get pendingOwnerReviewCount =>
+      tasks.where((t) => t.publishedToOwner && t.isCompletedOnSite && !t.ownerAccepted && t.ownerIssueStatus != 'Open').length;
+
+  int get totalPhotosCount =>
+      tasks.fold<int>(0, (sum, t) => sum + (t.publishedToOwner ? t.verificationPhotos.length : 0)) +
+      photoUrls.length;
+
+  bool get isEligibleForQualitySignOff {
+    final published = tasks.where((t) => t.publishedToOwner).toList();
+    if (published.isEmpty) return false;
+    return published.every((t) => t.isCompletedOnSite && t.ownerAccepted && t.ownerIssueStatus != 'Open');
+  }
+
+  ActiveMilestoneModel copyWith({
+    String? id,
+    String? title,
+    int? order,
+    double? reportedProgress,
+    double? acceptedProgress,
+    String? status,
+    int? targetAmountMinorUnits,
+    List<ActiveTaskModel>? tasks,
+    DateTime? targetDate,
+    String? phase,
+    String? description,
+    List<String>? photoUrls,
+    DateTime? reportedDate,
+    DateTime? acceptedDate,
+    AiPhotoCheckModel? aiCheck,
+  }) {
+    return ActiveMilestoneModel(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      order: order ?? this.order,
+      reportedProgress: reportedProgress ?? this.reportedProgress,
+      acceptedProgress: acceptedProgress ?? this.acceptedProgress,
+      status: status ?? this.status,
+      targetAmountMinorUnits: targetAmountMinorUnits ?? this.targetAmountMinorUnits,
+      tasks: tasks ?? this.tasks,
+      targetDate: targetDate ?? this.targetDate,
+      phase: phase ?? this.phase,
+      description: description ?? this.description,
+      photoUrls: photoUrls ?? this.photoUrls,
+      reportedDate: reportedDate ?? this.reportedDate,
+      acceptedDate: acceptedDate ?? this.acceptedDate,
+      aiCheck: aiCheck ?? this.aiCheck,
+    );
+  }
+}
+
+class ActiveTaskModel {
+  final String id;
+  final String title;
+  final double reportedProgress;
+  final double acceptedProgress;
+  final String status; // NotStarted, InProgress, Accepted, FlaggedIssue
+  final String? flaggedIssueReason;
+  final String? description;
+  final String assigneeName;
+  final bool isCompletedOnSite;
+  final bool publishedToOwner;
+  final bool ownerAccepted;
+  final DateTime? ownerAcceptedAt;
+  final String? ownerIssueNote;
+  final String? ownerIssueStatus;
+  final DateTime? completedAt;
+  final String? completionNote;
+  final List<String> verificationPhotos;
+  final int version;
+  final String? parentTaskId;
+  final bool isEligibleForDecision;
+
+  const ActiveTaskModel({
+    required this.id,
+    required this.title,
+    required this.reportedProgress,
+    required this.acceptedProgress,
+    required this.status,
+    this.flaggedIssueReason,
+    this.description,
+    this.assigneeName = 'Lead Site Engineer',
+    this.isCompletedOnSite = true,
+    this.publishedToOwner = true,
+    this.ownerAccepted = false,
+    this.ownerAcceptedAt,
+    this.ownerIssueNote,
+    this.ownerIssueStatus,
+    this.completedAt,
+    this.completionNote,
+    this.verificationPhotos = const [],
+    this.version = 1,
+    this.parentTaskId,
+    this.isEligibleForDecision = true,
+  });
+
+  ActiveTaskModel copyWith({
+    String? id,
+    String? title,
+    double? reportedProgress,
+    double? acceptedProgress,
+    String? status,
+    String? flaggedIssueReason,
+    String? description,
+    String? assigneeName,
+    bool? isCompletedOnSite,
+    bool? publishedToOwner,
+    bool? ownerAccepted,
+    DateTime? ownerAcceptedAt,
+    String? ownerIssueNote,
+    String? ownerIssueStatus,
+    DateTime? completedAt,
+    String? completionNote,
+    List<String>? verificationPhotos,
+    int? version,
+    String? parentTaskId,
+    bool? isEligibleForDecision,
+  }) {
+    return ActiveTaskModel(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      reportedProgress: reportedProgress ?? this.reportedProgress,
+      acceptedProgress: acceptedProgress ?? this.acceptedProgress,
+      status: status ?? this.status,
+      flaggedIssueReason: flaggedIssueReason ?? this.flaggedIssueReason,
+      description: description ?? this.description,
+      assigneeName: assigneeName ?? this.assigneeName,
+      isCompletedOnSite: isCompletedOnSite ?? this.isCompletedOnSite,
+      publishedToOwner: publishedToOwner ?? this.publishedToOwner,
+      ownerAccepted: ownerAccepted ?? this.ownerAccepted,
+      ownerAcceptedAt: ownerAcceptedAt ?? this.ownerAcceptedAt,
+      ownerIssueNote: ownerIssueNote ?? this.ownerIssueNote,
+      ownerIssueStatus: ownerIssueStatus ?? this.ownerIssueStatus,
+      completedAt: completedAt ?? this.completedAt,
+      completionNote: completionNote ?? this.completionNote,
+      verificationPhotos: verificationPhotos ?? this.verificationPhotos,
+      version: version ?? this.version,
+      parentTaskId: parentTaskId ?? this.parentTaskId,
+      isEligibleForDecision: isEligibleForDecision ?? this.isEligibleForDecision,
+    );
+  }
+}
+
+class AiPhotoCheckModel {
+  final int readinessScore;
+  final String summary;
+  final List<AiInspectionItem> checkItems;
+  final String disclaimer;
+
+  const AiPhotoCheckModel({
+    required this.readinessScore,
+    required this.summary,
+    required this.checkItems,
+    this.disclaimer =
+        'Visual photo aid only — not structural certification. Final acceptance remains with Project Owner.',
+  });
+}
+
+class AiInspectionItem {
+  final String category;
+  final String observation;
+  final bool passed;
+
+  const AiInspectionItem({
+    required this.category,
+    required this.observation,
+    required this.passed,
+  });
+}
+
+class ActiveProjectNotice {
+  final String id;
+  final String title;
+  final String message;
+  final String category;
+  final DateTime timestamp;
+  final String severity;
+
+  const ActiveProjectNotice({
+    required this.id,
+    required this.title,
+    required this.message,
+    required this.category,
+    required this.timestamp,
+    this.severity = 'info',
+  });
+}

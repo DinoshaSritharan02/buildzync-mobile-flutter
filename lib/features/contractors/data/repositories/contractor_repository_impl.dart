@@ -4,7 +4,8 @@ import '../../../../core/errors/exceptions.dart';
 import '../../domain/models/contractor.dart';
 import 'i_contractor_repository.dart';
 
-/// Real HTTP implementation of IContractorRepository communicating with Dev1 backend.
+/// Real HTTP implementation of IContractorRepository communicating with `/v1/public/contractors`
+/// and `/v1/owner/saved-contractors`.
 class ContractorRepositoryImpl implements IContractorRepository {
   final Dio _dio;
 
@@ -18,19 +19,13 @@ class ContractorRepositoryImpl implements IContractorRepository {
     bool savedOnly = false,
   }) async {
     final queryParams = <String, dynamic>{};
-    if (searchQuery != null && searchQuery.isNotEmpty) {
-      queryParams['q'] = searchQuery;
-    }
     if (district != null && district.isNotEmpty && district != 'All') {
       queryParams['district'] = district;
     }
     if (specialization != null &&
         specialization.isNotEmpty &&
         specialization != 'All') {
-      queryParams['specialization'] = specialization;
-    }
-    if (savedOnly) {
-      queryParams['savedOnly'] = true;
+      queryParams['category'] = specialization;
     }
 
     try {
@@ -39,13 +34,25 @@ class ContractorRepositoryImpl implements IContractorRepository {
         queryParameters: queryParams,
       );
 
-      final data = response.data;
-      if (data is List) {
-        return data
-            .map((item) => Contractor.fromJson(item as Map<String, dynamic>))
+      final rawItems = _extractList(response.data);
+      final savedIds = savedOnly ? await getSavedContractorIds() : <String>{};
+      var items = rawItems
+          .map((item) => _mapContractorCard(item as Map<String, dynamic>, savedIds))
+          .toList();
+
+      if (savedOnly) {
+        items = items.where((c) => c.isSaved).toList();
+      }
+      if (searchQuery != null && searchQuery.trim().isNotEmpty) {
+        final q = searchQuery.trim().toLowerCase();
+        items = items
+            .where((c) =>
+                c.companyName.toLowerCase().contains(q) ||
+                c.district.toLowerCase().contains(q) ||
+                c.cidaGrade.toLowerCase().contains(q))
             .toList();
       }
-      return [];
+      return items;
     } on DioException catch (e) {
       throw unwrapBuildZyncError(e);
     }
@@ -55,8 +62,12 @@ class ContractorRepositoryImpl implements IContractorRepository {
   Future<Contractor?> getContractorById(String id) async {
     try {
       final response = await _dio.get(ApiEndpoints.contractorProfile(id));
-      if (response.data != null && response.data is Map<String, dynamic>) {
-        return Contractor.fromJson(response.data as Map<String, dynamic>);
+      final data = response.data;
+      if (data is Map<String, dynamic>) {
+        if (data['contractor'] is Map<String, dynamic>) {
+          return _mapContractorCard(data['contractor'] as Map<String, dynamic>, const {});
+        }
+        return _mapContractorCard(data, const {});
       }
       return null;
     } on DioException catch (e) {
@@ -67,8 +78,16 @@ class ContractorRepositoryImpl implements IContractorRepository {
   @override
   Future<bool> toggleSaveContractor(String id) async {
     try {
-      final response = await _dio.post(ApiEndpoints.ownerSavedContractor(id));
-      return response.data?['isSaved'] as bool? ?? true;
+      final saved = await getSavedContractorIds();
+      if (saved.contains(id)) {
+        await _dio.delete(ApiEndpoints.ownerSavedContractor(id));
+        return false;
+      }
+      await _dio.post(
+        ApiEndpoints.ownerSavedContractors,
+        data: {'organisationId': id},
+      );
+      return true;
     } on DioException catch (e) {
       throw unwrapBuildZyncError(e);
     }
@@ -78,12 +97,56 @@ class ContractorRepositoryImpl implements IContractorRepository {
   Future<Set<String>> getSavedContractorIds() async {
     try {
       final response = await _dio.get(ApiEndpoints.ownerSavedContractors);
-      if (response.data is List) {
-        return (response.data as List).map((e) => e.toString()).toSet();
-      }
-      return {};
+      final rawItems = _extractList(response.data);
+      return rawItems
+          .map((e) => e is Map<String, dynamic> ? (e['orgId'] ?? e['organisationId'] ?? '').toString() : e.toString())
+          .where((id) => id.isNotEmpty)
+          .toSet();
     } on DioException catch (e) {
+      if (e.response?.statusCode == 401 || e.response?.statusCode == 403) {
+        return {};
+      }
       throw unwrapBuildZyncError(e);
     }
+  }
+
+  List<dynamic> _extractList(dynamic data) {
+    if (data is Map<String, dynamic> && data['items'] is List) {
+      return data['items'] as List;
+    }
+    if (data is List) {
+      return data;
+    }
+    return const [];
+  }
+
+  Contractor _mapContractorCard(Map<String, dynamic> json, Set<String> savedIds) {
+    final id = (json['id'] ?? json['organisationId'] ?? '').toString();
+    if (json.containsKey('companyName')) {
+      return Contractor.fromJson(json).copyWith(
+        isSaved: json['isSaved'] as bool? ?? savedIds.contains(id),
+      );
+    }
+
+    return Contractor(
+      id: id,
+      companyName: (json['tradingName'] ?? json['legalName'] ?? '').toString(),
+      logoAsset: (json['thumbnailUrl'] ?? 'assets/images/phase1/contractor_logo.png').toString(),
+      coverAsset: (json['coverImageUrl'] ?? 'assets/images/phase1/contractor_cover.png').toString(),
+      cidaGrade: (json['cidaGrade'] ?? 'C4').toString(),
+      isVerified: true,
+      yearsInBusiness: (json['experienceYears'] as num?)?.toInt() ?? 5,
+      district: (json['locationSummary'] ?? 'Colombo').toString(),
+      province: 'Sri Lanka',
+      completedProjectsCount: (json['completedBuildsCount'] as num?)?.toInt() ?? 0,
+      rating: (json['ratingAvg'] as num?)?.toDouble() ?? 4.8,
+      reviewCount: (json['reviewCount'] as num?)?.toInt() ?? 0,
+      specializations: (json['serviceCategories'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          const ['Residential'],
+      bio: (json['bio'] ?? '').toString(),
+      isSaved: savedIds.contains(id),
+    );
   }
 }

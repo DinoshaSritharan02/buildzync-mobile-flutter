@@ -1,6 +1,6 @@
-import '../../domain/models/project_tender.dart';
-import '../../domain/models/tender_invitation.dart';
-import 'i_tender_repository.dart';
+import 'package:buildzync_mobile_flutter/features/tenders/domain/models/project_tender.dart';
+import 'package:buildzync_mobile_flutter/features/tenders/domain/models/tender_invitation.dart';
+import 'package:buildzync_mobile_flutter/features/tenders/data/repositories/i_tender_repository.dart';
 
 /// Seeded in-memory fake repository for Project Tenders & Invitations in development mode.
 class FakeTenderRepository implements ITenderRepository {

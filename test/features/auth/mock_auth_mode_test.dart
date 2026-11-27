@@ -1,3 +1,4 @@
+import '../../support/fake_profile_repository.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,24 +30,24 @@ void main() {
     test('ProfileNotifier loads and updates profile when stubbed in tests', () async {
       final container = ProviderContainer(
         overrides: [
-          isMockProfileEnabledProvider.overrideWithValue(true),
+          profileRepositoryProvider.overrideWith((_) => FakeProfileRepository()),
         ],
       );
       addTearDown(container.dispose);
 
       final profileAsync = await container.read(profileNotifierProvider.future);
-      expect(profileAsync.name, equals('Sunil Perera'));
+      expect(profileAsync.name, equals('Project Owner'));
       expect(profileAsync.district, equals('Colombo'));
 
       final success = await container.read(profileNotifierProvider.notifier).updateProfile(
-            name: 'Sunil Perera (Updated)',
+            name: 'Project Owner (Updated)',
             phone: '+94779876543',
             district: 'Kalutara',
           );
       expect(success, isTrue);
 
       final updatedProfile = container.read(profileNotifierProvider).value;
-      expect(updatedProfile?.name, equals('Sunil Perera (Updated)'));
+      expect(updatedProfile?.name, equals('Project Owner (Updated)'));
       expect(updatedProfile?.district, equals('Kalutara'));
     });
 

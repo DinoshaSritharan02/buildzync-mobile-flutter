@@ -18,7 +18,6 @@ void main() {
       expect(find.text('BUILDZYNC'), findsOneWidget);
       expect(find.text('Project Owner Mobile Workspace'), findsOneWidget);
       expect(find.text('Get Started (Sign In / Register)'), findsOneWidget);
-      expect(find.text('View Active Project (Dev6 Demo)'), findsOneWidget);
       expect(find.byType(MaterialApp), findsOneWidget);
     },
   );

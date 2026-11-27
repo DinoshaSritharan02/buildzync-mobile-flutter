@@ -1,45 +1,21 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/network/dio_client.dart';
-import '../../data/repositories/fake_project_draft_repository.dart';
 import '../../data/repositories/i_project_draft_repository.dart';
 import '../../data/repositories/project_draft_repository_impl.dart';
 import '../../data/services/ai_preaward_service_impl.dart';
-import '../../data/services/fake_ai_preaward_service.dart';
 import '../../data/services/i_ai_preaward_service.dart';
 import '../../domain/models/ai_budget_sanity.dart';
 import '../../domain/models/ai_scope_draft.dart';
 import '../../domain/models/project_draft.dart';
 
-/// Provider checking whether M2-06 operates in test mock mode (tests override explicitly).
-final isMockDraftsEnabledProvider = Provider<bool>((ref) => false);
-
-/// Shared in-memory fake repository for mock development testing.
-final fakeProjectDraftRepositoryProvider =
-    Provider<FakeProjectDraftRepository>((ref) {
-  return FakeProjectDraftRepository(seedInitialData: true);
-});
-
-/// Shared fake AI service for mock development testing.
-final fakeAiPreAwardServiceProvider = Provider<FakeAiPreAwardService>((ref) {
-  return FakeAiPreAwardService();
-});
-
-/// Repository Provider for Project Drafts.
+/// Production HTTP Repository Provider for Project Drafts.
 final projectDraftRepositoryProvider = Provider<IProjectDraftRepository>((ref) {
-  final isMock = ref.watch(isMockDraftsEnabledProvider);
-  if (isMock) {
-    return ref.watch(fakeProjectDraftRepositoryProvider);
-  }
   final dio = ref.watch(dioProvider);
   return ProjectDraftRepositoryImpl(dio);
 });
 
-/// Pre-Award AI Service Provider (AI 02 / AI 03).
+/// Pre-Award AI Service Provider backed by BuildZync Backend API.
 final aiPreAwardServiceProvider = Provider<IAiPreAwardService>((ref) {
-  final isMock = ref.watch(isMockDraftsEnabledProvider);
-  if (isMock) {
-    return ref.watch(fakeAiPreAwardServiceProvider);
-  }
   final dio = ref.watch(dioProvider);
   return AiPreAwardServiceImpl(dio);
 });

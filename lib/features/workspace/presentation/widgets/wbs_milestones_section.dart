@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/utils/formatters.dart';
-import '../../../../mock/fixtures/active_project_fixture.dart';
+import '../../domain/models/active_project_models.dart';
 import '../../../../shared/theme/app_tokens.dart';
 import '../../../../shared/widgets/dual_progress_bar.dart';
 import '../../../../shared/widgets/status_badge.dart';

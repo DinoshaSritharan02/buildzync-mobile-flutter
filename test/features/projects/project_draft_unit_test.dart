@@ -1,5 +1,5 @@
 import 'package:buildzync_mobile_flutter/core/utils/formatters.dart';
-import 'package:buildzync_mobile_flutter/features/projects/data/services/fake_ai_preaward_service.dart';
+import '../../support/fake_ai_preaward_service.dart';
 import 'package:buildzync_mobile_flutter/features/projects/domain/models/ai_budget_sanity.dart';
 import 'package:buildzync_mobile_flutter/features/projects/domain/models/project_draft.dart';
 import 'package:flutter_test/flutter_test.dart';

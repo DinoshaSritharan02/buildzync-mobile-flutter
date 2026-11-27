@@ -1,6 +1,6 @@
-import '../../domain/models/contractor.dart';
-import '../repositories/fake_contractor_repository.dart';
-import 'i_ai_matchmaker_service.dart';
+import 'package:buildzync_mobile_flutter/features/contractors/domain/models/contractor.dart';
+import 'fake_contractor_repository.dart';
+import 'package:buildzync_mobile_flutter/features/contractors/data/services/i_ai_matchmaker_service.dart';
 
 /// Seeded deterministic AI 01 Matchmaker service for pre-award contractor matching.
 class FakeAiMatchmakerService implements IAiMatchmakerService {

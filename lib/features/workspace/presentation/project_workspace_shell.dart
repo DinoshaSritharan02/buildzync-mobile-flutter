@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/routes/route_paths.dart';
 import '../../../core/utils/formatters.dart';
-import '../../../mock/fixtures/active_project_fixture.dart';
+import '../domain/models/active_project_models.dart';
 import '../../../shared/theme/app_tokens.dart';
 import '../../../shared/widgets/bz_app_bar.dart';
 import 'providers/workspace_providers.dart';

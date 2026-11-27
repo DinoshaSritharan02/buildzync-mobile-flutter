@@ -1,3 +1,5 @@
+import 'package:buildzync_mobile_flutter/features/workspace/presentation/providers/workspace_providers.dart';
+import '../../support/mock_workspace_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +16,7 @@ import 'package:buildzync_mobile_flutter/features/workspace/presentation/widgets
 void main() {
   Widget buildTestableWidget(Widget child) {
     return ProviderScope(
+      overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())],
       child: MaterialApp(
         home: Scaffold(body: child),
       ),

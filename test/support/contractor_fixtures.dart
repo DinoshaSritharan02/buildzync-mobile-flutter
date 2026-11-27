@@ -1,4 +1,4 @@
-import '../domain/models/contractor.dart';
+import 'package:buildzync_mobile_flutter/features/discovery/domain/models/contractor.dart';
 
 abstract final class ContractorFixtures {
   static List<Contractor> get all => [

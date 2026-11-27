@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:buildzync_mobile_flutter/mock/fixtures/active_project_fixture.dart';
+import 'support/active_project_fixture.dart';
 
 void main() {
   group('ActiveProjectFixture (Dev6 Data Seam) Tests', () {
