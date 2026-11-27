@@ -1,3 +1,8 @@
+import '../../support/fake_quotation_repository.dart';
+import '../../support/fake_tender_repository.dart';
+import '../../support/fake_agreement_repository.dart';
+import '../../support/fake_ai_preaward_service.dart';
+import '../../support/fake_project_draft_repository.dart';
 import 'package:buildzync_mobile_flutter/app/routes/app_router.dart';
 import 'package:buildzync_mobile_flutter/features/agreement/presentation/providers/agreement_providers.dart';
 import 'package:buildzync_mobile_flutter/features/agreement/presentation/screens/agreement_review_screen.dart';
@@ -23,10 +28,11 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
-          isMockTendersEnabledProvider.overrideWithValue(true),
-          isMockDraftsEnabledProvider.overrideWithValue(true),
-          isMockQuotationsEnabledProvider.overrideWithValue(true),
-          isMockAgreementsEnabledProvider.overrideWithValue(true),
+          tenderRepositoryProvider.overrideWith((_) => FakeTenderRepository(seedInitialData: true)),
+          projectDraftRepositoryProvider.overrideWith((_) => FakeProjectDraftRepository(seedInitialData: true)),
+        aiPreAwardServiceProvider.overrideWith((_) => FakeAiPreAwardService()),
+          quotationRepositoryProvider.overrideWith((_) => FakeQuotationRepository(seedInitialData: true)),
+          agreementRepositoryProvider.overrideWith((_) => FakeAgreementRepository(seedInitialData: true)),
           authNotifierProvider.overrideWith(
             () => _MockAuthenticatedNotifier(),
           ),
@@ -64,10 +70,11 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
-          isMockTendersEnabledProvider.overrideWithValue(true),
-          isMockDraftsEnabledProvider.overrideWithValue(true),
-          isMockQuotationsEnabledProvider.overrideWithValue(true),
-          isMockAgreementsEnabledProvider.overrideWithValue(true),
+          tenderRepositoryProvider.overrideWith((_) => FakeTenderRepository(seedInitialData: true)),
+          projectDraftRepositoryProvider.overrideWith((_) => FakeProjectDraftRepository(seedInitialData: true)),
+        aiPreAwardServiceProvider.overrideWith((_) => FakeAiPreAwardService()),
+          quotationRepositoryProvider.overrideWith((_) => FakeQuotationRepository(seedInitialData: true)),
+          agreementRepositoryProvider.overrideWith((_) => FakeAgreementRepository(seedInitialData: true)),
           authNotifierProvider.overrideWith(
             () => _MockAuthenticatedNotifier(),
           ),
@@ -104,10 +111,11 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
-          isMockTendersEnabledProvider.overrideWithValue(true),
-          isMockDraftsEnabledProvider.overrideWithValue(true),
-          isMockQuotationsEnabledProvider.overrideWithValue(true),
-          isMockAgreementsEnabledProvider.overrideWithValue(true),
+          tenderRepositoryProvider.overrideWith((_) => FakeTenderRepository(seedInitialData: true)),
+          projectDraftRepositoryProvider.overrideWith((_) => FakeProjectDraftRepository(seedInitialData: true)),
+        aiPreAwardServiceProvider.overrideWith((_) => FakeAiPreAwardService()),
+          quotationRepositoryProvider.overrideWith((_) => FakeQuotationRepository(seedInitialData: true)),
+          agreementRepositoryProvider.overrideWith((_) => FakeAgreementRepository(seedInitialData: true)),
           authNotifierProvider.overrideWith(
             () => _MockAuthenticatedNotifier(),
           ),

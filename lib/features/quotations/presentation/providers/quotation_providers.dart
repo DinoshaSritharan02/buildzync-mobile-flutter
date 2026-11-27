@@ -1,27 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../projects/presentation/providers/project_draft_providers.dart';
-import '../../data/repositories/fake_quotation_repository.dart';
 import '../../data/repositories/i_quotation_repository.dart';
 import '../../data/repositories/quotation_repository_impl.dart';
 import '../../domain/models/ai_quotation_analysis.dart';
 import '../../domain/models/owner_quotation.dart';
 import '../../domain/models/quotation_clarification.dart';
 
-/// Provider checking whether Quotation operations run in test mock mode.
-final isMockQuotationsEnabledProvider = Provider<bool>((ref) => false);
-
-/// Shared in-memory fake repository for Quotations in mock/development mode.
-final fakeQuotationRepositoryProvider = Provider<FakeQuotationRepository>((ref) {
-  return FakeQuotationRepository(seedInitialData: true);
-});
-
-/// Quotation Repository Provider (switches between Fake and Dio implementation).
+/// Production HTTP Quotation Repository Provider.
 final quotationRepositoryProvider = Provider<IQuotationRepository>((ref) {
-  final isMock = ref.watch(isMockQuotationsEnabledProvider);
-  if (isMock) {
-    return ref.watch(fakeQuotationRepositoryProvider);
-  }
   final dio = ref.watch(dioProvider);
   return QuotationRepositoryImpl(dio);
 });
@@ -49,11 +36,6 @@ class QuotationInboxNotifier
 
   @override
   AsyncValue<List<OwnerQuotation>> build() {
-    final repository = ref.read(quotationRepositoryProvider);
-    if (repository is FakeQuotationRepository) {
-      final syncData = repository.getQuotationsForProjectSync(projectId);
-      return AsyncValue.data(syncData);
-    }
     _loadQuotations();
     return const AsyncValue.loading();
   }
@@ -90,13 +72,6 @@ class QuotationDetailNotifier
 
   @override
   AsyncValue<OwnerQuotation?> build() {
-    final repository = ref.read(quotationRepositoryProvider);
-    if (repository is FakeQuotationRepository) {
-      final syncData = repository.getQuotationByIdSync(quoteId);
-      if (syncData != null) {
-        return AsyncValue.data(syncData);
-      }
-    }
     _loadDetail();
     return const AsyncValue.loading();
   }

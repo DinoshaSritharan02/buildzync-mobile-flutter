@@ -17,12 +17,13 @@ class QuotationRepositoryImpl implements IQuotationRepository {
     final response = await _dio.get(
       '${ApiEndpoints.ownerProjects}/$projectId/quotes',
     );
-    if (response.data is List) {
-      return (response.data as List)
-          .map((item) => OwnerQuotation.fromJson(item as Map<String, dynamic>))
-          .toList();
-    }
-    return [];
+    final data = response.data;
+    final raw = data is Map<String, dynamic>
+        ? (data['bids'] as List? ?? data['items'] as List? ?? const [])
+        : (data is List ? data : const []);
+    return raw
+        .map((item) => OwnerQuotation.fromJson(item as Map<String, dynamic>))
+        .toList();
   }
 
   @override

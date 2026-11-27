@@ -1,9 +1,9 @@
+import 'support/fake_profile_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'support/fake_auth_repository.dart';
 import 'package:buildzync_mobile_flutter/features/auth/presentation/providers/auth_providers.dart';
-import 'package:buildzync_mobile_flutter/features/profile/data/profile_repository.dart';
 import 'package:buildzync_mobile_flutter/features/profile/domain/user_profile.dart';
 import 'package:buildzync_mobile_flutter/features/profile/presentation/owner_profile_screen.dart';
 import 'package:buildzync_mobile_flutter/features/profile/presentation/providers/profile_providers.dart';

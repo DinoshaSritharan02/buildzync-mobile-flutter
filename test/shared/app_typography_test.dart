@@ -1,3 +1,5 @@
+import 'package:buildzync_mobile_flutter/features/profile/domain/user_profile.dart';
+import '../support/fake_profile_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,7 +12,6 @@ import 'package:buildzync_mobile_flutter/features/auth/presentation/owner_onboar
 import 'package:buildzync_mobile_flutter/features/auth/presentation/providers/auth_providers.dart';
 import 'package:buildzync_mobile_flutter/features/auth/presentation/start_screen.dart';
 import 'package:buildzync_mobile_flutter/features/auth/presentation/welcome_screen.dart';
-import 'package:buildzync_mobile_flutter/features/profile/data/profile_repository.dart';
 import 'package:buildzync_mobile_flutter/features/profile/presentation/owner_profile_screen.dart';
 import 'package:buildzync_mobile_flutter/features/profile/presentation/providers/profile_providers.dart';
 import 'package:buildzync_mobile_flutter/shared/theme/app_theme.dart';
@@ -333,7 +334,16 @@ void main() {
         expiresAt: DateTime.now().add(const Duration(hours: 4)),
       );
 
-      final fakeProfileRepo = FakeProfileRepository();
+      final fakeProfileRepo = FakeProfileRepository(
+        initialProfile: const UserProfile(
+          userId: 'owner-test-01',
+          email: 'thanuravi2006@gmail.com',
+          name: 'Sunil Perera',
+          phone: '+94771234567',
+          district: 'Colombo',
+          preferredLocale: 'en',
+        ),
+      );
 
       await tester.pumpWidget(
         ProviderScope(

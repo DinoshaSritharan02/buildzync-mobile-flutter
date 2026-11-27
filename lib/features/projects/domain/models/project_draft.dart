@@ -59,6 +59,7 @@ class ProjectDraft {
   final List<ProjectAttachment> attachments;
   final String status; // Always 'DRAFT' for M2-06
   final bool isDirect;
+  final String? rowVersion;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -78,6 +79,7 @@ class ProjectDraft {
     this.attachments = const [],
     this.status = 'DRAFT',
     this.isDirect = false,
+    this.rowVersion,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -146,6 +148,7 @@ class ProjectDraft {
     List<ProjectAttachment>? attachments,
     String? status,
     bool? isDirect,
+    String? rowVersion,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -165,6 +168,7 @@ class ProjectDraft {
       attachments: attachments ?? this.attachments,
       status: status ?? this.status,
       isDirect: isDirect ?? this.isDirect,
+      rowVersion: rowVersion ?? this.rowVersion,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -191,15 +195,15 @@ class ProjectDraft {
       };
 
   factory ProjectDraft.fromJson(Map<String, dynamic> json) => ProjectDraft(
-        id: json['id'] as String,
+        id: (json['id'] ?? json['projectId'] ?? '') as String,
         title: json['title'] as String? ?? '',
         district: json['district'] as String? ?? 'Colombo',
-        detailedLocation: json['detailedLocation'] as String? ?? '',
+        detailedLocation: (json['detailedLocation'] ?? json['location']) as String? ?? '',
         estimatedAreaSqFt: (json['estimatedAreaSqFt'] as num?)?.toDouble(),
-        buildingType: json['buildingType'] as String? ?? 'Residential (Two-Storey Villa)',
+        buildingType: (json['buildingType'] ?? json['projectType']) as String? ?? 'Residential (Two-Storey Villa)',
         finishTier: json['finishTier'] as String? ?? 'Semi-Luxury',
         scopeDescription: json['scopeDescription'] as String? ?? '',
-        budgetMinorUnits: json['budgetMinorUnits'] as int?,
+        budgetMinorUnits: int.tryParse('${json['budgetMinorUnits'] ?? ''}'),
         targetBudgetDisclosed: json['targetBudgetDisclosed'] as bool? ?? true,
         durationMonths: json['durationMonths'] as int? ?? 12,
         coverPhotoAsset: json['coverPhotoAsset'] as String?,
@@ -209,6 +213,7 @@ class ProjectDraft {
             const [],
         status: json['status'] as String? ?? 'DRAFT',
         isDirect: json['isDirect'] as bool? ?? false,
+        rowVersion: json['rowVersion']?.toString(),
         createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ?? DateTime.now(),
         updatedAt: DateTime.tryParse(json['updatedAt'] as String? ?? '') ?? DateTime.now(),
       );

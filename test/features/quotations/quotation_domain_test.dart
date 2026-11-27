@@ -1,4 +1,4 @@
-import 'package:buildzync_mobile_flutter/features/quotations/data/repositories/fake_quotation_repository.dart';
+import '../../support/fake_quotation_repository.dart';
 import 'package:buildzync_mobile_flutter/features/quotations/domain/models/boq_line_item.dart';
 import 'package:buildzync_mobile_flutter/features/quotations/domain/models/owner_quotation.dart';
 import 'package:buildzync_mobile_flutter/features/quotations/domain/models/quotation_attachment.dart';

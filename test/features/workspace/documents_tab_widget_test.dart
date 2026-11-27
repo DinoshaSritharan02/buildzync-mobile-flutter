@@ -1,3 +1,5 @@
+import 'package:buildzync_mobile_flutter/features/workspace/presentation/providers/workspace_providers.dart';
+import '../../support/mock_workspace_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,8 +19,9 @@ void main() {
       });
 
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
+        ProviderScope(
+          overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())],
+          child: const MaterialApp(
             home: Scaffold(
               body: DocumentsTabView(projectId: testProjectId),
             ),
@@ -49,8 +52,9 @@ void main() {
       });
 
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
+        ProviderScope(
+          overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())],
+          child: const MaterialApp(
             home: Scaffold(
               body: DocumentsTabView(projectId: testProjectId),
             ),
@@ -78,8 +82,9 @@ void main() {
       });
 
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
+        ProviderScope(
+          overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())],
+          child: const MaterialApp(
             home: Scaffold(
               body: DocumentsTabView(projectId: testProjectId),
             ),
@@ -102,8 +107,9 @@ void main() {
       });
 
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
+        ProviderScope(
+          overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())],
+          child: const MaterialApp(
             home: Scaffold(
               body: DocumentsTabView(projectId: testProjectId),
             ),
@@ -138,8 +144,9 @@ void main() {
       });
 
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
+        ProviderScope(
+          overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())],
+          child: const MaterialApp(
             home: Scaffold(
               body: DocumentsTabView(projectId: testProjectId),
             ),
@@ -171,8 +178,9 @@ void main() {
       });
 
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
+        ProviderScope(
+          overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())],
+          child: const MaterialApp(
             home: Scaffold(
               body: DocumentsTabView(projectId: testProjectId),
             ),

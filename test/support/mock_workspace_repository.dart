@@ -1,22 +1,23 @@
 import 'dart:io';
-import '../../../../core/errors/exceptions.dart';
-import '../../../../mock/fixtures/active_project_fixture.dart';
-import '../../domain/models/document_comment.dart';
-import '../../domain/models/document_revision.dart';
-import '../../domain/models/external_payment_record.dart';
-import '../../domain/models/owner_finance_summary.dart';
-import '../../domain/models/project_claim.dart';
-import '../../domain/models/project_document.dart';
-import '../../domain/models/published_evidence_revision.dart';
-import '../../domain/models/published_revision_notification.dart';
-import '../../domain/models/rectification_history_entry.dart';
-import '../../domain/models/project_variation.dart';
-import '../../domain/models/app_notification_item.dart';
-import '../../domain/models/owner_decision_item.dart';
-import '../../domain/models/project_chat_message.dart';
-import '../../domain/models/project_chat_thread.dart';
-import '../../domain/models/digital_handover_package.dart';
-import '../../domain/repositories/i_workspace_repository.dart';
+import 'package:buildzync_mobile_flutter/core/errors/exceptions.dart';
+import 'package:buildzync_mobile_flutter/features/workspace/domain/models/active_project_models.dart';
+import 'active_project_fixture.dart';
+import 'package:buildzync_mobile_flutter/features/workspace/domain/models/document_comment.dart';
+import 'package:buildzync_mobile_flutter/features/workspace/domain/models/document_revision.dart';
+import 'package:buildzync_mobile_flutter/features/workspace/domain/models/external_payment_record.dart';
+import 'package:buildzync_mobile_flutter/features/workspace/domain/models/owner_finance_summary.dart';
+import 'package:buildzync_mobile_flutter/features/workspace/domain/models/project_claim.dart';
+import 'package:buildzync_mobile_flutter/features/workspace/domain/models/project_document.dart';
+import 'package:buildzync_mobile_flutter/features/workspace/domain/models/published_evidence_revision.dart';
+import 'package:buildzync_mobile_flutter/features/workspace/domain/models/published_revision_notification.dart';
+import 'package:buildzync_mobile_flutter/features/workspace/domain/models/rectification_history_entry.dart';
+import 'package:buildzync_mobile_flutter/features/workspace/domain/models/project_variation.dart';
+import 'package:buildzync_mobile_flutter/features/workspace/domain/models/app_notification_item.dart';
+import 'package:buildzync_mobile_flutter/features/workspace/domain/models/owner_decision_item.dart';
+import 'package:buildzync_mobile_flutter/features/workspace/domain/models/project_chat_message.dart';
+import 'package:buildzync_mobile_flutter/features/workspace/domain/models/project_chat_thread.dart';
+import 'package:buildzync_mobile_flutter/features/workspace/domain/models/digital_handover_package.dart';
+import 'package:buildzync_mobile_flutter/features/workspace/domain/repositories/i_workspace_repository.dart';
 
 /// In-memory test/demo workspace repository for Dev6 Active Project inspection and reinspection.
 class MockWorkspaceRepository implements IWorkspaceRepository {

@@ -1,6 +1,6 @@
-import '../../domain/models/ai_budget_sanity.dart';
-import '../../domain/models/ai_scope_draft.dart';
-import 'i_ai_preaward_service.dart';
+import 'package:buildzync_mobile_flutter/features/projects/domain/models/ai_budget_sanity.dart';
+import 'package:buildzync_mobile_flutter/features/projects/domain/models/ai_scope_draft.dart';
+import 'package:buildzync_mobile_flutter/features/projects/data/services/i_ai_preaward_service.dart';
 
 /// Development-only Fake Pre-Award AI Service Adapter (AI 02 & AI 03).
 /// Returns deterministic, domain-realistic Sri Lankan residential construction scopes

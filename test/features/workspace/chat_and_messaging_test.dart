@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:buildzync_mobile_flutter/core/errors/exceptions.dart';
-import 'package:buildzync_mobile_flutter/features/workspace/data/repositories/mock_workspace_repository.dart';
+import '../../support/mock_workspace_repository.dart';
 import 'package:buildzync_mobile_flutter/features/workspace/domain/models/project_chat_message.dart';
 import 'package:buildzync_mobile_flutter/features/workspace/presentation/providers/workspace_providers.dart';
 

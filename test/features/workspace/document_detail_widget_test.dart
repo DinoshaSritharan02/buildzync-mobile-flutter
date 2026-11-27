@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:buildzync_mobile_flutter/features/workspace/data/repositories/mock_workspace_repository.dart';
+import '../../support/mock_workspace_repository.dart';
 import 'package:buildzync_mobile_flutter/features/workspace/presentation/providers/workspace_providers.dart';
 import 'package:buildzync_mobile_flutter/features/workspace/presentation/screens/document_detail_screen.dart';
 import 'package:buildzync_mobile_flutter/features/workspace/presentation/widgets/modern_document_viewer_modal.dart';
@@ -19,8 +19,9 @@ void main() {
       });
 
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
+        ProviderScope(
+          overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())],
+          child: const MaterialApp(
             home: DocumentDetailScreen(
               projectId: testProjectId,
               documentId: 'doc-01',
@@ -101,8 +102,9 @@ void main() {
       });
 
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
+        ProviderScope(
+          overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())],
+          child: const MaterialApp(
             home: DocumentDetailScreen(
               projectId: testProjectId,
               documentId: 'doc-02',
@@ -127,8 +129,9 @@ void main() {
       });
 
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
+        ProviderScope(
+          overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())],
+          child: const MaterialApp(
             home: DocumentDetailScreen(
               projectId: testProjectId,
               documentId: 'doc-01',
@@ -279,8 +282,9 @@ void main() {
 
     testWidgets('renders error view when document is not found', (tester) async {
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
+        ProviderScope(
+          overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())],
+          child: const MaterialApp(
             home: DocumentDetailScreen(
               projectId: testProjectId,
               documentId: 'doc-nonexistent-999',
