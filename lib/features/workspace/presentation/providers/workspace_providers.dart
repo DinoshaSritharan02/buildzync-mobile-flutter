@@ -1,8 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/errors/exceptions.dart';
-import '../../../../mock/fixtures/active_project_fixture.dart';
-import '../../data/repositories/mock_workspace_repository.dart';
+import '../../../../core/network/dio_client.dart';
+import '../../data/repositories/workspace_repository_impl.dart';
+import '../../domain/models/active_project_models.dart';
 import '../../domain/models/document_comment.dart';
 import '../../domain/models/document_revision.dart';
 import '../../domain/models/external_payment_record.dart';
@@ -21,10 +22,16 @@ import '../../domain/models/digital_handover_package.dart';
 import '../../domain/repositories/i_workspace_repository.dart';
 
 /// Provider for the active workspace repository contract.
-/// In M0–M5, defaults to [MockWorkspaceRepository].
-/// Overridable in tests and during later milestone API integration.
+/// Connects to BuildZync live backend endpoints via [WorkspaceRepositoryImpl].
+/// Overridable in unit and widget tests.
 final workspaceRepositoryProvider = Provider<IWorkspaceRepository>((ref) {
-  return MockWorkspaceRepository();
+  return WorkspaceRepositoryImpl(ref.watch(dioProvider));
+});
+
+/// FutureProvider that fetches all projects belonging to the authenticated Owner.
+final ownerProjectsProvider = FutureProvider<List<ActiveProjectModel>>((ref) async {
+  final repository = WorkspaceRepositoryImpl(ref.watch(dioProvider));
+  return repository.listOwnerProjects();
 });
 
 /// FutureProvider that fetches an [ActiveProjectModel] by [projectId].

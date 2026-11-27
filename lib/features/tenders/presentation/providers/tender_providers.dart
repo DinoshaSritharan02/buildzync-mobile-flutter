@@ -2,26 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../projects/domain/models/project_draft.dart';
 import '../../../contractors/presentation/providers/contractor_providers.dart';
-import '../../data/repositories/fake_tender_repository.dart';
 import '../../data/repositories/i_tender_repository.dart';
 import '../../data/repositories/tender_repository_impl.dart';
 import '../../domain/models/project_tender.dart';
 import '../../domain/models/tender_invitation.dart';
 
-/// Provider checking whether Tender operations run in test mock mode.
-final isMockTendersEnabledProvider = Provider<bool>((ref) => false);
-
-/// Shared in-memory fake repository for Tenders & Tracking.
-final fakeTenderRepositoryProvider = Provider<FakeTenderRepository>((ref) {
-  return FakeTenderRepository(seedInitialData: true);
-});
-
-/// Tender Repository Provider.
+/// Production HTTP Tender Repository Provider.
 final tenderRepositoryProvider = Provider<ITenderRepository>((ref) {
-  final isMock = ref.watch(isMockTendersEnabledProvider);
-  if (isMock) {
-    return ref.watch(fakeTenderRepositoryProvider);
-  }
   final dio = ref.watch(dioProvider);
   return TenderRepositoryImpl(dio);
 });
@@ -35,13 +22,6 @@ class TenderTrackingNotifier
 
   @override
   AsyncValue<ProjectTender?> build() {
-    final repository = ref.read(tenderRepositoryProvider);
-    if (repository is FakeTenderRepository) {
-      final syncData = repository.getTenderByProjectIdSync(projectId);
-      if (syncData != null) {
-        return AsyncValue.data(syncData);
-      }
-    }
     _loadTender();
     return const AsyncValue.loading();
   }

@@ -1,4 +1,4 @@
-import 'package:buildzync_mobile_flutter/features/agreement/data/repositories/fake_agreement_repository.dart';
+import '../../support/fake_agreement_repository.dart';
 import 'package:buildzync_mobile_flutter/features/agreement/domain/models/agreement_draft.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -7,7 +7,8 @@ import '../../../shared/theme/app_colors.dart';
 import '../../../shared/widgets/app_background.dart';
 import '../../../shared/widgets/safe_asset_image.dart';
 import '../../auth/presentation/providers/auth_providers.dart';
-import '../data/contractor_fixtures.dart';
+import '../../contractors/domain/models/contractor.dart' as api_contractor;
+import '../../contractors/presentation/providers/contractor_providers.dart';
 import '../domain/models/contractor.dart';
 
 /// OWN-SCR-006: Detailed Verified Contractor Profile Screen
@@ -34,15 +35,65 @@ class _ContractorProfileScreenState
     extends ConsumerState<ContractorProfileScreen> {
   int _selectedTabIndex = 0; // 0: Portfolio, 1: Reviews
 
+  Contractor _mapApiContractor(api_contractor.Contractor c) {
+    return Contractor(
+      id: c.id,
+      name: c.companyName,
+      location: c.district,
+      services: c.specializations,
+      verificationBadge: c.isVerified ? 'CIDA Verified' : 'Pending',
+      thumbnail: c.coverAsset,
+      portfolioPhotos: c.portfolio.map((p) => p.photoAsset).toList(),
+      rating: c.rating,
+      reviewCount: c.reviewCount,
+      experienceYears: '${c.yearsInBusiness} yrs',
+      bio: c.bio,
+      isSaved: c.isSaved,
+      cidaGrade: c.cidaGrade,
+      previousProjects: c.portfolio
+          .map((p) => ContractorProject(
+                title: p.title,
+                category: c.specializations.isNotEmpty ? c.specializations.first : 'Residential',
+                year: '${p.completionYear}',
+                size: p.location,
+                image: p.photoAsset,
+                description: p.description,
+              ))
+          .toList(),
+      verifiedReviews: c.reviews
+          .map((r) => ContractorReview(
+                author: r.reviewerName,
+                project: r.projectTitle,
+                rating: r.rating,
+                date: r.reviewDate,
+                comment: r.reviewText,
+              ))
+          .toList(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authNotifierProvider);
     final isGuest = authState.isGuest;
+    final detailAsync = ref.watch(contractorDetailProvider(widget.contractorId));
 
-    final contractor = ContractorFixtures.all.firstWhere(
-      (c) => c.id == widget.contractorId,
-      orElse: () => ContractorFixtures.all.first,
-    );
+    if (detailAsync.isLoading) {
+      return const Scaffold(
+        backgroundColor: AppColors.background,
+        body: Center(child: CircularProgressIndicator(color: AppColors.primary)),
+      );
+    }
+
+    final apiContractor = detailAsync.value;
+    if (apiContractor == null) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: AppBar(backgroundColor: AppColors.navy, foregroundColor: Colors.white),
+        body: const Center(child: Text('Contractor profile not found.')),
+      );
+    }
+    final contractor = _mapApiContractor(apiContractor);
 
     return Scaffold(
       backgroundColor: AppColors.background,

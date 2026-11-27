@@ -1,25 +1,10 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../data/profile_repository.dart';
 import '../../domain/user_profile.dart';
 
-/// Disabled in runtime builds; tests can override explicitly when stubbing profile state.
-final isMockProfileEnabledProvider = Provider<bool>((ref) => false);
-
-/// Provider for FakeProfileRepository used in mock development and testing.
-final fakeProfileRepositoryProvider = Provider<FakeProfileRepository>((ref) {
-  return FakeProfileRepository();
-});
-
-/// Provider for ProfileRepository.
-///
-/// Always injects [ProfileRepositoryImpl] for real backend integration unless overridden in tests.
+/// Production HTTP Profile Repository Provider.
 final profileRepositoryProvider = Provider<ProfileRepository>((ref) {
-  final isMock = ref.watch(isMockProfileEnabledProvider);
-  if (isMock && !kReleaseMode) {
-    return ref.watch(fakeProfileRepositoryProvider);
-  }
   final dio = ref.watch(dioProvider);
   return ProfileRepositoryImpl(dio);
 });

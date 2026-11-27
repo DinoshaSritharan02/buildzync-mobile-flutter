@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:buildzync_mobile_flutter/features/workspace/data/repositories/mock_workspace_repository.dart';
+import '../../support/mock_workspace_repository.dart';
 import 'package:buildzync_mobile_flutter/features/workspace/presentation/project_workspace_shell.dart';
 import 'package:buildzync_mobile_flutter/features/workspace/presentation/providers/workspace_providers.dart';
-import 'package:buildzync_mobile_flutter/mock/fixtures/active_project_fixture.dart';
+import 'package:buildzync_mobile_flutter/features/workspace/domain/models/active_project_models.dart';
 
 void main() {
   group('ProjectWorkspaceShell Widget (Dev6 M4-07 & M0-14) Tests', () {
@@ -17,8 +17,11 @@ void main() {
       });
 
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
+        ProviderScope(
+          overrides: [
+            workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository()),
+          ],
+          child: const MaterialApp(
             home: ProjectWorkspaceShell(projectId: 'proj-colombo-residence-01'),
           ),
         ),
@@ -58,8 +61,11 @@ void main() {
       });
 
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
+        ProviderScope(
+          overrides: [
+            workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository()),
+          ],
+          child: const MaterialApp(
             home: ProjectWorkspaceShell(projectId: 'proj-colombo-residence-01'),
           ),
         ),
@@ -90,8 +96,11 @@ void main() {
       });
 
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
+        ProviderScope(
+          overrides: [
+            workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository()),
+          ],
+          child: const MaterialApp(
             home: ProjectWorkspaceShell(projectId: 'proj-colombo-residence-01'),
           ),
         ),
@@ -116,8 +125,11 @@ void main() {
       });
 
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
+        ProviderScope(
+          overrides: [
+            workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository()),
+          ],
+          child: const MaterialApp(
             home: ProjectWorkspaceShell(projectId: 'proj-colombo-residence-01'),
           ),
         ),
@@ -142,8 +154,11 @@ void main() {
       });
 
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
+        ProviderScope(
+          overrides: [
+            workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository()),
+          ],
+          child: const MaterialApp(
             home: ProjectWorkspaceShell(projectId: 'proj-colombo-residence-01'),
           ),
         ),
@@ -184,8 +199,11 @@ void main() {
       });
 
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
+        ProviderScope(
+          overrides: [
+            workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository()),
+          ],
+          child: const MaterialApp(
             home: ProjectWorkspaceShell(projectId: 'proj-colombo-residence-01'),
           ),
         ),
@@ -215,8 +233,11 @@ void main() {
       });
 
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
+        ProviderScope(
+          overrides: [
+            workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository()),
+          ],
+          child: const MaterialApp(
             home: ProjectWorkspaceShell(projectId: 'proj-colombo-residence-01'),
           ),
         ),
@@ -249,8 +270,11 @@ void main() {
       });
 
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
+        ProviderScope(
+          overrides: [
+            workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository()),
+          ],
+          child: const MaterialApp(
             home: ProjectWorkspaceShell(projectId: 'proj-colombo-residence-01'),
           ),
         ),
@@ -265,8 +289,11 @@ void main() {
 
     testWidgets('renders missing-data error view when project is not found', (tester) async {
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
+        ProviderScope(
+          overrides: [
+            workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository()),
+          ],
+          child: const MaterialApp(
             home: ProjectWorkspaceShell(projectId: 'missing-project-id'),
           ),
         ),

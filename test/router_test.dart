@@ -1,3 +1,8 @@
+import 'support/mock_workspace_repository.dart';
+import 'package:buildzync_mobile_flutter/features/workspace/presentation/providers/workspace_providers.dart';
+import 'support/fake_profile_repository.dart';
+import 'support/fake_ai_preaward_service.dart';
+import 'support/fake_project_draft_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,7 +12,6 @@ import 'package:buildzync_mobile_flutter/app/routes/route_paths.dart';
 import 'support/fake_auth_repository.dart';
 import 'package:buildzync_mobile_flutter/features/auth/domain/user_session.dart';
 import 'package:buildzync_mobile_flutter/features/auth/presentation/providers/auth_providers.dart';
-import 'package:buildzync_mobile_flutter/features/profile/data/profile_repository.dart';
 import 'package:buildzync_mobile_flutter/features/profile/presentation/providers/profile_providers.dart';
 import 'package:buildzync_mobile_flutter/features/projects/presentation/providers/project_draft_providers.dart';
 
@@ -51,7 +55,12 @@ void main() {
         overrides: [
           authRepositoryProvider.overrideWithValue(fakeAuthRepo),
           profileRepositoryProvider.overrideWithValue(fakeProfileRepo),
-          isMockDraftsEnabledProvider.overrideWithValue(true),
+          projectDraftRepositoryProvider.overrideWith((_) => FakeProjectDraftRepository(seedInitialData: true)),
+        aiPreAwardServiceProvider.overrideWith((_) => FakeAiPreAwardService()),
+          workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository()),
+          ownerProjectsProvider.overrideWith((_) async => [
+                await MockWorkspaceRepository().getActiveProject('proj-colombo-residence-01'),
+              ]),
         ],
       );
       addTearDown(container.dispose);
@@ -82,7 +91,12 @@ void main() {
         overrides: [
           authRepositoryProvider.overrideWithValue(fakeAuthRepo),
           profileRepositoryProvider.overrideWithValue(fakeProfileRepo),
-          isMockDraftsEnabledProvider.overrideWithValue(true),
+          projectDraftRepositoryProvider.overrideWith((_) => FakeProjectDraftRepository(seedInitialData: true)),
+        aiPreAwardServiceProvider.overrideWith((_) => FakeAiPreAwardService()),
+          workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository()),
+          ownerProjectsProvider.overrideWith((_) async => [
+                await MockWorkspaceRepository().getActiveProject('proj-colombo-residence-01'),
+              ]),
         ],
       );
       addTearDown(container.dispose);
@@ -114,7 +128,12 @@ void main() {
         overrides: [
           authRepositoryProvider.overrideWithValue(fakeAuthRepo),
           profileRepositoryProvider.overrideWithValue(fakeProfileRepo),
-          isMockDraftsEnabledProvider.overrideWithValue(true),
+          projectDraftRepositoryProvider.overrideWith((_) => FakeProjectDraftRepository(seedInitialData: true)),
+        aiPreAwardServiceProvider.overrideWith((_) => FakeAiPreAwardService()),
+          workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository()),
+          ownerProjectsProvider.overrideWith((_) async => [
+                await MockWorkspaceRepository().getActiveProject('proj-colombo-residence-01'),
+              ]),
         ],
       );
       addTearDown(container.dispose);
@@ -159,7 +178,12 @@ void main() {
         overrides: [
           authRepositoryProvider.overrideWithValue(fakeAuthRepo),
           profileRepositoryProvider.overrideWithValue(fakeProfileRepo),
-          isMockDraftsEnabledProvider.overrideWithValue(true),
+          projectDraftRepositoryProvider.overrideWith((_) => FakeProjectDraftRepository(seedInitialData: true)),
+        aiPreAwardServiceProvider.overrideWith((_) => FakeAiPreAwardService()),
+          workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository()),
+          ownerProjectsProvider.overrideWith((_) async => [
+                await MockWorkspaceRepository().getActiveProject('proj-colombo-residence-01'),
+              ]),
         ],
       );
       addTearDown(container.dispose);
@@ -182,7 +206,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('My Projects'), findsOneWidget);
-      expect(find.text('Active Projects'), findsOneWidget);
+      expect(find.text('Active (1)'), findsOneWidget);
 
       // Navigate to Dev6 workspace
       router.go(RoutePaths.workspace.replaceFirst(':projectId', 'proj-colombo-residence-01'));
@@ -216,7 +240,12 @@ void main() {
         overrides: [
           authRepositoryProvider.overrideWithValue(fakeAuthRepo),
           profileRepositoryProvider.overrideWithValue(fakeProfileRepo),
-          isMockDraftsEnabledProvider.overrideWithValue(true),
+          projectDraftRepositoryProvider.overrideWith((_) => FakeProjectDraftRepository(seedInitialData: true)),
+        aiPreAwardServiceProvider.overrideWith((_) => FakeAiPreAwardService()),
+          workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository()),
+          ownerProjectsProvider.overrideWith((_) async => [
+                await MockWorkspaceRepository().getActiveProject('proj-colombo-residence-01'),
+              ]),
         ],
       );
       addTearDown(container.dispose);

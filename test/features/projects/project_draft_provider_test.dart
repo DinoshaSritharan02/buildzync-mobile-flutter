@@ -1,3 +1,5 @@
+import '../../support/fake_project_draft_repository.dart';
+import '../../support/fake_ai_preaward_service.dart';
 import 'package:buildzync_mobile_flutter/features/projects/domain/models/ai_budget_sanity.dart';
 import 'package:buildzync_mobile_flutter/features/projects/domain/models/project_draft.dart';
 import 'package:buildzync_mobile_flutter/features/projects/presentation/providers/project_draft_providers.dart';
@@ -10,7 +12,8 @@ void main() {
   setUp(() {
     container = ProviderContainer(
       overrides: [
-        isMockDraftsEnabledProvider.overrideWithValue(true),
+        projectDraftRepositoryProvider.overrideWith((_) => FakeProjectDraftRepository(seedInitialData: true)),
+        aiPreAwardServiceProvider.overrideWith((_) => FakeAiPreAwardService()),
       ],
     );
   });
@@ -111,9 +114,7 @@ void main() {
 
       // Create new container simulating navigating away and reopening
       final newContainer = ProviderContainer(
-        overrides: [
-          isMockDraftsEnabledProvider.overrideWithValue(true),
-          projectDraftRepositoryProvider.overrideWithValue(repo),
+        overrides: [          projectDraftRepositoryProvider.overrideWithValue(repo),
         ],
       );
 

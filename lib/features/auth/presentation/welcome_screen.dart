@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,8 +10,6 @@ import '../../../shared/theme/app_typography.dart';
 import '../../../shared/widgets/app_background.dart';
 import '../../../shared/widgets/buildzync_button.dart';
 import '../../../shared/widgets/safe_asset_image.dart';
-import '../domain/auth_state.dart';
-import 'providers/auth_providers.dart';
 
 /// OWN-SCR-003: Welcome & Guest Entry Gate
 /// Authentic Project Owner Prototype welcome layout:
@@ -289,36 +286,6 @@ class WelcomeScreen extends ConsumerWidget {
                               ),
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 12),
-
-                        // Dev6 Active Project shortcut (Dev Demo)
-                        BuildZyncButton(
-                          text: 'View Active Project (Dev6 Demo)',
-                          icon: Icons.dashboard_outlined,
-                          isSecondary: true,
-                          height: 42,
-                          onPressed: () async {
-                            if (!kReleaseMode) {
-                              final authState = ref.read(authNotifierProvider);
-                              if (authState is! AuthAuthenticated) {
-                                await ref
-                                    .read(authNotifierProvider.notifier)
-                                    .signInWithEmail(
-                                      'sunil.perera@buildzync.lk',
-                                      'mock_password',
-                                    );
-                              }
-                            }
-                            if (context.mounted) {
-                              context.go(
-                                RoutePaths.workspace.replaceFirst(
-                                  ':projectId',
-                                  'proj-colombo-residence-01',
-                                ),
-                              );
-                            }
-                          },
                         ),
                         const SizedBox(height: 16),
 

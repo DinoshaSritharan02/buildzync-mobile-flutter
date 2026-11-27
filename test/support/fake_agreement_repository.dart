@@ -1,10 +1,10 @@
 import 'package:flutter/foundation.dart';
-import '../../domain/models/agreement_clause.dart';
-import '../../domain/models/agreement_document.dart';
-import '../../domain/models/agreement_draft.dart';
-import '../../domain/models/agreement_party_confirmation.dart';
-import '../../domain/models/ai_agreement_explanation.dart';
-import 'i_agreement_repository.dart';
+import 'package:buildzync_mobile_flutter/features/agreement/domain/models/agreement_clause.dart';
+import 'package:buildzync_mobile_flutter/features/agreement/domain/models/agreement_document.dart';
+import 'package:buildzync_mobile_flutter/features/agreement/domain/models/agreement_draft.dart';
+import 'package:buildzync_mobile_flutter/features/agreement/domain/models/agreement_party_confirmation.dart';
+import 'package:buildzync_mobile_flutter/features/agreement/domain/models/ai_agreement_explanation.dart';
+import 'package:buildzync_mobile_flutter/features/agreement/data/repositories/i_agreement_repository.dart';
 
 /// Seeded in-memory fake repository for Contract Agreement Review in development and testing.
 class FakeAgreementRepository implements IAgreementRepository {

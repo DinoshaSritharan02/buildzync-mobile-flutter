@@ -1,3 +1,8 @@
+import '../../support/fake_ai_matchmaker_service.dart';
+import '../../support/fake_contractor_repository.dart';
+import '../../support/fake_tender_repository.dart';
+import '../../support/fake_ai_preaward_service.dart';
+import '../../support/fake_project_draft_repository.dart';
 import 'package:buildzync_mobile_flutter/features/contractors/presentation/providers/contractor_providers.dart';
 import 'package:buildzync_mobile_flutter/features/projects/presentation/providers/project_draft_providers.dart';
 import 'package:buildzync_mobile_flutter/features/tenders/presentation/providers/tender_providers.dart';
@@ -28,9 +33,11 @@ Widget _buildTestableWidget({
 
   return ProviderScope(
     overrides: [
-      isMockContractorsEnabledProvider.overrideWithValue(true),
-      isMockTendersEnabledProvider.overrideWithValue(true),
-      isMockDraftsEnabledProvider.overrideWithValue(true),
+      contractorRepositoryProvider.overrideWith((_) => FakeContractorRepository()),
+        aiMatchmakerServiceProvider.overrideWith((_) => FakeAiMatchmakerService()),
+      tenderRepositoryProvider.overrideWith((_) => FakeTenderRepository(seedInitialData: true)),
+      projectDraftRepositoryProvider.overrideWith((_) => FakeProjectDraftRepository(seedInitialData: true)),
+        aiPreAwardServiceProvider.overrideWith((_) => FakeAiPreAwardService()),
     ],
     child: MaterialApp.router(
       theme: AppTheme.light,

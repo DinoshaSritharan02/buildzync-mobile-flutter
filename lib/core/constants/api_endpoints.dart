@@ -55,8 +55,8 @@ abstract final class ApiEndpoints {
       '$apiVersion/owner/agreements/$agreementId/amendment-request';
 
   // Contractor Discovery & Saved Shortlists (Dev1 - M2-02 / M2-07)
-  static const String contractorDirectory = '$apiVersion/contractors/directory';
-  static String contractorProfile(String contractorId) => '$apiVersion/contractors/$contractorId';
+  static const String contractorDirectory = '$apiVersion/public/contractors';
+  static String contractorProfile(String contractorId) => '$apiVersion/public/contractors/$contractorId';
   static const String ownerSavedContractors = '$apiVersion/owner/saved-contractors';
   static String ownerSavedContractor(String id) => '$apiVersion/owner/saved-contractors/$id';
 

@@ -1,41 +1,21 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../data/repositories/contractor_repository_impl.dart';
-import '../../data/repositories/fake_contractor_repository.dart';
 import '../../data/repositories/i_contractor_repository.dart';
-import '../../data/services/fake_ai_matchmaker_service.dart';
+import '../../data/services/ai_matchmaker_service_impl.dart';
 import '../../data/services/i_ai_matchmaker_service.dart';
 import '../../domain/models/contractor.dart';
 
-/// Provider checking whether Contractor Discovery operates in mock mode (tests override explicitly).
-final isMockContractorsEnabledProvider = Provider<bool>((ref) => false);
-
-/// Shared in-memory fake repository for Contractor Discovery.
-final fakeContractorRepositoryProvider =
-    Provider<FakeContractorRepository>((ref) {
-  return FakeContractorRepository();
-});
-
-/// Contractor Repository Provider.
+/// Production HTTP Contractor Discovery Repository Provider.
 final contractorRepositoryProvider = Provider<IContractorRepository>((ref) {
-  final isMock = ref.watch(isMockContractorsEnabledProvider);
-  if (isMock) {
-    return ref.watch(fakeContractorRepositoryProvider);
-  }
   final dio = ref.watch(dioProvider);
   return ContractorRepositoryImpl(dio);
 });
 
-/// Shared fake AI Matchmaker service.
-final fakeAiMatchmakerServiceProvider =
-    Provider<FakeAiMatchmakerService>((ref) {
-  final repo = ref.watch(fakeContractorRepositoryProvider);
-  return FakeAiMatchmakerService(repo);
-});
-
-/// AI 01 Matchmaker Service Provider.
+/// AI 01 Matchmaker Service Provider backed by BuildZync Backend API.
 final aiMatchmakerServiceProvider = Provider<IAiMatchmakerService>((ref) {
-  return ref.watch(fakeAiMatchmakerServiceProvider);
+  final dio = ref.watch(dioProvider);
+  return AiMatchmakerServiceImpl(dio);
 });
 
 /// State filter for Contractor Directory.
@@ -171,13 +151,6 @@ class ContractorDetailNotifier
 
   @override
   AsyncValue<Contractor?> build() {
-    final repository = ref.read(contractorRepositoryProvider);
-    if (repository is FakeContractorRepository) {
-      final syncContractor = repository.getContractorByIdSync(contractorId);
-      if (syncContractor != null) {
-        return AsyncValue.data(syncContractor);
-      }
-    }
     _loadContractor();
     return const AsyncValue.loading();
   }

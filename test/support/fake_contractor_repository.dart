@@ -1,5 +1,5 @@
-import '../../domain/models/contractor.dart';
-import 'i_contractor_repository.dart';
+import 'package:buildzync_mobile_flutter/features/contractors/domain/models/contractor.dart';
+import 'package:buildzync_mobile_flutter/features/contractors/data/repositories/i_contractor_repository.dart';
 
 /// Seeded in-memory fake repository for Contractor Discovery in development mode.
 class FakeContractorRepository implements IContractorRepository {

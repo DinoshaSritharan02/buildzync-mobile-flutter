@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -33,8 +32,6 @@ class AgreementReviewScreen extends ConsumerStatefulWidget {
 }
 
 class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen> {
-  bool _showSimControls = false;
-
   AgreementDraftParams get _params => AgreementDraftParams(
         projectId: widget.projectId,
         quoteId: widget.quoteId,
@@ -204,7 +201,6 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen> {
         ref.read(agreementReviewStepProvider(widget.projectId).notifier);
     final agreementAsync = ref.watch(agreementDraftProvider(_params));
     final agreementNotifier = ref.read(agreementDraftProvider(_params).notifier);
-    final isMock = ref.watch(isMockAgreementsEnabledProvider);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -231,19 +227,6 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen> {
             }
           },
         ),
-        actions: [
-          if (isMock && !kReleaseMode)
-            IconButton(
-              icon: Icon(
-                _showSimControls ? Icons.developer_mode : Icons.bug_report_outlined,
-                color: _showSimControls ? AppColors.primary : Colors.white70,
-                size: 20,
-              ),
-              tooltip: 'Toggle Mock Simulation Controls',
-              onPressed: () =>
-                  setState(() => _showSimControls = !_showSimControls),
-            ),
-        ],
       ),
       body: AppBackground(
         child: agreementAsync.when(
@@ -349,12 +332,6 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen> {
                     ),
                   ),
                   const SizedBox(height: 18),
-
-                  // Simulation Controls Toolbar (Test Harness in Mock Mode)
-                  if (_showSimControls && isMock && !kReleaseMode) ...[
-                    _buildSimulationToolbar(agreement, agreementNotifier),
-                    const SizedBox(height: 16),
-                  ],
 
                   // STEP 1: Selection & Scope
                   if (step == 1) ...[
@@ -1595,118 +1572,6 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen> {
                         : AppColors.textMuted,
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // --- Test Simulation Toolbar (Mock Mode Only) ---
-  Widget _buildSimulationToolbar(
-    AgreementDraft agreement,
-    AgreementDraftNotifier notifier,
-  ) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFCBD5E1)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.bug_report,
-                size: 16,
-                color: AppColors.primary,
-              ),
-              const SizedBox(width: 6),
-              const Expanded(
-                child: Text(
-                  'M3-05 Test Simulation Controls (Dev/Mock Mode)',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.navy,
-                  ),
-                ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.close, size: 16),
-                onPressed: () => setState(() => _showSimControls = false),
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(0, 32),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                ),
-                onPressed: () async {
-                  await notifier.simulateContractorConfirmation(
-                    revision: agreement.revision,
-                  );
-                },
-                icon: const Icon(Icons.handshake_outlined, size: 14),
-                label: const Text(
-                  'Simulate Contractor Counter-Sign',
-                  style: TextStyle(fontSize: 11),
-                ),
-              ),
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(0, 32),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                ),
-                onPressed: () async {
-                  await notifier.simulateAgreementRevision(
-                    reason: 'Scope amendment by Contractor',
-                  );
-                },
-                icon: const Icon(Icons.update, size: 14),
-                label: Text(
-                  'Simulate Revise to v${agreement.revision + 1}',
-                  style: const TextStyle(fontSize: 11),
-                ),
-              ),
-              if (agreement.isDualConfirmed && !agreement.isAuthoritativelyActive)
-                ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.success,
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size(0, 32),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                  ),
-                  onPressed: () async {
-                    await notifier.activateAuthoritatively();
-                  },
-                  icon: const Icon(Icons.rocket_launch, size: 14),
-                  label: const Text(
-                    'Simulate Authoritative Activation',
-                    style: TextStyle(fontSize: 11),
-                  ),
-                ),
-            ],
           ),
         ],
       ),
