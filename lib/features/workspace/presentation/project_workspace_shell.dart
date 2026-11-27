@@ -170,51 +170,6 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
                     _buildNavTab(icon: Icons.folder_open_rounded, label: 'Documents'),
                     _buildNavTab(icon: Icons.account_balance_wallet_outlined, label: 'Finance'),
                     _buildNavTab(icon: Icons.check_circle_outline_rounded, label: 'Actions'),
-                TabBar(
-                  controller: _tabController,
-                  isScrollable: false,
-                  labelPadding: EdgeInsets.zero,
-                  labelColor: AppTokens.navyPrimary,
-                  unselectedLabelColor: AppTokens.textSecondary,
-                  indicatorColor: AppTokens.constructionOrange,
-                  indicatorWeight: 3,
-                  indicatorSize: TabBarIndicatorSize.label,
-                  labelStyle: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 11.5,
-                    fontFamily: 'Inter',
-                  ),
-                  unselectedLabelStyle: const TextStyle(
-                    fontWeight: FontWeight.w500,
-                    fontSize: 11.5,
-                    fontFamily: 'Inter',
-                  ),
-                  tabs: const [
-                    Tab(
-                      iconMargin: EdgeInsets.only(bottom: 3),
-                      icon: Icon(Icons.grid_view_rounded, size: 19),
-                      text: 'Overview',
-                    ),
-                    Tab(
-                      iconMargin: EdgeInsets.only(bottom: 3),
-                      icon: Icon(Icons.trending_up_rounded, size: 19),
-                      text: 'Progress',
-                    ),
-                    Tab(
-                      iconMargin: EdgeInsets.only(bottom: 3),
-                      icon: Icon(Icons.folder_open_rounded, size: 19),
-                      text: 'Documents',
-                    ),
-                    Tab(
-                      iconMargin: EdgeInsets.only(bottom: 3),
-                      icon: Icon(Icons.account_balance_wallet_outlined, size: 19),
-                      text: 'Finance',
-                    ),
-                    Tab(
-                      iconMargin: EdgeInsets.only(bottom: 3),
-                      icon: Icon(Icons.check_circle_outline_rounded, size: 19),
-                      text: 'Actions',
-                    ),
                   ],
                 ),
               ),
@@ -229,7 +184,6 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
             _buildProgressTab(project),
             _buildDocumentsTab(project),
             _buildFinanceTab(project),
-            _buildActionsTab(project),
             ActionsTabView(project: project),
           ],
         ),
@@ -348,6 +302,33 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
             child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNavTab({required IconData icon, required String label}) {
+    return Tab(
+      height: 54,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 18),
+          const SizedBox(height: 3),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              style: const TextStyle(
+                fontSize: 11.0,
+                fontWeight: FontWeight.w600,
+                fontFamily: 'Inter',
+                letterSpacing: -0.2,
+              ),
+            ),
           ),
         ],
       ),
@@ -577,105 +558,6 @@ class ActionsTabView extends ConsumerWidget {
         ),
       ),
     );
-  }
-}
-
-  Widget _buildNavTab({required IconData icon, required String label}) {
-    return Tab(
-      height: 54,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 18),
-          const SizedBox(height: 3),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              label,
-              maxLines: 1,
-              style: const TextStyle(
-                fontSize: 11.0,
-                fontWeight: FontWeight.w600,
-                fontFamily: 'Inter',
-                letterSpacing: -0.2,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showNoticesModal(BuildContext context, List<ActiveProjectNotice> notices) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: AppTokens.surfaceWhite,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppTokens.radiusXl)),
-      ),
-      builder: (context) {
-        return Padding(
-          padding: const EdgeInsets.all(AppTokens.space20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text('Project Notices', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                  IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.of(context).pop()),
-                ],
-              ),
-              const SizedBox(height: AppTokens.space12),
-              Flexible(
-                child: ListView(
-                  shrinkWrap: true,
-                  children: [
-                    ProjectNoticesSection(notices: notices),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-class _SliverTabBarDelegate extends SliverPersistentHeaderDelegate {
-  final TabBar tabBar;
-
-  const _SliverTabBarDelegate(this.tabBar);
-
-  @override
-  double get minExtent => tabBar.preferredSize.height;
-
-  @override
-  double get maxExtent => tabBar.preferredSize.height;
-
-  @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppTokens.surfaceWhite,
-        border: Border(
-          bottom: BorderSide(
-            color: overlapsContent ? AppTokens.borderMedium : AppTokens.borderLight,
-            width: 1.0,
-          ),
-        ),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: tabBar,
-      ),
-    );
-  }
-
-  @override
-  bool shouldRebuild(_SliverTabBarDelegate oldDelegate) {
-    return oldDelegate.tabBar != tabBar;
   }
 }
 

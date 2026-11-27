@@ -47,7 +47,6 @@ Widget _buildProfileWidget({
 
   return ProviderScope(
     overrides: [
-      isMockAuthEnabledProvider.overrideWithValue(true),
       isMockContractorsEnabledProvider.overrideWithValue(true),
       authNotifierProvider.overrideWith(
         () => _TestAuthNotifier(isAuthenticated),

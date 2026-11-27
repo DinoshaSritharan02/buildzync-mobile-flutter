@@ -1,6 +1,5 @@
 import 'package:buildzync_mobile_flutter/features/agreement/data/repositories/fake_agreement_repository.dart';
 import 'package:buildzync_mobile_flutter/features/agreement/presentation/providers/agreement_providers.dart';
-import 'package:buildzync_mobile_flutter/features/auth/presentation/providers/auth_providers.dart';
 import 'package:buildzync_mobile_flutter/features/projects/presentation/providers/project_draft_providers.dart';
 import 'package:buildzync_mobile_flutter/features/quotations/domain/models/owner_quotation.dart';
 import 'package:buildzync_mobile_flutter/features/quotations/presentation/providers/quotation_providers.dart';
@@ -19,7 +18,6 @@ Widget _buildTestableWidget({
 
   return ProviderScope(
     overrides: [
-      isMockAuthEnabledProvider.overrideWithValue(true),
       isMockQuotationsEnabledProvider.overrideWithValue(true),
       isMockDraftsEnabledProvider.overrideWithValue(true),
       isMockAgreementsEnabledProvider.overrideWithValue(true),

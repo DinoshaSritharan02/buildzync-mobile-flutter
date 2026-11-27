@@ -1,9 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/network/dio_client.dart';
-import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../data/profile_repository.dart';
 import '../../domain/user_profile.dart';
+
+/// Disabled in runtime builds; tests can override explicitly when stubbing profile state.
+final isMockProfileEnabledProvider = Provider<bool>((ref) => false);
 
 /// Provider for FakeProfileRepository used in mock development and testing.
 final fakeProfileRepositoryProvider = Provider<FakeProfileRepository>((ref) {
@@ -12,10 +14,9 @@ final fakeProfileRepositoryProvider = Provider<FakeProfileRepository>((ref) {
 
 /// Provider for ProfileRepository.
 ///
-/// In explicit mock development mode (and NOT release mode), injects [FakeProfileRepository].
-/// By default and in release builds, injects [ProfileRepositoryImpl] for real Dev1 backend integration.
+/// Always injects [ProfileRepositoryImpl] for real backend integration unless overridden in tests.
 final profileRepositoryProvider = Provider<ProfileRepository>((ref) {
-  final isMock = ref.watch(isMockAuthEnabledProvider);
+  final isMock = ref.watch(isMockProfileEnabledProvider);
   if (isMock && !kReleaseMode) {
     return ref.watch(fakeProfileRepositoryProvider);
   }
@@ -53,10 +54,10 @@ class ProfileNotifier extends AsyncNotifier<UserProfile> {
         district: district,
         preferredLocale: preferredLocale,
       );
+      if (!ref.mounted) return true;
       state = AsyncValue.data(updated);
       return true;
-    } catch (e, st) {
-      state = AsyncValue.error(e, st);
+    } catch (_) {
       return false;
     }
   }

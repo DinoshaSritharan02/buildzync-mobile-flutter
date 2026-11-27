@@ -23,7 +23,6 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
-          isMockAuthEnabledProvider.overrideWithValue(true),
           isMockTendersEnabledProvider.overrideWithValue(true),
           isMockDraftsEnabledProvider.overrideWithValue(true),
           isMockQuotationsEnabledProvider.overrideWithValue(true),
@@ -63,7 +62,6 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
-          isMockAuthEnabledProvider.overrideWithValue(true),
           isMockTendersEnabledProvider.overrideWithValue(true),
           isMockDraftsEnabledProvider.overrideWithValue(true),
           isMockQuotationsEnabledProvider.overrideWithValue(true),

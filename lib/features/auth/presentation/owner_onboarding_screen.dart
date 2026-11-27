@@ -78,6 +78,7 @@ class _OwnerOnboardingScreenState extends ConsumerState<OwnerOnboardingScreen> {
   }
 
   void _submitOnboarding() {
+    FocusScope.of(context).unfocus();
     final isFormValid = _formKey.currentState?.validate() ?? false;
     setState(() {
       _hasConsentError = !_consentAgreed;

@@ -155,6 +155,13 @@ final List<RouteBase> workspaceRoutes = [
               return ProjectMessagesScreen(projectId: projectId);
             },
           ),
+          GoRoute(
+            path: 'handover',
+            builder: (context, state) {
+              final projectId = state.pathParameters['projectId'] ?? 'default-project';
+              return DigitalHandoverScreen(projectId: projectId);
+            },
+          ),
         ],
       ),
       GoRoute(

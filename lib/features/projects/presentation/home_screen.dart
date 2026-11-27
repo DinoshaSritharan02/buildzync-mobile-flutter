@@ -31,7 +31,7 @@ class HomeScreen extends ConsumerWidget {
         blueprintOpacity: 0.06,
         child: SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 90),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 104),
             child: authState.isGuest
                 ? _buildGuestHome(context)
                 : _buildAuthenticatedHome(context, authState),

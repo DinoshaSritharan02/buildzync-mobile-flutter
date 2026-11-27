@@ -4,11 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:buildzync_mobile_flutter/app/app.dart';
 import 'package:buildzync_mobile_flutter/app/routes/app_router.dart';
 import 'package:buildzync_mobile_flutter/app/routes/route_paths.dart';
-import 'package:buildzync_mobile_flutter/features/auth/data/fake_auth_repository.dart';
+import 'support/fake_auth_repository.dart';
 import 'package:buildzync_mobile_flutter/features/auth/domain/user_session.dart';
 import 'package:buildzync_mobile_flutter/features/auth/presentation/providers/auth_providers.dart';
 import 'package:buildzync_mobile_flutter/features/profile/data/profile_repository.dart';
 import 'package:buildzync_mobile_flutter/features/profile/presentation/providers/profile_providers.dart';
+import 'package:buildzync_mobile_flutter/features/projects/presentation/providers/project_draft_providers.dart';
 
 void main() {
   group('GoRouter & Protected Navigation Route Guard Tests (M1-06)', () {
@@ -50,7 +51,7 @@ void main() {
         overrides: [
           authRepositoryProvider.overrideWithValue(fakeAuthRepo),
           profileRepositoryProvider.overrideWithValue(fakeProfileRepo),
-          isMockAuthEnabledProvider.overrideWithValue(true),
+          isMockDraftsEnabledProvider.overrideWithValue(true),
         ],
       );
       addTearDown(container.dispose);
@@ -81,7 +82,7 @@ void main() {
         overrides: [
           authRepositoryProvider.overrideWithValue(fakeAuthRepo),
           profileRepositoryProvider.overrideWithValue(fakeProfileRepo),
-          isMockAuthEnabledProvider.overrideWithValue(true),
+          isMockDraftsEnabledProvider.overrideWithValue(true),
         ],
       );
       addTearDown(container.dispose);
@@ -113,7 +114,7 @@ void main() {
         overrides: [
           authRepositoryProvider.overrideWithValue(fakeAuthRepo),
           profileRepositoryProvider.overrideWithValue(fakeProfileRepo),
-          isMockAuthEnabledProvider.overrideWithValue(true),
+          isMockDraftsEnabledProvider.overrideWithValue(true),
         ],
       );
       addTearDown(container.dispose);
@@ -158,7 +159,7 @@ void main() {
         overrides: [
           authRepositoryProvider.overrideWithValue(fakeAuthRepo),
           profileRepositoryProvider.overrideWithValue(fakeProfileRepo),
-          isMockAuthEnabledProvider.overrideWithValue(true),
+          isMockDraftsEnabledProvider.overrideWithValue(true),
         ],
       );
       addTearDown(container.dispose);
@@ -215,7 +216,7 @@ void main() {
         overrides: [
           authRepositoryProvider.overrideWithValue(fakeAuthRepo),
           profileRepositoryProvider.overrideWithValue(fakeProfileRepo),
-          isMockAuthEnabledProvider.overrideWithValue(true),
+          isMockDraftsEnabledProvider.overrideWithValue(true),
         ],
       );
       addTearDown(container.dispose);

@@ -1677,10 +1677,6 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen> {
                 ),
                 onPressed: () async {
                   await notifier.simulateAgreementRevision(
-                    reason:
-                        'Owner simulated revision to v${agreement.revision + 1}',
-                onPressed: () async {
-                  await notifier.simulateAgreementRevision(
                     reason: 'Scope amendment by Contractor',
                   );
                 },

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/routes/route_paths.dart';
+import '../../../core/errors/exceptions.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../mock/fixtures/active_project_fixture.dart';
 import '../../../shared/theme/app_colors.dart';
@@ -278,7 +279,7 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                   RefreshIndicator(
                     onRefresh: () async {},
                     child: ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 104),
                       children: [
                         const Padding(
                           padding: EdgeInsets.only(bottom: 12),
@@ -326,7 +327,7 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                           );
                         }
                         return ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
+                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 104),
                           itemCount: draftList.length,
                           separatorBuilder: (_, _) => const SizedBox(height: 14),
                           itemBuilder: (context, index) {
@@ -338,7 +339,49 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                         child: CircularProgressIndicator(color: AppColors.primary),
                       ),
                       error: (err, _) => Center(
-                        child: Text('Failed to load drafts: $err'),
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(
+                                Icons.cloud_off_rounded,
+                                size: 44,
+                                color: AppColors.textMuted,
+                              ),
+                              const SizedBox(height: 12),
+                              const Text(
+                                'Could Not Load Drafts',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
+                                  color: AppColors.navy,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                formatBuildZyncErrorMessage(
+                                  err,
+                                  fallback:
+                                      'Unable to load your saved drafts right now.',
+                                ),
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 13,
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              ElevatedButton.icon(
+                                onPressed: () => ref
+                                    .read(ownerDraftsListProvider.notifier)
+                                    .refresh(),
+                                icon: const Icon(Icons.refresh, size: 16),
+                                label: const Text('Retry'),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ),

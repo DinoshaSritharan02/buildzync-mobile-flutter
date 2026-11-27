@@ -5,17 +5,59 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:buildzync_mobile_flutter/core/storage/secure_storage_service.dart';
 import 'package:buildzync_mobile_flutter/features/auth/data/auth_remote_data_source.dart';
 import 'package:buildzync_mobile_flutter/features/auth/data/auth_repository_impl.dart';
+import 'package:buildzync_mobile_flutter/features/auth/data/google_sign_in_adapter.dart';
 import 'package:buildzync_mobile_flutter/features/auth/domain/auth_state.dart';
+
+class _FakeGoogleSignInAdapter implements GoogleSignInAdapter {
+  int authenticateCalls = 0;
+  int signOutCalls = 0;
+  String? lastClientId;
+  String? lastNonce;
+  GoogleProofCredential credential = const GoogleProofCredential(
+    idToken: 'synthetic-google-id-token',
+    email: 'owner.google@example.test',
+    displayName: 'Google Owner',
+  );
+
+  @override
+  Future<GoogleProofCredential> authenticate({
+    required String clientId,
+    required String nonce,
+  }) async {
+    authenticateCalls++;
+    lastClientId = clientId;
+    lastNonce = nonce;
+    return credential;
+  }
+
+  @override
+  Future<void> signOut() async {
+    signOutCalls++;
+  }
+}
 
 class _RecordingAuthRemoteDataSource extends AuthRemoteDataSource {
   _RecordingAuthRemoteDataSource() : super(Dio());
 
+  int configCalls = 0;
   int attemptCalls = 0;
   int exchangeCalls = 0;
+  Map<String, dynamic> googleConfigResult = {
+    'enabled': true,
+    'contractorClientId': 'contractor-web.apps.googleusercontent.com',
+    'ownerClientId': 'owner-mobile.apps.googleusercontent.com',
+  };
+  Map<String, dynamic> exchangeResult = {};
   Map<String, dynamic> onboardingResult = {};
   Map<String, dynamic> refreshResult = {};
   int refreshCalls = 0;
   Duration refreshDelay = Duration.zero;
+
+  @override
+  Future<Map<String, dynamic>> fetchGoogleClientConfig() async {
+    configCalls++;
+    return googleConfigResult;
+  }
 
   @override
   Future<Map<String, dynamic>> createGoogleAttempt({
@@ -24,7 +66,11 @@ class _RecordingAuthRemoteDataSource extends AuthRemoteDataSource {
     String requestedCategory = 'OWNER',
   }) async {
     attemptCalls++;
-    return {'attemptId': 'attempt-test', 'state': 'state-test'};
+    return {
+      'attemptId': 'attempt-test',
+      'state': 'state-test',
+      'nonce': 'nonce-test',
+    };
   }
 
   @override
@@ -35,7 +81,7 @@ class _RecordingAuthRemoteDataSource extends AuthRemoteDataSource {
     required Map<String, dynamic> proof,
   }) async {
     exchangeCalls++;
-    return {};
+    return exchangeResult;
   }
 
   @override
@@ -450,6 +496,93 @@ void main() {
         expect(
           await storage.read('buildzync_owner_session'),
           contains('synthetic-test-access-token'),
+        );
+      },
+    );
+
+    test(
+      'Google sign-in fails closed before attempt creation when server reports disabled config',
+      () async {
+        final adapter = _FakeGoogleSignInAdapter();
+        remote.googleConfigResult = {
+          'enabled': false,
+          'ownerClientId': null,
+        };
+        final repoWithAdapter = AuthRepositoryImpl(
+          remote,
+          storage,
+          googleSignInAdapter: adapter,
+        );
+
+        final result = await repoWithAdapter.initiateGoogleAuth();
+
+        expect(result, isA<AuthError>());
+        expect((result as AuthError).error.status, 501);
+        expect(remote.configCalls, 1);
+        expect(remote.attemptCalls, 0);
+        expect(adapter.authenticateCalls, 0);
+      },
+    );
+
+    test(
+      'Google sign-in transitions to AuthOnboardingRequired for new owner accounts',
+      () async {
+        final adapter = _FakeGoogleSignInAdapter();
+        remote.exchangeResult = {
+          'outcome': 'OnboardingRequired',
+          'onboardingTicket': 'onb-ticket-123',
+          'email': 'owner.google@example.test',
+          'fullName': 'Google Owner',
+        };
+        final repoWithAdapter = AuthRepositoryImpl(
+          remote,
+          storage,
+          googleSignInAdapter: adapter,
+        );
+
+        final result = await repoWithAdapter.initiateGoogleAuth();
+
+        expect(result, isA<AuthOnboardingRequired>());
+        final ticket = (result as AuthOnboardingRequired).ticket;
+        expect(ticket.ticketId, 'onb-ticket-123');
+        expect(ticket.email, 'owner.google@example.test');
+        expect(ticket.suggestedName, 'Google Owner');
+        expect(adapter.lastClientId, 'owner-mobile.apps.googleusercontent.com');
+        expect(adapter.lastNonce, 'nonce-test');
+      },
+    );
+
+    test(
+      'Google sign-in persists session on Authenticated outcome',
+      () async {
+        final adapter = _FakeGoogleSignInAdapter();
+        remote.exchangeResult = {
+          'outcome': 'Authenticated',
+          'session': {
+            'userId': 'usr_google_1',
+            'email': 'owner.google@example.test',
+            'fullName': 'Google Owner',
+            'accessToken': 'google-session-access',
+            'refreshToken': 'google-session-refresh',
+            'expiresAt': DateTime.now()
+                .add(const Duration(minutes: 10))
+                .toUtc()
+                .toIso8601String(),
+          },
+        };
+        final repoWithAdapter = AuthRepositoryImpl(
+          remote,
+          storage,
+          googleSignInAdapter: adapter,
+        );
+
+        final result = await repoWithAdapter.initiateGoogleAuth();
+
+        expect(result, isA<AuthAuthenticated>());
+        expect((result as AuthAuthenticated).session.userId, 'usr_google_1');
+        expect(
+          await storage.read('buildzync_owner_session'),
+          contains('google-session-access'),
         );
       },
     );

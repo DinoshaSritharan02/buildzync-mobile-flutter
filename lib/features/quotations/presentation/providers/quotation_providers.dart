@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/network/dio_client.dart';
-import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../projects/presentation/providers/project_draft_providers.dart';
 import '../../data/repositories/fake_quotation_repository.dart';
 import '../../data/repositories/i_quotation_repository.dart';
@@ -9,10 +8,8 @@ import '../../domain/models/ai_quotation_analysis.dart';
 import '../../domain/models/owner_quotation.dart';
 import '../../domain/models/quotation_clarification.dart';
 
-/// Provider checking whether Quotation operations run in mock mode.
-final isMockQuotationsEnabledProvider = Provider<bool>((ref) {
-  return ref.watch(isMockAuthEnabledProvider);
-});
+/// Provider checking whether Quotation operations run in test mock mode.
+final isMockQuotationsEnabledProvider = Provider<bool>((ref) => false);
 
 /// Shared in-memory fake repository for Quotations in mock/development mode.
 final fakeQuotationRepositoryProvider = Provider<FakeQuotationRepository>((ref) {

@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -39,8 +38,20 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _nameController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _districtController = TextEditingController();
+  final _otpController = TextEditingController();
+  final _recoveryEmailController = TextEditingController();
+  final _recoveryCodeController = TextEditingController();
+  final _newPasswordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
 
   late String _currentMode;
+  String _otpEmail = '';
+  String? _infoMessage;
+  String? _localError;
+  bool _recoveryCodeSent = false;
+  bool _actionBusy = false;
   bool _obscurePassword = true;
 
   @override
@@ -54,15 +65,147 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     _emailController.dispose();
     _passwordController.dispose();
     _nameController.dispose();
+    _phoneController.dispose();
+    _districtController.dispose();
+    _otpController.dispose();
+    _recoveryEmailController.dispose();
+    _recoveryCodeController.dispose();
+    _newPasswordController.dispose();
+    _confirmPasswordController.dispose();
     super.dispose();
   }
 
+  static final RegExp _emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]{2,}$');
+  static final RegExp _slPhoneRegex = RegExp(r'^(\+94|0)?7[0-9]{8}$');
+
+  String? _validateEmail(String? value, {String emptyMessage = 'Please enter your email'}) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) {
+      return emptyMessage;
+    }
+    if (!_emailRegex.hasMatch(trimmed)) {
+      return 'Please enter a valid email address';
+    }
+    return null;
+  }
+
   void _onSignInWithEmail() {
-    if (_formKey.currentState?.validate() ?? false) {
-      ref.read(authNotifierProvider.notifier).signInWithEmail(
-            _emailController.text.trim(),
-            _passwordController.text,
+    FocusScope.of(context).unfocus();
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    setState(() {
+      _localError = null;
+      _infoMessage = null;
+    });
+    if (_currentMode == 'register') {
+      ref.read(authNotifierProvider.notifier).registerOwnerWithEmail(
+            fullName: _nameController.text.trim(),
+            email: _emailController.text.trim(),
+            password: _passwordController.text,
+            phone: _phoneController.text.trim(),
+            district: _districtController.text.trim(),
           );
+      return;
+    }
+
+    ref.read(authNotifierProvider.notifier).signInWithEmail(
+          _emailController.text.trim(),
+          _passwordController.text,
+        );
+  }
+
+  Future<void> _onVerifyOtp() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    setState(() {
+      _localError = null;
+      _infoMessage = null;
+    });
+    await ref.read(authNotifierProvider.notifier).verifyOwnerOtp(
+          email: _otpEmail.trim(),
+          code: _otpController.text.trim(),
+        );
+  }
+
+  Future<void> _onResendOtp() async {
+    if (_otpEmail.trim().isEmpty) return;
+    setState(() {
+      _actionBusy = true;
+      _localError = null;
+      _infoMessage = null;
+    });
+    try {
+      final err = await ref
+          .read(authNotifierProvider.notifier)
+          .resendOwnerOtp(email: _otpEmail.trim());
+      if (!mounted) return;
+      if (err != null) {
+        setState(() => _localError = err.detail ?? err.title);
+      } else {
+        setState(() => _infoMessage = 'Fresh 6-digit verification code sent to $_otpEmail.');
+      }
+    } finally {
+      if (mounted) setState(() => _actionBusy = false);
+    }
+  }
+
+  Future<void> _onSendRecoveryCode() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    final targetEmail = _recoveryEmailController.text.trim().toLowerCase();
+    setState(() {
+      _actionBusy = true;
+      _localError = null;
+      _infoMessage = null;
+    });
+    try {
+      final err = await ref
+          .read(authNotifierProvider.notifier)
+          .startPasswordRecovery(email: targetEmail);
+      if (!mounted) return;
+      if (err != null) {
+        setState(() => _localError = err.detail ?? err.title);
+      } else {
+        setState(() {
+          _recoveryCodeSent = true;
+          _recoveryCodeController.clear();
+          _newPasswordController.clear();
+          _confirmPasswordController.clear();
+          _infoMessage = '6-digit recovery verification code sent to $targetEmail.';
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _actionBusy = false);
+    }
+  }
+
+  Future<void> _onCompleteRecovery() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    final targetEmail = _recoveryEmailController.text.trim().toLowerCase();
+    setState(() {
+      _actionBusy = true;
+      _localError = null;
+      _infoMessage = null;
+    });
+    try {
+      final err = await ref
+          .read(authNotifierProvider.notifier)
+          .completePasswordRecovery(
+            email: targetEmail,
+            code: _recoveryCodeController.text.trim(),
+            newPassword: _newPasswordController.text,
+          );
+      if (!mounted) return;
+      if (err != null) {
+        setState(() => _localError = err.detail ?? err.title);
+      } else {
+        setState(() {
+          _currentMode = 'login';
+          _emailController.text = targetEmail;
+          _passwordController.clear();
+          _recoveryCodeSent = false;
+          _infoMessage = 'Password updated successfully. Sign in with your new password.';
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _actionBusy = false);
     }
   }
 
@@ -82,8 +225,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authNotifierProvider);
-    final isLoading = authState.isAuthenticating;
+    final isLoading = authState.isAuthenticating || _actionBusy;
     final isLogin = _currentMode == 'login';
+    final isRegister = _currentMode == 'register';
+    final isOtp = _currentMode == 'otp';
+    final isForgot = _currentMode == 'forgot';
 
     ref.listen<AuthState>(authNotifierProvider, (previous, next) {
       if (next is AuthAuthenticated) {
@@ -100,15 +246,22 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             : RoutePaths.myProjects;
 
         if (context.mounted) {
-          try {
-            context.go(destination);
-          } catch (_) {}
+          GoRouter.maybeOf(context)?.go(destination);
         }
       } else if (next is AuthOnboardingRequired) {
         if (context.mounted) {
-          try {
-            context.go(RoutePaths.onboarding);
-          } catch (_) {}
+          GoRouter.maybeOf(context)?.go(RoutePaths.onboarding);
+        }
+      } else if (next is AuthOtpVerificationRequired) {
+        if (mounted) {
+          setState(() {
+            _otpEmail = next.email;
+            _currentMode = 'otp';
+            _otpController.clear();
+            _localError = null;
+            _infoMessage = next.message ??
+                'Enter the 6-digit verification code sent to ${next.email}.';
+          });
         }
       }
     });
@@ -175,8 +328,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       // Segmented Mode Switcher (Sign In / Register)
-                      _buildModeSwitcher(isLogin),
-                      const SizedBox(height: 16),
+                      if (isLogin || isRegister) ...[
+                        _buildModeSwitcher(isLogin),
+                        const SizedBox(height: 16),
+                      ],
 
                       // Card Container
                       Container(
@@ -214,9 +369,13 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: Text(
-                                    isLogin
-                                        ? 'PROJECT OWNER PORTAL'
-                                        : 'NEW PROJECT OWNER',
+                                    isOtp
+                                        ? 'EMAIL VERIFICATION'
+                                        : isForgot
+                                            ? 'PASSWORD RECOVERY'
+                                            : isLogin
+                                                ? 'PROJECT OWNER PORTAL'
+                                                : 'NEW PROJECT OWNER',
                                     style: const TextStyle(
                                       color: AppColors.primary,
                                       fontSize: AppTypography.fontSizeBadge,
@@ -229,9 +388,13 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               const SizedBox(height: 10),
 
                               // Heading & Subhead
-                              const Text(
-                                'Welcome to BuildZync',
-                                style: TextStyle(
+                              Text(
+                                isOtp
+                                    ? 'Verify Your Email'
+                                    : isForgot
+                                        ? 'Reset Password'
+                                        : 'Welcome to BuildZync',
+                                style: const TextStyle(
                                   fontSize: AppTypography.fontSizeMainHeading,
                                   fontWeight: FontWeight.w800,
                                   color: AppColors.navy,
@@ -240,9 +403,13 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               ),
                               const SizedBox(height: 6),
                               Text(
-                                isLogin
-                                    ? 'Sign in to oversee your construction milestones, contracts, and financial payments.'
-                                    : 'Start managing your home building project with full transparency.',
+                                isOtp
+                                    ? 'Enter the 6-digit verification code dispatched to $_otpEmail.'
+                                    : isForgot
+                                        ? 'We will email a 6-digit verification code so you can set a new password.'
+                                        : isLogin
+                                            ? 'Sign in to oversee your construction milestones, contracts, and financial payments.'
+                                            : 'Start managing your home building project with full transparency.',
                                 style: const TextStyle(
                                   color: AppColors.textSecondary,
                                   fontSize: AppTypography.fontSizeSecondaryBody,
@@ -250,6 +417,28 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                 ),
                               ),
                               const SizedBox(height: 22),
+
+                              if (_infoMessage != null) ...[
+                                Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primaryLight,
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: AppColors.primary.withValues(alpha: 0.35),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    _infoMessage!,
+                                    style: const TextStyle(
+                                      color: AppColors.primaryDark,
+                                      fontSize: AppTypography.fontSizeCaption,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                              ],
 
                               // Authenticating indicator
                               if (isLoading) ...[
@@ -259,10 +448,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                     color: AppColors.primaryLight,
                                     borderRadius: BorderRadius.circular(10),
                                   ),
-                                  child: const Row(
+                                  child: Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      SizedBox(
+                                      const SizedBox(
                                         width: 18,
                                         height: 18,
                                         child: CircularProgressIndicator(
@@ -270,11 +459,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                           color: AppColors.primary,
                                         ),
                                       ),
-                                      SizedBox(width: 10),
+                                      const SizedBox(width: 10),
                                       Flexible(
                                         child: Text(
-                                          'Authenticating with Google...',
-                                          style: TextStyle(
+                                          authState is AuthAuthenticating
+                                              ? (authState.message ??
+                                                  'Processing request...')
+                                              : 'Processing request...',
+                                          style: const TextStyle(
                                             color: AppColors.primaryDark,
                                             fontWeight: FontWeight.w600,
                                             fontSize: AppTypography.fontSizeCaption,
@@ -289,64 +481,380 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                 const SizedBox(height: 16),
                               ],
 
-                              // Primary: Authentic Google Sign In Button
-                              GoogleSignInButton(
-                                key: const Key('btn_google_signin'),
-                                text: 'Continue with Google',
-                                isLoading: isLoading,
-                                onPressed: _onSignInWithGoogle,
-                              ),
-                              const SizedBox(height: 18),
+                              if (isLogin || isRegister) ...[
+                                // Primary: Authentic Google Sign In Button
+                                GoogleSignInButton(
+                                  key: const Key('btn_google_signin'),
+                                  text: 'Continue with Google',
+                                  isLoading: isLoading,
+                                  onPressed: _onSignInWithGoogle,
+                                ),
+                                const SizedBox(height: 18),
 
-                              // Divider
-                              const Row(
-                                children: [
-                                  Expanded(
-                                    flex: 1,
-                                    child: Divider(
-                                      color: AppColors.cardBorder,
-                                      thickness: 1,
+                                // Divider
+                                const Row(
+                                  children: [
+                                    Expanded(
+                                      flex: 1,
+                                      child: Divider(
+                                        color: AppColors.cardBorder,
+                                        thickness: 1,
+                                      ),
+                                    ),
+                                    Flexible(
+                                      flex: 3,
+                                      child: Padding(
+                                        padding: EdgeInsets.symmetric(
+                                            horizontal: 8),
+                                        child: Text(
+                                          'or continue with email',
+                                          style: TextStyle(
+                                            color: AppColors.textMuted,
+                                            fontSize:
+                                                AppTypography.fontSizeCaption,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                          textAlign: TextAlign.center,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      flex: 1,
+                                      child: Divider(
+                                        color: AppColors.cardBorder,
+                                        thickness: 1,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 18),
+                              ],
+
+                              if (isOtp) ...[
+                                TextFormField(
+                                  key: const Key('input_auth_otp'),
+                                  controller: _otpController,
+                                  keyboardType: TextInputType.number,
+                                  maxLength: 6,
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.digitsOnly,
+                                  ],
+                                  decoration: InputDecoration(
+                                    labelText: '6-Digit Verification Code',
+                                    hintText: '123456',
+                                    prefixIcon: const Icon(
+                                      Icons.verified_user_outlined,
+                                      color: AppColors.textMuted,
+                                      size: 20,
+                                    ),
+                                    filled: true,
+                                    fillColor: const Color(0xFFFAFAFA),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
                                     ),
                                   ),
-                                  Flexible(
-                                    flex: 3,
-                                    child: Padding(
-                                      padding:
-                                          EdgeInsets.symmetric(horizontal: 8),
-                                      child: Text(
-                                        'or continue with email',
-                                        style: TextStyle(
+                                  validator: (val) {
+                                    if (val == null || val.trim().length != 6) {
+                                      return 'Enter the 6-digit verification code';
+                                    }
+                                    return null;
+                                  },
+                                ),
+                                const SizedBox(height: 14),
+                                BuildZyncButton(
+                                  key: const Key('btn_verify_otp'),
+                                  text: 'Verify & Activate Account',
+                                  icon: Icons.check_circle_outline_rounded,
+                                  isLoading: isLoading,
+                                  onPressed: isLoading ? null : _onVerifyOtp,
+                                ),
+                                const SizedBox(height: 10),
+                                Wrap(
+                                  alignment: WrapAlignment.spaceBetween,
+                                  spacing: 8,
+                                  runSpacing: 4,
+                                  children: [
+                                    TextButton(
+                                      key: const Key('btn_resend_otp'),
+                                      onPressed:
+                                          isLoading ? null : _onResendOtp,
+                                      child: const Text('Resend Code'),
+                                    ),
+                                    TextButton(
+                                      onPressed: isLoading
+                                          ? null
+                                          : () => setState(() {
+                                                _currentMode = 'login';
+                                                _localError = null;
+                                              }),
+                                      child: const Text('Back to Sign In'),
+                                    ),
+                                  ],
+                                ),
+                              ] else if (isForgot) ...[
+                                TextFormField(
+                                  key: const Key('input_recovery_email'),
+                                  controller: _recoveryEmailController,
+                                  keyboardType: TextInputType.emailAddress,
+                                  readOnly: _recoveryCodeSent,
+                                  decoration: InputDecoration(
+                                    labelText: 'Account Email Address',
+                                    prefixIcon: const Icon(
+                                      Icons.mail_outline_rounded,
+                                      color: AppColors.textMuted,
+                                      size: 20,
+                                    ),
+                                    filled: true,
+                                    fillColor: const Color(0xFFFAFAFA),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                  validator: _validateEmail,
+                                ),
+                                if (_recoveryCodeSent) ...[
+                                  const SizedBox(height: 14),
+                                  TextFormField(
+                                    key: const Key('input_recovery_code'),
+                                    controller: _recoveryCodeController,
+                                    keyboardType: TextInputType.number,
+                                    maxLength: 6,
+                                    inputFormatters: [
+                                      FilteringTextInputFormatter.digitsOnly,
+                                    ],
+                                    decoration: InputDecoration(
+                                      labelText: '6-Digit Recovery Code',
+                                      prefixIcon: const Icon(
+                                        Icons.key_outlined,
+                                        color: AppColors.textMuted,
+                                        size: 20,
+                                      ),
+                                      filled: true,
+                                      fillColor: const Color(0xFFFAFAFA),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                    ),
+                                    validator: (val) {
+                                      if (val == null ||
+                                          val.trim().length != 6) {
+                                        return 'Enter the 6-digit recovery code';
+                                      }
+                                      return null;
+                                    },
+                                  ),
+                                  const SizedBox(height: 12),
+                                  TextFormField(
+                                    key: const Key(
+                                        'input_recovery_new_password'),
+                                    controller: _newPasswordController,
+                                    obscureText: _obscurePassword,
+                                    decoration: InputDecoration(
+                                      labelText: 'New Password',
+                                      prefixIcon: const Icon(
+                                        Icons.lock_outline_rounded,
+                                        color: AppColors.textMuted,
+                                        size: 20,
+                                      ),
+                                      suffixIcon: IconButton(
+                                        icon: Icon(
+                                          _obscurePassword
+                                              ? Icons.visibility_outlined
+                                              : Icons.visibility_off_outlined,
                                           color: AppColors.textMuted,
-                                          fontSize:
-                                              AppTypography.fontSizeCaption,
-                                          fontWeight: FontWeight.w500,
+                                          size: 20,
                                         ),
-                                        textAlign: TextAlign.center,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
+                                        onPressed: () => setState(() {
+                                          _obscurePassword = !_obscurePassword;
+                                        }),
+                                      ),
+                                      filled: true,
+                                      fillColor: const Color(0xFFFAFAFA),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                    ),
+                                    validator: (val) {
+                                      if (val == null || val.trim().length < 8) {
+                                        return 'Password must be at least 8 characters';
+                                      }
+                                      return null;
+                                    },
+                                  ),
+                                  const SizedBox(height: 12),
+                                  TextFormField(
+                                    controller: _confirmPasswordController,
+                                    obscureText: _obscurePassword,
+                                    decoration: InputDecoration(
+                                      labelText: 'Confirm New Password',
+                                      prefixIcon: const Icon(
+                                        Icons.lock_outline_rounded,
+                                        color: AppColors.textMuted,
+                                        size: 20,
+                                      ),
+                                      suffixIcon: IconButton(
+                                        icon: Icon(
+                                          _obscurePassword
+                                              ? Icons.visibility_outlined
+                                              : Icons.visibility_off_outlined,
+                                          color: AppColors.textMuted,
+                                          size: 20,
+                                        ),
+                                        onPressed: () => setState(() {
+                                          _obscurePassword = !_obscurePassword;
+                                        }),
+                                      ),
+                                      filled: true,
+                                      fillColor: const Color(0xFFFAFAFA),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                    ),
+                                    validator: (val) {
+                                      if (val != _newPasswordController.text) {
+                                        return 'Passwords do not match';
+                                      }
+                                      return null;
+                                    },
+                                  ),
+                                ],
+                                const SizedBox(height: 16),
+                                BuildZyncButton(
+                                  key: Key(_recoveryCodeSent
+                                      ? 'btn_complete_recovery'
+                                      : 'btn_send_recovery_code'),
+                                  text: _recoveryCodeSent
+                                      ? 'Reset Password'
+                                      : 'Send Verification Code',
+                                  icon: Icons.mark_email_read_outlined,
+                                  isLoading: isLoading,
+                                  onPressed: isLoading
+                                      ? null
+                                      : (_recoveryCodeSent
+                                          ? _onCompleteRecovery
+                                          : _onSendRecoveryCode),
+                                ),
+                                const SizedBox(height: 10),
+                                Wrap(
+                                  alignment: WrapAlignment.spaceBetween,
+                                  spacing: 8,
+                                  runSpacing: 4,
+                                  children: [
+                                    if (_recoveryCodeSent)
+                                      TextButton(
+                                        onPressed: isLoading
+                                            ? null
+                                            : _onSendRecoveryCode,
+                                        child: const Text('Resend Code'),
+                                      ),
+                                    TextButton(
+                                      onPressed: isLoading
+                                          ? null
+                                          : () => setState(() {
+                                                _currentMode = 'login';
+                                                _recoveryCodeSent = false;
+                                                _localError = null;
+                                              }),
+                                      child: const Text('Back to Sign In'),
+                                    ),
+                                  ],
+                                ),
+                              ] else ...[
+                                // Full Name Field (Register Mode only)
+                                if (!isLogin) ...[
+                                  TextFormField(
+                                    controller: _nameController,
+                                    decoration: InputDecoration(
+                                      labelText: 'Full Name',
+                                      hintText: 'e.g. Charan Perera',
+                                      prefixIcon: const Icon(
+                                        Icons.person_outline_rounded,
+                                        color: AppColors.textMuted,
+                                        size: 20,
+                                      ),
+                                      filled: true,
+                                      fillColor: const Color(0xFFFAFAFA),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                        borderSide: const BorderSide(
+                                          color: AppColors.cardBorder,
+                                        ),
+                                      ),
+                                    ),
+                                    validator: (val) {
+                                      if (val == null || val.trim().length < 3) {
+                                        return 'Please enter your full name (min 3 characters)';
+                                      }
+                                      return null;
+                                    },
+                                  ),
+                                  const SizedBox(height: 14),
+                                  TextFormField(
+                                    controller: _phoneController,
+                                    keyboardType: TextInputType.phone,
+                                    decoration: InputDecoration(
+                                      labelText: 'Mobile Number (Optional)',
+                                      hintText: 'e.g. +94 77 123 4567',
+                                      prefixIcon: const Icon(
+                                        Icons.phone_outlined,
+                                        color: AppColors.textMuted,
+                                        size: 20,
+                                      ),
+                                      filled: true,
+                                      fillColor: const Color(0xFFFAFAFA),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                        borderSide: const BorderSide(
+                                          color: AppColors.cardBorder,
+                                        ),
+                                      ),
+                                    ),
+                                    validator: (val) {
+                                      final clean = (val ?? '')
+                                          .replaceAll(RegExp(r'[\s\-]'), '');
+                                      if (clean.isEmpty) return null;
+                                      if (!_slPhoneRegex.hasMatch(clean)) {
+                                        return 'Enter valid Sri Lankan number (e.g. 0771234567)';
+                                      }
+                                      return null;
+                                    },
+                                  ),
+                                  const SizedBox(height: 14),
+                                  TextFormField(
+                                    controller: _districtController,
+                                    decoration: InputDecoration(
+                                      labelText: 'District (Optional)',
+                                      hintText: 'e.g. Colombo',
+                                      prefixIcon: const Icon(
+                                        Icons.location_on_outlined,
+                                        color: AppColors.textMuted,
+                                        size: 20,
+                                      ),
+                                      filled: true,
+                                      fillColor: const Color(0xFFFAFAFA),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                        borderSide: const BorderSide(
+                                          color: AppColors.cardBorder,
+                                        ),
                                       ),
                                     ),
                                   ),
-                                  Expanded(
-                                    flex: 1,
-                                    child: Divider(
-                                      color: AppColors.cardBorder,
-                                      thickness: 1,
-                                    ),
-                                  ),
+                                  const SizedBox(height: 14),
                                 ],
-                              ),
-                              const SizedBox(height: 18),
 
-                              // Full Name Field (Register Mode only)
-                              if (!isLogin) ...[
+                                // Email Field
                                 TextFormField(
-                                  controller: _nameController,
+                                  key: const Key('input_auth_email'),
+                                  controller: _emailController,
+                                  keyboardType: TextInputType.emailAddress,
                                   decoration: InputDecoration(
-                                    labelText: 'Full Name',
-                                    hintText: 'e.g. Charan Perera',
+                                    labelText: 'Email Address',
+                                    hintText: 'e.g. charan.owner@buildzync.com',
                                     prefixIcon: const Icon(
-                                      Icons.person_outline_rounded,
+                                      Icons.mail_outline_rounded,
                                       color: AppColors.textMuted,
                                       size: 20,
                                     ),
@@ -358,156 +866,142 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                         color: AppColors.cardBorder,
                                       ),
                                     ),
+                                    enabledBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                      borderSide: const BorderSide(
+                                        color: AppColors.cardBorder,
+                                      ),
+                                    ),
+                                    focusedBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                      borderSide: const BorderSide(
+                                        color: AppColors.primary,
+                                        width: 1.8,
+                                      ),
+                                    ),
                                   ),
-                                  validator: (val) {
-                                    if (val == null || val.trim().length < 3) {
-                                      return 'Please enter your full name (min 3 characters)';
+                                  validator: _validateEmail,
+                                ),
+                                const SizedBox(height: 14),
+
+                                // Password Field
+                                TextFormField(
+                                  key: const Key('input_auth_password'),
+                                  controller: _passwordController,
+                                  obscureText: _obscurePassword,
+                                  decoration: InputDecoration(
+                                    labelText: 'Password',
+                                    prefixIcon: const Icon(
+                                      Icons.lock_outline_rounded,
+                                      color: AppColors.textMuted,
+                                      size: 20,
+                                    ),
+                                    suffixIcon: IconButton(
+                                      icon: Icon(
+                                        _obscurePassword
+                                            ? Icons.visibility_outlined
+                                            : Icons.visibility_off_outlined,
+                                        color: AppColors.textMuted,
+                                        size: 20,
+                                      ),
+                                      onPressed: () {
+                                        setState(() {
+                                          _obscurePassword = !_obscurePassword;
+                                        });
+                                      },
+                                    ),
+                                    filled: true,
+                                    fillColor: const Color(0xFFFAFAFA),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                      borderSide: const BorderSide(
+                                        color: AppColors.cardBorder,
+                                      ),
+                                    ),
+                                    enabledBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                      borderSide: const BorderSide(
+                                        color: AppColors.cardBorder,
+                                      ),
+                                    ),
+                                    focusedBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                      borderSide: const BorderSide(
+                                        color: AppColors.primary,
+                                        width: 1.8,
+                                      ),
+                                    ),
+                                  ),
+                                  validator: (value) {
+                                    if (value == null || value.isEmpty) {
+                                      return 'Please enter your password';
+                                    }
+                                    final minLen = isRegister ? 8 : 6;
+                                    if (value.length < minLen) {
+                                      return 'Password must be at least $minLen characters';
                                     }
                                     return null;
                                   },
                                 ),
-                                const SizedBox(height: 14),
-                              ],
 
-                              // Email Field
-                              TextFormField(
-                                key: const Key('input_auth_email'),
-                                controller: _emailController,
-                                keyboardType: TextInputType.emailAddress,
-                                decoration: InputDecoration(
-                                  labelText: 'Email Address',
-                                  hintText: 'e.g. charan.owner@buildzync.com',
-                                  prefixIcon: const Icon(
-                                    Icons.mail_outline_rounded,
-                                    color: AppColors.textMuted,
-                                    size: 20,
-                                  ),
-                                  filled: true,
-                                  fillColor: const Color(0xFFFAFAFA),
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                    borderSide: const BorderSide(
-                                      color: AppColors.cardBorder,
-                                    ),
-                                  ),
-                                  enabledBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                    borderSide: const BorderSide(
-                                      color: AppColors.cardBorder,
-                                    ),
-                                  ),
-                                  focusedBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                    borderSide: const BorderSide(
-                                      color: AppColors.primary,
-                                      width: 1.8,
-                                    ),
-                                  ),
-                                ),
-                                validator: (value) {
-                                  if (value == null || value.trim().isEmpty) {
-                                    return 'Please enter your email';
-                                  }
-                                  if (!value.contains('@') ||
-                                      !value.contains('.')) {
-                                    return 'Please enter a valid email address';
-                                  }
-                                  return null;
-                                },
-                              ),
-                              const SizedBox(height: 14),
-
-                              // Password Field
-                              TextFormField(
-                                key: const Key('input_auth_password'),
-                                controller: _passwordController,
-                                obscureText: _obscurePassword,
-                                decoration: InputDecoration(
-                                  labelText: 'Password',
-                                  prefixIcon: const Icon(
-                                    Icons.lock_outline_rounded,
-                                    color: AppColors.textMuted,
-                                    size: 20,
-                                  ),
-                                  suffixIcon: IconButton(
-                                    icon: Icon(
-                                      _obscurePassword
-                                          ? Icons.visibility_outlined
-                                          : Icons.visibility_off_outlined,
-                                      color: AppColors.textMuted,
-                                      size: 20,
-                                    ),
-                                    onPressed: () {
-                                      setState(() {
-                                        _obscurePassword = !_obscurePassword;
-                                      });
-                                    },
-                                  ),
-                                  filled: true,
-                                  fillColor: const Color(0xFFFAFAFA),
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                    borderSide: const BorderSide(
-                                      color: AppColors.cardBorder,
-                                    ),
-                                  ),
-                                  enabledBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                    borderSide: const BorderSide(
-                                      color: AppColors.cardBorder,
-                                    ),
-                                  ),
-                                  focusedBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                    borderSide: const BorderSide(
-                                      color: AppColors.primary,
-                                      width: 1.8,
-                                    ),
-                                  ),
-                                ),
-                                validator: (value) {
-                                  if (value == null || value.isEmpty) {
-                                    return 'Please enter your password';
-                                  }
-                                  if (value.length < 6) {
-                                    return 'Password must be at least 6 characters';
-                                  }
-                                  return null;
-                                },
-                              ),
-
-                              if (isLogin) ...[
-                                const SizedBox(height: 8),
-                                Align(
-                                  alignment: Alignment.centerRight,
-                                  child: TextButton(
-                                    onPressed: () {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(
-                                          content: Text(
-                                            'Password recovery link will be sent to your email.',
-                                          ),
+                                if (isLogin) ...[
+                                  const SizedBox(height: 8),
+                                  Align(
+                                    alignment: Alignment.centerRight,
+                                    child: TextButton(
+                                      key: const Key('btn_forgot_password'),
+                                      onPressed: () {
+                                        setState(() {
+                                          _recoveryEmailController.text =
+                                              _emailController.text.trim();
+                                          _recoveryCodeSent = false;
+                                          _localError = null;
+                                          _infoMessage = null;
+                                          _currentMode = 'forgot';
+                                        });
+                                      },
+                                      style: TextButton.styleFrom(
+                                        padding: EdgeInsets.zero,
+                                        minimumSize: const Size(50, 30),
+                                        tapTargetSize:
+                                            MaterialTapTargetSize.shrinkWrap,
+                                      ),
+                                      child: const Text(
+                                        'Forgot password?',
+                                        style: TextStyle(
+                                          color: AppColors.primary,
+                                          fontSize:
+                                              AppTypography.fontSizeSecondaryBody,
+                                          fontWeight: FontWeight.w600,
                                         ),
-                                      );
-                                    },
-                                    style: TextButton.styleFrom(
-                                      padding: EdgeInsets.zero,
-                                      minimumSize: const Size(50, 30),
-                                      tapTargetSize:
-                                          MaterialTapTargetSize.shrinkWrap,
-                                    ),
-                                    child: const Text(
-                                      'Forgot password?',
-                                      style: TextStyle(
-                                        color: AppColors.primary,
-                                        fontSize: AppTypography.fontSizeSecondaryBody,
-                                        fontWeight: FontWeight.w600,
                                       ),
                                     ),
                                   ),
-                                ),
+                                ],
+                                const SizedBox(height: 16),
                               ],
-                              const SizedBox(height: 16),
+
+                              if (_localError != null) ...[
+                                Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.errorLight,
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color:
+                                          AppColors.error.withValues(alpha: 0.4),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    _localError!,
+                                    style: const TextStyle(
+                                      color: AppColors.error,
+                                      fontSize: AppTypography.fontSizeCaption,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                              ],
 
                               // Error Banner (e.g. Google Cancelled or Invalid Credentials)
                               if (authState is AuthError) ...[
@@ -572,26 +1066,21 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               ],
 
                               // Email Sign-In / Register Button
-                              BuildZyncButton(
-                                key: const Key('btn_email_signin'),
-                                text: isLogin
-                                    ? 'Sign In with Email'
-                                    : 'Create Account with Email',
-                                icon: Icons.login_rounded,
-                                isLoading: isLoading,
-                                isSecondary: true,
-                                onPressed: isLoading ? null : _onSignInWithEmail,
-                              ),
+                              if (isLogin || isRegister)
+                                BuildZyncButton(
+                                  key: const Key('btn_email_signin'),
+                                  text: isLogin
+                                      ? 'Sign In with Email'
+                                      : 'Create Account with Email',
+                                  icon: Icons.login_rounded,
+                                  isLoading: isLoading,
+                                  isSecondary: true,
+                                  onPressed: isLoading ? null : _onSignInWithEmail,
+                                ),
                             ],
                           ),
                         ),
                       ),
-
-                      // Developer Quick Mock Login (Development Mode Only)
-                      if (!kReleaseMode) ...[
-                        const SizedBox(height: 14),
-                        _buildDevMockLoginCard(context, isLoading),
-                      ],
 
                       const SizedBox(height: 14),
 
@@ -663,7 +1152,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         children: [
           Expanded(
             child: GestureDetector(
-              onTap: () => setState(() => _currentMode = 'login'),
+              onTap: () {
+                ref.read(authNotifierProvider.notifier).clearError();
+                setState(() {
+                  _currentMode = 'login';
+                  _localError = null;
+                  _infoMessage = null;
+                });
+              },
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
                 decoration: BoxDecoration(
@@ -694,7 +1190,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           ),
           Expanded(
             child: GestureDetector(
-              onTap: () => setState(() => _currentMode = 'register'),
+              onTap: () {
+                ref.read(authNotifierProvider.notifier).clearError();
+                setState(() {
+                  _currentMode = 'register';
+                  _localError = null;
+                  _infoMessage = null;
+                });
+              },
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
                 decoration: BoxDecoration(
@@ -722,149 +1225,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 ),
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDevMockLoginCard(BuildContext context, bool isLoading) {
-    final isMockEnabled = ref.watch(isMockAuthEnabledProvider);
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF0FDF4),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: const Color(0xFF86EFAC),
-          width: 1.2,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFDCFCE7),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Icon(
-                  Icons.terminal_rounded,
-                  size: 16,
-                  color: Color(0xFF15803D),
-                ),
-              ),
-              const SizedBox(width: 8),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'DEV MOCK LOGIN',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF15803D),
-                        letterSpacing: 0.8,
-                      ),
-                    ),
-                    Text(
-                      'No backend required • Instant Owner access',
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: Color(0xFF166534),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: isMockEnabled
-                      ? const Color(0xFFBBF7D0)
-                      : const Color(0xFFFED7AA),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  isMockEnabled ? 'MOCK ON' : 'BACKEND',
-                  style: TextStyle(
-                    fontSize: 9,
-                    fontWeight: FontWeight.bold,
-                    color: isMockEnabled
-                        ? const Color(0xFF14532D)
-                        : const Color(0xFF9A3412),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          ElevatedButton.icon(
-            key: const Key('btn_quick_mock_login'),
-            icon: const Icon(Icons.bolt, size: 16, color: Colors.white),
-            label: const Text(
-              'Quick Login as Owner (Sunil Perera)',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 12.5,
-                color: Colors.white,
-              ),
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF15803D),
-              foregroundColor: Colors.white,
-              elevation: 0,
-              minimumSize: const Size.fromHeight(42),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-            onPressed: isLoading
-                ? null
-                : () async {
-                    _emailController.text = 'sunil.perera@buildzync.lk';
-                    _passwordController.text = 'mock_owner_pass';
-                    await ref.read(authNotifierProvider.notifier).signInWithMock();
-                    if (context.mounted) {
-                      context.go(RoutePaths.myProjects);
-                    }
-                  },
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            key: const Key('btn_mock_onboarding'),
-            icon: const Icon(Icons.person_add_outlined,
-                size: 14, color: Color(0xFF15803D)),
-            label: const Text(
-              'Test New Owner Onboarding Flow',
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 11.5,
-                color: Color(0xFF15803D),
-              ),
-            ),
-            style: OutlinedButton.styleFrom(
-              side: const BorderSide(color: Color(0xFF86EFAC)),
-              minimumSize: const Size.fromHeight(36),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-            onPressed: isLoading
-                ? null
-                : () async {
-                    await ref
-                        .read(authNotifierProvider.notifier)
-                        .signInWithMock(isNewUser: true);
-                    if (context.mounted) {
-                      context.go(RoutePaths.onboarding);
-                    }
-                  },
           ),
         ],
       ),
