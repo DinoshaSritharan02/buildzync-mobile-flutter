@@ -30,4 +30,41 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backTooltip => 'Back';
+
+  @override
+  String get changeLanguageTooltip => 'Change language';
+
+  @override
+  String get ownerPortalBadge => 'Owner Portal';
+
+  @override
+  String get welcomeHeroImageLabel => 'Construction team collaborating on site';
+
+  @override
+  String get welcomeWorkspaceSubtitle => 'Project Owner Mobile Workspace';
+
+  @override
+  String get welcomeHeroHeadingPrimary => 'Plan. Build.';
+
+  @override
+  String get welcomeHeroHeadingAccent => 'Stay in control.';
+
+  @override
+  String get welcomeDescription =>
+      'Find contractors and manage your construction journey in one place.';
+
+  @override
+  String get welcomeExploreContractorsButton => 'Explore Contractors';
+
+  @override
+  String get welcomeGetStartedButton => 'Get Started (Sign In / Register)';
+
+  @override
+  String get welcomeContinueAsGuestButton => 'Continue as Guest';
+
+  @override
+  String get welcomeNewToBuildZync => 'New to BuildZync?';
+
+  @override
+  String get welcomeCreateAccountLink => 'Create an account';
 }

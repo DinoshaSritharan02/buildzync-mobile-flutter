@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/routes/route_paths.dart';
 import '../../../core/localization/locale_provider.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../shared/theme/app_colors.dart';
 import '../../../shared/theme/app_typography.dart';
 import '../../../shared/widgets/app_background.dart';
@@ -23,6 +24,7 @@ class WelcomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final currentLocale = ref.watch(localeNotifierProvider);
+    final l10n = AppLocalizations.of(context);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
@@ -59,9 +61,9 @@ class WelcomeScreen extends ConsumerWidget {
                           height: 32,
                           fit: BoxFit.contain,
                           errorBuilder: (context, error, stackTrace) =>
-                              const Text(
-                                'BuildZync',
-                                style: TextStyle(
+                              Text(
+                                l10n?.appTitle ?? 'BuildZync',
+                                style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 18,
                                   fontWeight: FontWeight.w800,
@@ -69,39 +71,46 @@ class WelcomeScreen extends ConsumerWidget {
                               ),
                         ),
                         const Spacer(),
-                        InkWell(
-                          borderRadius: BorderRadius.circular(18),
-                          onTap: () => context.push(RoutePaths.languageSelection),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 9,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.2),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.translate_rounded,
-                                  color: AppColors.primary,
-                                  size: 13,
+                        Tooltip(
+                          message: l10n?.changeLanguageTooltip ?? 'Change language',
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(18),
+                            onTap: () => context.push(RoutePaths.languageSelection),
+                            child: Semantics(
+                              button: true,
+                              label: l10n?.changeLanguageTooltip ?? 'Change language',
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 9,
+                                  vertical: 5,
                                 ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  currentLocale.toUpperCase(),
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: AppTypography.fontSizeBadge,
-                                    fontWeight: FontWeight.w700,
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.2),
                                   ),
                                 ),
-                              ],
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.translate_rounded,
+                                      color: AppColors.primary,
+                                      size: 13,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      currentLocale.toUpperCase(),
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: AppTypography.fontSizeBadge,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -123,18 +132,18 @@ class WelcomeScreen extends ConsumerWidget {
                               color: Colors.white.withValues(alpha: 0.25),
                             ),
                           ),
-                          child: const Row(
+                          child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(
+                              const Icon(
                                 Icons.verified_user_outlined,
                                 color: AppColors.primary,
                                 size: 13,
                               ),
-                              SizedBox(width: 5),
+                              const SizedBox(width: 5),
                               Text(
-                                'Owner Portal',
-                                style: TextStyle(
+                                l10n?.ownerPortalBadge ?? 'Owner Portal',
+                                style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: AppTypography.fontSizeBadge,
                                   fontWeight: FontWeight.w700,
@@ -158,25 +167,29 @@ class WelcomeScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         // Hero Image card with real photographic asset from reference
-                        Container(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(20),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.1),
-                                blurRadius: 16,
-                                offset: const Offset(0, 6),
+                        Semantics(
+                          label: l10n?.welcomeHeroImageLabel ?? 'Construction team collaborating on site',
+                          image: true,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(20),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.1),
+                                  blurRadius: 16,
+                                  offset: const Offset(0, 6),
+                                ),
+                              ],
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(20),
+                              child: const SafeAssetImage(
+                                assetPath: 'assets/images/hero_team.jpg',
+                                height: 200,
+                                fit: BoxFit.cover,
+                                borderRadius: 20,
+                                fallbackIcon: Icons.engineering_rounded,
                               ),
-                            ],
-                          ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(20),
-                            child: const SafeAssetImage(
-                              assetPath: 'assets/images/hero_team.jpg',
-                              height: 200,
-                              fit: BoxFit.cover,
-                              borderRadius: 20,
-                              fallbackIcon: Icons.engineering_rounded,
                             ),
                           ),
                         ),
@@ -188,9 +201,9 @@ class WelcomeScreen extends ConsumerWidget {
                           spacing: 8,
                           runSpacing: 4,
                           children: [
-                            const Text(
-                              'BUILDZYNC',
-                              style: TextStyle(
+                            Text(
+                              (l10n?.appTitle ?? 'BuildZync').toUpperCase(),
+                              style: const TextStyle(
                                 fontSize: AppTypography.fontSizeNavigation,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 1.4,
@@ -205,9 +218,9 @@ class WelcomeScreen extends ConsumerWidget {
                                 shape: BoxShape.circle,
                               ),
                             ),
-                            const Text(
-                              'Project Owner Mobile Workspace',
-                              style: TextStyle(
+                            Text(
+                              l10n?.welcomeWorkspaceSubtitle ?? 'Project Owner Mobile Workspace',
+                              style: const TextStyle(
                                 fontSize: AppTypography.fontSizeNavigation,
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.textSecondary,
@@ -217,8 +230,8 @@ class WelcomeScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 8),
                         RichText(
-                          text: const TextSpan(
-                            style: TextStyle(
+                          text: TextSpan(
+                            style: const TextStyle(
                               fontSize: AppTypography.fontSizeDisplay,
                               fontWeight: FontWeight.w800,
                               color: AppColors.navy,
@@ -226,18 +239,21 @@ class WelcomeScreen extends ConsumerWidget {
                               fontFamily: 'Inter',
                             ),
                             children: [
-                              TextSpan(text: 'Plan. Build.\n'),
                               TextSpan(
-                                text: 'Stay in control.',
-                                style: TextStyle(color: AppColors.primary),
+                                text: '${l10n?.welcomeHeroHeadingPrimary ?? 'Plan. Build.'}\n',
+                              ),
+                              TextSpan(
+                                text: l10n?.welcomeHeroHeadingAccent ?? 'Stay in control.',
+                                style: const TextStyle(color: AppColors.primary),
                               ),
                             ],
                           ),
                         ),
                         const SizedBox(height: 10),
-                        const Text(
-                          'Find contractors and manage your construction journey in one place.',
-                          style: TextStyle(
+                        Text(
+                          l10n?.welcomeDescription ??
+                              'Find contractors and manage your construction journey in one place.',
+                          style: const TextStyle(
                             fontSize: AppTypography.fontSizePrimaryBody,
                             color: AppColors.textSecondary,
                             height: 1.4,
@@ -247,7 +263,7 @@ class WelcomeScreen extends ConsumerWidget {
 
                         // CTA 1: Explore Contractors (Guest Browse)
                         BuildZyncButton(
-                          text: 'Explore Contractors',
+                          text: l10n?.welcomeExploreContractorsButton ?? 'Explore Contractors',
                           icon: Icons.search,
                           onPressed: () {
                             context.go(RoutePaths.contractorDirectory);
@@ -257,7 +273,7 @@ class WelcomeScreen extends ConsumerWidget {
 
                         // CTA 2: Get Started / Sign In
                         BuildZyncButton(
-                          text: 'Get Started (Sign In / Register)',
+                          text: l10n?.welcomeGetStartedButton ?? 'Get Started (Sign In / Register)',
                           icon: Icons.login_rounded,
                           isOutlined: true,
                           onPressed: () {
@@ -277,9 +293,9 @@ class WelcomeScreen extends ConsumerWidget {
                               size: 16,
                               color: AppColors.primary,
                             ),
-                            label: const Text(
-                              'Continue as Guest',
-                              style: TextStyle(
+                            label: Text(
+                              l10n?.welcomeContinueAsGuestButton ?? 'Continue as Guest',
+                              style: const TextStyle(
                                 color: AppColors.primary,
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w700,
@@ -295,28 +311,32 @@ class WelcomeScreen extends ConsumerWidget {
                             alignment: WrapAlignment.center,
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              const Text(
-                                'New to BuildZync? ',
-                                style: TextStyle(
+                              Text(
+                                '${l10n?.welcomeNewToBuildZync ?? 'New to BuildZync?'} ',
+                                style: const TextStyle(
                                   color: AppColors.textSecondary,
                                   fontSize: AppTypography.fontSizeSecondaryBody,
                                 ),
                               ),
-                              GestureDetector(
-                                onTap: () {
-                                  context.push(
-                                    Uri(
-                                      path: RoutePaths.auth,
-                                      queryParameters: {'mode': 'register'},
-                                    ).toString(),
-                                  );
-                                },
-                                child: const Text(
-                                  'Create an account',
-                                  style: TextStyle(
-                                    color: AppColors.primary,
-                                    fontSize: AppTypography.fontSizeSecondaryBody,
-                                    fontWeight: FontWeight.w700,
+                              Semantics(
+                                button: true,
+                                label: l10n?.welcomeCreateAccountLink ?? 'Create an account',
+                                child: GestureDetector(
+                                  onTap: () {
+                                    context.push(
+                                      Uri(
+                                        path: RoutePaths.auth,
+                                        queryParameters: {'mode': 'register'},
+                                      ).toString(),
+                                    );
+                                  },
+                                  child: Text(
+                                    l10n?.welcomeCreateAccountLink ?? 'Create an account',
+                                    style: const TextStyle(
+                                      color: AppColors.primary,
+                                      fontSize: AppTypography.fontSizeSecondaryBody,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
                                 ),
                               ),

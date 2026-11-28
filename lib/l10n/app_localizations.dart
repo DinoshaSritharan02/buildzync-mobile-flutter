@@ -141,6 +141,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back'**
   String get backTooltip;
+
+  /// Tooltip and accessibility label for the Welcome Screen language selector button
+  ///
+  /// In en, this message translates to:
+  /// **'Change language'**
+  String get changeLanguageTooltip;
+
+  /// Top header badge label identifying the Project Owner portal
+  ///
+  /// In en, this message translates to:
+  /// **'Owner Portal'**
+  String get ownerPortalBadge;
+
+  /// Accessibility label for the hero team photograph on the Welcome Screen
+  ///
+  /// In en, this message translates to:
+  /// **'Construction team collaborating on site'**
+  String get welcomeHeroImageLabel;
+
+  /// Subtitle beside the BUILDZYNC brand label on the Welcome Screen
+  ///
+  /// In en, this message translates to:
+  /// **'Project Owner Mobile Workspace'**
+  String get welcomeWorkspaceSubtitle;
+
+  /// First two lines of the main Welcome Screen hero heading
+  ///
+  /// In en, this message translates to:
+  /// **'Plan. Build.'**
+  String get welcomeHeroHeadingPrimary;
+
+  /// Highlighted final phrase of the main Welcome Screen hero heading
+  ///
+  /// In en, this message translates to:
+  /// **'Stay in control.'**
+  String get welcomeHeroHeadingAccent;
+
+  /// Lead description below the Welcome Screen heading
+  ///
+  /// In en, this message translates to:
+  /// **'Find contractors and manage your construction journey in one place.'**
+  String get welcomeDescription;
+
+  /// Primary CTA button label to browse contractors as guest
+  ///
+  /// In en, this message translates to:
+  /// **'Explore Contractors'**
+  String get welcomeExploreContractorsButton;
+
+  /// Secondary outlined CTA button label to open authentication
+  ///
+  /// In en, this message translates to:
+  /// **'Get Started (Sign In / Register)'**
+  String get welcomeGetStartedButton;
+
+  /// Text button label to enter the home dashboard as guest
+  ///
+  /// In en, this message translates to:
+  /// **'Continue as Guest'**
+  String get welcomeContinueAsGuestButton;
+
+  /// Prompt prefix before the Create an account link on the Welcome Screen
+  ///
+  /// In en, this message translates to:
+  /// **'New to BuildZync?'**
+  String get welcomeNewToBuildZync;
+
+  /// Actionable link text to open account registration on the Welcome Screen
+  ///
+  /// In en, this message translates to:
+  /// **'Create an account'**
+  String get welcomeCreateAccountLink;
 }
 
 class _AppLocalizationsDelegate

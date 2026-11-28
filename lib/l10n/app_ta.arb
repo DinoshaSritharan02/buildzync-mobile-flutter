@@ -6,5 +6,17 @@
   "selectYourLanguageTitle": "உங்கள் மொழியைத் தேர்ந்தெடுக்கவும்",
   "selectYourLanguageSubtitle": "டெண்டர்கள், மைல்கற்கள் மற்றும் தள ஒப்புதல்களில் BuildZync எவ்வாறு தொடர்பு கொள்கிறது என்பதைத் தேர்ந்தெடுக்கவும்.",
   "continueButton": "தொடரவும்",
-  "backTooltip": "பின்செல்"
+  "backTooltip": "பின்செல்",
+  "changeLanguageTooltip": "மொழியை மாற்றவும்",
+  "ownerPortalBadge": "உரிமையாளர் தளம்",
+  "welcomeHeroImageLabel": "தளத்தில் இணைந்து செயல்படும் கட்டுமானக் குழு",
+  "welcomeWorkspaceSubtitle": "திட்ட உரிமையாளர் மொபைல் பணியிடம்",
+  "welcomeHeroHeadingPrimary": "திட்டமிடுங்கள். கட்டுங்கள்.",
+  "welcomeHeroHeadingAccent": "கட்டுப்பாட்டில் இருங்கள்.",
+  "welcomeDescription": "ஒப்பந்ததாரர்களைக் கண்டறிந்து உங்கள் கட்டுமானப் பயணத்தை ஒரே இடத்தில் நிர்வகியுங்கள்.",
+  "welcomeExploreContractorsButton": "ஒப்பந்ததாரர்களைக் கண்டறியவும்",
+  "welcomeGetStartedButton": "தொடங்குங்கள் (உள்நுழைக / பதிவு செய்க)",
+  "welcomeContinueAsGuestButton": "விருந்தினராகத் தொடரவும்",
+  "welcomeNewToBuildZync": "BuildZync-க்கு புதியவரா?",
+  "welcomeCreateAccountLink": "கணக்கை உருவாக்கவும்"
 }

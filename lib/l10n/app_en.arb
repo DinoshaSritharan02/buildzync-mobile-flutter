@@ -27,5 +27,53 @@
   "backTooltip": "Back",
   "@backTooltip": {
     "description": "Tooltip for the back navigation icon button"
+  },
+  "changeLanguageTooltip": "Change language",
+  "@changeLanguageTooltip": {
+    "description": "Tooltip and accessibility label for the Welcome Screen language selector button"
+  },
+  "ownerPortalBadge": "Owner Portal",
+  "@ownerPortalBadge": {
+    "description": "Top header badge label identifying the Project Owner portal"
+  },
+  "welcomeHeroImageLabel": "Construction team collaborating on site",
+  "@welcomeHeroImageLabel": {
+    "description": "Accessibility label for the hero team photograph on the Welcome Screen"
+  },
+  "welcomeWorkspaceSubtitle": "Project Owner Mobile Workspace",
+  "@welcomeWorkspaceSubtitle": {
+    "description": "Subtitle beside the BUILDZYNC brand label on the Welcome Screen"
+  },
+  "welcomeHeroHeadingPrimary": "Plan. Build.",
+  "@welcomeHeroHeadingPrimary": {
+    "description": "First two lines of the main Welcome Screen hero heading"
+  },
+  "welcomeHeroHeadingAccent": "Stay in control.",
+  "@welcomeHeroHeadingAccent": {
+    "description": "Highlighted final phrase of the main Welcome Screen hero heading"
+  },
+  "welcomeDescription": "Find contractors and manage your construction journey in one place.",
+  "@welcomeDescription": {
+    "description": "Lead description below the Welcome Screen heading"
+  },
+  "welcomeExploreContractorsButton": "Explore Contractors",
+  "@welcomeExploreContractorsButton": {
+    "description": "Primary CTA button label to browse contractors as guest"
+  },
+  "welcomeGetStartedButton": "Get Started (Sign In / Register)",
+  "@welcomeGetStartedButton": {
+    "description": "Secondary outlined CTA button label to open authentication"
+  },
+  "welcomeContinueAsGuestButton": "Continue as Guest",
+  "@welcomeContinueAsGuestButton": {
+    "description": "Text button label to enter the home dashboard as guest"
+  },
+  "welcomeNewToBuildZync": "New to BuildZync?",
+  "@welcomeNewToBuildZync": {
+    "description": "Prompt prefix before the Create an account link on the Welcome Screen"
+  },
+  "welcomeCreateAccountLink": "Create an account",
+  "@welcomeCreateAccountLink": {
+    "description": "Actionable link text to open account registration on the Welcome Screen"
   }
 }
