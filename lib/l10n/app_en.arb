@@ -1,0 +1,31 @@
+{
+  "@@locale": "en",
+  "appTitle": "BuildZync",
+  "@appTitle": {
+    "description": "Application display title"
+  },
+  "languageSelectionBadge": "Language",
+  "@languageSelectionBadge": {
+    "description": "Top header pill label on the Language Selection screen"
+  },
+  "preferredLanguageEyebrow": "PREFERRED LANGUAGE",
+  "@preferredLanguageEyebrow": {
+    "description": "Uppercase eyebrow label above the Language Selection heading"
+  },
+  "selectYourLanguageTitle": "Select Your Language",
+  "@selectYourLanguageTitle": {
+    "description": "Main heading on the Language Selection screen"
+  },
+  "selectYourLanguageSubtitle": "Choose how BuildZync communicates across tenders, milestones, and site approvals.",
+  "@selectYourLanguageSubtitle": {
+    "description": "Subtitle explaining language selection on the Language Selection screen"
+  },
+  "continueButton": "Continue",
+  "@continueButton": {
+    "description": "Primary continue button label on the Language Selection screen"
+  },
+  "backTooltip": "Back",
+  "@backTooltip": {
+    "description": "Tooltip for the back navigation icon button"
+  }
+}

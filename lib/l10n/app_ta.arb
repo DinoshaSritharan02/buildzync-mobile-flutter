@@ -1,0 +1,10 @@
+{
+  "@@locale": "ta",
+  "appTitle": "BuildZync",
+  "languageSelectionBadge": "மொழி",
+  "preferredLanguageEyebrow": "விருப்பமான மொழி",
+  "selectYourLanguageTitle": "உங்கள் மொழியைத் தேர்ந்தெடுக்கவும்",
+  "selectYourLanguageSubtitle": "டெண்டர்கள், மைல்கற்கள் மற்றும் தள ஒப்புதல்களில் BuildZync எவ்வாறு தொடர்பு கொள்கிறது என்பதைத் தேர்ந்தெடுக்கவும்.",
+  "continueButton": "தொடரவும்",
+  "backTooltip": "பின்செல்"
+}

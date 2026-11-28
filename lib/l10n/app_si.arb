@@ -1,0 +1,10 @@
+{
+  "@@locale": "si",
+  "appTitle": "BuildZync",
+  "languageSelectionBadge": "භාෂාව",
+  "preferredLanguageEyebrow": "කැමති භාෂාව",
+  "selectYourLanguageTitle": "ඔබේ භාෂාව තෝරන්න",
+  "selectYourLanguageSubtitle": "ටෙන්ඩර්, සන්ධිස්ථාන සහ වැඩබිම් අනුමැති හරහා BuildZync සන්නිවේදනය කරන ආකාරය තෝරන්න.",
+  "continueButton": "ඉදිරියට යන්න",
+  "backTooltip": "ආපසු"
+}
