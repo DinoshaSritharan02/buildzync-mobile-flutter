@@ -69,17 +69,32 @@ abstract final class ApiEndpoints {
   static String ownerInvitationCancel(String tenderId, String invitationId) =>
       '$apiVersion/owner/tenders/$tenderId/invitations/$invitationId/cancel';
 
-  // Active Workspace Projections (Dev2 / Dev6)
-  static String workspaceOverview(String projectId) => '$apiVersion/owner/projects/$projectId/workspace/overview';
-  static String workspaceProgress(String projectId) => '$apiVersion/owner/projects/$projectId/workspace/progress';
-  static String workspaceDocuments(String projectId) => '$apiVersion/owner/projects/$projectId/workspace/documents';
-  static String workspaceClaims(String projectId) => '$apiVersion/owner/projects/$projectId/workspace/claims';
-  static String workspaceDecisions(String projectId) => '$apiVersion/owner/projects/$projectId/workspace/decisions';
-  static String workspaceVariations(String projectId) => '$apiVersion/owner/projects/$projectId/workspace/variations';
+  // Active Workspace Endpoints (Owner)
+  static String ownerWorkspace(String projectId) => '$apiVersion/owner/projects/$projectId/workspace';
+  static String ownerHandover(String projectId) => '$apiVersion/owner/projects/$projectId/handover';
+  static String ownerHandoverEvents(String projectId) => '$apiVersion/owner/projects/$projectId/handover/events';
+  static String ownerHandoverReturn(String projectId) => '$apiVersion/owner/projects/$projectId/handover/return-rectification';
+  static String ownerReviews(String projectId) => '$apiVersion/owner/projects/$projectId/reviews';
+  static String ownerNotifications([String? projectId]) =>
+      projectId == null ? '$apiVersion/owner/notifications' : '$apiVersion/owner/projects/$projectId/notifications';
+  static String ownerNotificationReadAll([String? projectId]) =>
+      projectId == null ? '$apiVersion/owner/notifications/read-all' : '$apiVersion/owner/projects/$projectId/notifications/read-all';
+  static String ownerDeepLinkResolve([String? projectId]) =>
+      projectId == null ? '$apiVersion/owner/notifications/resolve-deep-link' : '$apiVersion/owner/projects/$projectId/notifications/resolve-deep-link';
 
   // Owner Task Quality Inspection (Dev2 / Dev6)
   static String flagTaskDefect(String projectId, String milestoneId, String taskId) =>
       '$apiVersion/owner/projects/$projectId/milestones/$milestoneId/tasks/$taskId/flag-defect';
   static String acceptTask(String projectId, String milestoneId, String taskId) =>
       '$apiVersion/owner/projects/$projectId/milestones/$milestoneId/tasks/$taskId/accept';
+
+  // Owner Tender Attachments & Option 2 Direct Object Storage (Cloudflare R2)
+  static String ownerProjectAttachments(String projectId) =>
+      '$apiVersion/owner/projects/$projectId/attachments';
+  static const String fileStorageStatus = '$apiVersion/files/storage-status';
+  static const String presignUpload = '$apiVersion/files/presign-upload';
+  static String completeFileUpload(String fileAssetId) =>
+      '$apiVersion/files/uploads/$fileAssetId/complete';
+  static String fileDownloadUrl(String fileAssetId) =>
+      '$apiVersion/files/$fileAssetId/download-url';
 }
