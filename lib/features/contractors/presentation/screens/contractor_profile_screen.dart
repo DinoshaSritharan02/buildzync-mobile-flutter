@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../shared/widgets/safe_asset_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/routes/route_paths.dart';
@@ -183,14 +184,10 @@ class ContractorProfileScreen extends ConsumerWidget {
                   background: Stack(
                     fit: StackFit.expand,
                     children: [
-                      Image.asset(
-                        contractor.coverAsset,
+                      SafeAssetImage(
+                        assetPath: contractor.coverAsset,
                         fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) => Container(
-                          color: AppColors.navy,
-                          child: const Icon(Icons.business,
-                              size: 64, color: Colors.white30),
-                        ),
+                        fallbackIcon: Icons.business,
                       ),
                       Container(
                         decoration: BoxDecoration(
@@ -222,18 +219,12 @@ class ContractorProfileScreen extends ConsumerWidget {
                         children: [
                           ClipRRect(
                             borderRadius: BorderRadius.circular(12),
-                            child: Image.asset(
-                              contractor.logoAsset,
+                            child: SafeAssetImage(
+                              assetPath: contractor.logoAsset,
                               width: 60,
                               height: 60,
                               fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) => Container(
-                                width: 60,
-                                height: 60,
-                                color: AppColors.primaryLight,
-                                child: const Icon(Icons.business,
-                                    color: AppColors.primary),
-                              ),
+                              fallbackIcon: Icons.business,
                             ),
                           ),
                           const SizedBox(width: 14),
@@ -590,18 +581,12 @@ class ContractorProfileScreen extends ConsumerWidget {
             ClipRRect(
               borderRadius:
                   const BorderRadius.vertical(top: Radius.circular(13)),
-              child: Image.asset(
-                project.photoAsset,
+              child: SafeAssetImage(
+                assetPath: project.photoAsset,
                 height: 120,
                 width: 220,
                 fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) => Container(
-                  height: 120,
-                  width: 220,
-                  color: AppColors.surface,
-                  child: const Icon(Icons.photo_outlined,
-                      color: AppColors.textMuted),
-                ),
+                fallbackIcon: Icons.photo_outlined,
               ),
             ),
             Padding(

@@ -59,7 +59,7 @@ class _WorkspaceNotificationsScreenState
         ),
         error: (err, stack) => WorkspaceErrorView(
           title: 'Notifications Unavailable',
-          message: err.toString(),
+          message: err,
           onRetry: () => ref.invalidate(revisionNotificationsProvider(widget.projectId)),
         ),
         data: (allNotifs) {

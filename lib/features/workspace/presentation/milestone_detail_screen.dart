@@ -595,7 +595,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
         loading: () => const WorkspaceLoadingView(message: 'Loading milestone evidence and site photos...'),
         error: (err, _) => WorkspaceErrorView(
           title: 'Unable to Load Milestone',
-          message: err.toString(),
+          message: err,
           onRetry: () => ref.invalidate(workspaceMilestoneDetailProvider(queryKey)),
           onBack: () => Navigator.of(context).maybePop(),
         ),

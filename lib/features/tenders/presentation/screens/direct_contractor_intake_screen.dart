@@ -7,11 +7,11 @@ import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/theme/app_tokens.dart';
 import '../../../../shared/theme/app_typography.dart';
 import '../../../../shared/widgets/bz_app_bar.dart';
+import '../../../../shared/widgets/safe_asset_image.dart';
 import '../../../contractors/presentation/providers/contractor_providers.dart';
 import '../../../projects/domain/models/project_draft.dart';
 import '../../../projects/presentation/providers/project_draft_providers.dart';
-import '../../../projects/presentation/widgets/ai_budget_sanity_card.dart';
-import '../../../projects/presentation/widgets/ai_scope_writer_modal.dart';
+import '../../../projects/presentation/widgets/tender_description_sheet.dart';
 import '../providers/tender_providers.dart';
 
 /// Direct Contractor Quote Request & Draft Resume Screen (OWN-SCR-008).
@@ -130,18 +130,12 @@ class _DirectContractorIntakeScreenState
                     children: [
                       ClipRRect(
                         borderRadius: BorderRadius.circular(10),
-                        child: Image.asset(
-                          contractor.logoAsset,
+                        child: SafeAssetImage(
+                          assetPath: contractor.logoAsset,
                           width: 44,
                           height: 44,
                           fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) => Container(
-                            width: 44,
-                            height: 44,
-                            color: AppColors.primaryLight,
-                            child: const Icon(Icons.business,
-                                color: AppColors.primary),
-                          ),
+                          fallbackIcon: Icons.business,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -319,6 +313,51 @@ class _DirectContractorIntakeScreenState
                 ),
                 const SizedBox(height: 16),
 
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.cardBorder),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: Text('Tender description *',
+                                style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: AppTypography.fontSizeFormLabel)),
+                          ),
+                          TextButton.icon(
+                            onPressed: () => TenderDescriptionSheet.show(
+                              context,
+                              initialDescription: _scopeController.text,
+                              onApply: (text) => setState(() => _scopeController.text = text),
+                            ),
+                            icon: const Icon(Icons.mic_none),
+                            label: const Text('Voice / Language'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      TextFormField(
+                        controller: _scopeController,
+                        maxLines: 4,
+                        decoration: const InputDecoration(
+                          hintText: 'Describe the work you want quoted.',
+                        ),
+                        validator: (value) => (value?.trim().length ?? 0) < 10
+                            ? 'Enter at least 10 characters.'
+                            : null,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+
                 // Inline Brief Editor Toggle Card
                 Container(
                   decoration: BoxDecoration(
@@ -386,53 +425,6 @@ class _DirectContractorIntakeScreenState
                               ),
                               const SizedBox(height: 14),
 
-                              // Scope of Work with AI Drafter Button
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  const Text('Scope of Work *',
-                                      style: TextStyle(
-                                          fontWeight: FontWeight.w600,
-                                          fontSize: 13)),
-                                  TextButton.icon(
-                                    onPressed: () {
-                                      AiScopeWriterModal.show(
-                                        context,
-                                        initialPrompt: _scopeController.text,
-                                        onApplyScope: (scope) {
-                                          setState(() =>
-                                              _scopeController.text = scope);
-                                        },
-                                      );
-                                    },
-                                    icon: const Icon(Icons.auto_awesome,
-                                        size: 14, color: AppColors.primary),
-                                    label: const Text(
-                                      'AI Scope Writer (AI 02)',
-                                      style: TextStyle(
-                                        color: AppColors.primary,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 11,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 6),
-                              TextFormField(
-                                controller: _scopeController,
-                                maxLines: 4,
-                                decoration: InputDecoration(
-                                  hintText:
-                                      'Describe structural specifications, rooms, and finishes...',
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-
                               // Budget & Sanity
                               const Text('Owner Target Budget (LKR) *',
                                   style: TextStyle(
@@ -450,18 +442,6 @@ class _DirectContractorIntakeScreenState
                                 ),
                               ),
                               const SizedBox(height: 10),
-
-                              // AI Budget Sanity Card (AI 03)
-                              AiBudgetSanityCard(
-                                district: _selectedDistrict,
-                                areaSqFt: 2500,
-                                buildingType: 'Residential Two-Storey',
-                                plannedBudgetMinorUnits:
-                                    (int.tryParse(_budgetController.text) ??
-                                            18500000) *
-                                        100,
-                              ),
-                              const SizedBox(height: 14),
 
                               // Budget Disclosure Switch
                               Material(
@@ -498,6 +478,9 @@ class _DirectContractorIntakeScreenState
                   onPressed: directState.isSubmitting
                       ? null
                       : () {
+                          if (!(_formKey.currentState?.validate() ?? false)) {
+                            return;
+                          }
                           // Assemble draft entity
                           final budgetMinor =
                               (int.tryParse(_budgetController.text) ??

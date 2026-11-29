@@ -121,7 +121,7 @@ class ContractorRepositoryImpl implements IContractorRepository {
   }
 
   Contractor _mapContractorCard(Map<String, dynamic> json, Set<String> savedIds) {
-    final id = (json['id'] ?? json['organisationId'] ?? '').toString();
+    final id = (json['organisationId'] ?? json['id'] ?? '').toString();
     if (json.containsKey('companyName')) {
       return Contractor.fromJson(json).copyWith(
         isSaved: json['isSaved'] as bool? ?? savedIds.contains(id),
@@ -135,16 +135,16 @@ class ContractorRepositoryImpl implements IContractorRepository {
       coverAsset: (json['coverImageUrl'] ?? 'assets/images/phase1/contractor_cover.png').toString(),
       cidaGrade: (json['cidaGrade'] ?? 'C4').toString(),
       isVerified: true,
-      yearsInBusiness: (json['experienceYears'] as num?)?.toInt() ?? 5,
-      district: (json['locationSummary'] ?? 'Colombo').toString(),
+      yearsInBusiness: (json['experienceYears'] as num?)?.toInt() ?? 0,
+      district: (json['locationSummary'] ?? '').toString(),
       province: 'Sri Lanka',
       completedProjectsCount: (json['completedBuildsCount'] as num?)?.toInt() ?? 0,
-      rating: (json['ratingAvg'] as num?)?.toDouble() ?? 4.8,
+      rating: (json['ratingAvg'] as num?)?.toDouble() ?? 0,
       reviewCount: (json['reviewCount'] as num?)?.toInt() ?? 0,
       specializations: (json['serviceCategories'] as List<dynamic>?)
               ?.map((e) => e.toString())
               .toList() ??
-          const ['Residential'],
+          const [],
       bio: (json['bio'] ?? '').toString(),
       isSaved: savedIds.contains(id),
     );

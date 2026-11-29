@@ -51,8 +51,7 @@ void main() {
       expect(find.text('Finish Quality Tier'), findsOneWidget);
       expect(find.text('Scope of Work / Key Requirements *'), findsOneWidget);
 
-      // Verify AI Scope button
-      expect(find.text('AI Draft Scope'), findsOneWidget);
+      expect(find.text('Voice / Language'), findsOneWidget);
 
       // Verify Action buttons
       expect(find.text('Save Draft'), findsNWidgets(2)); // AppBar and bottom
@@ -80,7 +79,7 @@ void main() {
           findsOneWidget);
     });
 
-    testWidgets('Tapping AI Draft Scope opens F17 modal with trilingual chips',
+    testWidgets('Description sheet offers typing and voice language choices',
         (tester) async {
       await tester.pumpWidget(
         _buildTestableWidget(
@@ -89,17 +88,17 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Tap AI Draft Scope
-      await tester.ensureVisible(find.text('AI Draft Scope'));
-      await tester.tap(find.text('AI Draft Scope'));
+      await tester.ensureVisible(find.text('Voice / Language'));
+      await tester.tap(find.text('Voice / Language'));
       await tester.pumpAndSettle();
 
       // Modal bottom sheet should be presented
-      expect(find.text('AI Scope Writer (AI 02)'), findsOneWidget);
+      expect(find.text('Tender description'), findsOneWidget);
       expect(find.text('English'), findsOneWidget);
       expect(find.text('தமிழ்'), findsOneWidget);
       expect(find.text('සිංහල'), findsOneWidget);
-      expect(find.text('Generate Structured Scope'), findsOneWidget);
+      expect(find.text('Speak description'), findsOneWidget);
+      expect(find.text('Use description'), findsOneWidget);
     });
 
     testWidgets('Renders responsively without overflow across mobile viewports',
@@ -126,7 +125,7 @@ void main() {
   });
 
   group('CreateProjectFinanceScreen Widget Tests (OWN-SCR-011 / M2-06)', () {
-    testWidgets('Renders Target Budget, AI Budget Sanity Card and Handover badge',
+    testWidgets('Renders target budget and handover badge',
         (tester) async {
       await tester.pumpWidget(
         _buildTestableWidget(
@@ -141,9 +140,6 @@ void main() {
       // Verify Budget input and formatting
       expect(find.text('Owner Target Budget (LKR) *'), findsOneWidget);
       expect(find.textContaining('Formatted: LKR'), findsOneWidget);
-
-      // Verify AI Budget Sanity Card
-      expect(find.text('AI Budget Sanity Check (AI 03)'), findsOneWidget);
 
       // Verify Budget disclosure switch
       expect(

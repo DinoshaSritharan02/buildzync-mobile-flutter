@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/errors/exceptions.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/theme/app_colors.dart';
@@ -304,7 +305,10 @@ class _QuotationDetailScreenState
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    error.toString(),
+                    formatBuildZyncErrorMessage(
+                      error,
+                      fallback: 'We could not load this quotation. Check your connection and try again.',
+                    ),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: 12,

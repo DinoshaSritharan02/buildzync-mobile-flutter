@@ -9,7 +9,6 @@ import '../../../../shared/theme/app_typography.dart';
 import '../../../../shared/widgets/buildzync_button.dart';
 import '../../domain/models/project_draft.dart';
 import '../providers/project_draft_providers.dart';
-import '../widgets/ai_budget_sanity_card.dart';
 import '../widgets/draft_step_indicator.dart';
 
 const List<int> kDurationQuickChips = [6, 9, 12, 18, 24];
@@ -266,15 +265,6 @@ class _CreateProjectFinanceScreenState
                             fontSize: AppTypography.fontSizeCaption,
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 20),
-
-                      // AI Budget Sanity Card Component
-                      AiBudgetSanityCard(
-                        district: draftState.draft.district,
-                        areaSqFt: draftState.draft.estimatedAreaSqFt ?? 2500,
-                        buildingType: draftState.draft.buildingType,
-                        plannedBudgetMinorUnits: _currentBudgetMinorUnits,
                       ),
                       const SizedBox(height: 20),
 

@@ -38,7 +38,7 @@ class OwnerProgressTabView extends ConsumerWidget {
       loading: () => const WorkspaceLoadingView(message: 'Loading construction milestones...'),
       error: (err, _) => WorkspaceErrorView(
         title: 'Unable to Load Progress',
-        message: err.toString(),
+        message: err,
         onRetry: () => ref.invalidate(workspaceProjectProvider(projectId)),
       ),
       data: (project) => _buildProgressBody(context, ref, project),

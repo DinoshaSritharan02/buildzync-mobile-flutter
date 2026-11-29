@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/errors/exceptions.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/dialogs/modern_document_viewer_modal.dart';
 import '../../../../shared/theme/app_colors.dart';
@@ -146,7 +147,7 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen> {
             ),
             const SizedBox(height: 12),
             const Text(
-              'Statutory Escrow Notice: By confirming, you agree that funds will be managed under BuildZync escrow milestones. Both parties must confirm before the project workspace unlocks.',
+              'Payments are made outside BuildZync. The app records agreement and payment evidence; both parties must confirm the same agreement version before the project workspace opens.',
               style: TextStyle(
                 fontSize: 11,
                 color: AppColors.textMuted,
@@ -174,12 +175,20 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen> {
                 expectedRevision: agreement.revision,
               );
               if (context.mounted) {
+                final confirmationState =
+                    ref.read(agreementDraftProvider(_params));
+                final failed = confirmationState.hasError;
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
+                  SnackBar(
                     content: Text(
-                      'Owner agreement confirmed! Awaiting Contractor counter-signature.',
+                      failed
+                          ? formatBuildZyncErrorMessage(
+                              confirmationState.error!,
+                              fallback: 'We could not confirm this agreement. Please try again.',
+                            )
+                          : 'Agreement confirmation saved. Awaiting the contractor’s confirmation.',
                     ),
-                    backgroundColor: AppColors.success,
+                    backgroundColor: failed ? AppColors.error : AppColors.success,
                   ),
                 );
               }
@@ -255,7 +264,10 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    err.toString(),
+                    formatBuildZyncErrorMessage(
+                      err,
+                      fallback: 'We could not load this agreement. Check your connection and try again.',
+                    ),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: 12,
@@ -537,7 +549,7 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen> {
                     SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'BuildZync protects this contract with statutory escrow milestone verification.',
+                        'BuildZync keeps the agreement and milestone confirmation history together. Payments are made outside the app.',
                         style: TextStyle(
                           fontSize: 11,
                           color: AppColors.textSecondary,
@@ -1215,7 +1227,7 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen> {
                         isAuthoritativelyActive
                             ? 'Both parties confirmed identical agreement version. The active project workspace is open.'
                             : (isBothConfirmed
-                                ? 'Dual confirmation verified on Revision v${agreement.revision}. Finalizing project activation with escrow...'
+                                ? 'Both parties confirmed Revision v${agreement.revision}. Preparing the project workspace...'
                                 : 'Project is pending dual confirmation. The workspace opens once both parties sign.'),
                         style: TextStyle(
                           fontSize: 12,

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 @immutable
 class ProjectAttachment {
   final String id;
+  final String? fileAssetId;
   final String name;
   final String fileType; // PDF, DWG, PNG, etc.
   final int sizeBytes;
@@ -11,6 +12,7 @@ class ProjectAttachment {
 
   const ProjectAttachment({
     required this.id,
+    this.fileAssetId,
     required this.name,
     required this.fileType,
     required this.sizeBytes,
@@ -25,6 +27,7 @@ class ProjectAttachment {
 
   Map<String, dynamic> toJson() => {
         'id': id,
+        if (fileAssetId != null) 'fileAssetId': fileAssetId,
         'name': name,
         'fileType': fileType,
         'sizeBytes': sizeBytes,
@@ -33,6 +36,7 @@ class ProjectAttachment {
 
   factory ProjectAttachment.fromJson(Map<String, dynamic> json) => ProjectAttachment(
         id: json['id'] as String,
+        fileAssetId: json['fileAssetId'] as String?,
         name: json['name'] as String,
         fileType: json['fileType'] as String,
         sizeBytes: json['sizeBytes'] as int,

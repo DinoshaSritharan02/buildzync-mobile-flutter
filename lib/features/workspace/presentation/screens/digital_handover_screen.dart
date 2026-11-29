@@ -24,7 +24,7 @@ class DigitalHandoverScreen extends ConsumerStatefulWidget {
   const DigitalHandoverScreen({
     super.key,
     required this.projectId,
-    this.enableSimulationToolbar = !kReleaseMode,
+    this.enableSimulationToolbar = false,
   });
 
   @override
@@ -55,13 +55,13 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
               err.toString().contains('Forbidden')) {
             return AccessDeniedScreen(
               attemptedRoute: '/project/${widget.projectId}/actions/handover',
-              denialReason: err.toString(),
+              denialReason: 'Access denied. You do not have permission to view this project or action.',
               currentProjectId: widget.projectId,
             );
           }
           return WorkspaceErrorView(
             title: 'Unable to Load Handover Package',
-            message: err.toString(),
+            message: err,
             onRetry: () {
               ref.invalidate(workspaceHandoverProvider(widget.projectId));
               ref.invalidate(workspaceHandoverHistoryProvider(widget.projectId));

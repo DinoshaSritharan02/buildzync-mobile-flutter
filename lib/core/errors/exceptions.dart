@@ -72,8 +72,8 @@ Object unwrapBuildZyncError(Object error) {
     if (statusCode == 409) {
       return const ConflictException();
     }
-    return NetworkException(
-      error.message ?? 'Unable to connect to the BuildZync service.',
+    return const NetworkException(
+      'We could not connect to BuildZync. Check your connection and try again.',
     );
   }
   return error;
@@ -89,9 +89,7 @@ String formatBuildZyncErrorMessage(
     final text = unwrapped.message.trim();
     return text.isEmpty ? fallback : text;
   }
-  final raw = unwrapped.toString().trim();
-  if (raw.isEmpty || raw.startsWith('Instance of ')) {
-    return fallback;
-  }
-  return raw;
+  // Unknown exception strings can include implementation details, request
+  // metadata, or stack-related text. Keep those out of the user interface.
+  return fallback;
 }

@@ -7,6 +7,7 @@ class SafeAssetImage extends StatelessWidget {
   final double? width;
   final double? height;
   final BoxFit fit;
+  final AlignmentGeometry alignment;
   final double borderRadius;
   final IconData fallbackIcon;
   final Color fallbackColor;
@@ -17,6 +18,7 @@ class SafeAssetImage extends StatelessWidget {
     this.width,
     this.height,
     this.fit = BoxFit.cover,
+    this.alignment = Alignment.center,
     this.borderRadius = 0,
     this.fallbackIcon = Icons.apartment_rounded,
     this.fallbackColor = AppColors.primary,
@@ -42,13 +44,23 @@ class SafeAssetImage extends StatelessWidget {
       return _buildFallback();
     }
 
-    final imageWidget = Image.asset(
-      assetPath!,
-      width: width,
-      height: height,
-      fit: fit,
-      errorBuilder: (context, error, stackTrace) => _buildFallback(),
-    );
+    final imageWidget = assetPath!.startsWith('http')
+        ? Image.network(
+            assetPath!,
+            width: width,
+            height: height,
+            fit: fit,
+            alignment: alignment,
+            errorBuilder: (context, error, stackTrace) => _buildFallback(),
+          )
+        : Image.asset(
+            assetPath!,
+            width: width,
+            height: height,
+            fit: fit,
+            alignment: alignment,
+            errorBuilder: (context, error, stackTrace) => _buildFallback(),
+          );
 
     if (borderRadius > 0) {
       return ClipRRect(
