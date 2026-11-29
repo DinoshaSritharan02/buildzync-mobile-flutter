@@ -174,42 +174,144 @@ class AgreementDraft {
         'updatedAt': updatedAt.toIso8601String(),
       };
 
-  factory AgreementDraft.fromJson(Map<String, dynamic> json) => AgreementDraft(
-        id: json['id'] as String,
-        projectId: json['projectId'] as String,
-        projectTitle: json['projectTitle'] as String,
-        tenderId: json['tenderId'] as String?,
-        selectedQuotationId: json['selectedQuotationId'] as String,
-        selectedQuotationVersion:
-            json['selectedQuotationVersion'] as int? ?? 1,
-        contractorId: json['contractorId'] as String,
-        contractorName: json['contractorName'] as String,
-        contractorGrade: json['contractorGrade'] as String,
-        contractorLocation: json['contractorLocation'] as String,
-        agreedAmountMinorUnits: json['agreedAmountMinorUnits'] as int,
-        durationMonths: json['durationMonths'] as int? ?? 12,
-        agreementDocumentName: json['agreementDocumentName'] as String,
-        revision: json['revision'] as int? ?? 1,
-        status: AgreementStatus.values.firstWhere(
-          (s) => s.name == json['status'],
-          orElse: () => AgreementStatus.draft,
-        ),
-        clauses: (json['clauses'] as List<dynamic>?)
-                ?.map((e) =>
-                    AgreementClause.fromJson(e as Map<String, dynamic>))
-                .toList() ??
-            [],
-        documents: (json['documents'] as List<dynamic>?)
-                ?.map((e) =>
-                    AgreementDocument.fromJson(e as Map<String, dynamic>))
-                .toList() ??
-            [],
-        ownerConfirmation: AgreementPartyConfirmation.fromJson(
-            json['ownerConfirmation'] as Map<String, dynamic>),
-        contractorConfirmation: AgreementPartyConfirmation.fromJson(
-            json['contractorConfirmation'] as Map<String, dynamic>),
-        amendmentReason: json['amendmentReason'] as String?,
-        createdAt: DateTime.parse(json['createdAt'] as String),
-        updatedAt: DateTime.parse(json['updatedAt'] as String),
+  factory AgreementDraft.fromJson(Map<String, dynamic> json) {
+    final rev = (json['revision'] as num?)?.toInt() ??
+        (json['version'] as num?)?.toInt() ??
+        1;
+    final rawStatus = (json['flutterStatus'] as String? ??
+            json['status'] as String? ??
+            'draft')
+        .toLowerCase();
+    final isActivated = json['isProjectActivated'] == true;
+    final contractorName =
+        json['contractorName'] as String? ?? 'Verified Contractor';
+
+    AgreementStatus parseStatus() {
+      if (isActivated ||
+          rawStatus == 'active' ||
+          rawStatus == 'activeconfirmed') {
+        return AgreementStatus.active;
+      }
+      if (rawStatus == 'returnedforamendment' ||
+          rawStatus == 'returned_for_amendment' ||
+          rawStatus == 'amendmentrequested' ||
+          rawStatus == 'returned') {
+        return AgreementStatus.returnedForAmendment;
+      }
+      if (rawStatus == 'dualconfirmed' ||
+          rawStatus == 'pendingactivation' ||
+          rawStatus == 'readyforactivation') {
+        return AgreementStatus.dualConfirmed;
+      }
+      if (rawStatus == 'ownerconfirmed' ||
+          rawStatus == 'ownersigned' ||
+          rawStatus == 'pendingcontractor') {
+        return AgreementStatus.ownerConfirmed;
+      }
+      if (rawStatus == 'contractorconfirmed' ||
+          rawStatus == 'contractorsigned' ||
+          rawStatus == 'pendingowner') {
+        return AgreementStatus.contractorConfirmed;
+      }
+      if (json['ownerConfirmed'] == true &&
+          json['contractorConfirmed'] == true) {
+        return AgreementStatus.dualConfirmed;
+      }
+      return AgreementStatus.values.firstWhere(
+        (s) => s.name.toLowerCase() == rawStatus,
+        orElse: () => AgreementStatus.draft,
       );
+    }
+
+    int parseAmount() {
+      final direct = json['agreedAmountMinorUnits'];
+      if (direct is num) return direct.round();
+      final str = json['agreedContractSumMinorUnits'] ?? direct;
+      return int.tryParse(str?.toString() ?? '') ?? 0;
+    }
+
+    AgreementPartyConfirmation parseParty({
+      required String key,
+      required String boolKey,
+      required String dateKey,
+      required String partyRole,
+      required String partyName,
+    }) {
+      final rawMap = json[key];
+      if (rawMap is Map<String, dynamic>) {
+        return AgreementPartyConfirmation.fromJson(rawMap);
+      }
+      final confirmed = json[boolKey] == true;
+      if (!confirmed) {
+        return AgreementPartyConfirmation.unconfirmed(
+          partyRole: partyRole,
+          partyName: partyName,
+        );
+      }
+      return AgreementPartyConfirmation.confirmed(
+        partyRole: partyRole,
+        partyName: partyName,
+        revision: rev,
+        confirmedAt: DateTime.tryParse(json[dateKey]?.toString() ?? '') ??
+            DateTime.now(),
+      );
+    }
+
+    final now = DateTime.now();
+    return AgreementDraft(
+      id: (json['id'] ?? json['agreementId'] ?? '') as String,
+      projectId: (json['projectId'] ?? '') as String,
+      projectTitle:
+          json['projectTitle'] as String? ?? 'Construction Agreement',
+      tenderId: json['tenderId'] as String?,
+      selectedQuotationId: (json['selectedQuotationId'] ??
+              json['quotationId'] ??
+              '') as String,
+      selectedQuotationVersion:
+          (json['selectedQuotationVersion'] as num?)?.toInt() ??
+              (json['quotationVersion'] as num?)?.toInt() ??
+              1,
+      contractorId: (json['contractorId'] ??
+              json['organisationId'] ??
+              '') as String,
+      contractorName: contractorName,
+      contractorGrade: json['contractorGrade'] as String? ?? 'Verified',
+      contractorLocation:
+          json['contractorLocation'] as String? ?? 'Sri Lanka',
+      agreedAmountMinorUnits: parseAmount(),
+      durationMonths: (json['durationMonths'] as num?)?.toInt() ?? 12,
+      agreementDocumentName: json['agreementDocumentName'] as String? ??
+          'BuildZync-Agreement.pdf',
+      revision: rev,
+      status: parseStatus(),
+      clauses: (json['clauses'] as List<dynamic>?)
+              ?.map((e) => AgreementClause.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          const [],
+      documents: (json['documents'] as List<dynamic>?)
+              ?.map(
+                  (e) => AgreementDocument.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          const [],
+      ownerConfirmation: parseParty(
+        key: 'ownerConfirmation',
+        boolKey: 'ownerConfirmed',
+        dateKey: 'ownerSignedAt',
+        partyRole: 'Project Owner',
+        partyName: 'You (Owner)',
+      ),
+      contractorConfirmation: parseParty(
+        key: 'contractorConfirmation',
+        boolKey: 'contractorConfirmed',
+        dateKey: 'contractorSignedAt',
+        partyRole: 'Contractor',
+        partyName: contractorName,
+      ),
+      amendmentReason: json['amendmentReason'] as String?,
+      createdAt:
+          DateTime.tryParse(json['createdAt']?.toString() ?? '') ?? now,
+      updatedAt:
+          DateTime.tryParse(json['updatedAt']?.toString() ?? '') ?? now,
+    );
+  }
 }
