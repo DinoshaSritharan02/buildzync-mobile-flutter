@@ -154,25 +154,19 @@ class AgreementRepositoryImpl implements IAgreementRepository {
   Future<AgreementDraft> simulateContractorConfirmation({
     required String agreementId,
     required int revision,
-  }) async {
-    // Test harness simulation endpoint
-    final response = await _dio.post(
-      '${ApiEndpoints.agreementDetail(agreementId)}/test/simulate-contractor-confirm',
-      data: {'revision': revision},
+  }) {
+    throw UnsupportedError(
+      'Simulation methods are disabled outside test doubles.',
     );
-    return AgreementDraft.fromJson(response.data as Map<String, dynamic>);
   }
 
   @override
   Future<AgreementDraft> simulateAgreementRevision({
     required String agreementId,
     required String amendmentReason,
-  }) async {
-    // Test harness simulation endpoint
-    final response = await _dio.post(
-      '${ApiEndpoints.agreementDetail(agreementId)}/test/simulate-revision',
-      data: {'reason': amendmentReason},
+  }) {
+    throw UnsupportedError(
+      'Simulation methods are disabled outside test doubles.',
     );
-    return AgreementDraft.fromJson(response.data as Map<String, dynamic>);
   }
 }
