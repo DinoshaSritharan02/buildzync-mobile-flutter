@@ -8,6 +8,7 @@ class ProjectAttachment {
   final String fileType; // PDF, DWG, PNG, etc.
   final int sizeBytes;
   final DateTime uploadedAt;
+  final String? fileAssetId;
 
   const ProjectAttachment({
     required this.id,
@@ -15,6 +16,7 @@ class ProjectAttachment {
     required this.fileType,
     required this.sizeBytes,
     required this.uploadedAt,
+    this.fileAssetId,
   });
 
   String get formattedSize {
@@ -29,6 +31,7 @@ class ProjectAttachment {
         'fileType': fileType,
         'sizeBytes': sizeBytes,
         'uploadedAt': uploadedAt.toIso8601String(),
+        if (fileAssetId != null) 'fileAssetId': fileAssetId,
       };
 
   factory ProjectAttachment.fromJson(Map<String, dynamic> json) => ProjectAttachment(
@@ -37,6 +40,7 @@ class ProjectAttachment {
         fileType: json['fileType'] as String,
         sizeBytes: json['sizeBytes'] as int,
         uploadedAt: DateTime.parse(json['uploadedAt'] as String),
+        fileAssetId: json['fileAssetId'] as String?,
       );
 }
 
@@ -203,9 +207,13 @@ class ProjectDraft {
         buildingType: (json['buildingType'] ?? json['projectType']) as String? ?? 'Residential (Two-Storey Villa)',
         finishTier: json['finishTier'] as String? ?? 'Semi-Luxury',
         scopeDescription: json['scopeDescription'] as String? ?? '',
-        budgetMinorUnits: int.tryParse('${json['budgetMinorUnits'] ?? ''}'),
+        budgetMinorUnits: int.tryParse(
+          '${json['budgetMinorUnits'] ?? json['baselineBudgetMinorUnits'] ?? ''}',
+        ),
         targetBudgetDisclosed: json['targetBudgetDisclosed'] as bool? ?? true,
-        durationMonths: json['durationMonths'] as int? ?? 12,
+        durationMonths: (json['durationMonths'] as num?)?.toInt() ??
+            (json['requestedHandoverMonths'] as num?)?.toInt() ??
+            12,
         coverPhotoAsset: json['coverPhotoAsset'] as String?,
         attachments: (json['attachments'] as List<dynamic>?)
                 ?.map((e) => ProjectAttachment.fromJson(e as Map<String, dynamic>))

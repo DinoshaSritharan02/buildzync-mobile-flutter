@@ -18,7 +18,8 @@ class TenderRepositoryImpl implements ITenderRepository {
       data: {
         'mode': tender.isDirect ? 'DirectQuotation' : 'PrivateTender',
         'contractorOrgIds': orgIds,
-        'discloseBudget': tender.targetBudgetDisclosed,
+        // M2-07 backend contract explicitly prohibits target budget disclosure in tender invitations.
+        'discloseBudget': false,
         'submissionDeadline': DateTime.now().add(const Duration(days: 7)).toIso8601String().split('T').first,
       },
     );
