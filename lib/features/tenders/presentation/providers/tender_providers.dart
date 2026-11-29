@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../projects/domain/models/project_draft.dart';
+import '../../../projects/presentation/providers/project_draft_providers.dart';
 import '../../../contractors/presentation/providers/contractor_providers.dart';
 import '../../data/repositories/i_tender_repository.dart';
 import '../../data/repositories/tender_repository_impl.dart';
@@ -357,6 +358,16 @@ class DirectIntakeNotifier extends Notifier<DirectIntakeState> {
     final contractorRepo = ref.read(contractorRepositoryProvider);
 
     try {
+      // 1. Ensure project draft exists on the backend server before issuing invitations
+      ProjectDraft activeDraft = draft;
+      final isUnsaved = activeDraft.id.isEmpty ||
+          activeDraft.id == 'new' ||
+          activeDraft.id.startsWith('draft_');
+      if (isUnsaved) {
+        final draftRepo = ref.read(projectDraftRepositoryProvider);
+        activeDraft = await draftRepo.saveDraft(activeDraft);
+      }
+
       final now = DateTime.now();
       final tenderId = 'direct_tender_${now.millisecondsSinceEpoch}';
       final contractor = await contractorRepo.getContractorById(contractorId);
@@ -365,7 +376,7 @@ class DirectIntakeNotifier extends Notifier<DirectIntakeState> {
       final singleInvitation = TenderInvitation(
         id: 'direct_inv_${now.millisecondsSinceEpoch}',
         tenderId: tenderId,
-        projectId: draft.id,
+        projectId: activeDraft.id,
         contractorId: contractorId,
         contractorName: contractor?.companyName ?? 'Direct Contractor',
         contractorLogo: contractor?.logoAsset ??
@@ -376,21 +387,21 @@ class DirectIntakeNotifier extends Notifier<DirectIntakeState> {
         addendumVersionAcknowledged: 1,
       );
 
-      final sharedAttNames = draft.attachments
+      final sharedAttNames = activeDraft.attachments
           .where((a) => state.selectedAttachmentIds.contains(a.id))
           .map((a) => a.name)
           .toList();
 
       final directTender = ProjectTender(
         id: tenderId,
-        projectId: draft.id,
-        projectTitle: draft.title,
-        projectDistrict: draft.district,
+        projectId: activeDraft.id,
+        projectTitle: activeDraft.title,
+        projectDistrict: activeDraft.district,
         isDirect: true,
         roundReference: 'Direct Quotation Request',
         status: 'INVITATIONS_SENT',
         addendumVersion: 1,
-        targetBudgetDisclosed: draft.targetBudgetDisclosed,
+        targetBudgetDisclosed: false,
         sharedAttachmentIds: state.selectedAttachmentIds.toList(),
         sharedAttachmentNames: sharedAttNames,
         invitations: [singleInvitation],
@@ -403,7 +414,7 @@ class DirectIntakeNotifier extends Notifier<DirectIntakeState> {
       state = state.copyWith(isSubmitting: false);
 
       // Refresh tender tracking provider
-      ref.read(tenderTrackingProvider(draft.id).notifier).refresh();
+      ref.read(tenderTrackingProvider(activeDraft.id).notifier).refresh();
       return result;
     } catch (e) {
       if (!ref.mounted) return null;

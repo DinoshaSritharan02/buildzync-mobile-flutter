@@ -16,9 +16,9 @@ class TenderRepositoryImpl implements ITenderRepository {
     final response = await _dio.post(
       ApiEndpoints.ownerProjectTenders(tender.projectId),
       data: {
-        'mode': tender.isDirect ? 'DirectQuotation' : 'PrivateTender',
+        'mode': tender.isDirect ? 'DirectQuotation' : 'Competitive',
         'contractorOrgIds': orgIds,
-        'discloseBudget': tender.targetBudgetDisclosed,
+        'discloseBudget': false,
         'submissionDeadline': DateTime.now().add(const Duration(days: 7)).toIso8601String().split('T').first,
       },
     );

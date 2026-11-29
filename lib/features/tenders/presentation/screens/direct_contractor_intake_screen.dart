@@ -42,7 +42,7 @@ class _DirectContractorIntakeScreenState
   late final TextEditingController _budgetController;
   String _selectedDistrict = 'Colombo';
   int _durationMonths = 12;
-  bool _targetBudgetDisclosed = true;
+  bool _targetBudgetDisclosed = false;
 
   @override
   void initState() {
@@ -90,7 +90,7 @@ class _DirectContractorIntakeScreenState
 
       // Navigate straight to Tender Tracking (OWN-SCR-014)
       context.go(
-        RoutePaths.tenderTracking.replaceFirst(':projectId', activeDraft.id),
+        RoutePaths.tenderTracking.replaceFirst(':projectId', result.projectId),
       );
     }
   }
@@ -477,14 +477,11 @@ class _DirectContractorIntakeScreenState
                                     ),
                                   ),
                                   subtitle: const Text(
-                                    'When enabled, contractor sees your target budget.',
+                                    'BuildZync procurement rules enforce sealed blind bidding: target budget is kept confidential.',
                                     style: TextStyle(fontSize: 11),
                                   ),
                                   value: _targetBudgetDisclosed,
-                                  onChanged: (val) {
-                                    setState(
-                                        () => _targetBudgetDisclosed = val);
-                                  },
+                                  onChanged: null,
                                 ),
                               ),
                             ],
