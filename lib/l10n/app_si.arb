@@ -1,0 +1,22 @@
+{
+  "@@locale": "si",
+  "appTitle": "BuildZync",
+  "languageSelectionBadge": "භාෂාව",
+  "preferredLanguageEyebrow": "කැමති භාෂාව",
+  "selectYourLanguageTitle": "ඔබේ භාෂාව තෝරන්න",
+  "selectYourLanguageSubtitle": "ටෙන්ඩර්, සන්ධිස්ථාන සහ වැඩබිම් අනුමැති හරහා BuildZync සන්නිවේදනය කරන ආකාරය තෝරන්න.",
+  "continueButton": "ඉදිරියට යන්න",
+  "backTooltip": "ආපසු",
+  "changeLanguageTooltip": "භාෂාව වෙනස් කරන්න",
+  "ownerPortalBadge": "හිමිකරු ද්වාරය",
+  "welcomeHeroImageLabel": "වැඩබිමේ එක්ව කටයුතු කරන ඉදිකිරීම් කණ්ඩායම",
+  "welcomeWorkspaceSubtitle": "ව්‍යාපෘති හිමිකරු ජංගම වැඩබිම",
+  "welcomeHeroHeadingPrimary": "සැලසුම් කරන්න. ගොඩනඟන්න.",
+  "welcomeHeroHeadingAccent": "පාලනය තබාගන්න.",
+  "welcomeDescription": "කොන්ත්‍රාත්කරුවන් සොයාගෙන ඔබේ ඉදිකිරීම් කටයුතු එකම ස්ථානයක කළමනාකරණය කරන්න.",
+  "welcomeExploreContractorsButton": "කොන්ත්‍රාත්කරුවන් ගවේෂණය කරන්න",
+  "welcomeGetStartedButton": "ආරම්භ කරන්න (පිවිසෙන්න / ලියාපදිංචි වන්න)",
+  "welcomeContinueAsGuestButton": "ආගන්තුකයෙකු ලෙස ඉදිරියට යන්න",
+  "welcomeNewToBuildZync": "BuildZync සඳහා අලුත්ද?",
+  "welcomeCreateAccountLink": "ගිණුමක් සාදන්න"
+}
