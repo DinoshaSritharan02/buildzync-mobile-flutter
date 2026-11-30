@@ -418,7 +418,7 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
       await _dio.post(
         '${ApiEndpoints.apiVersion}/owner/projects/$projectId/documents/$documentId/revisions/${target.id}/acknowledge',
       );
-      return getDocumentDetail(projectId, documentId);
+      return await getDocumentDetail(projectId, documentId);
     } on DioException catch (e) {
       throw _mapError(e);
     }
@@ -519,7 +519,7 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
   @override
   Future<ProjectClaim> approveClaim({required String projectId, required String claimId, required int version}) async {
     await _dio.post('${ApiEndpoints.apiVersion}/owner/projects/$projectId/claims/$claimId/approve');
-    return getClaimDetail(projectId, claimId);
+    return await getClaimDetail(projectId, claimId);
   }
 
   @override
@@ -529,7 +529,7 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
         '${ApiEndpoints.apiVersion}/owner/projects/$projectId/claims/$claimId/reject',
         data: {'reason': reason, 'rejectionReason': reason},
       );
-      return getClaimDetail(projectId, claimId);
+      return await getClaimDetail(projectId, claimId);
     } on DioException catch (e) {
       throw _mapError(e);
     }
@@ -618,7 +618,7 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
       '${ApiEndpoints.apiVersion}/owner/projects/$projectId/variations/$variationId/decide',
       data: {'approved': true},
     );
-    return getVariationDetail(projectId, variationId);
+    return await getVariationDetail(projectId, variationId);
   }
 
   @override
@@ -627,7 +627,7 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
       '${ApiEndpoints.apiVersion}/owner/projects/$projectId/variations/$variationId/decide',
       data: {'approved': false, 'reason': reason},
     );
-    return getVariationDetail(projectId, variationId);
+    return await getVariationDetail(projectId, variationId);
   }
 
   @override
@@ -637,7 +637,7 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
         '${ApiEndpoints.apiVersion}/owner/projects/$projectId/variations/$variationId/clarify',
         data: {'clarificationNote': clarificationNote},
       );
-      return getVariationDetail(projectId, variationId);
+      return await getVariationDetail(projectId, variationId);
     } on DioException catch (e) {
       throw _mapError(e);
     }
@@ -649,7 +649,7 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
       await _dio.post(
         '${ApiEndpoints.apiVersion}/owner/projects/$projectId/variations/$variationId/withdraw',
       );
-      return getVariationDetail(projectId, variationId);
+      return await getVariationDetail(projectId, variationId);
     } on DioException catch (e) {
       throw _mapError(e);
     }
@@ -731,7 +731,7 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
       '${ApiEndpoints.apiVersion}/owner/projects/$projectId/decisions/$decisionId/select',
       data: {'selectedOptionId': optionId, 'choiceNote': notes},
     );
-    return getDecisionDetail(projectId, decisionId);
+    return await getDecisionDetail(projectId, decisionId);
   }
 
   @override
@@ -741,7 +741,7 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
         '${ApiEndpoints.apiVersion}/owner/projects/$projectId/decisions/$decisionId/reject',
         data: {'reason': reason, 'rejectionReason': reason},
       );
-      return getDecisionDetail(projectId, decisionId);
+      return await getDecisionDetail(projectId, decisionId);
     } on DioException catch (e) {
       throw _mapError(e);
     }
@@ -758,7 +758,7 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
           'reason': rejectionReason,
         },
       );
-      return getDecisionDetail(projectId, decisionId);
+      return await getDecisionDetail(projectId, decisionId);
     } on DioException catch (e) {
       throw _mapError(e);
     }
@@ -775,7 +775,7 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
           'amountMinorUnits': amountCents,
         },
       );
-      return getDecisionDetail(projectId, decisionId);
+      return await getDecisionDetail(projectId, decisionId);
     } on DioException catch (e) {
       throw _mapError(e);
     }
@@ -952,7 +952,7 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
   Future<DigitalHandoverPackage> acknowledgeHandoverPackage({required String projectId, required String packageId, required int expectedVersion, String? idempotencyKey}) async {
     try {
       await _dio.post('${ApiEndpoints.apiVersion}/owner/projects/$projectId/handover/acknowledge');
-      return getDigitalHandoverPackage(projectId);
+      return await getDigitalHandoverPackage(projectId);
     } on DioException catch (e) {
       throw _mapError(e);
     }
@@ -988,7 +988,7 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
       if (data.containsKey('checklistItems')) {
         return _mapHandoverPackage(data, projectId);
       }
-      return getDigitalHandoverPackage(projectId);
+      return await getDigitalHandoverPackage(projectId);
     } on DioException catch (e) {
       throw _mapError(e);
     }

@@ -155,7 +155,7 @@ final List<RouteBase> workspaceRoutes = [
               return ProjectMessagesScreen(projectId: projectId);
             },
           ),
-          GoRoute(
+GoRoute(
             path: 'handover',
             builder: (context, state) {
               final projectId = state.pathParameters['projectId'] ?? 'default-project';
@@ -276,7 +276,7 @@ final List<RouteBase> workspaceRoutes = [
       return const NotificationCentreScreen();
     },
   ),
-  GoRoute(
+GoRoute(
     path: RoutePaths.workspaceHandover,
     builder: (context, state) {
       final projectId = state.pathParameters['projectId'] ?? 'default-project';
