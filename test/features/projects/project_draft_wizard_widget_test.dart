@@ -163,7 +163,7 @@ void main() {
 
       // Verify Budget disclosure switch
       expect(
-          find.text('Disclose Target Budget to Contractors'), findsOneWidget);
+          find.text('Budget stays private'), findsOneWidget);
 
       // Verify Duration and projected handover
       expect(find.text('Expected Completion Duration'), findsOneWidget);

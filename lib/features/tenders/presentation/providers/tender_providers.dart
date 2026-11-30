@@ -228,6 +228,15 @@ class TenderComposerNotifier extends Notifier<TenderComposerState> {
     final contractorRepo = ref.read(contractorRepositoryProvider);
 
     try {
+      if (draft.scopeDescription.trim().length < 10) {
+        throw StateError('Add at least 10 characters to the tender description.');
+      }
+      final descriptionAttachment = await ref
+          .read(projectFileUploadServiceProvider)
+          .uploadDescription(
+            projectId: draft.id,
+            description: draft.scopeDescription,
+          );
       final now = DateTime.now();
       final tenderId = 'tender_${now.millisecondsSinceEpoch}';
 
@@ -252,10 +261,8 @@ class TenderComposerNotifier extends Notifier<TenderComposerState> {
         );
       }
 
-      final sharedAttNames = draft.attachments
-          .where((a) => state.selectedAttachmentIds.contains(a.id))
-          .map((a) => a.name)
-          .toList();
+      final sharedAttachments = [...draft.attachments, descriptionAttachment];
+      final sharedAttNames = sharedAttachments.map((a) => a.name).toList();
 
       final newTender = ProjectTender(
         id: tenderId,
@@ -266,8 +273,8 @@ class TenderComposerNotifier extends Notifier<TenderComposerState> {
         roundReference: 'Round 1 — Private Competitive Tender',
         status: 'INVITATIONS_SENT',
         addendumVersion: 1,
-        targetBudgetDisclosed: draft.targetBudgetDisclosed,
-        sharedAttachmentIds: state.selectedAttachmentIds.toList(),
+        targetBudgetDisclosed: false,
+        sharedAttachmentIds: sharedAttachments.map((a) => a.id).toList(),
         sharedAttachmentNames: sharedAttNames,
         invitations: invitations,
         createdAt: now,
@@ -285,7 +292,9 @@ class TenderComposerNotifier extends Notifier<TenderComposerState> {
       if (!ref.mounted) return null;
       state = state.copyWith(
         isSubmitting: false,
-        errorMessage: 'Failed to dispatch tender invitations: $e',
+        errorMessage: e is StateError
+            ? e.message.toString()
+            : 'Could not send tender. Please try again.',
       );
       return null;
     }
@@ -388,7 +397,7 @@ class DirectIntakeNotifier extends Notifier<DirectIntakeState> {
       }
       // The tender issue DTO has no inline scope field. A text attachment is
       // shared with the invited contractor by the backend when the round opens.
-      await ref.read(projectFileUploadServiceProvider).uploadDescription(
+      final descriptionAttachment = await ref.read(projectFileUploadServiceProvider).uploadDescription(
         projectId: activeDraft.id,
         description: activeDraft.scopeDescription,
       );
@@ -415,10 +424,8 @@ class DirectIntakeNotifier extends Notifier<DirectIntakeState> {
         addendumVersionAcknowledged: 1,
       );
 
-      final sharedAttNames = activeDraft.attachments
-          .where((a) => state.selectedAttachmentIds.contains(a.id))
-          .map((a) => a.name)
-          .toList();
+      final sharedAttachments = [...activeDraft.attachments, descriptionAttachment];
+      final sharedAttNames = sharedAttachments.map((a) => a.name).toList();
 
       final directTender = ProjectTender(
         id: tenderId,
@@ -430,7 +437,7 @@ class DirectIntakeNotifier extends Notifier<DirectIntakeState> {
         status: 'INVITATIONS_SENT',
         addendumVersion: 1,
         targetBudgetDisclosed: false,
-        sharedAttachmentIds: state.selectedAttachmentIds.toList(),
+        sharedAttachmentIds: sharedAttachments.map((a) => a.id).toList(),
         sharedAttachmentNames: sharedAttNames,
         invitations: [singleInvitation],
         createdAt: now,
