@@ -74,6 +74,8 @@ abstract final class ApiEndpoints {
 
   // Active Workspace Endpoints (Owner)
   static String ownerWorkspace(String projectId) => '$apiVersion/owner/projects/$projectId/workspace';
+  static String workspaceOverview(String projectId) => '$apiVersion/owner/projects/$projectId/workspace/overview';
+  static String workspaceProgress(String projectId) => '$apiVersion/owner/projects/$projectId/workspace/progress';
   static String ownerHandover(String projectId) => '$apiVersion/owner/projects/$projectId/handover';
   static String ownerHandoverEvents(String projectId) => '$apiVersion/owner/projects/$projectId/handover/events';
   static String ownerHandoverReturn(String projectId) => '$apiVersion/owner/projects/$projectId/handover/return-rectification';
