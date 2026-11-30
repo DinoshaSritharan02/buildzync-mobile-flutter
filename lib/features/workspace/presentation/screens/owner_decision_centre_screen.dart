@@ -42,13 +42,13 @@ class OwnerDecisionCentreScreen extends ConsumerWidget {
           if (err is ForbiddenException || err.toString().contains('Access denied')) {
             return AccessDeniedScreen(
               attemptedRoute: '/project/$projectId/actions/decisions',
-              denialReason: err.toString(),
+              denialReason: 'Access denied. You do not have permission to view this project or action.',
               currentProjectId: projectId,
             );
           }
           return WorkspaceErrorView(
             title: 'Unable to Load Decisions',
-            message: err.toString(),
+            message: err,
             onRetry: () => ref.invalidate(workspaceDecisionsProvider(projectId)),
           );
         },

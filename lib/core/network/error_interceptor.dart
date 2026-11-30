@@ -31,7 +31,7 @@ class ErrorInterceptor extends Interceptor {
           } else {
             problemDetails = ProblemDetails.clientError(
               title: response.statusMessage ?? 'HTTP Error $statusCode',
-              detail: response.data.toString(),
+              detail: 'The service could not complete your request. Please try again.',
               status: statusCode,
             );
           }
@@ -64,7 +64,9 @@ class ErrorInterceptor extends Interceptor {
 
       case DioExceptionType.unknown:
       default:
-        exception = NetworkException(err.message ?? 'An unexpected network error occurred.');
+        exception = const NetworkException(
+          'We could not connect to BuildZync. Check your connection and try again.',
+        );
         break;
     }
 

@@ -30,7 +30,7 @@ Widget _buildTestableWidget({
 
 void main() {
   group('CreateProjectBasicScreen Widget Tests (OWN-SCR-010 / M2-06)', () {
-    testWidgets('Renders all Step 1 fields, step indicator and AI Scope button',
+    testWidgets('Renders Step 1 fields and voice description action',
         (tester) async {
       await tester.pumpWidget(
         _buildTestableWidget(
@@ -40,22 +40,21 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify Step indicator
-      expect(find.text('1. Basic & Scope'), findsOneWidget);
-      expect(find.text('2. Budget & Time'), findsOneWidget);
-      expect(find.text('3. Readiness'), findsOneWidget);
+      expect(find.text('Scope'), findsOneWidget);
+      expect(find.text('Budget'), findsOneWidget);
+      expect(find.text('Review'), findsOneWidget);
 
       // Verify Form Fields
       expect(find.text('Project Title *'), findsOneWidget);
       expect(find.text('District *'), findsOneWidget);
       expect(find.text('Building Typology'), findsOneWidget);
       expect(find.text('Finish Quality Tier'), findsOneWidget);
-      expect(find.text('Scope of Work / Key Requirements *'), findsOneWidget);
+      expect(find.text('Scope of Work *'), findsOneWidget);
 
-      // Verify AI Scope button
-      expect(find.text('AI Draft Scope'), findsOneWidget);
+      expect(find.text('Voice / Language'), findsOneWidget);
 
       // Verify Action buttons
-      expect(find.text('Save Draft'), findsNWidgets(2)); // AppBar and bottom
+      expect(find.text('Save Draft'), findsOneWidget);
       expect(find.text('Continue to Finance'), findsOneWidget);
     });
 
@@ -74,13 +73,13 @@ void main() {
       await tester.pumpAndSettle();
 
       // Validation error messages should be visible
-      expect(find.text('Please enter a project title'), findsOneWidget);
+      expect(find.text('Enter a project title.'), findsOneWidget);
       expect(
-          find.text('Please describe the construction scope (min 10 characters)'),
+          find.text('Add at least 10 characters.'),
           findsOneWidget);
     });
 
-    testWidgets('Tapping AI Draft Scope opens F17 modal with trilingual chips',
+    testWidgets('Description sheet offers typing and voice language choices',
         (tester) async {
       await tester.pumpWidget(
         _buildTestableWidget(
@@ -89,28 +88,31 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Tap AI Draft Scope
-      await tester.ensureVisible(find.text('AI Draft Scope'));
-      await tester.tap(find.text('AI Draft Scope'));
+      await tester.ensureVisible(find.text('Voice / Language'));
+      await tester.tap(find.text('Voice / Language'));
       await tester.pumpAndSettle();
 
       // Modal bottom sheet should be presented
-      expect(find.text('AI Scope Writer (AI 02)'), findsOneWidget);
+      expect(find.text('Tender description'), findsOneWidget);
       expect(find.text('English'), findsOneWidget);
       expect(find.text('தமிழ்'), findsOneWidget);
       expect(find.text('සිංහල'), findsOneWidget);
-      expect(find.text('Generate Structured Scope'), findsOneWidget);
+      expect(find.text('Speak description'), findsOneWidget);
+      expect(find.text('Use description'), findsOneWidget);
     });
 
     testWidgets('Renders responsively without overflow across mobile viewports',
         (tester) async {
       final viewports = [
+        const Size(320, 640),
         const Size(360, 640), // Small Android phone
         const Size(393, 852), // Modern standard portrait
         const Size(412, 915), // Pixel 7 / Large Android
       ];
 
       for (final size in viewports) {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
         await tester.pumpWidget(
           _buildTestableWidget(
             child: const CreateProjectBasicScreen(projectId: 'test_responsive'),
@@ -122,11 +124,28 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(find.text('Project Title *'), findsOneWidget);
       }
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
     });
   });
 
   group('CreateProjectFinanceScreen Widget Tests (OWN-SCR-011 / M2-06)', () {
-    testWidgets('Renders Target Budget, AI Budget Sanity Card and Handover badge',
+    testWidgets('Keeps finance fields inside a narrow phone viewport', (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      await tester.pumpWidget(_buildTestableWidget(
+        child: const CreateProjectFinanceScreen(projectId: 'test_finance_narrow'),
+        size: const Size(320, 640),
+      ));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Renders target budget and handover badge',
         (tester) async {
       await tester.pumpWidget(
         _buildTestableWidget(
@@ -136,14 +155,11 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify Step 2 is active
-      expect(find.text('2. Budget & Time'), findsOneWidget);
+      expect(find.text('Budget'), findsOneWidget);
 
       // Verify Budget input and formatting
       expect(find.text('Owner Target Budget (LKR) *'), findsOneWidget);
-      expect(find.textContaining('Formatted: LKR'), findsOneWidget);
-
-      // Verify AI Budget Sanity Card
-      expect(find.text('AI Budget Sanity Check (AI 03)'), findsOneWidget);
+      expect(find.textContaining('Formatted: LKR'), findsNothing);
 
       // Verify Budget disclosure switch
       expect(
@@ -168,7 +184,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify Step 3 is active
-      expect(find.text('3. Readiness'), findsOneWidget);
+      expect(find.text('Review'), findsOneWidget);
 
       // Verify Checklist items
       expect(find.text('Tender Readiness Checklist'), findsOneWidget);

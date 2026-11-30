@@ -172,14 +172,7 @@ void main() {
       expect(find.text('Record bank transfer or slip reference for funds moved outside BuildZync.'), findsOneWidget);
       expect(find.textContaining('Notice: This action records an external bank transfer'), findsOneWidget);
       expect(find.text('Confirm Payment Sent Record'), findsOneWidget);
-      expect(find.text('Attach Bank Transfer Slip (PDF/Photo)'), findsOneWidget);
-
-      // Tap attach slip
-      await tester.tap(find.text('Attach Bank Transfer Slip (PDF/Photo)'));
-      await tester.pumpAndSettle();
-
-      expect(find.textContaining('Attached: Transfer-Slip-'), findsOneWidget);
-      expect(find.text('Remove attachment'), findsOneWidget);
+      expect(find.text('Attach Bank Transfer Slip (PDF/Photo)'), findsNothing);
 
       // Confirm payment sent record
       await tester.tap(find.text('Confirm Payment Sent Record'));

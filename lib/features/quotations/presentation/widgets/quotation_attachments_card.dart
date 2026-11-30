@@ -1,7 +1,10 @@
+import 'dart:io';
+
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/utils/formatters.dart';
-import '../../../../shared/dialogs/modern_document_viewer_modal.dart';
 import '../../../../shared/theme/app_colors.dart';
+import '../../../workspace/presentation/widgets/modern_document_viewer_modal.dart';
 import '../../domain/models/owner_quotation.dart';
 
 /// Supporting Quotation Attachments Card for OWN-SCR-016.
@@ -115,6 +118,10 @@ class QuotationAttachmentsCard extends StatelessWidget {
                   child: InkWell(
                     borderRadius: BorderRadius.circular(12),
                     onTap: () {
+                      final downloadUri = Uri.tryParse(att.url ?? '');
+                      final canDownload = downloadUri != null &&
+                          (downloadUri.scheme == 'https' || downloadUri.scheme == 'http') &&
+                          downloadUri.host.isNotEmpty;
                       ModernDocumentViewerModal.show(
                         context,
                         title: att.name,
@@ -124,9 +131,25 @@ class QuotationAttachmentsCard extends StatelessWidget {
                         subtitle:
                             'Submitted with Quote v${quotation.version} · ${quotation.contractorName}',
                         authorOrIssuer: quotation.contractorName,
-                        date: Formatters.formatDateShort(quotation.submittedAt),
+                        publishedAt: quotation.submittedAt,
                         fileSize: att.formattedSize,
-                        isVerified: true,
+                        isVerified: false,
+                        previewType: isImage ? 'image' : 'pdf',
+                        onDownload: canDownload
+                            ? () async {
+                                final safeName = att.name.replaceAll(
+                                  RegExp(r'[^a-zA-Z0-9._-]'),
+                                  '_',
+                                );
+                                final directory = Directory(
+                                  '${Directory.systemTemp.path}/BuildZync/quotation_files',
+                                );
+                                await directory.create(recursive: true);
+                                final file = File('${directory.path}/${att.id}_$safeName');
+                                await Dio().downloadUri(downloadUri, file.path);
+                                return file.path;
+                              }
+                            : null,
                       );
                     },
                     child: Container(

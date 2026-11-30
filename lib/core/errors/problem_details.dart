@@ -1,6 +1,7 @@
 /// RFC 7807 compliant Problem Details model for API error responses.
 class ProblemDetails {
   final String? type;
+  final String? code;
   final String title;
   final int status;
   final String? detail;
@@ -10,6 +11,7 @@ class ProblemDetails {
 
   const ProblemDetails({
     this.type,
+    this.code,
     required this.title,
     required this.status,
     this.detail,
@@ -34,6 +36,7 @@ class ProblemDetails {
 
     return ProblemDetails(
       type: json['type'] as String?,
+      code: json['code'] as String?,
       title: json['title'] as String? ?? 'An error occurred',
       status: (json['status'] as num?)?.toInt() ?? fallbackStatusCode ?? 500,
       detail: json['detail'] as String?,
@@ -58,6 +61,7 @@ class ProblemDetails {
   Map<String, dynamic> toJson() {
     return {
       if (type != null) 'type': type,
+      if (code != null) 'code': code,
       'title': title,
       'status': status,
       if (detail != null) 'detail': detail,

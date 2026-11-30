@@ -72,7 +72,7 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
         appBar: const BzAppBar(title: 'Workspace Error'),
         body: WorkspaceErrorView(
           title: 'Project Not Available',
-          message: err.toString(),
+          message: err,
           onRetry: () => ref.invalidate(workspaceProjectProvider(widget.projectId)),
           onBack: () {
             if (context.canPop()) {
