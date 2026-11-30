@@ -149,7 +149,7 @@ void main() {
       expect(find.text('Download PDF'), findsOneWidget);
 
       // AI 06 Explainer Card
-      expect(find.text('AI Agreement Explainer (AI 06)'), findsOneWidget);
+      expect(find.text('Agreement explanation'), findsOneWidget);
       expect(find.text('CIDA Plain-Language'), findsOneWidget);
       expect(find.text('English'), findsOneWidget);
       expect(find.text('සිංහල'), findsOneWidget);

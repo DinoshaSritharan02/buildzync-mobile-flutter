@@ -75,7 +75,7 @@ class _CreateProjectBasicScreenState
   String _selectedDistrict = 'Colombo';
   String _selectedBuildingType = 'Residential (Two-Storey Villa)';
   String _selectedFinishTier = 'Semi-Luxury';
-  String _selectedCoverPhoto = 'assets/images/phase1/hero_villa.png';
+  String _selectedCoverPhoto = '';
 
   bool _initializedFromDraft = false;
   bool _uploadingDocument = false;
@@ -86,7 +86,7 @@ class _CreateProjectBasicScreenState
     super.initState();
     _titleController = TextEditingController();
     _locationController = TextEditingController();
-    _sqFtController = TextEditingController(text: '2500');
+    _sqFtController = TextEditingController();
     _scopeController = TextEditingController();
   }
 
@@ -105,7 +105,7 @@ class _CreateProjectBasicScreenState
 
     _titleController.text = draft.title;
     _locationController.text = draft.detailedLocation;
-    _sqFtController.text = (draft.estimatedAreaSqFt ?? 2500).toStringAsFixed(0);
+    _sqFtController.text = draft.estimatedAreaSqFt?.toStringAsFixed(0) ?? '';
     _scopeController.text = draft.scopeDescription;
 
     if (kSriLankanDistricts.contains(draft.district)) {
@@ -375,29 +375,6 @@ class _CreateProjectBasicScreenState
               fontWeight: FontWeight.bold,
             ),
           ),
-          actions: [
-            TextButton.icon(
-              onPressed: draftState.isSaving ? null : _handleSaveDraft,
-              icon: draftState.isSaving
-                  ? const SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                      ),
-                    )
-                  : const Icon(Icons.save_outlined, color: Colors.white, size: 18),
-              label: const Text(
-                'Save Draft',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                  fontSize: AppTypography.fontSizeButton,
-                ),
-              ),
-            ),
-          ],
         ),
         body: SafeArea(
           child: Column(
@@ -414,6 +391,23 @@ class _CreateProjectBasicScreenState
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        const Text(
+                          'Tell us about your project',
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.navy,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Add the essentials. You can update your draft later.',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 24),
                         // Project Title
                         _buildLabel('Project Title *'),
                         TextFormField(
@@ -428,10 +422,10 @@ class _CreateProjectBasicScreenState
                           ),
                           validator: (value) {
                             if (value == null || value.trim().isEmpty) {
-                              return 'Please enter a project title';
+                              return 'Enter a project title.';
                             }
                             if (value.trim().length < 5) {
-                              return 'Title must be at least 5 characters';
+                              return 'Use at least 5 characters.';
                             }
                             return null;
                           },
@@ -457,6 +451,7 @@ class _CreateProjectBasicScreenState
                                   _buildLabel('District *'),
                                   DropdownButtonFormField<String>(
                                     initialValue: _selectedDistrict,
+                                    isExpanded: true,
                                     decoration: InputDecoration(
                                       border: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(12),
@@ -470,7 +465,7 @@ class _CreateProjectBasicScreenState
                                     items: kSriLankanDistricts.map((district) {
                                       return DropdownMenuItem(
                                         value: district,
-                                        child: Text(district),
+                                        child: Text(district, overflow: TextOverflow.ellipsis),
                                       );
                                     }).toList(),
                                     onChanged: (val) {
@@ -551,6 +546,7 @@ class _CreateProjectBasicScreenState
                         _buildLabel('Building Typology'),
                         DropdownButtonFormField<String>(
                           initialValue: _selectedBuildingType,
+                          isExpanded: true,
                           decoration: InputDecoration(
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
@@ -590,10 +586,13 @@ class _CreateProjectBasicScreenState
                         const SizedBox(height: 20),
 
                         // Scope of Work Header & Description Tools
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 4,
                           children: [
-                            _buildLabel('Scope of Work / Key Requirements *'),
+                            _buildLabel('Scope of Work *'),
                             TextButton.icon(
                               onPressed: _openDescriptionSheet,
                               icon: const Icon(
@@ -635,7 +634,7 @@ class _CreateProjectBasicScreenState
                           ),
                           validator: (value) {
                             if (value == null || value.trim().length < 10) {
-                              return 'Please describe the construction scope (min 10 characters)';
+                              return 'Add at least 10 characters.';
                             }
                             return null;
                           },
@@ -663,9 +662,14 @@ class _CreateProjectBasicScreenState
                             children: [
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(13),
-                                child: _selectedCoverPhoto.startsWith('http')
-                                    ? Image.network(_selectedCoverPhoto, fit: BoxFit.cover)
-                                    : Image.asset(_selectedCoverPhoto, fit: BoxFit.cover),
+                                child: _selectedCoverPhoto.isEmpty
+                                    ? const Center(
+                                        child: Icon(Icons.add_photo_alternate_outlined,
+                                            size: 42, color: AppColors.textMuted),
+                                      )
+                                    : _selectedCoverPhoto.startsWith('http')
+                                        ? Image.network(_selectedCoverPhoto, fit: BoxFit.cover)
+                                        : Image.asset(_selectedCoverPhoto, fit: BoxFit.cover),
                               ),
                               Align(
                                 alignment: Alignment.bottomRight,
@@ -690,10 +694,13 @@ class _CreateProjectBasicScreenState
                         const SizedBox(height: 20),
 
                         // Supporting Documents & Plans
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 4,
                           children: [
-                            _buildLabel('Supporting Documents & Plans'),
+                            _buildLabel('Documents & Plans'),
                             TextButton.icon(
                               onPressed: _uploadingDocument ? null : _pickAndUploadDocument,
                               icon: _uploadingDocument

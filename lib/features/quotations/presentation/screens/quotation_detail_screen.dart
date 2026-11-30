@@ -461,7 +461,13 @@ class _QuotationDetailScreenState
                   // AI Bid Audit & Risk Card
                   aiAnalysisAsync.when(
                     loading: () => const SizedBox.shrink(),
-                    error: (err, stack) => const SizedBox.shrink(),
+                    error: (err, stack) => TextButton.icon(
+                      onPressed: () => ref.invalidate(
+                        aiQuotationRiskProvider(widget.quoteId),
+                      ),
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Bid audit unavailable. Retry'),
+                    ),
                     data: (analysis) => AiQuotationRiskCard(analysis: analysis),
                   ),
                   const SizedBox(height: 16),

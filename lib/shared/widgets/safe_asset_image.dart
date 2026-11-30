@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dart:typed_data';
 import '../theme/app_colors.dart';
 
 /// Safe asset image widget with bounded sizing and graceful fallback placeholder.
@@ -44,9 +45,26 @@ class SafeAssetImage extends StatelessWidget {
       return _buildFallback();
     }
 
-    final imageWidget = assetPath!.startsWith('http')
+    final path = assetPath!.trim();
+    if (path.startsWith('data:image/')) {
+      try {
+        final bytes = UriData.fromUri(Uri.parse(path)).contentAsBytes();
+        return _clipIfNeeded(Image.memory(
+          Uint8List.fromList(bytes),
+          width: width,
+          height: height,
+          fit: fit,
+          alignment: alignment,
+          errorBuilder: (context, error, stackTrace) => _buildFallback(),
+        ));
+      } catch (_) {
+        return _buildFallback();
+      }
+    }
+
+    final imageWidget = path.startsWith('http')
         ? Image.network(
-            assetPath!,
+            path,
             width: width,
             height: height,
             fit: fit,
@@ -54,7 +72,7 @@ class SafeAssetImage extends StatelessWidget {
             errorBuilder: (context, error, stackTrace) => _buildFallback(),
           )
         : Image.asset(
-            assetPath!,
+            path,
             width: width,
             height: height,
             fit: fit,
@@ -62,13 +80,13 @@ class SafeAssetImage extends StatelessWidget {
             errorBuilder: (context, error, stackTrace) => _buildFallback(),
           );
 
-    if (borderRadius > 0) {
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(borderRadius),
-        child: imageWidget,
-      );
-    }
-
-    return imageWidget;
+    return _clipIfNeeded(imageWidget);
   }
+
+  Widget _clipIfNeeded(Widget imageWidget) => borderRadius > 0
+      ? ClipRRect(
+          borderRadius: BorderRadius.circular(borderRadius),
+          child: imageWidget,
+        )
+      : imageWidget;
 }

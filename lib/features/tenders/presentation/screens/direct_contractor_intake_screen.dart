@@ -350,7 +350,7 @@ class _DirectContractorIntakeScreenState
                           hintText: 'Describe the work you want quoted.',
                         ),
                         validator: (value) => (value?.trim().length ?? 0) < 10
-                            ? 'Enter at least 10 characters.'
+                            ? 'Add at least 10 characters.'
                             : null,
                       ),
                     ],

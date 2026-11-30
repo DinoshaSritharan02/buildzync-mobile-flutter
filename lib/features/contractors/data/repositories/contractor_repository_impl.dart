@@ -65,7 +65,15 @@ class ContractorRepositoryImpl implements IContractorRepository {
       final data = response.data;
       if (data is Map<String, dynamic>) {
         if (data['contractor'] is Map<String, dynamic>) {
-          return _mapContractorCard(data['contractor'] as Map<String, dynamic>, const {});
+          final contractor = _mapContractorCard(
+            data['contractor'] as Map<String, dynamic>,
+            const {},
+          );
+          final portfolio = (data['portfolio'] as List<dynamic>? ?? const [])
+              .whereType<Map<String, dynamic>>()
+              .map(_mapPortfolioItem)
+              .toList();
+          return contractor.copyWith(portfolio: portfolio);
         }
         return _mapContractorCard(data, const {});
       }
@@ -131,7 +139,10 @@ class ContractorRepositoryImpl implements IContractorRepository {
     return Contractor(
       id: id,
       companyName: (json['tradingName'] ?? json['legalName'] ?? '').toString(),
-      logoAsset: (json['thumbnailUrl'] ?? 'assets/images/phase1/contractor_logo.png').toString(),
+      logoAsset: ((json['thumbnailUrl'] as String?)?.trim().isNotEmpty == true
+              ? json['thumbnailUrl']
+              : json['coverImageUrl'] ?? '')
+          .toString(),
       coverAsset: (json['coverImageUrl'] ?? 'assets/images/phase1/contractor_cover.png').toString(),
       cidaGrade: (json['cidaGrade'] ?? 'C4').toString(),
       isVerified: true,
@@ -147,6 +158,22 @@ class ContractorRepositoryImpl implements IContractorRepository {
           const [],
       bio: (json['bio'] ?? '').toString(),
       isSaved: savedIds.contains(id),
+    );
+  }
+
+  ContractorProject _mapPortfolioItem(Map<String, dynamic> json) {
+    final size = (json['sizeDescription'] ?? json['size'] ?? '').toString();
+    final digits = RegExp(r'[\d,.]+').firstMatch(size)?.group(0)?.replaceAll(',', '');
+    return ContractorProject(
+      id: (json['id'] ?? '').toString(),
+      title: (json['title'] ?? '').toString(),
+      location: (json['location'] ?? '').toString(),
+      completionYear: int.tryParse(
+            (json['completionYear'] ?? json['year'] ?? '').toString(),
+          ) ?? 0,
+      sizeSqFt: double.tryParse(digits ?? '') ?? 0,
+      photoAsset: (json['imageUrl'] ?? '').toString(),
+      description: (json['description'] ?? '').toString(),
     );
   }
 }

@@ -579,11 +579,11 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
 
   @override
   Future<String> translateChatMessage({required String projectId, required String threadId, required String messageId, required String targetLanguage}) async =>
-      'Translation requires AI service activation.';
+      throw UnsupportedError('Message translation is not available yet.');
 
   @override
   Future<String> polishDraftForContractor({required String projectId, required String draftText, required String sourceLanguage}) async =>
-      draftText;
+      throw UnsupportedError('Draft polishing is not available yet.');
 
   @override
   Future<List<AppNotificationItem>> getNotifications({String? projectId, bool unreadOnly = false}) async {

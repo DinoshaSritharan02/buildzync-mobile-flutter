@@ -643,7 +643,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
           const SizedBox(height: AppTokens.space16),
 
           // 3. AI Visual Milestone Pre-Check Card
-          AiVisualMilestoneCard(
+          if (ms.aiCheck != null) AiVisualMilestoneCard(
             milestone: ms,
             photoCount: ms.totalPhotosCount,
             approvedTasksCount: acceptedCount,

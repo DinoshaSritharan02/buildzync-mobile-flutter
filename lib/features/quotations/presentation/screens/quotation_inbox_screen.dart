@@ -343,10 +343,16 @@ class _QuotationInboxScreenState extends ConsumerState<QuotationInboxScreen> {
                   ],
 
                   // AI Quotation Comparator Card
-                  if (quotes.isNotEmpty)
+                  if (quotes.length >= 2)
                     aiSummaryAsync.when(
                       loading: () => const SizedBox.shrink(),
-                      error: (err, stack) => const SizedBox.shrink(),
+                      error: (err, stack) => TextButton.icon(
+                        onPressed: () => ref.invalidate(
+                          aiQuotationComparatorProvider(widget.projectId),
+                        ),
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Bid comparison unavailable. Retry'),
+                      ),
                       data: (summary) => AiQuotationComparatorCard(
                         summary: summary,
                         bidsScannedCount: quotes.length,
