@@ -194,7 +194,7 @@ class HttpWorkspaceRepository implements IWorkspaceRepository {
   }
 
   // ===========================================================================
-  // DELEGATED SIBLING OPERATIONS (M5 Inspection, M6 Docs/Finance, M8 Handover)
+  // M5 FIELD-TO-OWNER INSPECTION & QUALITY SIGN-OFF (M5-13)
   // ===========================================================================
 
   @override
@@ -203,17 +203,28 @@ class HttpWorkspaceRepository implements IWorkspaceRepository {
     required String milestoneId,
     required String taskId,
     required int version,
-  }) {
-    final fallback = fallbackRepository;
-    if (fallback != null) {
-      return fallback.acceptTaskWork(
-        projectId: projectId,
-        milestoneId: milestoneId,
-        taskId: taskId,
-        version: version,
+  }) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await dio.post(
+        ApiEndpoints.ownerTaskAccept(projectId, taskId),
+        data: {'version': version},
+        options: Options(headers: headers),
       );
+
+      if (response.statusCode == 200) {
+        return await getTaskDetail(projectId, taskId);
+      }
+      throw ApiException(
+        ProblemDetails(
+          title: 'Task Acceptance Error',
+          detail: 'Failed to accept task $taskId in project $projectId',
+          status: response.statusCode ?? 500,
+        ),
+      );
+    } on DioException catch (e) {
+      _handleDioError(e);
     }
-    throw UnimplementedError('acceptTaskWork not available in standalone HTTP mode');
   }
 
   @override
@@ -224,34 +235,59 @@ class HttpWorkspaceRepository implements IWorkspaceRepository {
     required int version,
     required String issueNote,
     required String issueTitle,
-  }) {
-    final fallback = fallbackRepository;
-    if (fallback != null) {
-      return fallback.flagTaskIssue(
-        projectId: projectId,
-        milestoneId: milestoneId,
-        taskId: taskId,
-        version: version,
-        issueNote: issueNote,
-        issueTitle: issueTitle,
+  }) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await dio.post(
+        ApiEndpoints.ownerTaskFlagIssue(projectId, taskId),
+        data: {
+          'version': version,
+          'issueNote': issueNote,
+          'issueTitle': issueTitle,
+        },
+        options: Options(headers: headers),
       );
+
+      if (response.statusCode == 200) {
+        return await getTaskDetail(projectId, taskId);
+      }
+      throw ApiException(
+        ProblemDetails(
+          title: 'Flag Task Issue Error',
+          detail: 'Failed to flag issue for task $taskId in project $projectId',
+          status: response.statusCode ?? 500,
+        ),
+      );
+    } on DioException catch (e) {
+      _handleDioError(e);
     }
-    throw UnimplementedError('flagTaskIssue not available in standalone HTTP mode');
   }
 
   @override
   Future<ActiveMilestoneModel> acceptMilestoneQuality({
     required String projectId,
     required String milestoneId,
-  }) {
-    final fallback = fallbackRepository;
-    if (fallback != null) {
-      return fallback.acceptMilestoneQuality(
-        projectId: projectId,
-        milestoneId: milestoneId,
+  }) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await dio.post(
+        ApiEndpoints.ownerMilestoneAcceptQuality(projectId, milestoneId),
+        options: Options(headers: headers),
       );
+
+      if (response.statusCode == 200) {
+        return await getMilestoneDetail(projectId, milestoneId);
+      }
+      throw ApiException(
+        ProblemDetails(
+          title: 'Milestone Quality Acceptance Error',
+          detail: 'Failed to accept milestone $milestoneId quality in project $projectId',
+          status: response.statusCode ?? 500,
+        ),
+      );
+    } on DioException catch (e) {
+      _handleDioError(e);
     }
-    throw UnimplementedError('acceptMilestoneQuality not available in standalone HTTP mode');
   }
 
   @override
@@ -259,16 +295,28 @@ class HttpWorkspaceRepository implements IWorkspaceRepository {
     required String projectId,
     required String milestoneId,
     required String reason,
-  }) {
-    final fallback = fallbackRepository;
-    if (fallback != null) {
-      return fallback.rejectMilestoneQuality(
-        projectId: projectId,
-        milestoneId: milestoneId,
-        reason: reason,
+  }) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await dio.post(
+        ApiEndpoints.ownerMilestoneRejectQuality(projectId, milestoneId),
+        data: {'reason': reason},
+        options: Options(headers: headers),
       );
+
+      if (response.statusCode == 200) {
+        return await getMilestoneDetail(projectId, milestoneId);
+      }
+      throw ApiException(
+        ProblemDetails(
+          title: 'Milestone Quality Rejection Error',
+          detail: 'Failed to reject milestone $milestoneId quality in project $projectId',
+          status: response.statusCode ?? 500,
+        ),
+      );
+    } on DioException catch (e) {
+      _handleDioError(e);
     }
-    throw UnimplementedError('rejectMilestoneQuality not available in standalone HTTP mode');
   }
 
   @override
@@ -276,16 +324,73 @@ class HttpWorkspaceRepository implements IWorkspaceRepository {
     required String projectId,
     required String milestoneId,
     required String taskId,
-  }) {
-    final fallback = fallbackRepository;
-    if (fallback != null) {
-      return fallback.getTaskRectificationHistory(
-        projectId: projectId,
-        milestoneId: milestoneId,
-        taskId: taskId,
+  }) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await dio.get(
+        ApiEndpoints.ownerTaskRectificationHistory(projectId, taskId),
+        options: Options(headers: headers),
       );
+
+      if (response.statusCode == 200 && response.data != null) {
+        final Map<String, dynamic> jsonMap = response.data is Map<String, dynamic>
+            ? response.data as Map<String, dynamic>
+            : jsonDecode(response.data.toString()) as Map<String, dynamic>;
+        final List<dynamic> items = jsonMap['items'] as List<dynamic>? ?? [];
+        return items.map((item) {
+          final m = item as Map<String, dynamic>;
+          final eventTypeStr = m['eventType'] as String? ?? 'originalPublished';
+          RectificationEventType type;
+          switch (eventTypeStr.toLowerCase()) {
+            case 'issueflagged':
+            case 'issue_flagged':
+              type = RectificationEventType.issueFlagged;
+              break;
+            case 'correctionsubmitted':
+            case 'correction_submitted':
+              type = RectificationEventType.correctionSubmitted;
+              break;
+            case 'returnedforcorrection':
+            case 'returned_for_correction':
+              type = RectificationEventType.returnedForCorrection;
+              break;
+            case 'republished':
+              type = RectificationEventType.republished;
+              break;
+            case 'reinspected':
+              type = RectificationEventType.reinspected;
+              break;
+            case 'accepted':
+              type = RectificationEventType.accepted;
+              break;
+            case 'furtherissueflagged':
+            case 'further_issue_flagged':
+              type = RectificationEventType.furtherIssueFlagged;
+              break;
+            default:
+              type = RectificationEventType.originalPublished;
+          }
+          return RectificationHistoryEntry(
+            id: m['id']?.toString() ?? '',
+            taskId: m['taskId']?.toString() ?? taskId,
+            eventType: type,
+            timestamp: m['timestamp'] != null
+                ? DateTime.tryParse(m['timestamp'].toString()) ?? DateTime.now()
+                : DateTime.now(),
+            version: m['version'] is int ? m['version'] as int : int.tryParse(m['version']?.toString() ?? '1') ?? 1,
+            actorRole: m['actorRole']?.toString() ?? 'Project Owner',
+            note: m['note']?.toString(),
+            photoUrls: (m['photoUrls'] as List<dynamic>?)?.map((p) => p.toString()).toList() ?? const [],
+            status: m['status']?.toString(),
+            isOwnerAction: m['isOwnerAction'] as bool? ?? false,
+            safeSummary: m['safeSummary']?.toString(),
+          );
+        }).toList();
+      }
+      return const [];
+    } on DioException catch (e) {
+      _handleDioError(e);
     }
-    return Future.value([]);
   }
 
   @override
@@ -293,40 +398,125 @@ class HttpWorkspaceRepository implements IWorkspaceRepository {
     required String projectId,
     required String milestoneId,
     required String taskId,
-  }) {
-    final fallback = fallbackRepository;
-    if (fallback != null) {
-      return fallback.getTaskEvidenceRevisions(
-        projectId: projectId,
-        milestoneId: milestoneId,
-        taskId: taskId,
+  }) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await dio.get(
+        ApiEndpoints.ownerTaskEvidenceRevisions(projectId, taskId),
+        options: Options(headers: headers),
       );
+
+      if (response.statusCode == 200 && response.data != null) {
+        final Map<String, dynamic> jsonMap = response.data is Map<String, dynamic>
+            ? response.data as Map<String, dynamic>
+            : jsonDecode(response.data.toString()) as Map<String, dynamic>;
+        final List<dynamic> items = jsonMap['items'] as List<dynamic>? ?? [];
+        return items.map((item) {
+          final m = item as Map<String, dynamic>;
+          return PublishedEvidenceRevision(
+            id: m['id']?.toString() ?? '',
+            taskId: m['taskId']?.toString() ?? taskId,
+            revisionNumber: m['revisionNumber'] is int
+                ? m['revisionNumber'] as int
+                : int.tryParse(m['revisionNumber']?.toString() ?? '1') ?? 1,
+            publishedAt: m['publishedAt'] != null
+                ? DateTime.tryParse(m['publishedAt'].toString()) ?? DateTime.now()
+                : DateTime.now(),
+            publishedBy: m['publishedBy']?.toString() ?? 'Contractor PM',
+            description: m['description']?.toString(),
+            photoUrls: (m['photoUrls'] as List<dynamic>?)?.map((p) => p.toString()).toList() ?? const [],
+            status: m['status']?.toString() ?? 'CurrentPublished',
+            isCurrent: m['isCurrent'] as bool? ?? false,
+            defectNoteAtRevision: m['defectNoteAtRevision']?.toString(),
+          );
+        }).toList();
+      }
+      return const [];
+    } on DioException catch (e) {
+      _handleDioError(e);
     }
-    return Future.value([]);
   }
 
   @override
-  Future<List<PublishedRevisionNotification>> getRevisionNotifications(String projectId) {
-    final fallback = fallbackRepository;
-    if (fallback != null) {
-      return fallback.getRevisionNotifications(projectId);
+  Future<List<PublishedRevisionNotification>> getRevisionNotifications(String projectId) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await dio.get(
+        ApiEndpoints.ownerRevisionNotifications(projectId),
+        options: Options(headers: headers),
+      );
+
+      if (response.statusCode == 200 && response.data != null) {
+        final Map<String, dynamic> jsonMap = response.data is Map<String, dynamic>
+            ? response.data as Map<String, dynamic>
+            : jsonDecode(response.data.toString()) as Map<String, dynamic>;
+        final List<dynamic> items = jsonMap['items'] as List<dynamic>? ?? [];
+        return items.map((item) {
+          final m = item as Map<String, dynamic>;
+          return PublishedRevisionNotification(
+            id: m['id']?.toString() ?? '',
+            projectId: m['projectId']?.toString() ?? projectId,
+            milestoneId: m['milestoneId']?.toString() ?? '',
+            taskId: m['taskId']?.toString() ?? '',
+            revisionNumber: m['revisionNumber'] is int
+                ? m['revisionNumber'] as int
+                : int.tryParse(m['revisionNumber']?.toString() ?? '1') ?? 1,
+            title: m['title']?.toString() ?? '',
+            message: m['message']?.toString() ?? '',
+            createdAt: m['createdAt'] != null
+                ? DateTime.tryParse(m['createdAt'].toString()) ?? DateTime.now()
+                : DateTime.now(),
+            isRead: m['isRead'] as bool? ?? false,
+            readAt: m['readAt'] != null ? DateTime.tryParse(m['readAt'].toString()) : null,
+          );
+        }).toList();
+      }
+      return const [];
+    } on DioException catch (e) {
+      _handleDioError(e);
     }
-    return Future.value([]);
   }
 
   @override
   Future<PublishedRevisionNotification> markNotificationAsRead({
     required String projectId,
     required String notificationId,
-  }) {
-    final fallback = fallbackRepository;
-    if (fallback != null) {
-      return fallback.markNotificationAsRead(
-        projectId: projectId,
-        notificationId: notificationId,
+  }) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await dio.post(
+        ApiEndpoints.ownerRevisionNotificationRead(projectId, notificationId),
+        options: Options(headers: headers),
       );
+
+      if (response.statusCode == 200) {
+        final notifications = await getRevisionNotifications(projectId);
+        return notifications.firstWhere(
+          (n) => n.id == notificationId,
+          orElse: () => PublishedRevisionNotification(
+            id: notificationId,
+            projectId: projectId,
+            milestoneId: '',
+            taskId: '',
+            revisionNumber: 1,
+            title: 'Read Notification',
+            message: '',
+            createdAt: DateTime.now(),
+            isRead: true,
+            readAt: DateTime.now(),
+          ),
+        );
+      }
+      throw ApiException(
+        ProblemDetails(
+          title: 'Mark Notification Error',
+          detail: 'Failed to mark notification $notificationId as read in project $projectId',
+          status: response.statusCode ?? 500,
+        ),
+      );
+    } on DioException catch (e) {
+      _handleDioError(e);
     }
-    throw UnimplementedError('markNotificationAsRead not available in standalone HTTP mode');
   }
 
   @override
@@ -337,20 +527,29 @@ class HttpWorkspaceRepository implements IWorkspaceRepository {
     required int version,
     required bool accept,
     String? furtherIssueNote,
-  }) {
-    final fallback = fallbackRepository;
-    if (fallback != null) {
-      return fallback.reinspectTaskWork(
+  }) async {
+    if (accept) {
+      return acceptTaskWork(
         projectId: projectId,
         milestoneId: milestoneId,
         taskId: taskId,
         version: version,
-        accept: accept,
-        furtherIssueNote: furtherIssueNote,
+      );
+    } else {
+      return flagTaskIssue(
+        projectId: projectId,
+        milestoneId: milestoneId,
+        taskId: taskId,
+        version: version,
+        issueNote: furtherIssueNote ?? 'Further issue identified during reinspection',
+        issueTitle: 'Reinspection Issue',
       );
     }
-    throw UnimplementedError('reinspectTaskWork not available in standalone HTTP mode');
   }
+
+  // ===========================================================================
+  // DELEGATED SIBLING OPERATIONS (M6 Docs/Finance, M8 Handover)
+  // ===========================================================================
 
   @override
   Future<void> simulatePmRepublishRevision({
