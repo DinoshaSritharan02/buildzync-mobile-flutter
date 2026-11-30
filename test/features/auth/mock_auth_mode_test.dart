@@ -56,10 +56,7 @@ void main() {
       addTearDown(container.dispose);
 
       final dio = container.read(dioProvider);
-      final expectedBaseUrl =
-          !kIsWeb && defaultTargetPlatform == TargetPlatform.android
-              ? 'http://10.0.2.2:5090'
-              : 'http://localhost:5090';
+      final expectedBaseUrl = ApiEndpoints.defaultBaseUrl;
       expect(dio.options.baseUrl, equals(expectedBaseUrl));
 
       final combinedUri = Uri.parse(dio.options.baseUrl).resolve(ApiEndpoints.authGoogleAttempts);
