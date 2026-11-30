@@ -1,3 +1,4 @@
+import '../../support/mock_workspace_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:buildzync_mobile_flutter/features/workspace/presentation/providers/workspace_providers.dart';
@@ -14,7 +15,7 @@ void main() {
     );
 
     test('taskRectificationHistoryProvider loads history entries for task', () async {
-      final container = ProviderContainer();
+      final container = ProviderContainer(overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())]);
       addTearDown(container.dispose);
 
       final history = await container.read(taskRectificationHistoryProvider(queryKey).future);
@@ -24,7 +25,7 @@ void main() {
     });
 
     test('taskEvidenceRevisionsProvider loads evidence revisions for task', () async {
-      final container = ProviderContainer();
+      final container = ProviderContainer(overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())]);
       addTearDown(container.dispose);
 
       final revisions = await container.read(taskEvidenceRevisionsProvider(queryKey).future);
@@ -34,7 +35,7 @@ void main() {
     });
 
     test('revisionNotificationsProvider loads project notifications', () async {
-      final container = ProviderContainer();
+      final container = ProviderContainer(overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())]);
       addTearDown(container.dispose);
 
       final notifs = await container.read(revisionNotificationsProvider(testProjectId).future);
@@ -43,7 +44,7 @@ void main() {
     });
 
     test('unreadRevisionNotificationsCountProvider accurately counts unread notifications', () async {
-      final container = ProviderContainer();
+      final container = ProviderContainer(overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())]);
       addTearDown(container.dispose);
 
       // Pre-load notifications first
@@ -53,7 +54,7 @@ void main() {
     });
 
     test('WorkspaceInspectionNotifier reinspectTask mutates state and updates providers', () async {
-      final container = ProviderContainer();
+      final container = ProviderContainer(overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())]);
       addTearDown(container.dispose);
 
       final notifier = container.read(workspaceInspectionNotifierProvider.notifier);
@@ -79,7 +80,7 @@ void main() {
     });
 
     test('WorkspaceInspectionNotifier markNotificationRead updates unread count', () async {
-      final container = ProviderContainer();
+      final container = ProviderContainer(overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())]);
       addTearDown(container.dispose);
 
       final initialNotifs = await container.read(revisionNotificationsProvider(testProjectId).future);

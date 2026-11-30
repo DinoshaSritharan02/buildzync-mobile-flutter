@@ -26,21 +26,21 @@ class DraftStepIndicator extends StatelessWidget {
         children: [
           _buildStep(
             stepNumber: 1,
-            title: 'Basic',
+            title: '1. Basic & Scope',
             isActive: currentStep == 1,
             isCompleted: currentStep > 1,
           ),
           _buildDivider(isPassed: currentStep > 1),
           _buildStep(
             stepNumber: 2,
-            title: 'Budget',
+            title: '2. Budget & Time',
             isActive: currentStep == 2,
             isCompleted: currentStep > 2,
           ),
           _buildDivider(isPassed: currentStep > 2),
           _buildStep(
             stepNumber: 3,
-            title: 'Ready',
+            title: '3. Readiness',
             isActive: currentStep == 3,
             isCompleted: false,
           ),

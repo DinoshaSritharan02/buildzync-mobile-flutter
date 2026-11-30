@@ -10,8 +10,6 @@ import '../../features/auth/presentation/owner_onboarding_screen.dart';
 import '../../features/auth/presentation/providers/auth_providers.dart';
 import '../../features/auth/presentation/start_screen.dart';
 import '../../features/auth/presentation/welcome_screen.dart';
-import '../../features/discovery/presentation/contractor_directory_screen.dart';
-import '../../features/discovery/presentation/contractor_profile_screen.dart';
 import '../../features/contractors/presentation/screens/contractor_directory_screen.dart';
 import '../../features/contractors/presentation/screens/contractor_profile_screen.dart';
 import '../../features/profile/presentation/owner_profile_screen.dart';
@@ -55,7 +53,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       final location = state.uri.path;
 
       final isUnauthenticated =
-          authState is AuthUnauthenticated || authState is AuthError;
+          authState is AuthUnauthenticated ||
+          authState is AuthError ||
+          authState is AuthOtpVerificationRequired;
       final isOnboardingRequired = authState is AuthOnboardingRequired;
       final isAuthenticated = authState is AuthAuthenticated;
 
@@ -91,6 +91,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       // 2. If unauthenticated, redirect away from protected routes to /auth with intendedRoute
       if (isUnauthenticated) {
         if (!isPublicRoute) {
+          if (location == RoutePaths.profile || location == RoutePaths.account) {
+            return RoutePaths.auth;
+          }
           return Uri(
             path: RoutePaths.auth,
             queryParameters: {'intendedRoute': state.uri.toString()},
@@ -191,27 +194,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(
-        path: '/contractor/:contractorId',
+        path: RoutePaths.contractorProfileAlias,
         builder: (context, state) {
           final contractorId =
               state.pathParameters['contractorId'] ?? 'c1_harborline';
           return ContractorProfileScreen(contractorId: contractorId);
         },
       ),
-      GoRoute(
-        path: RoutePaths.contractorProfile,
-        builder: (context, state) {
-          final contractorId = state.pathParameters['contractorId'] ?? '';
-          return ContractorProfileScreen(contractorId: contractorId);
-        },
-      ),
-      GoRoute(
-        path: RoutePaths.contractorProfileAlias,
-        builder: (context, state) {
-          final contractorId = state.pathParameters['contractorId'] ?? '';
-          return ContractorProfileScreen(contractorId: contractorId);
-        },
-      ),
+
       GoRoute(
         path: RoutePaths.directContractorIntake,
         builder: (context, state) {

@@ -1,6 +1,8 @@
-import 'package:buildzync_mobile_flutter/features/agreement/data/repositories/fake_agreement_repository.dart';
+import '../../support/fake_quotation_repository.dart';
+import '../../support/fake_ai_preaward_service.dart';
+import '../../support/fake_project_draft_repository.dart';
+import '../../support/fake_agreement_repository.dart';
 import 'package:buildzync_mobile_flutter/features/agreement/presentation/providers/agreement_providers.dart';
-import 'package:buildzync_mobile_flutter/features/auth/presentation/providers/auth_providers.dart';
 import 'package:buildzync_mobile_flutter/features/projects/presentation/providers/project_draft_providers.dart';
 import 'package:buildzync_mobile_flutter/features/quotations/presentation/providers/quotation_providers.dart';
 import 'package:buildzync_mobile_flutter/features/quotations/presentation/screens/quotation_detail_screen.dart';
@@ -18,12 +20,9 @@ Widget _buildTestableWidget({
 
   return ProviderScope(
     overrides: [
-      isMockAuthEnabledProvider.overrideWithValue(true),
-      isMockQuotationsEnabledProvider.overrideWithValue(true),
-      isMockDraftsEnabledProvider.overrideWithValue(true),
-      isMockAgreementsEnabledProvider.overrideWithValue(true),
-      fakeAgreementRepositoryProvider.overrideWithValue(repo),
-      agreementRepositoryProvider.overrideWithValue(repo),
+      quotationRepositoryProvider.overrideWith((_) => FakeQuotationRepository(seedInitialData: true)),
+      projectDraftRepositoryProvider.overrideWith((_) => FakeProjectDraftRepository(seedInitialData: true)),
+        aiPreAwardServiceProvider.overrideWith((_) => FakeAiPreAwardService()),      agreementRepositoryProvider.overrideWithValue(repo),
       ...overrides.cast(),
     ],
     child: MaterialApp(

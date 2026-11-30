@@ -5,10 +5,16 @@ abstract final class ApiEndpoints {
   static const String defaultBaseUrl = 'https://api.buildzync.com';
 
   // Auth & Identity (Dev1)
+  static const String authGoogleConfig = '$apiVersion/auth/google/config';
   static const String authGoogleAttempts = '$apiVersion/auth/google/attempts';
   static const String authGoogleExchange = '$apiVersion/auth/google/exchange';
   static const String authGoogleOnboarding = '$apiVersion/auth/google/onboarding/complete';
   static const String authSignIn = '$apiVersion/auth/sign-in';
+  static const String authOwnerRegister = '$apiVersion/auth/owner/register';
+  static const String authOwnerResendOtp = '$apiVersion/auth/owner/resend-otp';
+  static const String authMfaVerify = '$apiVersion/auth/mfa/verify';
+  static const String authRecoveryStart = '$apiVersion/auth/recovery/start';
+  static const String authRecoveryComplete = '$apiVersion/auth/recovery/complete';
   static const String authSessionRefresh = '$apiVersion/auth/session/refresh';
   static const String authSignOut = '$apiVersion/auth/sign-out';
   static const String me = '$apiVersion/me';
@@ -49,8 +55,8 @@ abstract final class ApiEndpoints {
       '$apiVersion/owner/agreements/$agreementId/amendment-request';
 
   // Contractor Discovery & Saved Shortlists (Dev1 - M2-02 / M2-07)
-  static const String contractorDirectory = '$apiVersion/contractors/directory';
-  static String contractorProfile(String contractorId) => '$apiVersion/contractors/$contractorId';
+  static const String contractorDirectory = '$apiVersion/public/contractors';
+  static String contractorProfile(String contractorId) => '$apiVersion/public/contractors/$contractorId';
   static const String ownerSavedContractors = '$apiVersion/owner/saved-contractors';
   static String ownerSavedContractor(String id) => '$apiVersion/owner/saved-contractors/$id';
 
@@ -63,17 +69,34 @@ abstract final class ApiEndpoints {
   static String ownerInvitationCancel(String tenderId, String invitationId) =>
       '$apiVersion/owner/tenders/$tenderId/invitations/$invitationId/cancel';
 
-  // Active Workspace Projections (Dev2 / Dev6)
+  // Active Workspace Endpoints (Owner)
+  static String ownerWorkspace(String projectId) => '$apiVersion/owner/projects/$projectId/workspace';
   static String workspaceOverview(String projectId) => '$apiVersion/owner/projects/$projectId/workspace/overview';
   static String workspaceProgress(String projectId) => '$apiVersion/owner/projects/$projectId/workspace/progress';
-  static String workspaceDocuments(String projectId) => '$apiVersion/owner/projects/$projectId/workspace/documents';
-  static String workspaceClaims(String projectId) => '$apiVersion/owner/projects/$projectId/workspace/claims';
-  static String workspaceDecisions(String projectId) => '$apiVersion/owner/projects/$projectId/workspace/decisions';
-  static String workspaceVariations(String projectId) => '$apiVersion/owner/projects/$projectId/workspace/variations';
+  static String ownerHandover(String projectId) => '$apiVersion/owner/projects/$projectId/handover';
+  static String ownerHandoverEvents(String projectId) => '$apiVersion/owner/projects/$projectId/handover/events';
+  static String ownerHandoverReturn(String projectId) => '$apiVersion/owner/projects/$projectId/handover/return-rectification';
+  static String ownerReviews(String projectId) => '$apiVersion/owner/projects/$projectId/reviews';
+  static String ownerNotifications([String? projectId]) =>
+      projectId == null ? '$apiVersion/owner/notifications' : '$apiVersion/owner/projects/$projectId/notifications';
+  static String ownerNotificationReadAll([String? projectId]) =>
+      projectId == null ? '$apiVersion/owner/notifications/read-all' : '$apiVersion/owner/projects/$projectId/notifications/read-all';
+  static String ownerDeepLinkResolve([String? projectId]) =>
+      projectId == null ? '$apiVersion/owner/notifications/resolve-deep-link' : '$apiVersion/owner/projects/$projectId/notifications/resolve-deep-link';
 
   // Owner Task Quality Inspection (Dev2 / Dev6)
   static String flagTaskDefect(String projectId, String milestoneId, String taskId) =>
       '$apiVersion/owner/projects/$projectId/milestones/$milestoneId/tasks/$taskId/flag-defect';
   static String acceptTask(String projectId, String milestoneId, String taskId) =>
       '$apiVersion/owner/projects/$projectId/milestones/$milestoneId/tasks/$taskId/accept';
+
+  // Owner Tender Attachments & Option 2 Direct Object Storage (Cloudflare R2)
+  static String ownerProjectAttachments(String projectId) =>
+      '$apiVersion/owner/projects/$projectId/attachments';
+  static const String fileStorageStatus = '$apiVersion/files/storage-status';
+  static const String presignUpload = '$apiVersion/files/presign-upload';
+  static String completeFileUpload(String fileAssetId) =>
+      '$apiVersion/files/uploads/$fileAssetId/complete';
+  static String fileDownloadUrl(String fileAssetId) =>
+      '$apiVersion/files/$fileAssetId/download-url';
 }

@@ -1,12 +1,13 @@
 import 'dart:async';
-import '../../../core/errors/problem_details.dart';
-import '../domain/auth_state.dart';
-import '../domain/onboarding_ticket.dart';
-import '../domain/user_session.dart';
-import 'auth_repository.dart';
+
+import 'package:buildzync_mobile_flutter/core/errors/problem_details.dart';
+import 'package:buildzync_mobile_flutter/features/auth/data/auth_repository.dart';
+import 'package:buildzync_mobile_flutter/features/auth/domain/auth_state.dart';
+import 'package:buildzync_mobile_flutter/features/auth/domain/onboarding_ticket.dart';
+import 'package:buildzync_mobile_flutter/features/auth/domain/user_session.dart';
 
 /// Test double / Fake adapter for [AuthRepository].
-/// Enables deterministic unit and widget tests without live network or Google credentials.
+/// Used strictly in automated unit and widget tests (`test/`) without live network.
 class FakeAuthRepository implements AuthRepository {
   bool simulateExistingUser = true;
   bool simulateNewUser = false;
@@ -64,7 +65,6 @@ class FakeAuthRepository implements AuthRepository {
       );
     }
 
-    // Default: Authenticated existing owner
     final session = currentSession ??
         UserSession(
           userId: 'user-owner-colombo-001',
@@ -154,10 +154,91 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<AuthState> registerOwnerWithEmail({
+    required String fullName,
+    required String email,
+    required String password,
+    String? phone,
+    String? district,
+  }) async {
+    await Future<void>.value();
+    return AuthOtpVerificationRequired(
+      email: email.trim().toLowerCase(),
+      message: 'A 6-digit verification code has been sent to ${email.trim().toLowerCase()}.',
+    );
+  }
+
+  @override
+  Future<AuthState> verifyOwnerOtp({
+    required String email,
+    required String code,
+  }) async {
+    await Future<void>.value();
+    if (code.trim().length != 6) {
+      return const AuthError(
+        ProblemDetails(
+          type: 'urn:buildzync:auth:invalid-otp',
+          title: 'Invalid OTP',
+          status: 400,
+          detail: 'Enter a valid 6-digit verification code.',
+        ),
+      );
+    }
+    final session = UserSession(
+      userId: 'user-owner-verified-001',
+      email: email.trim().toLowerCase(),
+      fullName: 'Verified Owner',
+      accessToken: 'bz_otp_verified_token_mock',
+      refreshToken: 'bz_otp_verified_refresh_mock',
+      expiresAt: DateTime.now().add(const Duration(hours: 8)),
+      userCategory: 'OWNER',
+    );
+    currentSession = session;
+    return AuthAuthenticated(session);
+  }
+
+  @override
+  Future<ProblemDetails?> resendOwnerOtp({required String email}) async {
+    await Future<void>.value();
+    return null;
+  }
+
+  @override
+  Future<ProblemDetails?> startPasswordRecovery({required String email}) async {
+    await Future<void>.value();
+    return null;
+  }
+
+  @override
+  Future<ProblemDetails?> completePasswordRecovery({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    await Future<void>.value();
+    return null;
+  }
+
+  @override
   Future<AuthState> restoreSession() async {
     await Future<void>.value();
     if (currentSession != null && !currentSession!.isExpired) {
       return AuthAuthenticated(currentSession!);
+    }
+    return const AuthUnauthenticated();
+  }
+
+  @override
+  Future<AuthState> refreshSession() async {
+    await Future<void>.value();
+    if (currentSession != null) {
+      final refreshed = currentSession!.copyWith(
+        accessToken: 'bz_refreshed_access_token_mock',
+        refreshToken: 'bz_refreshed_refresh_token_mock',
+        expiresAt: DateTime.now().add(const Duration(minutes: 15)),
+      );
+      currentSession = refreshed;
+      return AuthAuthenticated(refreshed);
     }
     return const AuthUnauthenticated();
   }

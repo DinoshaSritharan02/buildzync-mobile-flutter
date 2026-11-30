@@ -1,3 +1,5 @@
+import '../../support/fake_ai_matchmaker_service.dart';
+import '../../support/fake_contractor_repository.dart';
 import 'package:buildzync_mobile_flutter/features/auth/domain/auth_state.dart';
 import 'package:buildzync_mobile_flutter/features/auth/domain/user_session.dart';
 import 'package:buildzync_mobile_flutter/features/auth/presentation/providers/auth_providers.dart';
@@ -47,8 +49,8 @@ Widget _buildProfileWidget({
 
   return ProviderScope(
     overrides: [
-      isMockAuthEnabledProvider.overrideWithValue(true),
-      isMockContractorsEnabledProvider.overrideWithValue(true),
+      contractorRepositoryProvider.overrideWith((_) => FakeContractorRepository()),
+        aiMatchmakerServiceProvider.overrideWith((_) => FakeAiMatchmakerService()),
       authNotifierProvider.overrideWith(
         () => _TestAuthNotifier(isAuthenticated),
       ),

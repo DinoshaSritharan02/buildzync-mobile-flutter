@@ -1,30 +1,12 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/network/dio_client.dart';
-import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../data/repositories/agreement_repository_impl.dart';
-import '../../data/repositories/fake_agreement_repository.dart';
 import '../../data/repositories/i_agreement_repository.dart';
 import '../../domain/models/agreement_draft.dart';
 import '../../domain/models/ai_agreement_explanation.dart';
 
-/// Provider checking whether Agreement operations run in mock mode.
-final isMockAgreementsEnabledProvider = Provider<bool>((ref) {
-  if (kReleaseMode) return false;
-  return ref.watch(isMockAuthEnabledProvider);
-});
-
-/// Shared in-memory fake repository for Agreements in mock/development mode.
-final fakeAgreementRepositoryProvider = Provider<FakeAgreementRepository>((ref) {
-  return FakeAgreementRepository(seedInitialData: true);
-});
-
-/// Agreement Repository Provider (switches between Fake and Dio implementation).
+/// Production HTTP Agreement Repository Provider.
 final agreementRepositoryProvider = Provider<IAgreementRepository>((ref) {
-  final isMock = ref.watch(isMockAgreementsEnabledProvider);
-  if (isMock && !kReleaseMode) {
-    return ref.watch(fakeAgreementRepositoryProvider);
-  }
   final dio = ref.watch(dioProvider);
   return AgreementRepositoryImpl(dio);
 });
@@ -115,13 +97,6 @@ class AgreementDraftNotifier
 
   @override
   AsyncValue<AgreementDraft?> build() {
-    final repository = ref.read(agreementRepositoryProvider);
-    if (repository is FakeAgreementRepository) {
-      final syncData = repository.getAgreementByProjectSync(params.projectId);
-      if (syncData != null) {
-        return AsyncValue.data(syncData);
-      }
-    }
     _loadAgreement();
     return const AsyncValue.loading();
   }
@@ -232,6 +207,15 @@ class AgreementDraftNotifier
       if (!ref.mounted) return;
       state = AsyncValue.error(e, st);
     }
+  }
+
+  /// Convenience alias for simulateAgreementRevision.
+  Future<void> reviseAgreement([String? reason]) async {
+    final current = state.value;
+    final r = current?.revision ?? 1;
+    await simulateAgreementRevision(
+      reason: reason ?? 'Simulate Revise to v${r + 1}',
+    );
   }
 
   /// Explicit Owner quotation selection action (Workflow T05).

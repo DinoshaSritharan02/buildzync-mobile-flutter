@@ -9,6 +9,7 @@ sealed class AuthState {
   bool get isAuthenticated => this is AuthAuthenticated;
   bool get isAuthenticating => this is AuthAuthenticating;
   bool get isOnboardingRequired => this is AuthOnboardingRequired;
+  bool get isOtpVerificationRequired => this is AuthOtpVerificationRequired;
   bool get isUnauthenticated => this is AuthUnauthenticated;
   bool get isError => this is AuthError;
   bool get isGuest => !isAuthenticated;
@@ -40,6 +41,16 @@ final class AuthAuthenticated extends AuthState {
 final class AuthOnboardingRequired extends AuthState {
   final OnboardingTicket ticket;
   const AuthOnboardingRequired(this.ticket);
+}
+
+/// The user registered (or signed into a pending account) and must verify a 6-digit email OTP.
+final class AuthOtpVerificationRequired extends AuthState {
+  final String email;
+  final String? message;
+  const AuthOtpVerificationRequired({
+    required this.email,
+    this.message,
+  });
 }
 
 /// An authentication attempt failed or was cancelled by user.

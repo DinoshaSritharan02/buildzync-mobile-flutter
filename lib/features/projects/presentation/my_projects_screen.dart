@@ -3,15 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/routes/route_paths.dart';
+import '../../../core/errors/exceptions.dart';
 import '../../../core/utils/formatters.dart';
-import '../../../mock/fixtures/active_project_fixture.dart';
 import '../../../shared/theme/app_colors.dart';
-import '../../../shared/theme/app_tokens.dart';
 import '../../../shared/widgets/app_background.dart';
 import '../../../shared/widgets/buildzync_button.dart';
 import '../../../shared/widgets/safe_asset_image.dart';
 import '../../../shared/widgets/status_badge.dart';
 import '../../auth/presentation/providers/auth_providers.dart';
+import '../../workspace/domain/models/active_project_models.dart';
+import '../../workspace/presentation/providers/workspace_providers.dart';
 import '../domain/models/project_draft.dart';
 import 'providers/project_draft_providers.dart';
 
@@ -147,7 +148,11 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
       );
     }
 
-    final activeProject = ActiveProjectFixture.colomboVilla;
+    final ownerProjectsAsync = ref.watch(ownerProjectsProvider);
+    final allProjects = ownerProjectsAsync.value ?? const <ActiveProjectModel>[];
+    final activeList = allProjects.where((p) => p.status == 'ACTIVE' || p.status == 'HANDOVER').toList();
+    final tenderList = allProjects.where((p) => p.status == 'TENDER' || p.status == 'AGREEMENT_PENDING').toList();
+    final completedList = allProjects.where((p) => p.status == 'COMPLETED').toList();
     final draftsAsync = ref.watch(ownerDraftsListProvider);
     final drafts = draftsAsync.value ?? [];
 
@@ -258,11 +263,11 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                       isScrollable: true,
                       tabAlignment: TabAlignment.start,
                       tabs: [
-                        const Tab(text: 'Active (1)'),
+                        Tab(text: 'Active (${activeList.length})'),
                         const Tab(text: 'Direct Requests (0)'),
-                        const Tab(text: 'Tendering (0)'),
+                        Tab(text: 'Tendering (${tenderList.length})'),
                         Tab(text: 'Drafts (${drafts.length})'),
-                        const Tab(text: 'Done (0)'),
+                        Tab(text: 'Done (${completedList.length})'),
                       ],
                     ),
                   ),
@@ -277,13 +282,23 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                 children: [
                   // Tab 1: Active Projects
                   RefreshIndicator(
-                    onRefresh: () async {},
-                    child: ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
-                      children: [
-                        _buildActiveProjectCard(context, activeProject),
-                      ],
-                    ),
+                    onRefresh: () => ref.refresh(ownerProjectsProvider.future),
+                    child: ownerProjectsAsync.isLoading
+                        ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
+                        : activeList.isEmpty
+                            ? _buildEmptyStateView(
+                                icon: Icons.home_work_outlined,
+                                title: 'No Active Projects',
+                                description: 'Projects move here once a quotation agreement is activated.',
+                                actionLabel: 'Start Draft',
+                                onAction: () => _createNewDraft(context),
+                              )
+                            : ListView.separated(
+                                padding: const EdgeInsets.fromLTRB(16, 16, 16, 104),
+                                itemCount: activeList.length,
+                                separatorBuilder: (_, _) => const SizedBox(height: 12),
+                                itemBuilder: (context, index) => _buildActiveProjectCard(context, activeList[index]),
+                              ),
                   ),
                   // Tab 2: Direct Requests
                   _buildEmptyStateView(
@@ -294,13 +309,20 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                     onAction: () => context.go(RoutePaths.contractorDirectory),
                   ),
                   // Tab 3: Tendering
-                  _buildEmptyStateView(
-                    icon: Icons.gavel_rounded,
-                    title: 'No Projects Found',
-                    description: 'No projects currently in open tendering.',
-                    actionLabel: 'Browse Directory',
-                    onAction: () => context.go(RoutePaths.contractorDirectory),
-                  ),
+                  tenderList.isEmpty
+                      ? _buildEmptyStateView(
+                          icon: Icons.gavel_rounded,
+                          title: 'No Projects Found',
+                          description: 'No projects currently in open tendering.',
+                          actionLabel: 'Browse Directory',
+                          onAction: () => context.go(RoutePaths.contractorDirectory),
+                        )
+                      : ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 104),
+                          itemCount: tenderList.length,
+                          separatorBuilder: (_, _) => const SizedBox(height: 12),
+                          itemBuilder: (context, index) => _buildActiveProjectCard(context, tenderList[index]),
+                        ),
                   // Tab 4: Drafts
                   RefreshIndicator(
                     onRefresh: () => ref.read(ownerDraftsListProvider.notifier).refresh(),
@@ -316,9 +338,9 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                           );
                         }
                         return ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
+                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 104),
                           itemCount: draftList.length,
-                          separatorBuilder: (_, __) => const SizedBox(height: 14),
+                          separatorBuilder: (_, _) => const SizedBox(height: 14),
                           itemBuilder: (context, index) {
                             return _buildDraftCard(context, draftList[index]);
                           },
@@ -328,7 +350,49 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                         child: CircularProgressIndicator(color: AppColors.primary),
                       ),
                       error: (err, _) => Center(
-                        child: Text('Failed to load drafts: $err'),
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(
+                                Icons.cloud_off_rounded,
+                                size: 44,
+                                color: AppColors.textMuted,
+                              ),
+                              const SizedBox(height: 12),
+                              const Text(
+                                'Could Not Load Drafts',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
+                                  color: AppColors.navy,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                formatBuildZyncErrorMessage(
+                                  err,
+                                  fallback:
+                                      'Unable to load your saved drafts right now.',
+                                ),
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 13,
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              ElevatedButton.icon(
+                                onPressed: () => ref
+                                    .read(ownerDraftsListProvider.notifier)
+                                    .refresh(),
+                                icon: const Icon(Icons.refresh, size: 16),
+                                label: const Text('Retry'),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ),

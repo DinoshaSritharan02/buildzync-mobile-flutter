@@ -3,17 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/routes/route_paths.dart';
-import '../../../mock/fixtures/active_project_fixture.dart';
 import '../../../shared/theme/app_colors.dart';
-import '../../../shared/theme/app_tokens.dart';
-import '../../../shared/theme/app_typography.dart';
 import '../../../shared/widgets/app_background.dart';
 import '../../../shared/widgets/buildzync_button.dart';
 import '../../../shared/widgets/safe_asset_image.dart';
 import '../../../shared/widgets/status_badge.dart';
 import '../../auth/presentation/providers/auth_providers.dart';
-import '../../discovery/data/contractor_fixtures.dart';
+import '../../contractors/domain/models/contractor.dart' as api_contractor;
+import '../../contractors/presentation/providers/contractor_providers.dart';
 import '../../discovery/domain/models/contractor.dart';
+import '../../workspace/presentation/providers/workspace_providers.dart';
 
 /// OWN-SCR-002: Main Home Page (HomeScreen / /home)
 /// 100% UI, typography, color, and user journey parity with the official Owner Prototype:
@@ -33,10 +32,10 @@ class HomeScreen extends ConsumerWidget {
         blueprintOpacity: 0.06,
         child: SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 90),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 104),
             child: authState.isGuest
-                ? _buildGuestHome(context)
-                : _buildAuthenticatedHome(context, authState),
+                ? _buildGuestHome(context, ref)
+                : _buildAuthenticatedHome(context, ref, authState),
           ),
         ),
       ),
@@ -46,10 +45,18 @@ class HomeScreen extends ConsumerWidget {
   // ===========================================================================
   // AUTHENTICATED OWNER HOME VIEW
   // ===========================================================================
-  Widget _buildAuthenticatedHome(BuildContext context, dynamic authState) {
+  Widget _buildAuthenticatedHome(
+    BuildContext context,
+    WidgetRef ref,
+    dynamic authState,
+  ) {
     final session = authState.sessionOrNull;
-    final userName = session?.fullName ?? 'Sunil Perera';
-    final activeProject = ActiveProjectFixture.colomboVilla;
+    final userName = session?.fullName ?? 'Project Owner';
+    final projectsAsync = ref.watch(ownerProjectsProvider);
+    final activeList = (projectsAsync.value ?? [])
+        .where((p) => p.status == 'ACTIVE' || p.status == 'HANDOVER')
+        .toList();
+    final activeProject = activeList.isNotEmpty ? activeList.first : null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -329,12 +336,16 @@ class HomeScreen extends ConsumerWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              'My Projects',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: AppColors.navy,
+            const Flexible(
+              child: Text(
+                'My Projects',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.navy,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
             TextButton(
@@ -353,7 +364,38 @@ class HomeScreen extends ConsumerWidget {
         const SizedBox(height: 6),
 
         // Active Project Card
-        Container(
+        if (projectsAsync.isLoading)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 28),
+            child: Center(child: CircularProgressIndicator(color: AppColors.primary)),
+          )
+        else if (activeProject == null)
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.cardBorder),
+            ),
+            child: Column(
+              children: [
+                const Icon(Icons.home_work_outlined, size: 36, color: AppColors.textMuted),
+                const SizedBox(height: 10),
+                const Text(
+                  'No Active Builds Yet',
+                  style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.navy, fontSize: 15),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Create a project draft or accept a quotation to activate live workspace tracking.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
+                ),
+              ],
+            ),
+          )
+        else
+          Container(
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(16),
@@ -412,12 +454,12 @@ class HomeScreen extends ConsumerWidget {
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
-                                  const StatusBadge(status: 'ACTIVE'),
+                                  StatusBadge(status: activeProject.status),
                                 ],
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                '${activeProject.siteLocation} · Villa',
+                                activeProject.siteLocation,
                                 style: const TextStyle(
                                   color: AppColors.textSecondary,
                                   fontSize: 12,
@@ -511,19 +553,27 @@ class HomeScreen extends ConsumerWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              'Pending Owner Actions',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: AppColors.navy,
+            const Flexible(
+              child: Text(
+                'Pending Owner Actions',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.navy,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
             TextButton(
               onPressed: () {
-                context.go(
-                  RoutePaths.workspace.replaceFirst(':projectId', activeProject.id),
-                );
+                if (activeProject != null) {
+                  context.go(
+                    RoutePaths.workspace.replaceFirst(':projectId', activeProject.id),
+                  );
+                } else {
+                  context.go(RoutePaths.myProjects);
+                }
               },
               child: const Text(
                 'View All →',
@@ -538,19 +588,30 @@ class HomeScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 6),
 
-        _buildActionTile(
-          context,
-          title: 'Inspect & Accept: Column Reinforcement & Shuttering',
-          subtitle: '${activeProject.title} · Ready for Owner milestone review',
-          icon: Icons.assignment_turned_in_outlined,
-          iconColor: AppColors.primary,
-          iconBg: AppColors.primaryLight,
-          onTap: () {
-            context.go(
-              RoutePaths.workspace.replaceFirst(':projectId', activeProject.id),
-            );
-          },
-        ),
+        if (activeProject != null)
+          _buildActionTile(
+            context,
+            title: 'Inspect Published Site Milestones',
+            subtitle: '${activeProject.title} · Open active project workspace',
+            icon: Icons.assignment_turned_in_outlined,
+            iconColor: AppColors.primary,
+            iconBg: AppColors.primaryLight,
+            onTap: () {
+              context.go(
+                RoutePaths.workspace.replaceFirst(':projectId', activeProject.id),
+              );
+            },
+          )
+        else
+          _buildActionTile(
+            context,
+            title: 'Start Your First Construction Draft',
+            subtitle: 'Use AI Scope Assistant to outline rooms & target district',
+            icon: Icons.add_home_work_outlined,
+            iconColor: AppColors.primary,
+            iconBg: AppColors.primaryLight,
+            onTap: () => context.go(RoutePaths.myProjects),
+          ),
       ],
     );
   }
@@ -558,8 +619,28 @@ class HomeScreen extends ConsumerWidget {
   // ===========================================================================
   // GUEST EXPLORER HOME VIEW (OWN-UC-001)
   // ===========================================================================
-  Widget _buildGuestHome(BuildContext context) {
-    final contractors = ContractorFixtures.all.take(3).toList();
+  Widget _buildGuestHome(BuildContext context, WidgetRef ref) {
+    final contractorsAsync = ref.watch(contractorListProvider);
+    final contractors = (contractorsAsync.value ?? const <api_contractor.Contractor>[])
+        .take(3)
+        .map(
+          (c) => Contractor(
+            id: c.id,
+            name: c.companyName,
+            location: c.district,
+            services: c.specializations,
+            verificationBadge: c.isVerified ? 'CIDA Verified' : 'Pending',
+            thumbnail: c.coverAsset,
+            portfolioPhotos: const [],
+            rating: c.rating,
+            reviewCount: c.reviewCount,
+            experienceYears: '${c.yearsInBusiness} yrs',
+            bio: c.bio,
+            isSaved: c.isSaved,
+            cidaGrade: c.cidaGrade,
+          ),
+        )
+        .toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -854,12 +935,16 @@ class HomeScreen extends ConsumerWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              'Featured Contractors',
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
-                color: AppColors.navy,
+            const Flexible(
+              child: Text(
+                'Featured Contractors',
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.navy,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
             TextButton(

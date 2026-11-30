@@ -1,5 +1,5 @@
-import '../../domain/models/project_draft.dart';
-import 'i_project_draft_repository.dart';
+import 'package:buildzync_mobile_flutter/features/projects/domain/models/project_draft.dart';
+import 'package:buildzync_mobile_flutter/features/projects/data/repositories/i_project_draft_repository.dart';
 
 /// Development-only Fake Project Draft Repository (M2-06).
 /// Provides reactive in-memory storage for Project Drafts during local UI testing.

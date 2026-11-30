@@ -2,6 +2,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/localization/locale_provider.dart';
+import '../l10n/app_localizations.dart';
 import '../shared/theme/app_theme.dart';
 import 'providers/app_providers.dart';
 import 'routes/app_router.dart';
@@ -13,11 +15,15 @@ class BuildZyncApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final appName = ref.watch(appNameProvider);
     final router = ref.watch(routerProvider);
+    final localeCode = ref.watch(localeNotifierProvider);
 
     return MaterialApp.router(
       title: appName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
+      locale: Locale(localeCode),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
       routerConfig: router,
       scrollBehavior: const BuildZyncScrollBehavior(),
     );
@@ -50,4 +56,3 @@ class BuildZyncScrollBehavior extends MaterialScrollBehavior {
     return const ClampingScrollPhysics();
   }
 }
-

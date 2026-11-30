@@ -61,8 +61,9 @@ class _AiMatchmakerBannerState extends ConsumerState<AiMatchmakerBanner> {
           InkWell(
             onTap: () {
               setState(() => _isExpanded = !_isExpanded);
-              if (_isExpanded && matchesAsync.value == null ||
-                  matchesAsync.value!.isEmpty) {
+              final currentMatches = matchesAsync.value;
+              if (_isExpanded &&
+                  (currentMatches == null || currentMatches.isEmpty)) {
                 ref.read(aiMatchmakerProvider.notifier).getMatches(
                       district: _selectedDistrict,
                     );
@@ -90,7 +91,10 @@ class _AiMatchmakerBannerState extends ConsumerState<AiMatchmakerBanner> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             const Text(
                               'AI Contractor Matchmaker',
@@ -101,7 +105,6 @@ class _AiMatchmakerBannerState extends ConsumerState<AiMatchmakerBanner> {
                                 color: Colors.white,
                               ),
                             ),
-                            const SizedBox(width: 6),
                             Container(
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 6, vertical: 2),
@@ -152,7 +155,10 @@ class _AiMatchmakerBannerState extends ConsumerState<AiMatchmakerBanner> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // District Filter Row
-                  Row(
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       const Text(
                         'Target District:',
@@ -162,7 +168,6 @@ class _AiMatchmakerBannerState extends ConsumerState<AiMatchmakerBanner> {
                           fontWeight: FontWeight.w500,
                         ),
                       ),
-                      const SizedBox(width: 10),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10),
                         decoration: BoxDecoration(
@@ -196,7 +201,6 @@ class _AiMatchmakerBannerState extends ConsumerState<AiMatchmakerBanner> {
                           ),
                         ),
                       ),
-                      const Spacer(),
                       TextButton.icon(
                         onPressed: () {
                           ref

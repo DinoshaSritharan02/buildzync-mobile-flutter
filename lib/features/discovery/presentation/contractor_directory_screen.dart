@@ -7,7 +7,8 @@ import '../../../shared/theme/app_colors.dart';
 import '../../../shared/widgets/app_background.dart';
 import '../../../shared/widgets/safe_asset_image.dart';
 import '../../auth/presentation/providers/auth_providers.dart';
-import '../data/contractor_fixtures.dart';
+import '../../contractors/domain/models/contractor.dart' as api_contractor;
+import '../../contractors/presentation/providers/contractor_providers.dart';
 import '../domain/models/contractor.dart';
 import 'widgets/ai_matchmaker_banner.dart';
 
@@ -217,12 +218,50 @@ class _ContractorDirectoryScreenState
     );
   }
 
+  Contractor _mapApiContractor(api_contractor.Contractor c) {
+    return Contractor(
+      id: c.id,
+      name: c.companyName,
+      location: c.district,
+      services: c.specializations,
+      verificationBadge: c.isVerified ? 'CIDA Verified' : 'Pending',
+      thumbnail: c.coverAsset,
+      portfolioPhotos: c.portfolio.map((p) => p.photoAsset).toList(),
+      rating: c.rating,
+      reviewCount: c.reviewCount,
+      experienceYears: '${c.yearsInBusiness} yrs',
+      bio: c.bio,
+      isSaved: c.isSaved,
+      cidaGrade: c.cidaGrade,
+      previousProjects: c.portfolio
+          .map((p) => ContractorProject(
+                title: p.title,
+                category: c.specializations.isNotEmpty ? c.specializations.first : 'Residential',
+                year: '${p.completionYear}',
+                size: p.location,
+                image: p.photoAsset,
+                description: p.description,
+              ))
+          .toList(),
+      verifiedReviews: c.reviews
+          .map((r) => ContractorReview(
+                author: r.reviewerName,
+                project: r.projectTitle,
+                rating: r.rating,
+                date: r.reviewDate,
+                comment: r.reviewText,
+              ))
+          .toList(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authNotifierProvider);
     final isGuest = authState.isGuest;
-
-    final allContractors = ContractorFixtures.all;
+    final listAsync = ref.watch(contractorListProvider);
+    final apiContractors = listAsync.value ?? const <api_contractor.Contractor>[];
+    final allContractors = apiContractors.map(_mapApiContractor).toList();
 
     final filtered = allContractors.where((c) {
       if (_selectedFilter != 'All' && !c.services.contains(_selectedFilter)) {
@@ -241,16 +280,22 @@ class _ContractorDirectoryScreenState
     final List<Contractor> displayedContractors;
 
     if (_aiMatchEnabled) {
-      final ranked = ContractorFixtures.rankContractors(
-        contractors: filtered,
-        category: _selectedFilter,
-        district: _aiTargetDistrict,
-        targetBudgetLkr: _aiTargetBudgetM * 1000000,
-      );
-      for (final m in ranked) {
+      final scored = filtered.map((c) {
+        final score = c.location.toLowerCase().contains(_aiTargetDistrict.toLowerCase()) ? 94 : 82;
+        return ContractorAiMatch(
+          contractor: c,
+          matchPercent: score,
+          reasons: [
+            'Covers ${c.location} district',
+            'Rated ${c.rating.toStringAsFixed(1)}★ (${c.cidaGrade})',
+          ],
+        );
+      }).toList()
+        ..sort((a, b) => b.matchPercent.compareTo(a.matchPercent));
+      for (final m in scored) {
         aiMatchMap[m.contractor.id] = m;
       }
-      displayedContractors = ranked.map((m) => m.contractor).toList();
+      displayedContractors = scored.map((m) => m.contractor).toList();
     } else {
       displayedContractors = filtered;
     }

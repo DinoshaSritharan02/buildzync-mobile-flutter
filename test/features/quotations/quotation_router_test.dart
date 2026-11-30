@@ -1,3 +1,7 @@
+import '../../support/fake_quotation_repository.dart';
+import '../../support/fake_tender_repository.dart';
+import '../../support/fake_ai_preaward_service.dart';
+import '../../support/fake_project_draft_repository.dart';
 import 'package:buildzync_mobile_flutter/app/routes/app_router.dart';
 import 'package:buildzync_mobile_flutter/features/auth/domain/auth_state.dart';
 import 'package:buildzync_mobile_flutter/features/auth/domain/user_session.dart';
@@ -23,10 +27,10 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
-          isMockAuthEnabledProvider.overrideWithValue(true),
-          isMockTendersEnabledProvider.overrideWithValue(true),
-          isMockDraftsEnabledProvider.overrideWithValue(true),
-          isMockQuotationsEnabledProvider.overrideWithValue(true),
+          tenderRepositoryProvider.overrideWith((_) => FakeTenderRepository(seedInitialData: true)),
+          projectDraftRepositoryProvider.overrideWith((_) => FakeProjectDraftRepository(seedInitialData: true)),
+        aiPreAwardServiceProvider.overrideWith((_) => FakeAiPreAwardService()),
+          quotationRepositoryProvider.overrideWith((_) => FakeQuotationRepository(seedInitialData: true)),
           authNotifierProvider.overrideWith(
             () => _MockAuthenticatedNotifier(),
           ),
@@ -63,10 +67,10 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
-          isMockAuthEnabledProvider.overrideWithValue(true),
-          isMockTendersEnabledProvider.overrideWithValue(true),
-          isMockDraftsEnabledProvider.overrideWithValue(true),
-          isMockQuotationsEnabledProvider.overrideWithValue(true),
+          tenderRepositoryProvider.overrideWith((_) => FakeTenderRepository(seedInitialData: true)),
+          projectDraftRepositoryProvider.overrideWith((_) => FakeProjectDraftRepository(seedInitialData: true)),
+        aiPreAwardServiceProvider.overrideWith((_) => FakeAiPreAwardService()),
+          quotationRepositoryProvider.overrideWith((_) => FakeQuotationRepository(seedInitialData: true)),
           authNotifierProvider.overrideWith(
             () => _MockAuthenticatedNotifier(),
           ),

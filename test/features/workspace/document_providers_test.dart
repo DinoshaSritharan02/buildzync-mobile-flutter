@@ -1,3 +1,4 @@
+import '../../support/mock_workspace_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:buildzync_mobile_flutter/features/workspace/presentation/providers/workspace_providers.dart';
@@ -7,7 +8,7 @@ void main() {
     const testProjectId = 'proj-colombo-residence-01';
 
     test('projectDocumentsProvider loads published documents without drafts', () async {
-      final container = ProviderContainer();
+      final container = ProviderContainer(overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())]);
       addTearDown(container.dispose);
 
       final docs = await container.read(
@@ -20,7 +21,7 @@ void main() {
     });
 
     test('projectDocumentsProvider filters by category correctly', () async {
-      final container = ProviderContainer();
+      final container = ProviderContainer(overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())]);
       addTearDown(container.dispose);
 
       final docs = await container.read(
@@ -34,7 +35,7 @@ void main() {
     });
 
     test('documentDetailProvider loads document metadata', () async {
-      final container = ProviderContainer();
+      final container = ProviderContainer(overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())]);
       addTearDown(container.dispose);
 
       final doc = await container.read(
@@ -50,7 +51,7 @@ void main() {
     });
 
     test('documentRevisionsProvider loads published revisions', () async {
-      final container = ProviderContainer();
+      final container = ProviderContainer(overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())]);
       addTearDown(container.dispose);
 
       final revisions = await container.read(
@@ -65,7 +66,7 @@ void main() {
     });
 
     test('documentCommentsProvider loads document comments', () async {
-      final container = ProviderContainer();
+      final container = ProviderContainer(overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())]);
       addTearDown(container.dispose);
 
       final comments = await container.read(
@@ -79,7 +80,7 @@ void main() {
     });
 
     test('workspaceDocumentCategoryFilterProvider updates selected category', () {
-      final container = ProviderContainer();
+      final container = ProviderContainer(overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())]);
       addTearDown(container.dispose);
 
       expect(container.read(workspaceDocumentCategoryFilterProvider), equals('All'));
@@ -89,7 +90,7 @@ void main() {
     });
 
     test('WorkspaceDocumentActionNotifier acknowledges revision and refreshes state', () async {
-      final container = ProviderContainer();
+      final container = ProviderContainer(overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())]);
       addTearDown(container.dispose);
 
       final notifier = container.read(workspaceDocumentActionNotifierProvider.notifier);
@@ -115,7 +116,7 @@ void main() {
     });
 
     test('WorkspaceDocumentActionNotifier detects ConflictException (409) on stale revision', () async {
-      final container = ProviderContainer();
+      final container = ProviderContainer(overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())]);
       addTearDown(container.dispose);
 
       final notifier = container.read(workspaceDocumentActionNotifierProvider.notifier);
@@ -135,7 +136,7 @@ void main() {
     });
 
     test('WorkspaceDocumentActionNotifier submits comment and refreshes comment list', () async {
-      final container = ProviderContainer();
+      final container = ProviderContainer(overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())]);
       addTearDown(container.dispose);
 
       final notifier = container.read(workspaceDocumentActionNotifierProvider.notifier);
@@ -158,7 +159,7 @@ void main() {
     });
 
     test('WorkspaceDocumentActionNotifier downloads document revision successfully', () async {
-      final container = ProviderContainer();
+      final container = ProviderContainer(overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())]);
       addTearDown(container.dispose);
 
       final notifier = container.read(workspaceDocumentActionNotifierProvider.notifier);
@@ -176,7 +177,7 @@ void main() {
     });
 
     test('WorkspaceDocumentActionNotifier flags error on restricted download', () async {
-      final container = ProviderContainer();
+      final container = ProviderContainer(overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())]);
       addTearDown(container.dispose);
 
       final notifier = container.read(workspaceDocumentActionNotifierProvider.notifier);

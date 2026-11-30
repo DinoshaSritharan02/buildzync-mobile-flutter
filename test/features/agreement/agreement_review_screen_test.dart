@@ -1,4 +1,4 @@
-import 'package:buildzync_mobile_flutter/features/agreement/data/repositories/fake_agreement_repository.dart';
+import '../../support/fake_agreement_repository.dart';
 import 'package:buildzync_mobile_flutter/features/agreement/presentation/providers/agreement_providers.dart';
 import 'package:buildzync_mobile_flutter/features/agreement/presentation/screens/agreement_review_screen.dart';
 import 'package:buildzync_mobile_flutter/features/auth/domain/auth_state.dart';
@@ -42,11 +42,7 @@ Widget _buildTestableWidget({
   final repo = fakeRepo ?? FakeAgreementRepository(seedInitialData: true);
 
   return ProviderScope(
-    overrides: [
-      isMockAuthEnabledProvider.overrideWithValue(true),
-      isMockAgreementsEnabledProvider.overrideWithValue(true),
-      fakeAgreementRepositoryProvider.overrideWithValue(repo),
-      agreementRepositoryProvider.overrideWithValue(repo),
+    overrides: [      agreementRepositoryProvider.overrideWithValue(repo),
       authNotifierProvider.overrideWith(
         authNotifier ?? _TestOwnerAuthNotifier.new,
       ),

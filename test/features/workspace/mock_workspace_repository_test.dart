@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:buildzync_mobile_flutter/core/errors/exceptions.dart';
-import 'package:buildzync_mobile_flutter/features/workspace/data/repositories/mock_workspace_repository.dart';
+import '../../support/mock_workspace_repository.dart';
 
 void main() {
   group('MockWorkspaceRepository (Dev6 M0-14 & M4-07) Tests', () {

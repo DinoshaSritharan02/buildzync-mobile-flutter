@@ -1,3 +1,5 @@
+import 'package:buildzync_mobile_flutter/features/workspace/presentation/providers/workspace_providers.dart';
+import '../../support/mock_workspace_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,8 +17,9 @@ void main() {
       });
 
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
+        ProviderScope(
+          overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())],
+          child: const MaterialApp(
             home: MilestoneDetailScreen(
               projectId: 'proj-colombo-residence-01',
               milestoneId: 'ms-03',
@@ -60,8 +63,9 @@ void main() {
       });
 
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
+        ProviderScope(
+          overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())],
+          child: const MaterialApp(
             home: MilestoneDetailScreen(
               projectId: 'proj-colombo-residence-01',
               milestoneId: 'ms-03',
@@ -86,8 +90,9 @@ void main() {
       });
 
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
+        ProviderScope(
+          overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())],
+          child: const MaterialApp(
             home: MilestoneDetailScreen(
               projectId: 'proj-colombo-residence-01',
               milestoneId: 'ms-03',
@@ -129,8 +134,9 @@ void main() {
       });
 
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
+        ProviderScope(
+          overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())],
+          child: const MaterialApp(
             home: MilestoneDetailScreen(
               projectId: 'proj-colombo-residence-01',
               milestoneId: 'ms-03',
@@ -169,8 +175,9 @@ void main() {
       });
 
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
+        ProviderScope(
+          overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())],
+          child: const MaterialApp(
             home: MilestoneDetailScreen(
               projectId: 'proj-colombo-residence-01',
               milestoneId: 'ms-03',
@@ -223,8 +230,9 @@ void main() {
 
       // 1. Ineligible milestone (ms-03): button disabled with warning
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
+        ProviderScope(
+          overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())],
+          child: const MaterialApp(
             home: MilestoneDetailScreen(
               projectId: 'proj-colombo-residence-01',
               milestoneId: 'ms-03',
@@ -246,8 +254,9 @@ void main() {
 
       // 2. Fully accepted milestone (ms-01): displays certified sign-off banner
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
+        ProviderScope(
+          overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())],
+          child: const MaterialApp(
             home: MilestoneDetailScreen(
               projectId: 'proj-colombo-residence-01',
               milestoneId: 'ms-01',
@@ -266,8 +275,9 @@ void main() {
 
     testWidgets('renders error view when unauthorized project ID is requested', (tester) async {
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
+        ProviderScope(
+          overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())],
+          child: const MaterialApp(
             home: MilestoneDetailScreen(
               projectId: 'unauthorized-project-403',
               milestoneId: 'ms-03',

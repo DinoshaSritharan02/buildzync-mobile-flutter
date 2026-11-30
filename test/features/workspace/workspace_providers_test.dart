@@ -1,3 +1,4 @@
+import '../../support/mock_workspace_repository.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,7 +8,7 @@ import 'package:buildzync_mobile_flutter/features/workspace/presentation/provide
 void main() {
   group('Workspace Providers (Dev6 M0-14 & M4-07) Tests', () {
     test('workspaceProjectProvider loads ActiveProjectModel on success', () async {
-      final container = ProviderContainer();
+      final container = ProviderContainer(overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())]);
       addTearDown(container.dispose);
 
       final project = await container.read(
@@ -21,7 +22,7 @@ void main() {
     });
 
     test('workspaceProjectProvider yields AsyncError on missing project', () async {
-      final container = ProviderContainer();
+      final container = ProviderContainer(overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())]);
       addTearDown(container.dispose);
 
       final sub = container.listen(
@@ -42,7 +43,7 @@ void main() {
     });
 
     test('workspaceMilestonesProvider loads milestone list', () async {
-      final container = ProviderContainer();
+      final container = ProviderContainer(overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())]);
       addTearDown(container.dispose);
 
       final milestones = await container.read(
@@ -62,7 +63,7 @@ void main() {
     });
 
     test('workspaceNoticesProvider loads project notices list', () async {
-      final container = ProviderContainer();
+      final container = ProviderContainer(overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())]);
       addTearDown(container.dispose);
 
       final notices = await container.read(
@@ -76,7 +77,7 @@ void main() {
     });
 
     test('workspaceMilestoneFilterProvider changes state properly', () {
-      final container = ProviderContainer();
+      final container = ProviderContainer(overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())]);
       addTearDown(container.dispose);
 
       expect(
@@ -109,7 +110,7 @@ void main() {
 
     group('Dev6 M5-09 Milestone Detail & Inspection Notifier Tests', () {
       test('workspaceMilestoneDetailProvider loads milestone detail correctly', () async {
-        final container = ProviderContainer();
+        final container = ProviderContainer(overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())]);
         addTearDown(container.dispose);
 
         const key = MilestoneQueryKey(
@@ -132,7 +133,7 @@ void main() {
       });
 
       test('workspaceInspectionNotifierProvider accepts task and updates state', () async {
-        final container = ProviderContainer();
+        final container = ProviderContainer(overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())]);
         addTearDown(container.dispose);
 
         const key = MilestoneQueryKey(
@@ -171,7 +172,7 @@ void main() {
       });
 
       test('workspaceInspectionNotifierProvider flags issue and updates task', () async {
-        final container = ProviderContainer();
+        final container = ProviderContainer(overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())]);
         addTearDown(container.dispose);
 
         const key = MilestoneQueryKey(
@@ -216,7 +217,7 @@ void main() {
       });
 
       test('workspaceInspectionNotifierProvider performs milestone quality sign-off', () async {
-        final container = ProviderContainer();
+        final container = ProviderContainer(overrides: [workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository())]);
         addTearDown(container.dispose);
 
         const key = MilestoneQueryKey(

@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:buildzync_mobile_flutter/features/auth/data/fake_auth_repository.dart';
+import 'support/fake_auth_repository.dart';
 import 'package:buildzync_mobile_flutter/features/auth/domain/auth_state.dart';
 import 'package:buildzync_mobile_flutter/features/auth/domain/user_session.dart';
 import 'package:buildzync_mobile_flutter/features/auth/presentation/auth_screen.dart';
@@ -58,8 +58,8 @@ void main() {
       await tester.tap(googleButton);
       await tester.pump();
 
-      // Check authenticating spinner / text
-      expect(find.text('Authenticating with Google...'), findsOneWidget);
+      // Check authenticating spinner / contextual message
+      expect(find.text('Connecting to Google...'), findsOneWidget);
 
       // Complete the pending auth
       completer.complete(
@@ -126,6 +126,43 @@ void main() {
 
       expect(find.text('Please enter a valid email address'), findsOneWidget);
       expect(find.text('Password must be at least 6 characters'), findsOneWidget);
+    });
+
+    testWidgets('supports Owner email registration -> OTP mode and Forgot password flow', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(createWidgetUnderTest());
+      await tester.pumpAndSettle();
+
+      // Switch to Create Account
+      await tester.tap(find.text('Create Account'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.widgetWithText(TextFormField, 'Full Name'), 'Charan Perera');
+      await tester.enterText(find.byKey(const Key('input_auth_email')), 'charan@buildzync.lk');
+      await tester.enterText(find.byKey(const Key('input_auth_password')), 'OwnerPass123!');
+      await tester.tap(find.byKey(const Key('btn_email_signin')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Verify Your Email'), findsOneWidget);
+      expect(find.byKey(const Key('input_auth_otp')), findsOneWidget);
+
+      // Navigate back to Sign In and open Forgot password
+      await tester.tap(find.text('Back to Sign In'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('btn_forgot_password')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Reset Password'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('input_recovery_email')), 'charan@buildzync.lk');
+      await tester.tap(find.byKey(const Key('btn_send_recovery_code')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('input_recovery_code')), findsOneWidget);
+      expect(find.byKey(const Key('input_recovery_new_password')), findsOneWidget);
     });
   });
 }

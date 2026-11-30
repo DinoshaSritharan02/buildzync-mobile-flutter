@@ -1,3 +1,5 @@
+import '../../support/fake_ai_preaward_service.dart';
+import '../../support/fake_project_draft_repository.dart';
 import 'package:buildzync_mobile_flutter/features/projects/presentation/providers/project_draft_providers.dart';
 import 'package:buildzync_mobile_flutter/features/projects/presentation/screens/create_project_basic_screen.dart';
 import 'package:buildzync_mobile_flutter/features/projects/presentation/screens/create_project_finance_screen.dart';
@@ -13,7 +15,8 @@ Widget _buildTestableWidget({
 }) {
   return ProviderScope(
     overrides: [
-      isMockDraftsEnabledProvider.overrideWithValue(true),
+      projectDraftRepositoryProvider.overrideWith((_) => FakeProjectDraftRepository(seedInitialData: true)),
+        aiPreAwardServiceProvider.overrideWith((_) => FakeAiPreAwardService()),
     ],
     child: MaterialApp(
       theme: AppTheme.light,

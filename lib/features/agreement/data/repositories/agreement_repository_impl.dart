@@ -63,16 +63,23 @@ class AgreementRepositoryImpl implements IAgreementRepository {
     required String contractorId,
     String? tenderId,
   }) async {
-    // Aligned with POST /v1/owner/projects/{projectId}/award-quote
+    if (tenderId != null && tenderId.isNotEmpty) {
+      final response = await _dio.post(
+        '${ApiEndpoints.ownerProjects}/$projectId/tenders/$tenderId/quotes/$quotationId/select',
+        data: {
+          'quotationVersion': quotationVersion,
+        },
+      );
+      return AgreementDraft.fromJson(response.data as Map<String, dynamic>);
+    }
+
+    // Fallback legacy path
     final payload = <String, dynamic>{
       'quotationId': quotationId,
       'quotationVersion': quotationVersion,
       'contractorId': contractorId,
       'timestamp': DateTime.now().toIso8601String(),
     };
-    if (tenderId != null) {
-      payload['tenderId'] = tenderId;
-    }
 
     final response = await _dio.post(
       ApiEndpoints.ownerAwardQuote(projectId),
@@ -104,6 +111,7 @@ class AgreementRepositoryImpl implements IAgreementRepository {
     final response = await _dio.post(
       ApiEndpoints.ownerAgreementSign(agreementId),
       data: {
+        'expectedVersion': expectedRevision,
         'confirmedRevision': expectedRevision,
         'timestamp': DateTime.now().toIso8601String(),
       },
@@ -146,25 +154,19 @@ class AgreementRepositoryImpl implements IAgreementRepository {
   Future<AgreementDraft> simulateContractorConfirmation({
     required String agreementId,
     required int revision,
-  }) async {
-    // Test harness simulation endpoint
-    final response = await _dio.post(
-      '${ApiEndpoints.agreementDetail(agreementId)}/test/simulate-contractor-confirm',
-      data: {'revision': revision},
+  }) {
+    throw UnsupportedError(
+      'Simulation methods are disabled outside test doubles.',
     );
-    return AgreementDraft.fromJson(response.data as Map<String, dynamic>);
   }
 
   @override
   Future<AgreementDraft> simulateAgreementRevision({
     required String agreementId,
     required String amendmentReason,
-  }) async {
-    // Test harness simulation endpoint
-    final response = await _dio.post(
-      '${ApiEndpoints.agreementDetail(agreementId)}/test/simulate-revision',
-      data: {'reason': amendmentReason},
+  }) {
+    throw UnsupportedError(
+      'Simulation methods are disabled outside test doubles.',
     );
-    return AgreementDraft.fromJson(response.data as Map<String, dynamic>);
   }
 }

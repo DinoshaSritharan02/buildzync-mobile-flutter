@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/routes/route_paths.dart';
+import '../../../../core/errors/exceptions.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/theme/app_tokens.dart';
@@ -61,26 +62,45 @@ class ContractorProfileScreen extends ConsumerWidget {
             valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
           ),
         ),
-        error: (err, _) => Scaffold(
-          appBar: AppBar(title: const Text('Contractor Profile')),
-          body: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.error_outline,
-                    size: 48, color: AppColors.error),
-                const SizedBox(height: 12),
-                Text('Error loading contractor: $err'),
-                const SizedBox(height: 12),
-                ElevatedButton(
-                  onPressed: () => ref
-                      .read(contractorDetailProvider(contractorId).notifier)
-                      .toggleSave(),
-                  child: const Text('Retry'),
-                ),
-              ],
+        error: (err, _) => Column(
+          children: [
+            AppBar(
+              title: const Text('Contractor Profile'),
+              backgroundColor: AppColors.navy,
+              foregroundColor: Colors.white,
             ),
-          ),
+            Expanded(
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.error_outline,
+                          size: 48, color: AppColors.error),
+                      const SizedBox(height: 12),
+                      Text(
+                        formatBuildZyncErrorMessage(
+                          err,
+                          fallback: 'Could not load contractor profile.',
+                        ),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: AppColors.textSecondary),
+                      ),
+                      const SizedBox(height: 16),
+                      ElevatedButton.icon(
+                        onPressed: () => ref
+                            .read(contractorDetailProvider(contractorId).notifier)
+                            .refresh(),
+                        icon: const Icon(Icons.refresh, size: 16),
+                        label: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -125,10 +145,37 @@ class ContractorProfileScreen extends ConsumerWidget {
                         size: 20,
                       ),
                     ),
-                    onPressed: () {
-                      ref
+                    onPressed: () async {
+                      final authState = ref.read(authNotifierProvider);
+                      if (authState is! AuthAuthenticated) {
+                        ScaffoldMessenger.of(context)
+                          ..hideCurrentSnackBar()
+                          ..showSnackBar(
+                            SnackBar(
+                              content: const Text(
+                                'Sign in as a Project Owner to save contractors.',
+                              ),
+                              action: SnackBarAction(
+                                label: 'Sign In',
+                                textColor: AppColors.primary,
+                                onPressed: () => context.push(RoutePaths.auth),
+                              ),
+                            ),
+                          );
+                        return;
+                      }
+                      final ok = await ref
                           .read(contractorDetailProvider(contractor.id).notifier)
                           .toggleSave();
+                      if (!ok && context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Could not update saved contractor right now.',
+                            ),
+                          ),
+                        );
+                      }
                     },
                   ),
                 ],

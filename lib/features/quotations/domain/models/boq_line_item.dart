@@ -71,22 +71,36 @@ class BoqLineItem {
   }
 
   factory BoqLineItem.fromJson(Map<String, dynamic> json) {
+    int? parseMinorUnits(dynamic value) {
+      if (value == null) return null;
+      if (value is num) return value.round();
+      return int.tryParse(value.toString());
+    }
+
+    double? parseQty(dynamic value) {
+      if (value == null) return null;
+      if (value is num) return value.toDouble();
+      return double.tryParse(value.toString());
+    }
+
     return BoqLineItem(
-      id: json['id'] as String? ?? json['lineItemId'] as String? ?? '',
+      id: json['id'] as String? ??
+          json['lineItemId'] as String? ??
+          json['lineId'] as String? ??
+          '',
       quotationId: json['quotationId'] as String? ?? '',
-      title: json['title'] as String? ?? json['itemTitle'] as String? ?? '',
+      title: json['title'] as String? ??
+          json['itemTitle'] as String? ??
+          json['description'] as String? ??
+          '',
       description: json['description'] as String? ?? '',
-      category: json['category'] as String? ?? 'General',
-      quantity: json['quantity'] != null
-          ? (json['quantity'] as num).toDouble()
-          : null,
+      category: json['category'] as String? ?? json['itemCode'] as String? ?? 'General',
+      quantity: parseQty(json['quantity'] ?? json['qty']),
       unit: json['unit'] as String?,
-      unitPriceMinorUnits: json['unitPriceMinorUnits'] != null
-          ? (json['unitPriceMinorUnits'] as num).round()
-          : null,
-      amountMinorUnits: json['amountMinorUnits'] != null
-          ? (json['amountMinorUnits'] as num).round()
-          : null,
+      unitPriceMinorUnits: parseMinorUnits(
+        json['unitPriceMinorUnits'] ?? json['rateMinorUnits'],
+      ),
+      amountMinorUnits: parseMinorUnits(json['amountMinorUnits']),
       scopeNotes: json['scopeNotes'] as String? ?? json['notes'] as String?,
       orderIndex: (json['orderIndex'] as num?)?.toInt() ?? 0,
     );

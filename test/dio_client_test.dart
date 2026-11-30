@@ -1,22 +1,43 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:buildzync_mobile_flutter/core/constants/api_endpoints.dart';
 import 'package:buildzync_mobile_flutter/core/errors/exceptions.dart';
 import 'package:buildzync_mobile_flutter/core/network/dio_client.dart';
 import 'package:buildzync_mobile_flutter/core/network/error_interceptor.dart';
+import 'package:buildzync_mobile_flutter/core/storage/secure_storage_service.dart';
 
 void main() {
   group('Dio Client & Error Interceptor Tests', () {
     test('dioProvider configures BaseOptions and interceptors', () {
       final container = ProviderContainer();
+      addTearDown(container.dispose);
       final dio = container.read(dioProvider);
 
-      expect(dio.options.baseUrl, ApiEndpoints.defaultBaseUrl);
+      final expectedBaseUrl =
+          !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+              ? 'http://10.0.2.2:5090'
+              : 'http://localhost:5090';
+      expect(dio.options.baseUrl, expectedBaseUrl);
       expect(dio.options.connectTimeout, const Duration(seconds: 15));
       expect(dio.options.headers['Accept'], 'application/json');
       expect(dio.options.headers['Content-Type'], 'application/json');
       expect(dio.interceptors.any((i) => i is ErrorInterceptor), isTrue);
+    });
+
+    test('dioProvider honors explicit API base URL override', () {
+      final container = ProviderContainer(
+        overrides: [
+          apiBaseUrlProvider.overrideWithValue(ApiEndpoints.defaultBaseUrl),
+        ],
+      );
+      addTearDown(container.dispose);
+      final dio = container.read(dioProvider);
+
+      expect(dio.options.baseUrl, ApiEndpoints.defaultBaseUrl);
     });
 
     test('ErrorInterceptor maps 401 response to UnauthorizedException', () {
@@ -78,7 +99,29 @@ void main() {
 
       expect(intercepted, isTrue);
     });
+
+    test('AuthTokenInterceptor injects Bearer token onto authenticated API calls and skips public auth endpoints', () async {
+      final storage = InMemorySecureStorageService();
+      await storage.write(
+        'buildzync_owner_session',
+        jsonEncode({'accessToken': 'jwt-access-xyz'}),
+      );
+      final interceptor = AuthTokenInterceptor(storage);
+
+      final meOptions = RequestOptions(path: ApiEndpoints.me);
+      await interceptor.onRequest(meOptions, _RequestInterceptorHandlerWrapper());
+      expect(meOptions.headers['Authorization'], 'Bearer jwt-access-xyz');
+
+      final signInOptions = RequestOptions(path: ApiEndpoints.authSignIn);
+      await interceptor.onRequest(signInOptions, _RequestInterceptorHandlerWrapper());
+      expect(signInOptions.headers['Authorization'], isNull);
+    });
   });
+}
+
+class _RequestInterceptorHandlerWrapper extends RequestInterceptorHandler {
+  @override
+  void next(RequestOptions requestOptions) {}
 }
 
 class ErrorInterceptorHandlerWrapper extends ErrorInterceptorHandler {
