@@ -148,7 +148,7 @@ class _DocumentsTabViewState extends ConsumerState<DocumentsTabView> {
               ),
               error: (err, stack) => WorkspaceErrorView(
                 title: 'Unable to Load Documents',
-                message: err.toString(),
+                message: err,
                 onRetry: () => ref.invalidate(projectDocumentsProvider),
               ),
               data: (docs) {

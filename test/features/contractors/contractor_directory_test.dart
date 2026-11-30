@@ -136,21 +136,14 @@ void main() {
       // Now should show Save Contractor tooltip
       expect(find.byTooltip('Save Contractor'), findsWidgets);
     });
-    testWidgets('Tapping AI Matchmaker banner expands AI 01 recommendations',
+    testWidgets('Contractor directory has no AI matchmaker',
         (tester) async {
       await tester.pumpWidget(
         _buildTestableWidget(child: const ContractorDirectoryScreen()),
       );
       await tester.pumpAndSettle();
-      expect(find.text('AI Contractor Matchmaker'), findsOneWidget);
-      expect(find.text('AI 01'), findsOneWidget);
-      // Tap to expand
-      await tester.tap(find.text('AI Contractor Matchmaker'));
-      await tester.pumpAndSettle();
-      // Should show Target District dropdown and match results
-      expect(find.text('Target District:'), findsOneWidget);
-      expect(find.text('Colombo'), findsOneWidget);
-      expect(find.textContaining('Fit'), findsWidgets);
+      expect(find.text('Find Verified Contractors'), findsOneWidget);
+      expect(find.text('AI Contractor Matchmaker'), findsNothing);
     });
     testWidgets('Renders responsively across 360, 393, and 412 viewports without overflow',
         (tester) async {
@@ -173,7 +166,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         expect(find.text('Find Verified Contractors'), findsOneWidget);
-        expect(find.text('AI Contractor Matchmaker'), findsOneWidget);
+        expect(find.text('AI Contractor Matchmaker'), findsNothing);
       }
     });
     testWidgets('Shows clean pending card instead of spinning forever when directory API returns 404',

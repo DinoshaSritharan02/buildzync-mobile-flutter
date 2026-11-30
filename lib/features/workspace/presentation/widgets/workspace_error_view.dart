@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
+import '../../../../core/errors/exceptions.dart';
 import '../../../../shared/theme/app_tokens.dart';
+import '../../../../shared/theme/app_typography.dart';
 
 /// Reusable Missing-Data & Error View for Active Project Workspace (Dev6)
 /// Renders when a project is not found, network fails, or unexpected errors occur.
 class WorkspaceErrorView extends StatelessWidget {
   final String title;
-  final String message;
+  final Object message;
   final VoidCallback? onRetry;
   final VoidCallback? onBack;
 
@@ -19,6 +21,11 @@ class WorkspaceErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final readableMessage = formatBuildZyncErrorMessage(
+      message,
+      fallback: 'We could not load this information. Please try again.',
+    );
+
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppTokens.space24),
@@ -32,7 +39,7 @@ class WorkspaceErrorView extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               child: const Icon(
-                Icons.folder_off_outlined,
+                Icons.error_outline_rounded,
                 size: 48,
                 color: AppTokens.dangerRed,
               ),
@@ -40,22 +47,21 @@ class WorkspaceErrorView extends StatelessWidget {
             const SizedBox(height: AppTokens.space16),
             Text(
               title,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
+              style: AppTypography.sectionHeading.copyWith(
                 color: AppTokens.textPrimary,
               ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: AppTokens.space8),
-            Text(
-              message,
-              style: const TextStyle(
-                fontSize: 14,
-                color: AppTokens.textSecondary,
-                height: 1.4,
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 360),
+              child: Text(
+                readableMessage,
+                style: AppTypography.secondaryBody.copyWith(
+                  color: AppTokens.textSecondary,
+                ),
+                textAlign: TextAlign.center,
               ),
-              textAlign: TextAlign.center,
             ),
             const SizedBox(height: AppTokens.space24),
             Wrap(

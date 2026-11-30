@@ -165,7 +165,7 @@ void main() {
 
       // Modal is visible
       expect(find.byType(ModernDocumentViewerModal), findsOneWidget);
-      expect(find.text('Sample Document — Test Data'), findsOneWidget);
+      expect(find.text('Sample Document — Test Data'), findsNothing);
       expect(find.text('Download File'), findsOneWidget);
     });
 

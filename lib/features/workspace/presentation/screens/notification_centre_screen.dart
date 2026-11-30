@@ -68,7 +68,7 @@ class NotificationCentreScreen extends ConsumerWidget {
         ),
         error: (err, stack) => WorkspaceErrorView(
           title: 'Notifications Unavailable',
-          message: err.toString(),
+          message: err,
           onRetry: () => ref.invalidate(appNotificationsProvider(projectId)),
         ),
         data: (notifications) {

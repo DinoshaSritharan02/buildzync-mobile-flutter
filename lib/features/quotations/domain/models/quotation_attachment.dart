@@ -11,7 +11,7 @@ class QuotationAttachment {
     required this.id,
     required this.name,
     this.type = 'pdf',
-    this.sizeBytes = 1024 * 1024,
+    this.sizeBytes = 0,
     this.url,
     this.uploadedAt,
   });
@@ -20,6 +20,7 @@ class QuotationAttachment {
   bool get isImage => type.toLowerCase() == 'image' || type.toLowerCase() == 'png' || type.toLowerCase() == 'jpg';
 
   String get formattedSize {
+    if (sizeBytes <= 0) return 'Size unavailable';
     if (sizeBytes >= 1024 * 1024) {
       return '${(sizeBytes / (1024 * 1024)).toStringAsFixed(1)} MB';
     } else {
@@ -32,7 +33,7 @@ class QuotationAttachment {
       id: json['id'] as String? ?? '',
       name: json['name'] as String? ?? json['fileName'] as String? ?? 'attachment.pdf',
       type: json['type'] as String? ?? 'pdf',
-      sizeBytes: (json['sizeBytes'] as num?)?.toInt() ?? 1024 * 1024,
+      sizeBytes: (json['sizeBytes'] as num?)?.toInt() ?? 0,
       url: json['url'] as String?,
       uploadedAt: json['uploadedAt'] != null
           ? DateTime.tryParse(json['uploadedAt'] as String)

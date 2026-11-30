@@ -67,4 +67,151 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get welcomeCreateAccountLink => 'Create an account';
+
+  @override
+  String get myProjectsGuestTitle => 'Sign In to View Your Projects';
+
+  @override
+  String get myProjectsGuestDescription =>
+      'Project workspaces, milestones, financial claims, and approved variations are private to registered project owners.';
+
+  @override
+  String get myProjectsGuestSignInButton => 'Sign In to Your Account';
+
+  @override
+  String get myProjectsGuestCreateAccountButton => 'Create a Free Account';
+
+  @override
+  String get myProjectsGuestBrowseDirectoryButton =>
+      'Browse Public Contractor Directory';
+
+  @override
+  String get myProjectsEyebrow => 'PORTFOLIO DASHBOARD';
+
+  @override
+  String get myProjectsTitle => 'My Projects';
+
+  @override
+  String get myProjectsNewProjectButton => 'New Project';
+
+  @override
+  String myProjectsTabActive(int count) {
+    return 'Active ($count)';
+  }
+
+  @override
+  String myProjectsTabDirectRequests(int count) {
+    return 'Direct Requests ($count)';
+  }
+
+  @override
+  String myProjectsTabTendering(int count) {
+    return 'Tendering ($count)';
+  }
+
+  @override
+  String myProjectsTabDrafts(int count) {
+    return 'Drafts ($count)';
+  }
+
+  @override
+  String myProjectsTabDone(int count) {
+    return 'Done ($count)';
+  }
+
+  @override
+  String get myProjectsActiveEmptyTitle => 'No Active Projects';
+
+  @override
+  String get myProjectsActiveEmptyDescription =>
+      'Projects move here once a quotation agreement is activated.';
+
+  @override
+  String get myProjectsStartDraftButton => 'Start Draft';
+
+  @override
+  String get myProjectsDirectRequestsEmptyTitle => 'No Direct Requests';
+
+  @override
+  String get myProjectsDirectRequestsEmptyDescription =>
+      'No direct contractor quote requests pending.';
+
+  @override
+  String get myProjectsTenderingEmptyTitle => 'No Projects Found';
+
+  @override
+  String get myProjectsTenderingEmptyDescription =>
+      'No projects currently in open tendering.';
+
+  @override
+  String get myProjectsBrowseDirectoryButton => 'Browse Directory';
+
+  @override
+  String get myProjectsDraftsEmptyTitle => 'No Saved Drafts';
+
+  @override
+  String get myProjectsDraftsEmptyDescription =>
+      'No draft projects saved. Start your project with AI scope assistance.';
+
+  @override
+  String get myProjectsDraftsErrorTitle => 'Could Not Load Drafts';
+
+  @override
+  String get myProjectsDraftsErrorFallback =>
+      'Unable to load your saved drafts right now.';
+
+  @override
+  String get myProjectsRetryButton => 'Retry';
+
+  @override
+  String get myProjectsDoneEmptyTitle => 'No Completed Projects';
+
+  @override
+  String get myProjectsDoneEmptyDescription =>
+      'No completed or handed over projects.';
+
+  @override
+  String myProjectsLocationWithDefaultType(String location) {
+    return '$location · Villa';
+  }
+
+  @override
+  String get myProjectsOpenWorkspaceAction => 'Open Workspace';
+
+  @override
+  String get myProjectsUntitledDraft => 'Untitled Draft Project';
+
+  @override
+  String myProjectsDraftBudgetDuration(String budget, int months) {
+    return 'Target Budget: $budget · Duration: $months Mos';
+  }
+
+  @override
+  String myProjectsEstimatedBudget(String budget) {
+    return 'Est: $budget';
+  }
+
+  @override
+  String get myProjectsEditAction => 'Edit';
+
+  @override
+  String get myProjectsContinueSetupAction => 'Continue Setup';
+
+  @override
+  String get myProjectsStatusActive => 'Active';
+
+  @override
+  String get myProjectsStatusHandover => 'Handover';
+
+  @override
+  String get myProjectsStatusTender => 'Tender';
+
+  @override
+  String get myProjectsStatusAgreementPending => 'Agreement Pending';
+
+  @override
+  String get myProjectsStatusCompleted => 'Completed';
+
+  @override
+  String get myProjectsStatusDraft => 'Draft';
 }

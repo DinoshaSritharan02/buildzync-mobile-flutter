@@ -5,6 +5,9 @@ import '../../support/fake_ai_preaward_service.dart';
 import '../../support/fake_project_draft_repository.dart';
 import 'package:buildzync_mobile_flutter/features/contractors/presentation/providers/contractor_providers.dart';
 import 'package:buildzync_mobile_flutter/features/projects/presentation/providers/project_draft_providers.dart';
+import 'package:buildzync_mobile_flutter/features/projects/domain/models/project_draft.dart';
+import 'package:buildzync_mobile_flutter/features/projects/data/services/project_file_upload_service.dart';
+import 'package:dio/dio.dart';
 import 'package:buildzync_mobile_flutter/features/tenders/presentation/providers/tender_providers.dart';
 import 'package:buildzync_mobile_flutter/features/tenders/presentation/screens/direct_contractor_intake_screen.dart';
 import 'package:buildzync_mobile_flutter/shared/theme/app_theme.dart';
@@ -36,7 +39,8 @@ Widget _buildTestableWidget({
       contractorRepositoryProvider.overrideWith((_) => FakeContractorRepository()),
         aiMatchmakerServiceProvider.overrideWith((_) => FakeAiMatchmakerService()),
       tenderRepositoryProvider.overrideWith((_) => FakeTenderRepository(seedInitialData: true)),
-      projectDraftRepositoryProvider.overrideWith((_) => FakeProjectDraftRepository(seedInitialData: true)),
+      projectDraftRepositoryProvider.overrideWith((_) => _ServerLikeDraftRepository(seedInitialData: true)),
+      projectFileUploadServiceProvider.overrideWith((_) => _FakeProjectFileUploadService()),
         aiPreAwardServiceProvider.overrideWith((_) => FakeAiPreAwardService()),
     ],
     child: MaterialApp.router(
@@ -44,6 +48,34 @@ Widget _buildTestableWidget({
       routerConfig: router,
     ),
   );
+}
+
+class _FakeProjectFileUploadService extends ProjectFileUploadService {
+  _FakeProjectFileUploadService() : super(Dio());
+
+  @override
+  Future<ProjectAttachment> uploadDescription({
+    required String projectId,
+    required String description,
+  }) async => ProjectAttachment(
+        id: 'att_scope_test',
+        name: 'tender-description.txt',
+        fileType: 'TXT',
+        sizeBytes: description.length,
+        uploadedAt: DateTime.now(),
+      );
+}
+
+class _ServerLikeDraftRepository extends FakeProjectDraftRepository {
+  _ServerLikeDraftRepository({super.seedInitialData});
+
+  @override
+  Future<ProjectDraft> saveDraft(ProjectDraft draft) {
+    final canonicalDraft = draft.id.startsWith('draft_')
+        ? draft.copyWith(id: 'project_saved_direct')
+        : draft;
+    return super.saveDraft(canonicalDraft);
+  }
 }
 
 void main() {
@@ -60,7 +92,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify Screen Title
-      expect(find.text('Request Direct Quotation'), findsNWidgets(2)); // AppBar and bottom button
+      expect(find.text('Request Direct Quotation'), findsOneWidget); // AppBar
 
       // Verify Locked Recipient Banner
       expect(find.text('PrimeBuild Construction Ltd'), findsOneWidget);
@@ -69,6 +101,12 @@ void main() {
 
       // Verify Draft Selection section
       expect(find.text('1. Select Project to Quote'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Tender description *'), 250,
+          scrollable: find.byType(Scrollable).first);
+      expect(find.text('Tender description *'), findsOneWidget);
+      expect(find.text('Voice / Language'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Review & Customize Project Brief'), 250,
+          scrollable: find.byType(Scrollable).first);
       expect(find.text('Review & Customize Project Brief'), findsOneWidget);
     });
 
@@ -84,15 +122,14 @@ void main() {
       await tester.pumpAndSettle();
 
       // Expand inline editor
+      await tester.scrollUntilVisible(find.text('Review & Customize Project Brief'), 250,
+          scrollable: find.byType(Scrollable).first);
       await tester.tap(find.text('Review & Customize Project Brief'));
       await tester.pumpAndSettle();
 
-      // Form fields and AI tools should be visible
+      // Description input and project fields should be visible.
       expect(find.text('Project Title *'), findsOneWidget);
-      expect(find.text('Scope of Work *'), findsOneWidget);
-      expect(find.text('AI Scope Writer (AI 02)'), findsOneWidget);
       expect(find.text('Owner Target Budget (LKR) *'), findsOneWidget);
-      expect(find.text('AI Budget Sanity Check (AI 03)'), findsOneWidget);
       expect(
           find.text('Disclose Target Budget to Contractor'), findsOneWidget);
     });
@@ -110,6 +147,8 @@ void main() {
 
       final submitButton = find.widgetWithText(
           ElevatedButton, 'Request Direct Quotation');
+      await tester.scrollUntilVisible(submitButton, 250,
+          scrollable: find.byType(Scrollable).first);
       expect(submitButton, findsOneWidget);
 
       await tester.ensureVisible(submitButton);

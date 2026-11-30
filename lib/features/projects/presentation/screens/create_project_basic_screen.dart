@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/routes/route_paths.dart';
+import '../../../../core/errors/exceptions.dart';
+import '../../../../core/network/dio_client.dart';
 import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/theme/app_typography.dart';
 import '../../../../shared/widgets/buildzync_button.dart';
 import '../../domain/models/project_draft.dart';
+import '../../data/services/project_file_upload_service.dart';
 import '../providers/project_draft_providers.dart';
-import '../widgets/ai_scope_writer_modal.dart';
+import '../widgets/tender_description_sheet.dart';
 import '../widgets/draft_step_indicator.dart';
 
 const List<String> kSriLankanDistricts = [
@@ -46,13 +50,6 @@ const List<String> kBuildingTypes = [
   'Renovation & Extension',
 ];
 
-const List<String> kCoverPhotoOptions = [
-  'assets/images/phase1/hero_villa.png',
-  'assets/images/phase1/interior_thumb.png',
-  'assets/images/phase1/primebuild_thumb.png',
-  'assets/images/site_survey.jpg',
-];
-
 /// OWN-SCR-010: Project Intake — Step 1: Basic Scope & Media
 class CreateProjectBasicScreen extends ConsumerStatefulWidget {
   final String projectId;
@@ -78,16 +75,18 @@ class _CreateProjectBasicScreenState
   String _selectedDistrict = 'Colombo';
   String _selectedBuildingType = 'Residential (Two-Storey Villa)';
   String _selectedFinishTier = 'Semi-Luxury';
-  String _selectedCoverPhoto = 'assets/images/phase1/hero_villa.png';
+  String _selectedCoverPhoto = '';
 
   bool _initializedFromDraft = false;
+  bool _uploadingDocument = false;
+  bool _uploadingCover = false;
 
   @override
   void initState() {
     super.initState();
     _titleController = TextEditingController();
     _locationController = TextEditingController();
-    _sqFtController = TextEditingController(text: '2500');
+    _sqFtController = TextEditingController();
     _scopeController = TextEditingController();
   }
 
@@ -106,7 +105,7 @@ class _CreateProjectBasicScreenState
 
     _titleController.text = draft.title;
     _locationController.text = draft.detailedLocation;
-    _sqFtController.text = (draft.estimatedAreaSqFt ?? 2500).toStringAsFixed(0);
+    _sqFtController.text = draft.estimatedAreaSqFt?.toStringAsFixed(0) ?? '';
     _scopeController.text = draft.scopeDescription;
 
     if (kSriLankanDistricts.contains(draft.district)) {
@@ -195,7 +194,7 @@ class _CreateProjectBasicScreenState
     }
   }
 
-  void _handleContinue() {
+  Future<void> _handleContinue() async {
     if (_formKey.currentState?.validate() ?? false) {
       final notifier =
           ref.read(currentDraftNotifierProvider(widget.projectId).notifier);
@@ -208,42 +207,122 @@ class _CreateProjectBasicScreenState
       notifier.updateScope(_scopeController.text.trim());
       notifier.updateCoverPhoto(_selectedCoverPhoto);
 
-      context.push(
-        RoutePaths.projectIntakeFinance
-            .replaceFirst(':projectId', widget.projectId),
-      );
+      final saved = await notifier.saveDraft();
+      if (!mounted) return;
+      if (!saved) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Could not save the project. Check the details and try again.'),
+        ));
+        return;
+      }
+      final canonicalId = ref.read(currentDraftNotifierProvider(widget.projectId)).draft.id;
+      context.push(RoutePaths.projectIntakeFinance
+          .replaceFirst(':projectId', canonicalId));
     }
   }
 
-  void _openAiScopeModal() {
-    AiScopeWriterModal.show(
+  void _openDescriptionSheet() {
+    TenderDescriptionSheet.show(
       context,
-      initialPrompt: _scopeController.text.trim(),
-      finishTier: _selectedFinishTier,
-      buildingType: _selectedBuildingType,
-      onApplyScope: (generatedScope) {
+      initialDescription: _scopeController.text.trim(),
+      onApply: (description) {
         setState(() {
-          _scopeController.text = generatedScope;
+          _scopeController.text = description;
         });
         ref
             .read(currentDraftNotifierProvider(widget.projectId).notifier)
-            .updateScope(generatedScope);
+            .updateScope(description);
       },
     );
   }
 
-  void _addSampleAttachment() {
-    final now = DateTime.now();
-    final newAttachment = ProjectAttachment(
-      id: 'att_${now.millisecondsSinceEpoch}',
-      name: 'Architectural_Plan_${now.second}.pdf',
-      fileType: 'PDF',
-      sizeBytes: 3450000,
-      uploadedAt: now,
+  Future<void> _pickAndUploadDocument() async {
+    if (_titleController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter a project title before uploading a document.')),
+      );
+      return;
+    }
+    final file = await FilePicker.pickFile(
+      type: FileType.custom,
+      allowedExtensions: const ['pdf', 'dwg', 'dxf', 'jpg', 'jpeg', 'png', 'webp'],
     );
-    ref
-        .read(currentDraftNotifierProvider(widget.projectId).notifier)
-        .addAttachment(newAttachment);
+    if (file == null || !mounted) return;
+    setState(() => _uploadingDocument = true);
+    final notifier = ref.read(currentDraftNotifierProvider(widget.projectId).notifier);
+    notifier.updateTitle(_titleController.text.trim());
+    notifier.updateDistrict(_selectedDistrict);
+    notifier.updateDetailedLocation(_locationController.text.trim());
+    notifier.updateBuildingType(_selectedBuildingType);
+    try {
+      final saved = await notifier.saveDraft();
+      if (!saved) throw StateError('Save the project draft before uploading.');
+      final projectId = ref.read(currentDraftNotifierProvider(widget.projectId)).draft.id;
+      final attachment = await ProjectFileUploadService(ref.read(dioProvider))
+          .upload(projectId: projectId, file: file);
+      notifier.addAttachment(attachment);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${file.name} uploaded successfully.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(formatBuildZyncErrorMessage(
+            error,
+            fallback: 'Could not upload the document. Please try again.',
+          )),
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => _uploadingDocument = false);
+    }
+  }
+
+  Future<void> _pickAndUploadCover() async {
+    if (_titleController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter a project title before uploading a cover photo.')),
+      );
+      return;
+    }
+    final file = await FilePicker.pickFile(
+      type: FileType.custom,
+      allowedExtensions: const ['jpg', 'jpeg', 'png', 'webp'],
+    );
+    if (file == null || !mounted) return;
+    setState(() => _uploadingCover = true);
+    final notifier = ref.read(currentDraftNotifierProvider(widget.projectId).notifier);
+    notifier.updateTitle(_titleController.text.trim());
+    notifier.updateDistrict(_selectedDistrict);
+    notifier.updateDetailedLocation(_locationController.text.trim());
+    notifier.updateBuildingType(_selectedBuildingType);
+    try {
+      final saved = await notifier.saveDraft();
+      if (!saved) throw StateError('Save the project draft before uploading.');
+      final projectId = ref.read(currentDraftNotifierProvider(widget.projectId)).draft.id;
+      final uploader = ProjectFileUploadService(ref.read(dioProvider));
+      final attachment = await uploader.upload(
+        projectId: projectId,
+        file: file,
+        category: 'CoverPhoto',
+      );
+      final url = await uploader.downloadUrl(attachment.fileAssetId!);
+      notifier.updateCoverPhoto(url);
+      if (mounted) setState(() => _selectedCoverPhoto = url);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(formatBuildZyncErrorMessage(
+            error,
+            fallback: 'Could not upload the cover photo. Please try again.',
+          )),
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => _uploadingCover = false);
+    }
   }
 
   @override
@@ -296,29 +375,6 @@ class _CreateProjectBasicScreenState
               fontWeight: FontWeight.bold,
             ),
           ),
-          actions: [
-            TextButton.icon(
-              onPressed: draftState.isSaving ? null : _handleSaveDraft,
-              icon: draftState.isSaving
-                  ? const SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                      ),
-                    )
-                  : const Icon(Icons.save_outlined, color: Colors.white, size: 18),
-              label: const Text(
-                'Save Draft',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                  fontSize: AppTypography.fontSizeButton,
-                ),
-              ),
-            ),
-          ],
         ),
         body: SafeArea(
           child: Column(
@@ -335,6 +391,23 @@ class _CreateProjectBasicScreenState
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        const Text(
+                          'Tell us about your project',
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.navy,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Add the essentials. You can update your draft later.',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 24),
                         // Project Title
                         _buildLabel('Project Title *'),
                         TextFormField(
@@ -349,10 +422,10 @@ class _CreateProjectBasicScreenState
                           ),
                           validator: (value) {
                             if (value == null || value.trim().isEmpty) {
-                              return 'Please enter a project title';
+                              return 'Enter a project title.';
                             }
                             if (value.trim().length < 5) {
-                              return 'Title must be at least 5 characters';
+                              return 'Use at least 5 characters.';
                             }
                             return null;
                           },
@@ -378,6 +451,7 @@ class _CreateProjectBasicScreenState
                                   _buildLabel('District *'),
                                   DropdownButtonFormField<String>(
                                     initialValue: _selectedDistrict,
+                                    isExpanded: true,
                                     decoration: InputDecoration(
                                       border: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(12),
@@ -391,7 +465,7 @@ class _CreateProjectBasicScreenState
                                     items: kSriLankanDistricts.map((district) {
                                       return DropdownMenuItem(
                                         value: district,
-                                        child: Text(district),
+                                        child: Text(district, overflow: TextOverflow.ellipsis),
                                       );
                                     }).toList(),
                                     onChanged: (val) {
@@ -472,6 +546,7 @@ class _CreateProjectBasicScreenState
                         _buildLabel('Building Typology'),
                         DropdownButtonFormField<String>(
                           initialValue: _selectedBuildingType,
+                          isExpanded: true,
                           decoration: InputDecoration(
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
@@ -510,20 +585,23 @@ class _CreateProjectBasicScreenState
                         ),
                         const SizedBox(height: 20),
 
-                        // Scope of Work Header & AI Button
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        // Scope of Work Header & Description Tools
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 4,
                           children: [
-                            _buildLabel('Scope of Work / Key Requirements *'),
+                            _buildLabel('Scope of Work *'),
                             TextButton.icon(
-                              onPressed: _openAiScopeModal,
+                              onPressed: _openDescriptionSheet,
                               icon: const Icon(
-                                Icons.auto_awesome,
+                                Icons.mic_none,
                                 size: 16,
                                 color: AppColors.primary,
                               ),
                               label: const Text(
-                                'AI Draft Scope',
+                                'Voice / Language',
                                 style: TextStyle(
                                   color: AppColors.primary,
                                   fontWeight: FontWeight.bold,
@@ -556,7 +634,7 @@ class _CreateProjectBasicScreenState
                           ),
                           validator: (value) {
                             if (value == null || value.trim().length < 10) {
-                              return 'Please describe the construction scope (min 10 characters)';
+                              return 'Add at least 10 characters.';
                             }
                             return null;
                           },
@@ -578,75 +656,61 @@ class _CreateProjectBasicScreenState
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(color: AppColors.cardBorder),
-                            image: DecorationImage(
-                              image: AssetImage(_selectedCoverPhoto),
-                              fit: BoxFit.cover,
-                            ),
                           ),
-                          child: Align(
-                            alignment: Alignment.bottomRight,
-                            child: Padding(
-                              padding: const EdgeInsets.all(8.0),
-                              child: PopupMenuButton<String>(
-                                initialValue: _selectedCoverPhoto,
-                                onSelected: (asset) {
-                                  setState(() => _selectedCoverPhoto = asset);
-                                  ref
-                                      .read(currentDraftNotifierProvider(
-                                              widget.projectId)
-                                          .notifier)
-                                      .updateCoverPhoto(asset);
-                                },
-                                itemBuilder: (context) => kCoverPhotoOptions
-                                    .map(
-                                      (asset) => PopupMenuItem(
-                                        value: asset,
-                                        child: Text(
-                                          asset.split('/').last,
-                                          style: const TextStyle(fontSize: 13),
-                                        ),
-                                      ),
-                                    )
-                                    .toList(),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 10, vertical: 6),
-                                  decoration: BoxDecoration(
-                                    color: Colors.black.withValues(alpha: 0.7),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: const Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(Icons.photo_library,
-                                          color: Colors.white, size: 14),
-                                      SizedBox(width: 4),
-                                      Text(
-                                        'Change Photo',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ],
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(13),
+                                child: _selectedCoverPhoto.isEmpty
+                                    ? const Center(
+                                        child: Icon(Icons.add_photo_alternate_outlined,
+                                            size: 42, color: AppColors.textMuted),
+                                      )
+                                    : _selectedCoverPhoto.startsWith('http')
+                                        ? Image.network(_selectedCoverPhoto, fit: BoxFit.cover)
+                                        : Image.asset(_selectedCoverPhoto, fit: BoxFit.cover),
+                              ),
+                              Align(
+                                alignment: Alignment.bottomRight,
+                                child: Padding(
+                                  padding: const EdgeInsets.all(8),
+                                  child: FilledButton.icon(
+                                    onPressed: _uploadingCover ? null : _pickAndUploadCover,
+                                    icon: _uploadingCover
+                                        ? const SizedBox(
+                                            width: 16,
+                                            height: 16,
+                                            child: CircularProgressIndicator(strokeWidth: 2),
+                                          )
+                                        : const Icon(Icons.add_photo_alternate_outlined),
+                                    label: Text(_uploadingCover ? 'Uploading...' : 'Upload Photo'),
                                   ),
                                 ),
                               ),
-                            ),
+                            ],
                           ),
                         ),
                         const SizedBox(height: 20),
 
                         // Supporting Documents & Plans
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 4,
                           children: [
-                            _buildLabel('Supporting Documents & Plans'),
+                            _buildLabel('Documents & Plans'),
                             TextButton.icon(
-                              onPressed: _addSampleAttachment,
-                              icon: const Icon(Icons.add, size: 16),
-                              label: const Text('Add Document'),
+                              onPressed: _uploadingDocument ? null : _pickAndUploadDocument,
+                              icon: _uploadingDocument
+                                  ? const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(strokeWidth: 2),
+                                    )
+                                  : const Icon(Icons.add, size: 16),
+                              label: Text(_uploadingDocument ? 'Uploading...' : 'Add Document'),
                               style: TextButton.styleFrom(
                                 foregroundColor: AppColors.navy,
                                 textStyle: const TextStyle(
@@ -729,12 +793,32 @@ class _CreateProjectBasicScreenState
                                     IconButton(
                                       icon: const Icon(Icons.delete_outline,
                                           color: AppColors.textMuted, size: 20),
-                                      onPressed: () {
-                                        ref
-                                            .read(currentDraftNotifierProvider(
-                                                    widget.projectId)
-                                                .notifier)
-                                            .removeAttachment(att.id);
+                                      onPressed: () async {
+                                        final projectId = ref.read(
+                                          currentDraftNotifierProvider(widget.projectId),
+                                        ).draft.id;
+                                        try {
+                                          await ProjectFileUploadService(ref.read(dioProvider))
+                                              .delete(
+                                            projectId: projectId,
+                                            attachmentId: att.id,
+                                          );
+                                          ref.read(currentDraftNotifierProvider(
+                                            widget.projectId,
+                                          ).notifier).removeAttachment(att.id);
+                                        } catch (error) {
+                                          if (context.mounted) {
+                                            ScaffoldMessenger.of(context)
+                                                .showSnackBar(SnackBar(
+                                              content: Text(
+                                                formatBuildZyncErrorMessage(
+                                                  error,
+                                                  fallback: 'Could not remove the document.',
+                                                ),
+                                              ),
+                                            ));
+                                          }
+                                        }
                                       },
                                     ),
                                   ],

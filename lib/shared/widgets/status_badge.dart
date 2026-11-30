@@ -4,12 +4,14 @@ import '../theme/app_tokens.dart';
 /// Semantic Status Badge for BuildZync project entities.
 class StatusBadge extends StatelessWidget {
   final String status;
+  final String? label;
   final double? fontSize;
   final EdgeInsetsGeometry? padding;
 
   const StatusBadge({
     super.key,
     required this.status,
+    this.label,
     this.fontSize,
     this.padding,
   });
@@ -30,7 +32,7 @@ class StatusBadge extends StatelessWidget {
         border: Border.all(color: borderColor, width: 1),
       ),
       child: Text(
-        _formatStatus(status),
+        label ?? _formatStatus(status),
         style: TextStyle(
           color: textColor,
           fontSize: fontSize ?? AppTokens.fontSizeBadge,

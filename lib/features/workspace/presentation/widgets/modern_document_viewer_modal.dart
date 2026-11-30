@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import '../../../../shared/theme/app_tokens.dart';
 
@@ -99,28 +98,10 @@ class _ModernDocumentViewerModalState extends State<ModernDocumentViewerModal> {
 
     try {
       String savedPath;
-      if (widget.onDownload != null) {
-        savedPath = await widget.onDownload!();
-      } else {
-        // Fallback genuine write to system temp Downloads folder
-        final targetDir = Directory('${Directory.systemTemp.path}/BuildZync/Downloads');
-        if (!targetDir.existsSync()) {
-          targetDir.createSync(recursive: true);
-        }
-        final code = widget.documentCode ?? 'DOC';
-        final rev = widget.revisionNumber != null ? '_rev${widget.revisionNumber}' : '';
-        final ext = widget.documentType.toLowerCase().contains('dwg') ? 'dwg' : 'pdf';
-        final file = File('${targetDir.path}/$code$rev.$ext');
-        // Write standard valid document header bytes
-        final bytes = ext == 'pdf'
-            ? [0x25, 0x50, 0x44, 0x46, 0x2D, 0x31, 0x2E, 0x34, 0x0A, 0x25, 0xD0, 0xD4, 0xC5, 0xD8]
-            : [0x41, 0x43, 0x31, 0x30, 0x32, 0x37, 0x00, 0x00];
-        file.writeAsBytesSync(bytes, flush: true);
-        if (!file.existsSync() || file.lengthSync() == 0) {
-          throw Exception('Could not verify downloaded file on disk.');
-        }
-        savedPath = file.path;
+      if (widget.onDownload == null) {
+        throw StateError('A download is not available for this document yet.');
       }
+      savedPath = await widget.onDownload!();
 
       if (!mounted) return;
 
@@ -260,23 +241,6 @@ class _ModernDocumentViewerModalState extends State<ModernDocumentViewerModal> {
                               fontSize: 11,
                             ),
                           ),
-                          const SizedBox(width: 4),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                            decoration: BoxDecoration(
-                              color: AppTokens.navyPrimary.withValues(alpha: 0.5),
-                              borderRadius: BorderRadius.circular(4),
-                              border: Border.all(color: Colors.white24, width: 0.5),
-                            ),
-                            child: const Text(
-                              'Sample Document — Test Data',
-                              style: TextStyle(
-                                color: Colors.white70,
-                                fontSize: 9,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
                         ],
                       ),
                     ],
@@ -309,8 +273,11 @@ class _ModernDocumentViewerModalState extends State<ModernDocumentViewerModal> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             color: const Color(0xFF0F172A),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 // Sheet Info
                 Row(
@@ -342,7 +309,9 @@ class _ModernDocumentViewerModalState extends State<ModernDocumentViewerModal> {
                       borderRadius: BorderRadius.circular(AppTokens.radiusMd),
                     ),
                   ),
-                  onPressed: _isDownloading ? null : _triggerDownload,
+                  onPressed: _isDownloading || widget.onDownload == null
+                      ? null
+                      : _triggerDownload,
                   icon: _isDownloading
                       ? const SizedBox(
                           width: 16,
@@ -359,7 +328,11 @@ class _ModernDocumentViewerModalState extends State<ModernDocumentViewerModal> {
                   label: Text(
                     _isDownloading
                         ? 'Downloading...'
-                        : (widget.isDownloadPermitted ? 'Download File' : 'Download Restricted'),
+                        : (widget.onDownload == null
+                            ? 'File unavailable'
+                            : widget.isDownloadPermitted
+                                ? 'Download File'
+                                : 'Download Restricted'),
                     style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
                   ),
                 ),
@@ -446,7 +419,7 @@ class _ModernDocumentViewerModalState extends State<ModernDocumentViewerModal> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 36),
               child: Text(
-                'A vector PDF renderer is pending Dev5 platform integration. Download the file to view full details.',
+                'Preview is unavailable here. Download the file to view it in a PDF reader.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: Colors.white60,

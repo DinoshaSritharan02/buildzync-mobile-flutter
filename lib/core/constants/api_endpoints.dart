@@ -2,7 +2,7 @@
 abstract final class ApiEndpoints {
   // Base API Version
   static const String apiVersion = '/v1';
-  static const String defaultBaseUrl = 'https://api.buildzync.com';
+  static const String defaultBaseUrl = 'https://feet-viii-contribution-workstation.trycloudflare.com';
 
   // Auth & Identity (Dev1)
   static const String authGoogleConfig = '$apiVersion/auth/google/config';
@@ -22,6 +22,9 @@ abstract final class ApiEndpoints {
   // Owner Projects & Drafts (Dev1)
   static const String ownerProjects = '$apiVersion/owner/projects';
   static String ownerProject(String projectId) => '$apiVersion/owner/projects/$projectId';
+  static String ownerProjectAttachments(String projectId) =>
+      '$apiVersion/owner/projects/$projectId/attachments';
+  static const String presignFileUpload = '$apiVersion/files/presign-upload';
   static String ownerProjectTenders(String projectId) => '$apiVersion/owner/projects/$projectId/tenders';
   static String ownerProjectBids(String projectId, String tenderId) =>
       '$apiVersion/owner/projects/$projectId/tenders/$tenderId/bids-comparison';

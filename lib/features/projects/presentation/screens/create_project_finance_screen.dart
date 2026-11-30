@@ -9,7 +9,6 @@ import '../../../../shared/theme/app_typography.dart';
 import '../../../../shared/widgets/buildzync_button.dart';
 import '../../domain/models/project_draft.dart';
 import '../providers/project_draft_providers.dart';
-import '../widgets/ai_budget_sanity_card.dart';
 import '../widgets/draft_step_indicator.dart';
 
 const List<int> kDurationQuickChips = [6, 9, 12, 18, 24];
@@ -34,15 +33,15 @@ class _CreateProjectFinanceScreenState
   late final TextEditingController _budgetController;
   late final TextEditingController _durationController;
 
-  bool _discloseBudget = true;
+  bool _discloseBudget = false;
   int _selectedDurationMonths = 12;
-  int _currentBudgetMinorUnits = 1850000000;
+  int _currentBudgetMinorUnits = 0;
   bool _initialized = false;
 
   @override
   void initState() {
     super.initState();
-    _budgetController = TextEditingController(text: '18500000');
+    _budgetController = TextEditingController();
     _durationController = TextEditingController(text: '12');
   }
 
@@ -57,14 +56,14 @@ class _CreateProjectFinanceScreenState
     if (_initialized) return;
     _initialized = true;
 
-    final minorUnits = draft.budgetMinorUnits ?? 1850000000;
+    final minorUnits = draft.budgetMinorUnits ?? 0;
     _currentBudgetMinorUnits = minorUnits;
-    _budgetController.text = (minorUnits ~/ 100).toString();
+    _budgetController.text = minorUnits > 0 ? (minorUnits ~/ 100).toString() : '';
 
     _selectedDurationMonths = draft.durationMonths;
     _durationController.text = _selectedDurationMonths.toString();
 
-    _discloseBudget = draft.targetBudgetDisclosed;
+    _discloseBudget = false;
   }
 
   void _updateBudgetFromText(String text) {
@@ -91,29 +90,6 @@ class _CreateProjectFinanceScreenState
     ref
         .read(currentDraftNotifierProvider(widget.projectId).notifier)
         .updateDurationMonths(months);
-  }
-
-  Future<void> _handleSaveDraft() async {
-    final notifier =
-        ref.read(currentDraftNotifierProvider(widget.projectId).notifier);
-    notifier.updateBudget(_currentBudgetMinorUnits);
-    notifier.updateBudgetDisclosure(_discloseBudget);
-    notifier.updateDurationMonths(_selectedDurationMonths);
-
-    final success = await notifier.saveDraft();
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            success
-                ? 'Project draft saved successfully'
-                : 'Failed to save project draft',
-          ),
-          backgroundColor:
-              success ? AppColors.success : AppColors.error,
-        ),
-      );
-    }
   }
 
   void _handleReviewReadiness() {
@@ -171,29 +147,6 @@ class _CreateProjectFinanceScreenState
             fontWeight: FontWeight.bold,
           ),
         ),
-        actions: [
-          TextButton.icon(
-            onPressed: draftState.isSaving ? null : _handleSaveDraft,
-            icon: draftState.isSaving
-                ? const SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                    ),
-                  )
-                : const Icon(Icons.save_outlined, color: Colors.white, size: 18),
-            label: const Text(
-              'Save Draft',
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w600,
-                fontSize: AppTypography.fontSizeButton,
-              ),
-            ),
-          ),
-        ],
       ),
       body: SafeArea(
         child: Column(
@@ -210,6 +163,23 @@ class _CreateProjectFinanceScreenState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      const Text(
+                        'Set your budget and timeline',
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.navy,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'Use your own estimate. You can revise it before sending a tender.',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 24),
                       // Target Budget Input
                       _buildLabel('Owner Target Budget (LKR) *'),
                       TextFormField(
@@ -237,12 +207,12 @@ class _CreateProjectFinanceScreenState
                         ),
                         validator: (value) {
                           if (value == null || value.trim().isEmpty) {
-                            return 'Please enter a target budget';
+                            return 'Enter a target budget.';
                           }
                           final parsed = int.tryParse(
                               value.replaceAll(RegExp(r'[^0-9]'), ''));
                           if (parsed == null || parsed <= 0) {
-                            return 'Please enter a valid positive budget amount';
+                            return 'Enter a valid amount.';
                           }
                           return null;
                         },
@@ -251,7 +221,7 @@ class _CreateProjectFinanceScreenState
                       const SizedBox(height: 6),
 
                       // Formatted LKR preview pill
-                      Container(
+                      if (_currentBudgetMinorUnits > 0) Container(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
@@ -269,15 +239,6 @@ class _CreateProjectFinanceScreenState
                       ),
                       const SizedBox(height: 20),
 
-                      // AI Budget Sanity Card Component
-                      AiBudgetSanityCard(
-                        district: draftState.draft.district,
-                        areaSqFt: draftState.draft.estimatedAreaSqFt ?? 2500,
-                        buildingType: draftState.draft.buildingType,
-                        plannedBudgetMinorUnits: _currentBudgetMinorUnits,
-                      ),
-                      const SizedBox(height: 20),
-
                       // Budget Disclosure Switch
                       Container(
                         padding: const EdgeInsets.all(12),
@@ -291,7 +252,7 @@ class _CreateProjectFinanceScreenState
                           child: SwitchListTile(
                             contentPadding: EdgeInsets.zero,
                             title: Text(
-                              'Disclose Target Budget to Contractors',
+                              'Budget stays private',
                               style: TextStyle(
                                 fontFamily: AppTypography.fontFamily,
                                 fontSize: AppTypography.fontSizeSecondaryBody,
@@ -300,7 +261,7 @@ class _CreateProjectFinanceScreenState
                               ),
                             ),
                             subtitle: const Text(
-                              'When enabled, invited contractors see your target budget envelope to prepare aligned BOQ pricing.',
+                              'Contractors submit sealed bids without seeing your target budget.',
                               style: TextStyle(
                                 fontSize: AppTypography.fontSizeCaption,
                                 color: AppColors.textSecondary,
@@ -308,14 +269,7 @@ class _CreateProjectFinanceScreenState
                             ),
                             activeThumbColor: AppColors.primary,
                             value: _discloseBudget,
-                            onChanged: (val) {
-                              setState(() => _discloseBudget = val);
-                              ref
-                                  .read(currentDraftNotifierProvider(
-                                          widget.projectId)
-                                      .notifier)
-                                  .updateBudgetDisclosure(val);
-                            },
+                            onChanged: null,
                           ),
                         ),
                       ),
@@ -358,7 +312,10 @@ class _CreateProjectFinanceScreenState
                       const SizedBox(height: 12),
 
                       // Duration Stepper / Number input
-                      Row(
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        runSpacing: 8,
                         children: [
                           IconButton(
                             icon: const Icon(Icons.remove_circle_outline,
@@ -395,9 +352,8 @@ class _CreateProjectFinanceScreenState
                             onPressed: () =>
                                 _updateDuration(_selectedDurationMonths + 1),
                           ),
-                          const SizedBox(width: 8),
                           Text(
-                            'Months ($formattedHandoverDate)',
+                            'Months · $formattedHandoverDate',
                             style: TextStyle(
                               fontFamily: AppTypography.fontFamily,
                               fontSize: AppTypography.fontSizeSecondaryBody,
