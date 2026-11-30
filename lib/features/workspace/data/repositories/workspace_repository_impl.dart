@@ -26,8 +26,9 @@ import '../../domain/repositories/i_workspace_repository.dart';
 /// Production HTTP implementation of [IWorkspaceRepository] backed by BuildZync PostgreSQL APIs.
 class WorkspaceRepositoryImpl implements IWorkspaceRepository {
   final Dio _dio;
+  final Dio? _directHttpClient;
 
-  WorkspaceRepositoryImpl(this._dio);
+  WorkspaceRepositoryImpl(this._dio, [this._directHttpClient]);
 
   Future<Map<String, dynamic>> _fetchWorkspaceSnapshot(String projectId) async {
     try {
@@ -177,27 +178,94 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
     required String projectId,
     required String milestoneId,
     required String taskId,
-  }) async =>
-      const [];
+  }) async {
+    try {
+      final res = await _dio.get(
+        '${ApiEndpoints.apiVersion}/owner/projects/$projectId/tasks/$taskId/rectification-history',
+      );
+      final raw = ((res.data as Map)['items'] as List? ?? const []).whereType<Map<String, dynamic>>();
+      return raw.map((e) {
+        final typeStr = e['eventType']?.toString() ?? 'originalPublished';
+        final eventType = RectificationEventType.values.firstWhere(
+          (v) => v.name.toLowerCase() == typeStr.toLowerCase(),
+          orElse: () => RectificationEventType.originalPublished,
+        );
+        return RectificationHistoryEntry(
+          id: e['id']?.toString() ?? '',
+          taskId: e['taskId']?.toString() ?? taskId,
+          eventType: eventType,
+          timestamp: DateTime.tryParse(e['timestamp']?.toString() ?? '') ?? DateTime.now(),
+          version: (e['version'] as num?)?.toInt() ?? 1,
+          actorRole: e['actorRole']?.toString() ?? 'Contractor PM',
+          note: e['note']?.toString(),
+          photoUrls: (e['photoUrls'] as List? ?? const []).map((p) => p.toString()).toList(),
+          status: e['status']?.toString(),
+          isOwnerAction: e['isOwnerAction'] == true,
+          safeSummary: e['safeSummary']?.toString(),
+        );
+      }).toList();
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
 
   @override
   Future<List<PublishedEvidenceRevision>> getTaskEvidenceRevisions({
     required String projectId,
     required String milestoneId,
     required String taskId,
-  }) async =>
-      const [];
+  }) async {
+    try {
+      final res = await _dio.get(
+        '${ApiEndpoints.apiVersion}/owner/projects/$projectId/tasks/$taskId/evidence-revisions',
+      );
+      final raw = ((res.data as Map)['items'] as List? ?? const []).whereType<Map<String, dynamic>>();
+      return raw.map((e) {
+        return PublishedEvidenceRevision(
+          id: e['id']?.toString() ?? '',
+          taskId: e['taskId']?.toString() ?? taskId,
+          revisionNumber: (e['revisionNumber'] as num?)?.toInt() ?? 1,
+          publishedAt: DateTime.tryParse(e['publishedAt']?.toString() ?? '') ?? DateTime.now(),
+          publishedBy: e['publishedBy']?.toString() ?? 'Contractor PM',
+          description: e['description']?.toString(),
+          photoUrls: (e['photoUrls'] as List? ?? const []).map((p) => p.toString()).toList(),
+          status: e['status']?.toString() ?? 'CurrentPublished',
+          isCurrent: e['isCurrent'] == true,
+          defectNoteAtRevision: e['defectNoteAtRevision']?.toString(),
+        );
+      }).toList();
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
 
   @override
-  Future<List<PublishedRevisionNotification>> getRevisionNotifications(String projectId) async =>
-      const [];
+  Future<List<PublishedRevisionNotification>> getRevisionNotifications(String projectId) async {
+    try {
+      final res = await _dio.get(
+        '${ApiEndpoints.apiVersion}/owner/projects/$projectId/notifications/revisions',
+      );
+      final raw = ((res.data as Map)['items'] as List? ?? const []).whereType<Map<String, dynamic>>();
+      return raw.map(_mapRevisionNotification).toList();
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
 
   @override
   Future<PublishedRevisionNotification> markNotificationAsRead({
     required String projectId,
     required String notificationId,
-  }) =>
-      throw const NotFoundException('Notification record not found.');
+  }) async {
+    try {
+      final res = await _dio.post(
+        '${ApiEndpoints.apiVersion}/owner/projects/$projectId/notifications/revisions/$notificationId/read',
+      );
+      return _mapRevisionNotification(Map<String, dynamic>.from(res.data as Map));
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
 
   @override
   Future<ActiveTaskModel> reinspectTaskWork({
@@ -256,10 +324,50 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
   }
 
   @override
-  Future<List<DocumentRevision>> getDocumentRevisions(String projectId, String documentId) async => const [];
+  Future<List<DocumentRevision>> getDocumentRevisions(String projectId, String documentId) async {
+    try {
+      final res = await _dio.get(
+        '${ApiEndpoints.apiVersion}/owner/projects/$projectId/documents/$documentId/revision-history',
+      );
+      final raw = ((res.data as Map)['items'] as List? ?? const []).whereType<Map<String, dynamic>>();
+      return raw
+          .map((r) => DocumentRevision(
+                id: r['id']?.toString() ?? '',
+                documentId: r['documentId']?.toString() ?? documentId,
+                revisionNumber: (r['revisionNumber'] as num?)?.toInt() ?? 1,
+                versionLabel: r['versionLabel']?.toString() ?? 'Rev-01',
+                publishedAt: DateTime.tryParse(r['publishedAt']?.toString() ?? '') ?? DateTime.now(),
+                publishedBy: r['publishedBy']?.toString() ?? 'Contractor PM',
+                revisionNotes: r['revisionNotes']?.toString() ?? '',
+                status: r['status']?.toString() ?? 'CurrentPublished',
+                publishedToOwner: r['publishedToOwner'] != false,
+                isCurrent: r['isCurrent'] == true,
+                requiresAcknowledgment: r['requiresAcknowledgment'] == true,
+                isAcknowledged: r['isAcknowledged'] == true,
+                acknowledgedAt: DateTime.tryParse(r['acknowledgedAt']?.toString() ?? ''),
+                fileUrl: r['fileUrl']?.toString(),
+                fileType: r['fileType']?.toString() ?? 'PDF',
+                fileSize: r['fileSize']?.toString() ?? '1.0 KB',
+                pageCount: (r['pageCount'] as num?)?.toInt() ?? 1,
+              ))
+          .toList();
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
 
   @override
-  Future<List<DocumentComment>> getDocumentComments(String projectId, String documentId) async => const [];
+  Future<List<DocumentComment>> getDocumentComments(String projectId, String documentId) async {
+    try {
+      final res = await _dio.get(
+        '${ApiEndpoints.apiVersion}/owner/projects/$projectId/documents/$documentId/comments',
+      );
+      final raw = ((res.data as Map)['items'] as List? ?? const []).whereType<Map<String, dynamic>>();
+      return raw.map(_mapDocumentComment).toList();
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
 
   @override
   Future<DocumentComment> submitDocumentComment({
@@ -267,16 +375,54 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
     required String documentId,
     required String comment,
     int? revisionNumber,
-  }) =>
-      throw ApiException(const ProblemDetails(type: 'urn:buildzync:unsupported', title: 'Pending', status: 501, detail: 'Document comment endpoint is not yet active.'));
+  }) async {
+    try {
+      String? targetRevisionId;
+      if (revisionNumber != null) {
+        final revs = await getDocumentRevisions(projectId, documentId);
+        for (final r in revs) {
+          if (r.revisionNumber == revisionNumber) {
+            targetRevisionId = r.id;
+            break;
+          }
+        }
+      }
+      final res = await _dio.post(
+        '${ApiEndpoints.apiVersion}/owner/projects/$projectId/documents/$documentId/comments',
+        data: {
+          'comment': comment,
+          'documentRevisionId': targetRevisionId,
+        },
+      );
+      return _mapDocumentComment(Map<String, dynamic>.from(res.data as Map));
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
 
   @override
   Future<ProjectDocument> acknowledgeDocumentRevision({
     required String projectId,
     required String documentId,
     required int revisionNumber,
-  }) =>
-      getDocumentDetail(projectId, documentId);
+  }) async {
+    try {
+      final revs = await getDocumentRevisions(projectId, documentId);
+      final target = revs.firstWhere(
+        (r) => r.revisionNumber == revisionNumber,
+        orElse: () => revs.firstWhere(
+          (r) => r.isCurrent,
+          orElse: () => throw const NotFoundException('Document revision not found.'),
+        ),
+      );
+      await _dio.post(
+        '${ApiEndpoints.apiVersion}/owner/projects/$projectId/documents/$documentId/revisions/${target.id}/acknowledge',
+      );
+      return getDocumentDetail(projectId, documentId);
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
 
   @override
   Future<String> downloadDocumentRevision({
@@ -285,8 +431,52 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
     required int revisionNumber,
     String? targetDirectoryPath,
   }) async {
-    final dir = targetDirectoryPath ?? Directory.systemTemp.path;
-    return '$dir${Platform.pathSeparator}document_$documentId.pdf';
+    try {
+      final revs = await getDocumentRevisions(projectId, documentId);
+      final target = revs.firstWhere(
+        (r) => r.revisionNumber == revisionNumber,
+        orElse: () => revs.firstWhere(
+          (r) => r.isCurrent,
+          orElse: () => throw const NotFoundException('Document revision not found.'),
+        ),
+      );
+      final res = await _dio.get(
+        '${ApiEndpoints.apiVersion}/owner/projects/$projectId/documents/$documentId/revisions/${target.id}/download',
+      );
+      final body = Map<String, dynamic>.from(res.data as Map);
+      final fileName = body['fileName']?.toString() ?? 'document_$documentId.pdf';
+      final downloadUrl = body['downloadUrl']?.toString();
+      final contentB64 = body['contentBase64']?.toString();
+      final dir = targetDirectoryPath ?? Directory.systemTemp.path;
+      final outFile = File('$dir${Platform.pathSeparator}$fileName');
+
+      List<int>? downloadedBytes;
+      if (downloadUrl != null && downloadUrl.isNotEmpty) {
+        try {
+          final isExternal = downloadUrl.startsWith('http://') ||
+              downloadUrl.startsWith('https://');
+          final client = isExternal ? (_directHttpClient ?? Dio()) : _dio;
+          final fileRes = await client.get<List<int>>(
+            downloadUrl,
+            options: Options(responseType: ResponseType.bytes),
+          );
+          if (fileRes.data != null && fileRes.data!.isNotEmpty) {
+            downloadedBytes = fileRes.data!;
+          }
+        } catch (_) {
+          // Fall back cleanly to inline base64 payload when offline/test stub
+        }
+      }
+
+      if (downloadedBytes != null && downloadedBytes.isNotEmpty) {
+        await outFile.writeAsBytes(downloadedBytes);
+      } else if (contentB64 != null && contentB64.isNotEmpty) {
+        await outFile.writeAsBytes(base64Decode(contentB64));
+      }
+      return outFile.path;
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
   }
 
   @override
@@ -334,7 +524,15 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
 
   @override
   Future<ProjectClaim> rejectClaim({required String projectId, required String claimId, required int version, required String reason}) async {
-    throw ApiException(const ProblemDetails(type: 'urn:buildzync:claim', title: 'Not Supported', status: 501, detail: 'Claim rejection endpoint pending backend activation.'));
+    try {
+      await _dio.post(
+        '${ApiEndpoints.apiVersion}/owner/projects/$projectId/claims/$claimId/reject',
+        data: {'reason': reason, 'rejectionReason': reason},
+      );
+      return getClaimDetail(projectId, claimId);
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
   }
 
   @override
@@ -397,16 +595,21 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
     String? supportingAttachmentName,
     String? supportingAttachmentPath,
   }) async {
-    final res = await _dio.post(
-      '${ApiEndpoints.apiVersion}/contractor/projects/$projectId/variations',
-      data: {
-        'title': title,
-        'description': '$description\nReason: $reason',
-        'costImpactLkr': (estimatedCostCents ?? 0) ~/ 100,
-        'timeImpactDays': estimatedDays ?? 0,
-      },
-    );
-    return _mapVariation(Map<String, dynamic>.from(res.data as Map));
+    try {
+      final res = await _dio.post(
+        '${ApiEndpoints.apiVersion}/owner/projects/$projectId/variations/scope-change',
+        data: {
+          'title': title,
+          'workItem': workItem,
+          'description': description,
+          'reason': reason,
+          'desiredScheduleShiftDays': estimatedDays ?? 0,
+        },
+      );
+      return _mapVariation(Map<String, dynamic>.from(res.data as Map));
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
   }
 
   @override
@@ -428,12 +631,29 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
   }
 
   @override
-  Future<ProjectVariation> requestVariationClarification({required String projectId, required String variationId, required int version, required String clarificationNote}) =>
-      getVariationDetail(projectId, variationId);
+  Future<ProjectVariation> requestVariationClarification({required String projectId, required String variationId, required int version, required String clarificationNote}) async {
+    try {
+      await _dio.post(
+        '${ApiEndpoints.apiVersion}/owner/projects/$projectId/variations/$variationId/clarify',
+        data: {'clarificationNote': clarificationNote},
+      );
+      return getVariationDetail(projectId, variationId);
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
 
   @override
-  Future<ProjectVariation> withdrawVariationRequest({required String projectId, required String variationId, required int version}) =>
-      getVariationDetail(projectId, variationId);
+  Future<ProjectVariation> withdrawVariationRequest({required String projectId, required String variationId, required int version}) async {
+    try {
+      await _dio.post(
+        '${ApiEndpoints.apiVersion}/owner/projects/$projectId/variations/$variationId/withdraw',
+      );
+      return getVariationDetail(projectId, variationId);
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
 
   @override
   Future<ContractImpactProjection> getContractImpactProjection(String projectId, {String? variationId}) async {
@@ -466,12 +686,16 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
         workItem: d['decisionCode']?.toString() ?? '',
         category: d['category']?.toString() ?? 'Finishes',
         decisionType: DecisionType.curatedFinishPackage,
-        status: d['status'] == 'Selected' ? DecisionStatus.approved : DecisionStatus.pending,
+        status: _mapDecisionStatus(d['status']?.toString()),
         version: (d['rowVersion'] as num?)?.toInt() ?? 1,
         dueDate: DateTime.tryParse(d['dueDate']?.toString() ?? '') ?? DateTime.now(),
         createdAt: DateTime.tryParse(d['createdAt']?.toString() ?? '') ?? DateTime.now(),
         contractorContext: d['description']?.toString() ?? '',
         selectedOptionId: d['selectedOptionId']?.toString(),
+        ownerSelectionNotes: d['ownerChoiceNote']?.toString(),
+        rejectionReason: d['status']?.toString().toLowerCase() == 'rejected'
+            ? d['ownerChoiceNote']?.toString()
+            : null,
         options: opts
             .map((o) => DecisionOption(
                   id: o['id']?.toString() ?? '',
@@ -511,16 +735,51 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
   }
 
   @override
-  Future<OwnerDecisionItem> rejectDecisionOptions({required String projectId, required String decisionId, required int version, required String reason}) =>
-      getDecisionDetail(projectId, decisionId);
+  Future<OwnerDecisionItem> rejectDecisionOptions({required String projectId, required String decisionId, required int version, required String reason}) async {
+    try {
+      await _dio.post(
+        '${ApiEndpoints.apiVersion}/owner/projects/$projectId/decisions/$decisionId/reject',
+        data: {'reason': reason, 'rejectionReason': reason},
+      );
+      return getDecisionDetail(projectId, decisionId);
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
 
   @override
-  Future<OwnerDecisionItem> decideStandardMaterial({required String projectId, required String decisionId, required int version, required bool approve, String? notes, String? rejectionReason}) =>
-      getDecisionDetail(projectId, decisionId);
+  Future<OwnerDecisionItem> decideStandardMaterial({required String projectId, required String decisionId, required int version, required bool approve, String? notes, String? rejectionReason}) async {
+    try {
+      await _dio.post(
+        '${ApiEndpoints.apiVersion}/owner/projects/$projectId/decisions/$decisionId/material-decision',
+        data: {
+          'approved': approve,
+          'notes': notes,
+          'reason': rejectionReason,
+        },
+      );
+      return getDecisionDetail(projectId, decisionId);
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
 
   @override
-  Future<OwnerDecisionItem> recordMaterialAdvancePaymentSent({required String projectId, required String decisionId, required int version, required int amountCents, required String referenceNumber, required DateTime dateSent, String? receiptName, String? note}) =>
-      getDecisionDetail(projectId, decisionId);
+  Future<OwnerDecisionItem> recordMaterialAdvancePaymentSent({required String projectId, required String decisionId, required int version, required int amountCents, required String referenceNumber, required DateTime dateSent, String? receiptName, String? note}) async {
+    try {
+      await _dio.post(
+        '${ApiEndpoints.apiVersion}/owner/projects/$projectId/decisions/$decisionId/advance-remittance',
+        data: {
+          'referenceNumber': referenceNumber,
+          'receiptName': receiptName,
+          'amountMinorUnits': amountCents,
+        },
+      );
+      return getDecisionDetail(projectId, decisionId);
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
 
   @override
   Future<ProjectChatThread> getProjectChatThread(String projectId) async {
@@ -578,91 +837,162 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
   }
 
   @override
-  Future<String> translateChatMessage({required String projectId, required String threadId, required String messageId, required String targetLanguage}) async =>
-      throw UnsupportedError('Message translation is not available yet.');
-
-  @override
-  Future<String> polishDraftForContractor({required String projectId, required String draftText, required String sourceLanguage}) async =>
-      throw UnsupportedError('Draft polishing is not available yet.');
-
-  @override
-  Future<List<AppNotificationItem>> getNotifications({String? projectId, bool unreadOnly = false}) async {
-    if (projectId == null) return const [];
-    final snapshot = await _fetchWorkspaceSnapshot(projectId);
-    final raw = (snapshot['notifications'] as List? ?? const []).whereType<Map<String, dynamic>>();
-    return raw
-        .map((n) => AppNotificationItem(
-              id: n['id']?.toString() ?? '',
-              recipientId: n['recipientUserId']?.toString() ?? '',
-              projectId: projectId,
-              title: n['title']?.toString() ?? '',
-              message: n['body']?.toString() ?? '',
-              category: NotificationCategory.general,
-              createdAt: DateTime.tryParse(n['createdAt']?.toString() ?? '') ?? DateTime.now(),
-              isRead: n['isRead'] == true,
-              targetRoute: n['deepLinkRoute']?.toString() ?? '/workspace/$projectId',
-              targetType: NotificationTargetType.taskEvidence,
-            ))
-        .where((n) => !unreadOnly || !n.isRead)
-        .toList();
+  Future<String> translateChatMessage({required String projectId, required String threadId, required String messageId, required String targetLanguage}) async {
+    try {
+      final res = await _dio.post(
+        '${ApiEndpoints.apiVersion}/owner/projects/$projectId/chat/translate',
+        data: {'messageId': messageId, 'targetLocale': targetLanguage},
+      );
+      final data = Map<String, dynamic>.from(res.data as Map);
+      return data['translatedText']?.toString() ?? '';
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
   }
 
   @override
-  Future<void> markNotificationRead(String notificationId) async {}
+  Future<String> polishDraftForContractor({required String projectId, required String draftText, required String sourceLanguage}) async {
+    try {
+      final res = await _dio.post(
+        '${ApiEndpoints.apiVersion}/owner/projects/$projectId/chat/formalize',
+        data: {'draftText': draftText, 'targetLocale': sourceLanguage},
+      );
+      final data = Map<String, dynamic>.from(res.data as Map);
+      return data['formalizedText']?.toString() ?? draftText;
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
 
   @override
-  Future<void> markAllNotificationsRead({String? projectId}) async {}
+  Future<List<AppNotificationItem>> getNotifications({String? projectId, bool unreadOnly = false}) async {
+    try {
+      final res = await _dio.get(ApiEndpoints.ownerNotifications(projectId));
+      final raw = ((res.data as Map)['items'] as List? ?? const []).whereType<Map<String, dynamic>>();
+      return raw
+          .map(_mapAppNotification)
+          .where((n) => !unreadOnly || !n.isRead)
+          .toList();
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
+
+  @override
+  Future<void> markNotificationRead(String notificationId) async {
+    try {
+      await _dio.post('${ApiEndpoints.apiVersion}/owner/notifications/$notificationId/read');
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
+
+  @override
+  Future<void> markAllNotificationsRead({String? projectId}) async {
+    try {
+      await _dio.post(ApiEndpoints.ownerNotificationReadAll(projectId));
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
 
   @override
   Future<DeepLinkResolutionResult> validateAndResolveDeepLink({required String currentProjectId, required AppNotificationItem notification}) async {
-    return DeepLinkResolutionResult(
-      status: DeepLinkAccessStatus.authorized,
-      targetRoute: notification.targetRoute,
-    );
+    try {
+      final res = await _dio.get(
+        ApiEndpoints.ownerDeepLinkResolve(currentProjectId),
+        queryParameters: {'route': notification.targetRoute},
+      );
+      final data = Map<String, dynamic>.from(res.data as Map);
+      return DeepLinkResolutionResult(
+        status: DeepLinkAccessStatus.authorized,
+        targetRoute: data['resolvedRoute']?.toString() ?? notification.targetRoute,
+      );
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      if (status == 403 || status == 400) {
+        final msg = (e.response?.data is Map) ? (e.response?.data as Map)['error']?.toString() : null;
+        final wrongProject = (msg ?? '').toLowerCase().contains('cross-project');
+        return DeepLinkResolutionResult(
+          status: wrongProject ? DeepLinkAccessStatus.deniedWrongProject : DeepLinkAccessStatus.invalidDestination,
+          targetRoute: notification.targetRoute,
+          denialReason: msg ?? 'Deep link rejected by server.',
+        );
+      }
+      throw _mapError(e);
+    }
   }
 
   @override
   Future<DigitalHandoverPackage> getDigitalHandoverPackage(String projectId) async {
-    final snapshot = await _fetchWorkspaceSnapshot(projectId);
-    final h = snapshot['handover'] as Map<String, dynamic>?;
-    if (h == null) {
-      throw const NotFoundException('No digital handover package published yet.');
+    try {
+      final res = await _dio.get(ApiEndpoints.ownerHandover(projectId));
+      return _mapHandoverPackage(Map<String, dynamic>.from(res.data as Map), projectId);
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) {
+        throw const NotFoundException('No digital handover package published yet.');
+      }
+      throw _mapError(e);
     }
-    return DigitalHandoverPackage(
-      id: h['id']?.toString() ?? '',
-      projectId: projectId,
-      version: 1,
-      status: h['status'] == 'Accepted' ? HandoverStatus.acknowledged : HandoverStatus.published,
-      submissionDate: DateTime.tryParse(h['submittedAt']?.toString() ?? '') ?? DateTime.now(),
-      publishedAt: DateTime.tryParse(h['submittedAt']?.toString() ?? ''),
-      acknowledgedAt: DateTime.tryParse(h['acceptedByOwnerAt']?.toString() ?? ''),
-      title: 'Practical Completion & Handover Package',
-      dossierSummary: 'As-built drawings, COC & warranty dossier for $projectId.',
-      checklistItems: const [],
-      warrantyDocuments: const [],
-      asBuiltDrawings: const [],
-      operationManuals: const [],
-      outstandingDefects: const [],
-      isPublishedToOwner: true,
-    );
   }
 
   @override
-  Future<List<HandoverHistoryEvent>> getHandoverHistory(String projectId) async => const [];
+  Future<List<HandoverHistoryEvent>> getHandoverHistory(String projectId) async {
+    try {
+      final res = await _dio.get(ApiEndpoints.ownerHandoverEvents(projectId));
+      final raw = ((res.data as Map)['items'] as List? ?? const []).whereType<Map<String, dynamic>>();
+      return raw.map(HandoverHistoryEvent.fromJson).toList();
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) return const [];
+      throw _mapError(e);
+    }
+  }
 
   @override
   Future<DigitalHandoverPackage> acknowledgeHandoverPackage({required String projectId, required String packageId, required int expectedVersion, String? idempotencyKey}) async {
-    await _dio.post('${ApiEndpoints.apiVersion}/owner/projects/$projectId/handover/acknowledge');
-    return getDigitalHandoverPackage(projectId);
+    try {
+      await _dio.post('${ApiEndpoints.apiVersion}/owner/projects/$projectId/handover/acknowledge');
+      return getDigitalHandoverPackage(projectId);
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
   }
 
   @override
-  Future<DigitalHandoverPackage> returnHandoverForRectification({required String projectId, required String packageId, required int expectedVersion, required String reason, String? idempotencyKey}) =>
-      getDigitalHandoverPackage(projectId);
+  Future<DigitalHandoverPackage> returnHandoverForRectification({required String projectId, required String packageId, required int expectedVersion, required String reason, String? idempotencyKey}) async {
+    try {
+      final res = await _dio.post(
+        ApiEndpoints.ownerHandoverReturn(projectId),
+        data: {'returnReason': reason, 'reason': reason},
+      );
+      return _mapHandoverPackage(Map<String, dynamic>.from(res.data as Map), projectId);
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
 
   @override
-  Future<DigitalHandoverPackage> submitContractorReview({required String projectId, required String packageId, required int overallRating, int? punctualityRating, int? qualityRating, int? budgetRating, required String reviewComment}) =>
-      getDigitalHandoverPackage(projectId);
+  Future<DigitalHandoverPackage> submitContractorReview({required String projectId, required String packageId, required int overallRating, int? punctualityRating, int? qualityRating, int? budgetRating, required String reviewComment}) async {
+    try {
+      final res = await _dio.post(
+        ApiEndpoints.ownerReviews(projectId),
+        data: {
+          'overallRating': overallRating,
+          'punctualityRating': punctualityRating,
+          'qualityRating': qualityRating,
+          'budgetRating': budgetRating,
+          'comment': reviewComment,
+        },
+      );
+      final data = Map<String, dynamic>.from(res.data as Map);
+      if (data.containsKey('checklistItems')) {
+        return _mapHandoverPackage(data, projectId);
+      }
+      return getDigitalHandoverPackage(projectId);
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
 
   // Simulation hooks belong only in test doubles, never production HTTP repositories.
   @override
@@ -768,6 +1098,8 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
     final status = switch (statusStr) {
       'Approved' => ClaimStatus.approved,
       'Paid' => ClaimStatus.paidAcknowledged,
+      'PaidSent' => ClaimStatus.paidSent,
+      'ClarificationRequested' => ClaimStatus.clarificationRequested,
       'Rejected' => ClaimStatus.rejected,
       _ => ClaimStatus.submitted,
     };
@@ -782,6 +1114,7 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
       version: (c['rowVersion'] as num?)?.toInt() ?? 1,
       submittedAt: DateTime.tryParse(c['submittedAt']?.toString() ?? '') ?? DateTime.now(),
       supportingEvidenceTitle: c['claimType']?.toString() ?? 'Milestone Valuation',
+      rejectionReason: c['rejectionReason']?.toString(),
       plannedBaseCostCents: (c['baseAmountMinorUnits'] as num?)?.toInt(),
       variationExtraCostCents: (c['variationAmountMinorUnits'] as num?)?.toInt(),
       isOwnerEligibleToDecide: status == ClaimStatus.submitted,
@@ -807,27 +1140,148 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
   }
 
   ProjectVariation _mapVariation(Map<String, dynamic> v) {
-    final statusStr = v['status']?.toString() ?? 'PendingOwner';
+    final statusStr = (v['status']?.toString() ?? 'PendingOwner').toLowerCase();
     final status = switch (statusStr) {
-      'Approved' => VariationStatus.approved,
-      'Rejected' => VariationStatus.rejected,
+      'proposed' || 'draft' => VariationStatus.proposed,
+      'underreview' => VariationStatus.underReview,
+      'clarificationrequested' => VariationStatus.clarificationRequested,
+      'withdrawn' => VariationStatus.withdrawn,
+      'approved' => VariationStatus.approved,
+      'rejected' => VariationStatus.rejected,
+      'implementing' => VariationStatus.implementing,
+      'completed' => VariationStatus.completed,
       _ => VariationStatus.assessed,
     };
+    final initiatorRaw = (v['initiatorRole'] ?? v['initiator'] ?? 'Contractor').toString().toLowerCase();
     return ProjectVariation(
       id: v['id']?.toString() ?? '',
       projectId: v['projectId']?.toString() ?? '',
-      variationNumber: v['requestCode']?.toString() ?? '',
+      variationNumber: (v['requestCode'] ?? v['variationNumber'])?.toString() ?? '',
       title: v['title']?.toString() ?? '',
-      workItem: v['title']?.toString() ?? '',
+      workItem: (v['workItem'] ?? v['title'])?.toString() ?? '',
       description: v['description']?.toString() ?? '',
-      reason: v['description']?.toString() ?? '',
-      initiator: v['initiatorRole'] == 'Owner' ? VariationInitiator.owner : VariationInitiator.contractor,
+      reason: (v['reason'] ?? v['description'])?.toString() ?? '',
+      initiator: initiatorRaw == 'owner' ? VariationInitiator.owner : VariationInitiator.contractor,
       status: status,
-      version: (v['rowVersion'] as num?)?.toInt() ?? 1,
+      version: (v['rowVersion'] as num?)?.toInt() ?? (v['version'] as num?)?.toInt() ?? 1,
       createdAt: DateTime.tryParse(v['createdAt']?.toString() ?? '') ?? DateTime.now(),
       assessedCostImpactCents: (v['costImpactMinorUnits'] as num?)?.toInt(),
-      assessedScheduleDays: (v['timeImpactDays'] as num?)?.toInt(),
+      assessedScheduleDays: (v['timeImpactDays'] as num?)?.toInt() ?? (v['assessedScheduleDays'] as num?)?.toInt(),
+      ownerClarificationNotes: status == VariationStatus.clarificationRequested ? v['rejectionReason']?.toString() : null,
+      rejectionReason: status == VariationStatus.rejected ? v['rejectionReason']?.toString() : null,
       appliedToContract: v['appliedToContract'] == true,
+    );
+  }
+
+  DecisionStatus _mapDecisionStatus(String? raw) => switch ((raw ?? '').toLowerCase()) {
+        'selected' || 'approved' => DecisionStatus.approved,
+        'rejected' => DecisionStatus.rejected,
+        'paymentsent' => DecisionStatus.paymentSent,
+        'paidacknowledged' => DecisionStatus.paidAcknowledged,
+        _ => DecisionStatus.pending,
+      };
+
+  PublishedRevisionNotification _mapRevisionNotification(Map<String, dynamic> n) {
+    return PublishedRevisionNotification(
+      id: n['id']?.toString() ?? '',
+      projectId: n['projectId']?.toString() ?? '',
+      milestoneId: n['milestoneId']?.toString() ?? '',
+      taskId: n['taskId']?.toString() ?? '',
+      revisionNumber: (n['revisionNumber'] as num?)?.toInt() ?? 1,
+      title: n['title']?.toString() ?? '',
+      message: (n['message'] ?? n['body'])?.toString() ?? '',
+      createdAt: DateTime.tryParse(n['createdAt']?.toString() ?? '') ?? DateTime.now(),
+      isRead: n['isRead'] == true,
+      readAt: DateTime.tryParse(n['readAt']?.toString() ?? ''),
+    );
+  }
+
+  DocumentComment _mapDocumentComment(Map<String, dynamic> c) {
+    return DocumentComment(
+      id: c['id']?.toString() ?? '',
+      documentId: c['documentId']?.toString() ?? '',
+      revisionNumber: (c['revisionNumber'] as num?)?.toInt(),
+      authorName: c['authorName']?.toString() ?? 'Project Owner',
+      authorRole: c['authorRole']?.toString() ?? 'Project Owner',
+      comment: c['comment']?.toString() ?? '',
+      createdAt: DateTime.tryParse(c['createdAt']?.toString() ?? '') ?? DateTime.now(),
+      isOwner: c['isOwner'] != false,
+    );
+  }
+
+  AppNotificationItem _mapAppNotification(Map<String, dynamic> n) {
+    final rawCategory = (n['category']?.toString() ?? 'general').toLowerCase();
+    final category = NotificationCategory.values.firstWhere(
+      (c) => c.name.toLowerCase() == rawCategory,
+      orElse: () => NotificationCategory.general,
+    );
+    final rawTargetType = (n['targetType'] ?? n['sourceEntityType'] ?? 'taskEvidence').toString().toLowerCase();
+    final targetType = NotificationTargetType.values.firstWhere(
+      (t) => t.name.toLowerCase() == rawTargetType,
+      orElse: () => NotificationTargetType.taskEvidence,
+    );
+    final projectId = n['projectId']?.toString() ?? '';
+    return AppNotificationItem(
+      id: n['id']?.toString() ?? '',
+      recipientId: (n['recipientId'] ?? n['recipientUserId'])?.toString() ?? '',
+      projectId: projectId,
+      title: n['title']?.toString() ?? '',
+      message: (n['message'] ?? n['body'])?.toString() ?? '',
+      category: category,
+      createdAt: DateTime.tryParse(n['createdAt']?.toString() ?? '') ?? DateTime.now(),
+      isRead: n['isRead'] == true,
+      readAt: DateTime.tryParse(n['readAt']?.toString() ?? ''),
+      targetRoute: (n['targetRoute'] ?? n['deepLinkRoute'])?.toString() ?? '/workspace/$projectId/overview',
+      targetType: targetType,
+      targetId: (n['targetId'] ?? n['sourceEntityId'])?.toString(),
+    );
+  }
+
+  DigitalHandoverPackage _mapHandoverPackage(Map<String, dynamic> h, String projectId) {
+    final statusRaw = (h['status']?.toString() ?? 'published').toLowerCase();
+    final status = switch (statusRaw) {
+      'draft' => HandoverStatus.draft,
+      'returnedforcompletion' || 'returned' || 'returnedforrectification' => HandoverStatus.returnedForCompletion,
+      'acknowledged' || 'accepted' => HandoverStatus.acknowledged,
+      'completed' => HandoverStatus.completed,
+      _ => HandoverStatus.published,
+    };
+    return DigitalHandoverPackage(
+      id: h['id']?.toString() ?? '',
+      projectId: h['projectId']?.toString() ?? projectId,
+      version: (h['version'] as num?)?.toInt() ?? 1,
+      status: status,
+      submissionDate: DateTime.tryParse((h['submissionDate'] ?? h['submittedAt'])?.toString() ?? '') ?? DateTime.now(),
+      publishedAt: DateTime.tryParse((h['publishedAt'] ?? h['submittedAt'])?.toString() ?? ''),
+      acknowledgedAt: DateTime.tryParse((h['acknowledgedAt'] ?? h['acceptedByOwnerAt'])?.toString() ?? ''),
+      title: h['title']?.toString() ?? 'Practical Completion & Handover Package',
+      dossierSummary: h['dossierSummary']?.toString() ?? 'As-built drawings, COC & warranty dossier for $projectId.',
+      checklistItems: (h['checklistItems'] as List? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(HandoverChecklistItem.fromJson)
+          .toList(),
+      warrantyDocuments: (h['warrantyDocuments'] as List? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(HandoverDocument.fromJson)
+          .toList(),
+      asBuiltDrawings: (h['asBuiltDrawings'] as List? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(HandoverDocument.fromJson)
+          .toList(),
+      operationManuals: (h['operationManuals'] as List? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(HandoverDocument.fromJson)
+          .toList(),
+      outstandingDefects: (h['outstandingDefects'] as List? ?? const []).map((e) => e.toString()).toList(),
+      returnReason: h['returnReason']?.toString(),
+      returnedAt: DateTime.tryParse(h['returnedAt']?.toString() ?? ''),
+      ownerRating: (h['ownerRating'] as num?)?.toDouble(),
+      punctualityRating: (h['punctualityRating'] as num?)?.toInt(),
+      qualityRating: (h['qualityRating'] as num?)?.toInt(),
+      budgetRating: (h['budgetRating'] as num?)?.toInt(),
+      ownerReviewComment: h['ownerReviewComment']?.toString(),
+      isReviewVerifiedByPlatform: h['isReviewVerifiedByPlatform'] == true,
+      isPublishedToOwner: h['isPublishedToOwner'] != false,
     );
   }
 
