@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/routes/route_paths.dart';
 import '../../../core/localization/locale_provider.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../shared/theme/app_colors.dart';
 import '../../../shared/theme/app_typography.dart';
 import '../../../shared/widgets/app_background.dart';
@@ -58,6 +59,7 @@ class LanguageSelectionScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final selectedCode = ref.watch(localeNotifierProvider);
+    final l10n = AppLocalizations.of(context);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
@@ -94,7 +96,7 @@ class LanguageSelectionScreen extends ConsumerWidget {
                             color: Colors.white,
                             size: 22,
                           ),
-                          tooltip: 'Back',
+                          tooltip: l10n?.backTooltip ?? 'Back',
                           onPressed: () {
                             if (context.canPop()) {
                               context.pop();
@@ -132,18 +134,18 @@ class LanguageSelectionScreen extends ConsumerWidget {
                               color: Colors.white.withValues(alpha: 0.2),
                             ),
                           ),
-                          child: const Row(
+                          child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(
+                              const Icon(
                                 Icons.translate_rounded,
                                 size: 13,
                                 color: AppColors.primary,
                               ),
-                              SizedBox(width: 5),
+                              const SizedBox(width: 5),
                               Text(
-                                'Language',
-                                style: TextStyle(
+                                l10n?.languageSelectionBadge ?? 'Language',
+                                style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: AppTypography.fontSizeBadge,
                                   fontWeight: FontWeight.w600,
@@ -166,9 +168,9 @@ class LanguageSelectionScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Text(
-                          'PREFERRED LANGUAGE',
-                          style: TextStyle(
+                        Text(
+                          l10n?.preferredLanguageEyebrow ?? 'PREFERRED LANGUAGE',
+                          style: const TextStyle(
                             fontSize: AppTypography.fontSizeCaption,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 1.3,
@@ -176,9 +178,10 @@ class LanguageSelectionScreen extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
-                          'Select Your Language',
-                          style: TextStyle(
+                        Text(
+                          l10n?.selectYourLanguageTitle ??
+                              'Select Your Language',
+                          style: const TextStyle(
                             fontSize: AppTypography.fontSizeMainHeading,
                             fontWeight: FontWeight.w800,
                             color: AppColors.navy,
@@ -186,9 +189,10 @@ class LanguageSelectionScreen extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
-                          'Choose how BuildZync communicates across tenders, milestones, and site approvals.',
-                          style: TextStyle(
+                        Text(
+                          l10n?.selectYourLanguageSubtitle ??
+                              'Choose how BuildZync communicates across tenders, milestones, and site approvals.',
+                          style: const TextStyle(
                             fontSize: AppTypography.fontSizeSecondaryBody,
                             color: AppColors.textSecondary,
                             height: 1.4,
@@ -319,7 +323,7 @@ class LanguageSelectionScreen extends ConsumerWidget {
                         // Continue Button
                         BuildZyncButton(
                           key: const Key('btn_language_continue'),
-                          text: 'Continue',
+                          text: l10n?.continueButton ?? 'Continue',
                           icon: Icons.arrow_forward_rounded,
                           onPressed: () {
                             if (context.canPop()) {
