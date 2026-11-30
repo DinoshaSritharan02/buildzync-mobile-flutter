@@ -22,6 +22,8 @@ abstract final class ApiEndpoints {
   // Owner Projects & Drafts (Dev1)
   static const String ownerProjects = '$apiVersion/owner/projects';
   static String ownerProject(String projectId) => '$apiVersion/owner/projects/$projectId';
+  static String ownerProjectAttachments(String projectId) =>
+      '$apiVersion/owner/projects/$projectId/attachments';
   static const String presignFileUpload = '$apiVersion/files/presign-upload';
   static String ownerProjectTenders(String projectId) => '$apiVersion/owner/projects/$projectId/tenders';
   static String ownerProjectBids(String projectId, String tenderId) =>

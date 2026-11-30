@@ -33,7 +33,7 @@ class _CreateProjectFinanceScreenState
   late final TextEditingController _budgetController;
   late final TextEditingController _durationController;
 
-  bool _discloseBudget = true;
+  bool _discloseBudget = false;
   int _selectedDurationMonths = 12;
   int _currentBudgetMinorUnits = 0;
   bool _initialized = false;
@@ -63,7 +63,7 @@ class _CreateProjectFinanceScreenState
     _selectedDurationMonths = draft.durationMonths;
     _durationController.text = _selectedDurationMonths.toString();
 
-    _discloseBudget = draft.targetBudgetDisclosed;
+    _discloseBudget = false;
   }
 
   void _updateBudgetFromText(String text) {
@@ -90,29 +90,6 @@ class _CreateProjectFinanceScreenState
     ref
         .read(currentDraftNotifierProvider(widget.projectId).notifier)
         .updateDurationMonths(months);
-  }
-
-  Future<void> _handleSaveDraft() async {
-    final notifier =
-        ref.read(currentDraftNotifierProvider(widget.projectId).notifier);
-    notifier.updateBudget(_currentBudgetMinorUnits);
-    notifier.updateBudgetDisclosure(_discloseBudget);
-    notifier.updateDurationMonths(_selectedDurationMonths);
-
-    final success = await notifier.saveDraft();
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            success
-                ? 'Project draft saved successfully'
-                : 'Failed to save project draft',
-          ),
-          backgroundColor:
-              success ? AppColors.success : AppColors.error,
-        ),
-      );
-    }
   }
 
   void _handleReviewReadiness() {
@@ -275,7 +252,7 @@ class _CreateProjectFinanceScreenState
                           child: SwitchListTile(
                             contentPadding: EdgeInsets.zero,
                             title: Text(
-                              'Disclose Target Budget to Contractors',
+                              'Budget stays private',
                               style: TextStyle(
                                 fontFamily: AppTypography.fontFamily,
                                 fontSize: AppTypography.fontSizeSecondaryBody,
@@ -284,7 +261,7 @@ class _CreateProjectFinanceScreenState
                               ),
                             ),
                             subtitle: const Text(
-                              'When enabled, invited contractors see your target budget envelope to prepare aligned BOQ pricing.',
+                              'Contractors submit sealed bids without seeing your target budget.',
                               style: TextStyle(
                                 fontSize: AppTypography.fontSizeCaption,
                                 color: AppColors.textSecondary,
@@ -292,14 +269,7 @@ class _CreateProjectFinanceScreenState
                             ),
                             activeThumbColor: AppColors.primary,
                             value: _discloseBudget,
-                            onChanged: (val) {
-                              setState(() => _discloseBudget = val);
-                              ref
-                                  .read(currentDraftNotifierProvider(
-                                          widget.projectId)
-                                      .notifier)
-                                  .updateBudgetDisclosure(val);
-                            },
+                            onChanged: null,
                           ),
                         ),
                       ),
