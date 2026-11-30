@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/routes/route_paths.dart';
 import '../../../core/errors/exceptions.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../shared/theme/app_colors.dart';
 import '../../../shared/widgets/app_background.dart';
 import '../../../shared/widgets/buildzync_button.dart';
@@ -50,9 +51,29 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
     );
   }
 
+  String _localizedProjectStatus(AppLocalizations? l10n, String status) {
+    switch (status.toUpperCase()) {
+      case 'ACTIVE':
+        return l10n?.myProjectsStatusActive ?? 'Active';
+      case 'HANDOVER':
+        return l10n?.myProjectsStatusHandover ?? 'Handover';
+      case 'TENDER':
+        return l10n?.myProjectsStatusTender ?? 'Tender';
+      case 'AGREEMENT_PENDING':
+        return l10n?.myProjectsStatusAgreementPending ?? 'Agreement Pending';
+      case 'COMPLETED':
+        return l10n?.myProjectsStatusCompleted ?? 'Completed';
+      case 'DRAFT':
+        return l10n?.myProjectsStatusDraft ?? 'Draft';
+      default:
+        return status;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authNotifierProvider);
+    final l10n = AppLocalizations.of(context);
 
     // GUEST AUTH GATE: Guest users have no private projects (OWN-UC-001)
     if (authState.isGuest) {
@@ -88,10 +109,10 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                           ),
                         ),
                         const SizedBox(height: 20),
-                        const Text(
-                          'Sign In to View Your Projects',
+                        Text(
+                          l10n?.myProjectsGuestTitle ?? 'Sign In to View Your Projects',
                           textAlign: TextAlign.center,
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 21,
                             fontWeight: FontWeight.w800,
                             color: AppColors.navy,
@@ -99,10 +120,11 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                           ),
                         ),
                         const SizedBox(height: 10),
-                        const Text(
-                          'Project workspaces, milestones, financial claims, and approved variations are private to registered project owners.',
+                        Text(
+                          l10n?.myProjectsGuestDescription ??
+                              'Project workspaces, milestones, financial claims, and approved variations are private to registered project owners.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 13.5,
                             color: AppColors.textSecondary,
                             height: 1.4,
@@ -110,7 +132,7 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                         ),
                         const SizedBox(height: 24),
                         BuildZyncButton(
-                          text: 'Sign In to Your Account',
+                          text: l10n?.myProjectsGuestSignInButton ?? 'Sign In to Your Account',
                           icon: Icons.login_rounded,
                           onPressed: () {
                             context.push(RoutePaths.auth);
@@ -118,7 +140,7 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                         ),
                         const SizedBox(height: 12),
                         BuildZyncButton(
-                          text: 'Create a Free Account',
+                          text: l10n?.myProjectsGuestCreateAccountButton ?? 'Create a Free Account',
                           icon: Icons.person_add_outlined,
                           isOutlined: true,
                           onPressed: () {
@@ -129,9 +151,10 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                         TextButton.icon(
                           onPressed: () => context.go(RoutePaths.contractorDirectory),
                           icon: const Icon(Icons.explore_outlined, size: 18, color: AppColors.primary),
-                          label: const Text(
-                            'Browse Public Contractor Directory',
-                            style: TextStyle(
+                          label: Text(
+                            l10n?.myProjectsGuestBrowseDirectoryButton ?? 'Browse Public Contractor Directory',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
                               color: AppColors.primary,
                               fontWeight: FontWeight.w600,
                             ),
@@ -189,9 +212,9 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                                 color: AppColors.primaryLight,
                                 borderRadius: BorderRadius.circular(6),
                               ),
-                              child: const Text(
-                                'PORTFOLIO DASHBOARD',
-                                style: TextStyle(
+                              child: Text(
+                                l10n?.myProjectsEyebrow ?? 'PORTFOLIO DASHBOARD',
+                                style: const TextStyle(
                                   fontSize: 10.5,
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.primary,
@@ -202,9 +225,9 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                               ),
                             ),
                             const SizedBox(height: 4),
-                            const Text(
-                              'My Projects',
-                              style: TextStyle(
+                            Text(
+                              l10n?.myProjectsTitle ?? 'My Projects',
+                              style: const TextStyle(
                                 fontSize: 24,
                                 fontWeight: FontWeight.w800,
                                 color: AppColors.navy,
@@ -218,7 +241,7 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                       ),
                       const SizedBox(width: 10),
                       BuildZyncButton(
-                        text: 'New Project',
+                        text: l10n?.myProjectsNewProjectButton ?? 'New Project',
                         icon: Icons.add,
                         height: 38,
                         shrinkWrap: true,
@@ -263,11 +286,11 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                       isScrollable: true,
                       tabAlignment: TabAlignment.start,
                       tabs: [
-                        Tab(text: 'Active (${activeList.length})'),
-                        const Tab(text: 'Direct Requests (0)'),
-                        Tab(text: 'Tendering (${tenderList.length})'),
-                        Tab(text: 'Drafts (${drafts.length})'),
-                        Tab(text: 'Done (${completedList.length})'),
+                        Tab(text: l10n?.myProjectsTabActive(activeList.length) ?? 'Active (${activeList.length})'),
+                        Tab(text: l10n?.myProjectsTabDirectRequests(0) ?? 'Direct Requests (0)'),
+                        Tab(text: l10n?.myProjectsTabTendering(tenderList.length) ?? 'Tendering (${tenderList.length})'),
+                        Tab(text: l10n?.myProjectsTabDrafts(drafts.length) ?? 'Drafts (${drafts.length})'),
+                        Tab(text: l10n?.myProjectsTabDone(completedList.length) ?? 'Done (${completedList.length})'),
                       ],
                     ),
                   ),
@@ -288,9 +311,10 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                         : activeList.isEmpty
                             ? _buildEmptyStateView(
                                 icon: Icons.home_work_outlined,
-                                title: 'No Active Projects',
-                                description: 'Projects move here once a quotation agreement is activated.',
-                                actionLabel: 'Start Draft',
+                                title: l10n?.myProjectsActiveEmptyTitle ?? 'No Active Projects',
+                                description: l10n?.myProjectsActiveEmptyDescription ??
+                                    'Projects move here once a quotation agreement is activated.',
+                                actionLabel: l10n?.myProjectsStartDraftButton ?? 'Start Draft',
                                 onAction: () => _createNewDraft(context),
                               )
                             : ListView.separated(
@@ -303,18 +327,20 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                   // Tab 2: Direct Requests
                   _buildEmptyStateView(
                     icon: Icons.folder_open_rounded,
-                    title: 'No Direct Requests',
-                    description: 'No direct contractor quote requests pending.',
-                    actionLabel: 'Explore Contractors',
+                    title: l10n?.myProjectsDirectRequestsEmptyTitle ?? 'No Direct Requests',
+                    description: l10n?.myProjectsDirectRequestsEmptyDescription ??
+                        'No direct contractor quote requests pending.',
+                    actionLabel: l10n?.welcomeExploreContractorsButton ?? 'Explore Contractors',
                     onAction: () => context.go(RoutePaths.contractorDirectory),
                   ),
                   // Tab 3: Tendering
                   tenderList.isEmpty
                       ? _buildEmptyStateView(
                           icon: Icons.gavel_rounded,
-                          title: 'No Projects Found',
-                          description: 'No projects currently in open tendering.',
-                          actionLabel: 'Browse Directory',
+                          title: l10n?.myProjectsTenderingEmptyTitle ?? 'No Projects Found',
+                          description: l10n?.myProjectsTenderingEmptyDescription ??
+                              'No projects currently in open tendering.',
+                          actionLabel: l10n?.myProjectsBrowseDirectoryButton ?? 'Browse Directory',
                           onAction: () => context.go(RoutePaths.contractorDirectory),
                         )
                       : ListView.separated(
@@ -331,9 +357,10 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                         if (draftList.isEmpty) {
                           return _buildEmptyStateView(
                             icon: Icons.folder_open_rounded,
-                            title: 'No Saved Drafts',
-                            description: 'No draft projects saved. Start your project with AI scope assistance.',
-                            actionLabel: 'Start Draft',
+                            title: l10n?.myProjectsDraftsEmptyTitle ?? 'No Saved Drafts',
+                            description: l10n?.myProjectsDraftsEmptyDescription ??
+                                'No draft projects saved. Start your project with AI scope assistance.',
+                            actionLabel: l10n?.myProjectsStartDraftButton ?? 'Start Draft',
                             onAction: () => _createNewDraft(context),
                           );
                         }
@@ -361,9 +388,10 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                                 color: AppColors.textMuted,
                               ),
                               const SizedBox(height: 12),
-                              const Text(
-                                'Could Not Load Drafts',
-                                style: TextStyle(
+                              Text(
+                                l10n?.myProjectsDraftsErrorTitle ?? 'Could Not Load Drafts',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 16,
                                   color: AppColors.navy,
@@ -373,7 +401,7 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                               Text(
                                 formatBuildZyncErrorMessage(
                                   err,
-                                  fallback:
+                                  fallback: l10n?.myProjectsDraftsErrorFallback ??
                                       'Unable to load your saved drafts right now.',
                                 ),
                                 textAlign: TextAlign.center,
@@ -388,7 +416,7 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                                     .read(ownerDraftsListProvider.notifier)
                                     .refresh(),
                                 icon: const Icon(Icons.refresh, size: 16),
-                                label: const Text('Retry'),
+                                label: Text(l10n?.myProjectsRetryButton ?? 'Retry'),
                               ),
                             ],
                           ),
@@ -399,8 +427,9 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                   // Tab 5: Done
                   _buildEmptyStateView(
                     icon: Icons.check_circle_outline_rounded,
-                    title: 'No Completed Projects',
-                    description: 'No completed or handed over projects.',
+                    title: l10n?.myProjectsDoneEmptyTitle ?? 'No Completed Projects',
+                    description: l10n?.myProjectsDoneEmptyDescription ??
+                        'No completed or handed over projects.',
                   ),
                 ],
               ),
@@ -412,6 +441,9 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
   }
 
   Widget _buildActiveProjectCard(BuildContext context, ActiveProjectModel proj) {
+    final l10n = AppLocalizations.of(context);
+    final resolvedStatus = proj.status.isNotEmpty ? proj.status : 'ACTIVE';
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -471,7 +503,11 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
-                              const StatusBadge(status: 'ACTIVE'),
+                              const SizedBox(width: 8),
+                              StatusBadge(
+                                status: resolvedStatus,
+                                label: _localizedProjectStatus(l10n, resolvedStatus),
+                              ),
                             ],
                           ),
                           const SizedBox(height: 4),
@@ -485,7 +521,8 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                               const SizedBox(width: 3),
                               Expanded(
                                 child: Text(
-                                  '${proj.siteLocation} · Villa',
+                                  l10n?.myProjectsLocationWithDefaultType(proj.siteLocation) ??
+                                      '${proj.siteLocation} · Villa',
                                   style: const TextStyle(
                                     color: AppColors.textSecondary,
                                     fontSize: 12,
@@ -564,19 +601,19 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                         ),
                       ),
                       const SizedBox(width: 8),
-                      const Row(
+                      Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            'Open Workspace',
-                            style: TextStyle(
+                            l10n?.myProjectsOpenWorkspaceAction ?? 'Open Workspace',
+                            style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                               color: AppColors.primary,
                             ),
                           ),
-                          SizedBox(width: 3),
-                          Icon(
+                          const SizedBox(width: 3),
+                          const Icon(
                             Icons.arrow_forward_ios_rounded,
                             size: 11,
                             color: AppColors.primary,
@@ -595,6 +632,9 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
   }
 
   Widget _buildDraftCard(BuildContext context, ProjectDraft draft) {
+    final l10n = AppLocalizations.of(context);
+    final formattedBudget = Formatters.formatLkr(draft.budgetMinorUnits ?? 0);
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -643,7 +683,9 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                             children: [
                               Expanded(
                                 child: Text(
-                                  draft.title.isEmpty ? 'Untitled Draft Project' : draft.title,
+                                  draft.title.isEmpty
+                                      ? (l10n?.myProjectsUntitledDraft ?? 'Untitled Draft Project')
+                                      : draft.title,
                                   style: const TextStyle(
                                     fontSize: 17,
                                     fontWeight: FontWeight.w800,
@@ -654,7 +696,11 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
-                              const StatusBadge(status: 'DRAFT'),
+                              const SizedBox(width: 8),
+                              StatusBadge(
+                                status: 'DRAFT',
+                                label: _localizedProjectStatus(l10n, 'DRAFT'),
+                              ),
                             ],
                           ),
                           const SizedBox(height: 4),
@@ -683,7 +729,11 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                           const SizedBox(height: 6),
                           Text(
                             draft.scopeDescription.isEmpty
-                                ? 'Target Budget: ${Formatters.formatLkr(draft.budgetMinorUnits ?? 0)} · Duration: ${draft.durationMonths} Mos'
+                                ? (l10n?.myProjectsDraftBudgetDuration(
+                                        formattedBudget,
+                                        draft.durationMonths,
+                                      ) ??
+                                      'Target Budget: $formattedBudget · Duration: ${draft.durationMonths} Mos')
                                 : draft.scopeDescription,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -706,74 +756,85 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: const Color(0xFFE2E8F0)),
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.edit_note_rounded,
-                            size: 16,
-                            color: AppColors.primary,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            'Est: ${Formatters.formatLkr(draft.budgetMinorUnits ?? 0)}',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.navy,
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.edit_note_rounded,
+                              size: 16,
+                              color: AppColors.primary,
                             ),
-                          ),
-                        ],
-                      ),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          TextButton(
-                            style: TextButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                              minimumSize: Size.zero,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            ),
-                            onPressed: () {
-                              context.push(
-                                RoutePaths.projectIntakeBasic.replaceFirst(':projectId', draft.id),
-                              );
-                            },
-                            child: const Text(
-                              'Edit',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                'Continue Setup',
-                                style: TextStyle(
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                l10n?.myProjectsEstimatedBudget(formattedBudget) ?? 'Est: $formattedBudget',
+                                style: const TextStyle(
                                   fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.navy,
                                 ),
                               ),
-                              SizedBox(width: 3),
-                              Icon(
-                                Icons.arrow_forward_ios_rounded,
-                                size: 11,
-                                color: AppColors.primary,
+                            ),
+                          ],
+                        ),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            TextButton(
+                              style: TextButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ],
+                              onPressed: () {
+                                context.push(
+                                  RoutePaths.projectIntakeBasic.replaceFirst(':projectId', draft.id),
+                                );
+                              },
+                              child: Text(
+                                l10n?.myProjectsEditAction ?? 'Edit',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    l10n?.myProjectsContinueSetupAction ?? 'Continue Setup',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 3),
+                                const Icon(
+                                  Icons.arrow_forward_ios_rounded,
+                                  size: 11,
+                                  color: AppColors.primary,
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],

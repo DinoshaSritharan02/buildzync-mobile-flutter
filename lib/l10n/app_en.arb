@@ -75,5 +75,212 @@
   "welcomeCreateAccountLink": "Create an account",
   "@welcomeCreateAccountLink": {
     "description": "Actionable link text to open account registration on the Welcome Screen"
+  },
+  "myProjectsGuestTitle": "Sign In to View Your Projects",
+  "@myProjectsGuestTitle": {
+    "description": "Heading on the guest authentication gate card in My Projects"
+  },
+  "myProjectsGuestDescription": "Project workspaces, milestones, financial claims, and approved variations are private to registered project owners.",
+  "@myProjectsGuestDescription": {
+    "description": "Explanation shown to guest users on the My Projects screen"
+  },
+  "myProjectsGuestSignInButton": "Sign In to Your Account",
+  "@myProjectsGuestSignInButton": {
+    "description": "Primary sign-in button label on the My Projects guest gate"
+  },
+  "myProjectsGuestCreateAccountButton": "Create a Free Account",
+  "@myProjectsGuestCreateAccountButton": {
+    "description": "Secondary registration button label on the My Projects guest gate"
+  },
+  "myProjectsGuestBrowseDirectoryButton": "Browse Public Contractor Directory",
+  "@myProjectsGuestBrowseDirectoryButton": {
+    "description": "Text button label to browse contractors from the My Projects guest gate"
+  },
+  "myProjectsEyebrow": "PORTFOLIO DASHBOARD",
+  "@myProjectsEyebrow": {
+    "description": "Uppercase eyebrow badge above the My Projects title"
+  },
+  "myProjectsTitle": "My Projects",
+  "@myProjectsTitle": {
+    "description": "Main title of the My Projects screen"
+  },
+  "myProjectsNewProjectButton": "New Project",
+  "@myProjectsNewProjectButton": {
+    "description": "Button label to start a new project draft in My Projects"
+  },
+  "myProjectsTabActive": "Active ({count})",
+  "@myProjectsTabActive": {
+    "description": "Tab label for active projects with count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "myProjectsTabDirectRequests": "Direct Requests ({count})",
+  "@myProjectsTabDirectRequests": {
+    "description": "Tab label for direct contractor quote requests with count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "myProjectsTabTendering": "Tendering ({count})",
+  "@myProjectsTabTendering": {
+    "description": "Tab label for tendering projects with count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "myProjectsTabDrafts": "Drafts ({count})",
+  "@myProjectsTabDrafts": {
+    "description": "Tab label for draft projects with count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "myProjectsTabDone": "Done ({count})",
+  "@myProjectsTabDone": {
+    "description": "Tab label for completed projects with count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "myProjectsActiveEmptyTitle": "No Active Projects",
+  "@myProjectsActiveEmptyTitle": {
+    "description": "Empty state heading for Active Projects tab"
+  },
+  "myProjectsActiveEmptyDescription": "Projects move here once a quotation agreement is activated.",
+  "@myProjectsActiveEmptyDescription": {
+    "description": "Empty state description for Active Projects tab"
+  },
+  "myProjectsStartDraftButton": "Start Draft",
+  "@myProjectsStartDraftButton": {
+    "description": "Action button label to create a new draft from empty state"
+  },
+  "myProjectsDirectRequestsEmptyTitle": "No Direct Requests",
+  "@myProjectsDirectRequestsEmptyTitle": {
+    "description": "Empty state heading for Direct Requests tab"
+  },
+  "myProjectsDirectRequestsEmptyDescription": "No direct contractor quote requests pending.",
+  "@myProjectsDirectRequestsEmptyDescription": {
+    "description": "Empty state description for Direct Requests tab"
+  },
+  "myProjectsTenderingEmptyTitle": "No Projects Found",
+  "@myProjectsTenderingEmptyTitle": {
+    "description": "Empty state heading for Tendering tab"
+  },
+  "myProjectsTenderingEmptyDescription": "No projects currently in open tendering.",
+  "@myProjectsTenderingEmptyDescription": {
+    "description": "Empty state description for Tendering tab"
+  },
+  "myProjectsBrowseDirectoryButton": "Browse Directory",
+  "@myProjectsBrowseDirectoryButton": {
+    "description": "Action button label to browse contractors from Tendering empty state"
+  },
+  "myProjectsDraftsEmptyTitle": "No Saved Drafts",
+  "@myProjectsDraftsEmptyTitle": {
+    "description": "Empty state heading for Drafts tab"
+  },
+  "myProjectsDraftsEmptyDescription": "No draft projects saved. Start your project with AI scope assistance.",
+  "@myProjectsDraftsEmptyDescription": {
+    "description": "Empty state description for Drafts tab"
+  },
+  "myProjectsDraftsErrorTitle": "Could Not Load Drafts",
+  "@myProjectsDraftsErrorTitle": {
+    "description": "Error heading when loading saved drafts fails"
+  },
+  "myProjectsDraftsErrorFallback": "Unable to load your saved drafts right now.",
+  "@myProjectsDraftsErrorFallback": {
+    "description": "Fallback error message when loading saved drafts fails"
+  },
+  "myProjectsRetryButton": "Retry",
+  "@myProjectsRetryButton": {
+    "description": "Retry button label in My Projects error view"
+  },
+  "myProjectsDoneEmptyTitle": "No Completed Projects",
+  "@myProjectsDoneEmptyTitle": {
+    "description": "Empty state heading for Done tab"
+  },
+  "myProjectsDoneEmptyDescription": "No completed or handed over projects.",
+  "@myProjectsDoneEmptyDescription": {
+    "description": "Empty state description for Done tab"
+  },
+  "myProjectsLocationWithDefaultType": "{location} · Villa",
+  "@myProjectsLocationWithDefaultType": {
+    "description": "Project site location paired with default Villa building type",
+    "placeholders": {
+      "location": {
+        "type": "String"
+      }
+    }
+  },
+  "myProjectsOpenWorkspaceAction": "Open Workspace",
+  "@myProjectsOpenWorkspaceAction": {
+    "description": "Action link text on an active or tendering project card"
+  },
+  "myProjectsUntitledDraft": "Untitled Draft Project",
+  "@myProjectsUntitledDraft": {
+    "description": "Fallback title when a saved project draft has no title"
+  },
+  "myProjectsDraftBudgetDuration": "Target Budget: {budget} · Duration: {months} Mos",
+  "@myProjectsDraftBudgetDuration": {
+    "description": "Fallback description on a draft card showing LKR budget and duration in months",
+    "placeholders": {
+      "budget": {
+        "type": "String"
+      },
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "myProjectsEstimatedBudget": "Est: {budget}",
+  "@myProjectsEstimatedBudget": {
+    "description": "Compact estimated LKR budget label on a draft card footer",
+    "placeholders": {
+      "budget": {
+        "type": "String"
+      }
+    }
+  },
+  "myProjectsEditAction": "Edit",
+  "@myProjectsEditAction": {
+    "description": "Text button label to edit a saved draft project"
+  },
+  "myProjectsContinueSetupAction": "Continue Setup",
+  "@myProjectsContinueSetupAction": {
+    "description": "Action link text to resume setup on a draft project card"
+  },
+  "myProjectsStatusActive": "Active",
+  "@myProjectsStatusActive": {
+    "description": "Localized status badge label for ACTIVE projects"
+  },
+  "myProjectsStatusHandover": "Handover",
+  "@myProjectsStatusHandover": {
+    "description": "Localized status badge label for HANDOVER projects"
+  },
+  "myProjectsStatusTender": "Tender",
+  "@myProjectsStatusTender": {
+    "description": "Localized status badge label for TENDER projects"
+  },
+  "myProjectsStatusAgreementPending": "Agreement Pending",
+  "@myProjectsStatusAgreementPending": {
+    "description": "Localized status badge label for AGREEMENT_PENDING projects"
+  },
+  "myProjectsStatusCompleted": "Completed",
+  "@myProjectsStatusCompleted": {
+    "description": "Localized status badge label for COMPLETED projects"
+  },
+  "myProjectsStatusDraft": "Draft",
+  "@myProjectsStatusDraft": {
+    "description": "Localized status badge label for DRAFT projects"
   }
 }
