@@ -17,10 +17,7 @@ void main() {
       addTearDown(container.dispose);
       final dio = container.read(dioProvider);
 
-      final expectedBaseUrl =
-          !kIsWeb && defaultTargetPlatform == TargetPlatform.android
-              ? 'http://10.0.2.2:5090'
-              : 'http://localhost:5090';
+      final expectedBaseUrl = ApiEndpoints.defaultBaseUrl;
       expect(dio.options.baseUrl, expectedBaseUrl);
       expect(dio.options.connectTimeout, const Duration(seconds: 15));
       expect(dio.options.headers['Accept'], 'application/json');
