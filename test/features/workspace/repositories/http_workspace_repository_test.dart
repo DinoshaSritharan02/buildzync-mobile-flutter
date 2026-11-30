@@ -334,6 +334,382 @@ void main() {
         throwsA(isA<NotFoundException>()),
       );
     });
+
+    group('M5 Field-to-Owner Inspection & Quality Sign-Off (M5-13)', () {
+      final sampleProgressPayload = {
+        'projectId': 'proj-active-001',
+        'milestones': [
+          {
+            'milestoneId': 'ms-01',
+            'milestoneName': 'Earthwork & Foundation',
+            'tasks': [
+              {
+                'taskId': 'task-01',
+                'title': 'Excavation & Shoring',
+                'description': 'Excavate foundation trench to 1.5m depth',
+                'status': 'Accepted',
+                'completionPct': 100,
+                'published_to_owner': true,
+                'ownerAccepted': true,
+                'ownerIssueStatus': 'None',
+                'evidencePhotos': ['/v1/owner/projects/proj-active-001/tasks/task-01/evidence/ev-1/preview'],
+                'version': 2
+              }
+            ]
+          }
+        ]
+      };
+
+      test('acceptTaskWork sends POST to /tasks/{taskId}/accept and returns updated task', () async {
+        String? capturedPath;
+        String? capturedMethod;
+        Map<String, dynamic>? capturedBody;
+
+        dio.httpClientAdapter = MockDioAdapter((options) async {
+          if (options.method == 'POST' && options.path.contains('/accept')) {
+            capturedPath = options.path;
+            capturedMethod = options.method;
+            capturedBody = options.data as Map<String, dynamic>?;
+
+            return ResponseBody.fromString(
+              jsonEncode({'id': 'task-01', 'ownerAccepted': true, 'version': 2}),
+              200,
+              headers: {Headers.contentTypeHeader: [Headers.jsonContentType]},
+            );
+          } else {
+            return ResponseBody.fromString(
+              jsonEncode(sampleProgressPayload),
+              200,
+              headers: {Headers.contentTypeHeader: [Headers.jsonContentType]},
+            );
+          }
+        });
+
+        final repository = HttpWorkspaceRepository(
+          dio: dio,
+          storageService: storageService,
+        );
+
+        final task = await repository.acceptTaskWork(
+          projectId: 'proj-active-001',
+          milestoneId: 'ms-01',
+          taskId: 'task-01',
+          version: 1,
+        );
+
+        expect(capturedMethod, 'POST');
+        expect(capturedPath, '/v1/owner/projects/proj-active-001/tasks/task-01/accept');
+        expect(capturedBody?['version'], 1);
+        expect(task.title, 'Excavation & Shoring');
+        expect(task.ownerAccepted, isTrue);
+      });
+
+      test('flagTaskIssue sends POST to /tasks/{taskId}/flag-issue with mandatory issueNote and version', () async {
+        String? capturedPath;
+        String? capturedMethod;
+        Map<String, dynamic>? capturedBody;
+
+        dio.httpClientAdapter = MockDioAdapter((options) async {
+          if (options.method == 'POST' && options.path.contains('/flag-issue')) {
+            capturedPath = options.path;
+            capturedMethod = options.method;
+            capturedBody = options.data as Map<String, dynamic>?;
+
+            return ResponseBody.fromString(
+              jsonEncode({'id': 'task-01', 'ownerIssueStatus': 'Flagged', 'version': 2}),
+              200,
+              headers: {Headers.contentTypeHeader: [Headers.jsonContentType]},
+            );
+          } else {
+            return ResponseBody.fromString(
+              jsonEncode(sampleProgressPayload),
+              200,
+              headers: {Headers.contentTypeHeader: [Headers.jsonContentType]},
+            );
+          }
+        });
+
+        final repository = HttpWorkspaceRepository(
+          dio: dio,
+          storageService: storageService,
+        );
+
+        final task = await repository.flagTaskIssue(
+          projectId: 'proj-active-001',
+          milestoneId: 'ms-01',
+          taskId: 'task-01',
+          version: 1,
+          issueTitle: 'Shoring gap observed',
+          issueNote: 'North trench wall missing timber shoring per structural spec',
+        );
+
+        expect(capturedMethod, 'POST');
+        expect(capturedPath, '/v1/owner/projects/proj-active-001/tasks/task-01/flag-issue');
+        expect(capturedBody?['version'], 1);
+        expect(capturedBody?['issueTitle'], 'Shoring gap observed');
+        expect(capturedBody?['issueNote'], 'North trench wall missing timber shoring per structural spec');
+        expect(task.id, 'task-01');
+      });
+
+      test('acceptMilestoneQuality sends POST to /milestones/{milestoneId}/accept-quality', () async {
+        String? capturedPath;
+        String? capturedMethod;
+
+        dio.httpClientAdapter = MockDioAdapter((options) async {
+          if (options.method == 'POST' && options.path.contains('/accept-quality')) {
+            capturedPath = options.path;
+            capturedMethod = options.method;
+            return ResponseBody.fromString(
+              jsonEncode({'id': 'ms-01', 'status': 'Accepted'}),
+              200,
+              headers: {Headers.contentTypeHeader: [Headers.jsonContentType]},
+            );
+          } else {
+            return ResponseBody.fromString(
+              jsonEncode(sampleProgressPayload),
+              200,
+              headers: {Headers.contentTypeHeader: [Headers.jsonContentType]},
+            );
+          }
+        });
+
+        final repository = HttpWorkspaceRepository(
+          dio: dio,
+          storageService: storageService,
+        );
+
+        final milestone = await repository.acceptMilestoneQuality(
+          projectId: 'proj-active-001',
+          milestoneId: 'ms-01',
+        );
+
+        expect(capturedMethod, 'POST');
+        expect(capturedPath, '/v1/owner/projects/proj-active-001/milestones/ms-01/accept-quality');
+        expect(milestone.id, 'ms-01');
+      });
+
+      test('rejectMilestoneQuality sends POST to /milestones/{milestoneId}/reject-quality with reason', () async {
+        String? capturedPath;
+        Map<String, dynamic>? capturedBody;
+
+        dio.httpClientAdapter = MockDioAdapter((options) async {
+          if (options.method == 'POST' && options.path.contains('/reject-quality')) {
+            capturedPath = options.path;
+            capturedBody = options.data as Map<String, dynamic>?;
+            return ResponseBody.fromString(
+              jsonEncode({'id': 'ms-01', 'status': 'CorrectionRequired'}),
+              200,
+              headers: {Headers.contentTypeHeader: [Headers.jsonContentType]},
+            );
+          } else {
+            return ResponseBody.fromString(
+              jsonEncode(sampleProgressPayload),
+              200,
+              headers: {Headers.contentTypeHeader: [Headers.jsonContentType]},
+            );
+          }
+        });
+
+        final repository = HttpWorkspaceRepository(
+          dio: dio,
+          storageService: storageService,
+        );
+
+        final milestone = await repository.rejectMilestoneQuality(
+          projectId: 'proj-active-001',
+          milestoneId: 'ms-01',
+          reason: 'Tasks pending rectification before milestone sign-off',
+        );
+
+        expect(capturedPath, '/v1/owner/projects/proj-active-001/milestones/ms-01/reject-quality');
+        expect(capturedBody?['reason'], 'Tasks pending rectification before milestone sign-off');
+        expect(milestone.id, 'ms-01');
+      });
+
+      test('getTaskRectificationHistory parses events timeline correctly', () async {
+        dio.httpClientAdapter = MockDioAdapter((options) async {
+          final payload = {
+            'taskId': 'task-01',
+            'items': [
+              {
+                'id': 'evt-01',
+                'taskId': 'task-01',
+                'eventType': 'issueFlagged',
+                'timestamp': '2026-11-20T10:00:00.000Z',
+                'version': 1,
+                'actorRole': 'Project Owner',
+                'note': 'Concrete honeycombing near column C3',
+                'photoUrls': ['/evidence/photo1.jpg'],
+                'status': 'Open',
+                'isOwnerAction': true,
+                'safeSummary': 'Defect flagged: Honeycombing'
+              },
+              {
+                'id': 'evt-02',
+                'taskId': 'task-01',
+                'eventType': 'correctionSubmitted',
+                'timestamp': '2026-11-22T14:30:00.000Z',
+                'version': 2,
+                'actorRole': 'Contractor PM',
+                'note': 'Non-shrink grout patch applied per structural engineer memo',
+                'photoUrls': ['/evidence/photo2_rectified.jpg'],
+                'status': 'Rectified',
+                'isOwnerAction': false,
+                'safeSummary': 'Correction resubmitted with repair evidence'
+              }
+            ]
+          };
+          return ResponseBody.fromString(
+            jsonEncode(payload),
+            200,
+            headers: {Headers.contentTypeHeader: [Headers.jsonContentType]},
+          );
+        });
+
+        final repository = HttpWorkspaceRepository(dio: dio);
+        final history = await repository.getTaskRectificationHistory(
+          projectId: 'proj-active-001',
+          milestoneId: 'ms-01',
+          taskId: 'task-01',
+        );
+
+        expect(history.length, 2);
+        expect(history[0].id, 'evt-01');
+        expect(history[0].isOwnerAction, isTrue);
+        expect(history[0].eventType.name, 'issueFlagged');
+        expect(history[1].id, 'evt-02');
+        expect(history[1].actorRole, 'Contractor PM');
+        expect(history[1].eventType.name, 'correctionSubmitted');
+      });
+
+      test('getTaskEvidenceRevisions parses before/after photo revisions', () async {
+        dio.httpClientAdapter = MockDioAdapter((options) async {
+          final payload = {
+            'taskId': 'task-01',
+            'items': [
+              {
+                'id': 'rev-01',
+                'taskId': 'task-01',
+                'revisionNumber': 1,
+                'publishedAt': '2026-11-18T09:00:00.000Z',
+                'publishedBy': 'Contractor PM',
+                'description': 'Initial pour photo',
+                'photoUrls': ['/evidence/initial.jpg'],
+                'status': 'Superseded',
+                'isCurrent': false,
+                'defectNoteAtRevision': 'Honeycombing defect'
+              },
+              {
+                'id': 'rev-02',
+                'taskId': 'task-01',
+                'revisionNumber': 2,
+                'publishedAt': '2026-11-23T11:00:00.000Z',
+                'publishedBy': 'Contractor PM',
+                'description': 'Rectified surface repair',
+                'photoUrls': ['/evidence/repaired.jpg'],
+                'status': 'CurrentPublished',
+                'isCurrent': true,
+                'defectNoteAtRevision': null
+              }
+            ]
+          };
+          return ResponseBody.fromString(
+            jsonEncode(payload),
+            200,
+            headers: {Headers.contentTypeHeader: [Headers.jsonContentType]},
+          );
+        });
+
+        final repository = HttpWorkspaceRepository(dio: dio);
+        final revisions = await repository.getTaskEvidenceRevisions(
+          projectId: 'proj-active-001',
+          milestoneId: 'ms-01',
+          taskId: 'task-01',
+        );
+
+        expect(revisions.length, 2);
+        expect(revisions[0].revisionNumber, 1);
+        expect(revisions[0].isCurrent, isFalse);
+        expect(revisions[1].revisionNumber, 2);
+        expect(revisions[1].isCurrent, isTrue);
+      });
+
+      test('reinspectTaskWork dispatches acceptTaskWork when accept=true', () async {
+        String? capturedPath;
+        dio.httpClientAdapter = MockDioAdapter((options) async {
+          if (options.method == 'POST') {
+            capturedPath = options.path;
+            return ResponseBody.fromString(
+              jsonEncode({'id': 'task-01', 'ownerAccepted': true, 'version': 2}),
+              200,
+              headers: {Headers.contentTypeHeader: [Headers.jsonContentType]},
+            );
+          }
+          return ResponseBody.fromString(
+            jsonEncode(sampleProgressPayload),
+            200,
+            headers: {Headers.contentTypeHeader: [Headers.jsonContentType]},
+          );
+        });
+
+        final repository = HttpWorkspaceRepository(dio: dio);
+        await repository.reinspectTaskWork(
+          projectId: 'proj-active-001',
+          milestoneId: 'ms-01',
+          taskId: 'task-01',
+          version: 2,
+          accept: true,
+        );
+
+        expect(capturedPath, contains('/accept'));
+      });
+
+      test('cross-tenant request propagates 403 ForbiddenException', () async {
+        dio.httpClientAdapter = MockDioAdapter((options) async {
+          return ResponseBody.fromString(
+            jsonEncode({'type': 'urn:buildzync:error:forbidden', 'title': 'Forbidden', 'status': 403}),
+            403,
+            headers: {Headers.contentTypeHeader: [Headers.jsonContentType]},
+          );
+        });
+
+        final repository = HttpWorkspaceRepository(dio: dio);
+
+        expect(
+          () => repository.acceptTaskWork(
+            projectId: 'proj-unauthorized-999',
+            milestoneId: 'ms-01',
+            taskId: 'task-01',
+            version: 1,
+          ),
+          throwsA(isA<ForbiddenException>()),
+        );
+      });
+
+      test('stale version conflict propagates 409 ConflictException', () async {
+        dio.httpClientAdapter = MockDioAdapter((options) async {
+          return ResponseBody.fromString(
+            jsonEncode({'type': 'urn:buildzync:error:conflict', 'title': 'Version Conflict', 'status': 409}),
+            409,
+            headers: {Headers.contentTypeHeader: [Headers.jsonContentType]},
+          );
+        });
+
+        final repository = HttpWorkspaceRepository(dio: dio);
+
+        expect(
+          () => repository.flagTaskIssue(
+            projectId: 'proj-active-001',
+            milestoneId: 'ms-01',
+            taskId: 'task-01',
+            version: 1,
+            issueTitle: 'Stale flag',
+            issueNote: 'Concurrently updated by PM',
+          ),
+          throwsA(isA<ConflictException>()),
+        );
+      });
+    });
   });
 }
 

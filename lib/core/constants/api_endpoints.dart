@@ -92,6 +92,22 @@ abstract final class ApiEndpoints {
       '$apiVersion/owner/projects/$projectId/milestones/$milestoneId/tasks/$taskId/flag-defect';
   static String acceptTask(String projectId, String milestoneId, String taskId) =>
       '$apiVersion/owner/projects/$projectId/milestones/$milestoneId/tasks/$taskId/accept';
+  static String ownerTaskAccept(String projectId, String taskId) =>
+      '$apiVersion/owner/projects/$projectId/tasks/$taskId/accept';
+  static String ownerTaskFlagIssue(String projectId, String taskId) =>
+      '$apiVersion/owner/projects/$projectId/tasks/$taskId/flag-issue';
+  static String ownerMilestoneAcceptQuality(String projectId, String milestoneId) =>
+      '$apiVersion/owner/projects/$projectId/milestones/$milestoneId/accept-quality';
+  static String ownerMilestoneRejectQuality(String projectId, String milestoneId) =>
+      '$apiVersion/owner/projects/$projectId/milestones/$milestoneId/reject-quality';
+  static String ownerTaskRectificationHistory(String projectId, String taskId) =>
+      '$apiVersion/owner/projects/$projectId/tasks/$taskId/rectification-history';
+  static String ownerTaskEvidenceRevisions(String projectId, String taskId) =>
+      '$apiVersion/owner/projects/$projectId/tasks/$taskId/evidence-revisions';
+  static String ownerRevisionNotifications(String projectId) =>
+      '$apiVersion/owner/projects/$projectId/notifications/revisions';
+  static String ownerRevisionNotificationRead(String projectId, String notificationId) =>
+      '$apiVersion/owner/projects/$projectId/notifications/revisions/$notificationId/read';
 
   // Owner Tender Attachments & Option 2 Direct Object Storage (Cloudflare R2)
   static String ownerProjectAttachments(String projectId) =>
