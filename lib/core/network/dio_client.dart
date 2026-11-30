@@ -17,12 +17,6 @@ final apiBaseUrlProvider = Provider<String>((ref) {
   if (_configuredApiBaseUrl.trim().isNotEmpty) {
     return _configuredApiBaseUrl.trim();
   }
-  if (!kReleaseMode) {
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:5090';
-    }
-    return 'http://localhost:5090';
-  }
   return ApiEndpoints.defaultBaseUrl;
 });
 

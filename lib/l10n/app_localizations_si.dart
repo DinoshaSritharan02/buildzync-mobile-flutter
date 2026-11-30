@@ -70,4 +70,151 @@ class AppLocalizationsSi extends AppLocalizations {
 
   @override
   String get welcomeCreateAccountLink => 'ගිණුමක් සාදන්න';
+
+  @override
+  String get myProjectsGuestTitle => 'ඔබේ ව්‍යාපෘති බැලීමට පිවිසෙන්න';
+
+  @override
+  String get myProjectsGuestDescription =>
+      'ව්‍යාපෘති වැඩබිම්, සන්ධිස්ථාන, මූල්‍ය හිමිකම් සහ අනුමත වෙනස්කම් ලියාපදිංචි ව්‍යාපෘති හිමිකරුවන්ට පමණක් පෞද්ගලිකව වෙන්ව ඇත.';
+
+  @override
+  String get myProjectsGuestSignInButton => 'ඔබේ ගිණුමට පිවිසෙන්න';
+
+  @override
+  String get myProjectsGuestCreateAccountButton => 'නොමිලේ ගිණුමක් සාදන්න';
+
+  @override
+  String get myProjectsGuestBrowseDirectoryButton =>
+      'පොදු කොන්ත්‍රාත්කරු නාමාවලිය බලන්න';
+
+  @override
+  String get myProjectsEyebrow => 'ව්‍යාපෘති කළමනාකරණ පුවරුව';
+
+  @override
+  String get myProjectsTitle => 'මගේ ව්‍යාපෘති';
+
+  @override
+  String get myProjectsNewProjectButton => 'නව ව්‍යාපෘතිය';
+
+  @override
+  String myProjectsTabActive(int count) {
+    return 'සක්‍රීය ($count)';
+  }
+
+  @override
+  String myProjectsTabDirectRequests(int count) {
+    return 'සෘජු ඉල්ලීම් ($count)';
+  }
+
+  @override
+  String myProjectsTabTendering(int count) {
+    return 'ටෙන්ඩර් ($count)';
+  }
+
+  @override
+  String myProjectsTabDrafts(int count) {
+    return 'කෙටුම්පත් ($count)';
+  }
+
+  @override
+  String myProjectsTabDone(int count) {
+    return 'නිම කළ ($count)';
+  }
+
+  @override
+  String get myProjectsActiveEmptyTitle => 'සක්‍රීය ව්‍යාපෘති නොමැත';
+
+  @override
+  String get myProjectsActiveEmptyDescription =>
+      'මිල ගණන් ගිවිසුම සක්‍රීය කළ පසු ව්‍යාපෘති මෙහි පැමිණේ.';
+
+  @override
+  String get myProjectsStartDraftButton => 'කෙටුම්පත අරඹන්න';
+
+  @override
+  String get myProjectsDirectRequestsEmptyTitle => 'සෘජු ඉල්ලීම් නොමැත';
+
+  @override
+  String get myProjectsDirectRequestsEmptyDescription =>
+      'පොරොත්තු වී ඇති සෘජු කොන්ත්‍රාත්කරු මිල ගණන් ඉල්ලීම් නොමැත.';
+
+  @override
+  String get myProjectsTenderingEmptyTitle => 'ව්‍යාපෘති හමු නොවීය';
+
+  @override
+  String get myProjectsTenderingEmptyDescription =>
+      'දැනට විවෘත ටෙන්ඩර් ක්‍රියාවලියේ ව්‍යාපෘති නොමැත.';
+
+  @override
+  String get myProjectsBrowseDirectoryButton => 'නාමාවලිය බලන්න';
+
+  @override
+  String get myProjectsDraftsEmptyTitle => 'සුරැකි කෙටුම්පත් නොමැත';
+
+  @override
+  String get myProjectsDraftsEmptyDescription =>
+      'කෙටුම්පත් ව්‍යාපෘති කිසිවක් සුරැකි නැත. AI විෂය පථ සහාය ඇතිව ඔබේ ව්‍යාපෘතිය ආරම්භ කරන්න.';
+
+  @override
+  String get myProjectsDraftsErrorTitle => 'කෙටුම්පත් පූරණය කළ නොහැකි විය';
+
+  @override
+  String get myProjectsDraftsErrorFallback =>
+      'දැනට ඔබේ සුරැකි කෙටුම්පත් පූරණය කළ නොහැක.';
+
+  @override
+  String get myProjectsRetryButton => 'නැවත උත්සාහ කරන්න';
+
+  @override
+  String get myProjectsDoneEmptyTitle => 'නිම කළ ව්‍යාපෘති නොමැත';
+
+  @override
+  String get myProjectsDoneEmptyDescription =>
+      'සම්පූර්ණ කළ හෝ භාර දුන් ව්‍යාපෘති නොමැත.';
+
+  @override
+  String myProjectsLocationWithDefaultType(String location) {
+    return '$location · විලා';
+  }
+
+  @override
+  String get myProjectsOpenWorkspaceAction => 'වැඩබිම විවෘත කරන්න';
+
+  @override
+  String get myProjectsUntitledDraft => 'නම් නොකළ කෙටුම්පත් ව්‍යාපෘතිය';
+
+  @override
+  String myProjectsDraftBudgetDuration(String budget, int months) {
+    return 'ඉලක්ක අයවැය: $budget · කාලසීමාව: මාස $months';
+  }
+
+  @override
+  String myProjectsEstimatedBudget(String budget) {
+    return 'ඇස්තමේන්තුව: $budget';
+  }
+
+  @override
+  String get myProjectsEditAction => 'සංස්කරණය';
+
+  @override
+  String get myProjectsContinueSetupAction => 'සැකසුම ඉදිරියට';
+
+  @override
+  String get myProjectsStatusActive => 'සක්‍රීය';
+
+  @override
+  String get myProjectsStatusHandover => 'භාරදීම';
+
+  @override
+  String get myProjectsStatusTender => 'ටෙන්ඩර්';
+
+  @override
+  String get myProjectsStatusAgreementPending => 'ගිවිසුම අපේක්ෂිතයි';
+
+  @override
+  String get myProjectsStatusCompleted => 'සම්පූර්ණයි';
+
+  @override
+  String get myProjectsStatusDraft => 'කෙටුම්පත';
 }
