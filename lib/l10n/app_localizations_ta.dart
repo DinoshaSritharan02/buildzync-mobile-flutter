@@ -68,4 +68,151 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get welcomeCreateAccountLink => 'கணக்கை உருவாக்கவும்';
+
+  @override
+  String get myProjectsGuestTitle => 'உங்கள் திட்டங்களைப் பார்க்க உள்நுழையவும்';
+
+  @override
+  String get myProjectsGuestDescription =>
+      'திட்டப் பணியிடங்கள், மைல்கற்கள், நிதிக் கோரிக்கைகள் மற்றும் அங்கீகரிக்கப்பட்ட மாற்றங்கள் பதிவுசெய்த திட்ட உரிமையாளர்களுக்கு மட்டுமே உரியவை.';
+
+  @override
+  String get myProjectsGuestSignInButton => 'உங்கள் கணக்கில் உள்நுழையவும்';
+
+  @override
+  String get myProjectsGuestCreateAccountButton => 'இலவச கணக்கை உருவாக்கவும்';
+
+  @override
+  String get myProjectsGuestBrowseDirectoryButton =>
+      'பொது ஒப்பந்ததாரர் பட்டியலைப் பார்க்கவும்';
+
+  @override
+  String get myProjectsEyebrow => 'திட்டத் தொகுப்பு முகப்பு';
+
+  @override
+  String get myProjectsTitle => 'எனது திட்டங்கள்';
+
+  @override
+  String get myProjectsNewProjectButton => 'புதிய திட்டம்';
+
+  @override
+  String myProjectsTabActive(int count) {
+    return 'செயலில் ($count)';
+  }
+
+  @override
+  String myProjectsTabDirectRequests(int count) {
+    return 'நேரடி கோரிக்கைகள் ($count)';
+  }
+
+  @override
+  String myProjectsTabTendering(int count) {
+    return 'டெண்டர் ($count)';
+  }
+
+  @override
+  String myProjectsTabDrafts(int count) {
+    return 'வரைவுகள் ($count)';
+  }
+
+  @override
+  String myProjectsTabDone(int count) {
+    return 'முடிந்தவை ($count)';
+  }
+
+  @override
+  String get myProjectsActiveEmptyTitle => 'செயலில் திட்டங்கள் இல்லை';
+
+  @override
+  String get myProjectsActiveEmptyDescription =>
+      'விலைப்பட்டியல் ஒப்பந்தம் செயல்படுத்தப்பட்டவுடன் திட்டங்கள் இங்கு வரும்.';
+
+  @override
+  String get myProjectsStartDraftButton => 'வரைவைத் தொடங்கு';
+
+  @override
+  String get myProjectsDirectRequestsEmptyTitle => 'நேரடி கோரிக்கைகள் இல்லை';
+
+  @override
+  String get myProjectsDirectRequestsEmptyDescription =>
+      'நிலுவையில் நேரடி ஒப்பந்ததாரர் விலைப்பட்டியல் கோரிக்கைகள் எதுவுமில்லை.';
+
+  @override
+  String get myProjectsTenderingEmptyTitle => 'திட்டங்கள் எதுவும் இல்லை';
+
+  @override
+  String get myProjectsTenderingEmptyDescription =>
+      'தற்போது திறந்த டெண்டரில் திட்டங்கள் எதுவுமில்லை.';
+
+  @override
+  String get myProjectsBrowseDirectoryButton => 'பட்டியலைப் பார்க்கவும்';
+
+  @override
+  String get myProjectsDraftsEmptyTitle => 'சேமித்த வரைவுகள் இல்லை';
+
+  @override
+  String get myProjectsDraftsEmptyDescription =>
+      'வரைவு திட்டங்கள் எதுவும் சேமிக்கப்படவில்லை. AI பணி வரம்பு உதவியுடன் உங்கள் திட்டத்தைத் தொடங்குங்கள்.';
+
+  @override
+  String get myProjectsDraftsErrorTitle => 'வரைவுகளை ஏற்ற முடியவில்லை';
+
+  @override
+  String get myProjectsDraftsErrorFallback =>
+      'உங்கள் சேமித்த வரைவுகளை இப்போது ஏற்ற முடியவில்லை.';
+
+  @override
+  String get myProjectsRetryButton => 'மீண்டும் முயற்சி';
+
+  @override
+  String get myProjectsDoneEmptyTitle => 'முடிந்த திட்டங்கள் இல்லை';
+
+  @override
+  String get myProjectsDoneEmptyDescription =>
+      'முடிந்த அல்லது ஒப்படைக்கப்பட்ட திட்டங்கள் எதுவுமில்லை.';
+
+  @override
+  String myProjectsLocationWithDefaultType(String location) {
+    return '$location · வில்லா';
+  }
+
+  @override
+  String get myProjectsOpenWorkspaceAction => 'பணியிடம் திற';
+
+  @override
+  String get myProjectsUntitledDraft => 'பெயரிடப்படாத வரைவு திட்டம்';
+
+  @override
+  String myProjectsDraftBudgetDuration(String budget, int months) {
+    return 'இலக்கு பட்ஜெட்: $budget · காலம்: $months மாதங்கள்';
+  }
+
+  @override
+  String myProjectsEstimatedBudget(String budget) {
+    return 'மதிப்பீடு: $budget';
+  }
+
+  @override
+  String get myProjectsEditAction => 'திருத்து';
+
+  @override
+  String get myProjectsContinueSetupAction => 'அமைப்பைத் தொடரவும்';
+
+  @override
+  String get myProjectsStatusActive => 'செயலில்';
+
+  @override
+  String get myProjectsStatusHandover => 'ஒப்படைப்பு';
+
+  @override
+  String get myProjectsStatusTender => 'டெண்டர்';
+
+  @override
+  String get myProjectsStatusAgreementPending => 'ஒப்பந்தம் நிலுவையில்';
+
+  @override
+  String get myProjectsStatusCompleted => 'நிறைவடைந்தது';
+
+  @override
+  String get myProjectsStatusDraft => 'வரைவு';
 }
