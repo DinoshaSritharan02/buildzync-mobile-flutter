@@ -213,6 +213,252 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Create an account'**
   String get welcomeCreateAccountLink;
+
+  /// Heading on the guest authentication gate card in My Projects
+  ///
+  /// In en, this message translates to:
+  /// **'Sign In to View Your Projects'**
+  String get myProjectsGuestTitle;
+
+  /// Explanation shown to guest users on the My Projects screen
+  ///
+  /// In en, this message translates to:
+  /// **'Project workspaces, milestones, financial claims, and approved variations are private to registered project owners.'**
+  String get myProjectsGuestDescription;
+
+  /// Primary sign-in button label on the My Projects guest gate
+  ///
+  /// In en, this message translates to:
+  /// **'Sign In to Your Account'**
+  String get myProjectsGuestSignInButton;
+
+  /// Secondary registration button label on the My Projects guest gate
+  ///
+  /// In en, this message translates to:
+  /// **'Create a Free Account'**
+  String get myProjectsGuestCreateAccountButton;
+
+  /// Text button label to browse contractors from the My Projects guest gate
+  ///
+  /// In en, this message translates to:
+  /// **'Browse Public Contractor Directory'**
+  String get myProjectsGuestBrowseDirectoryButton;
+
+  /// Uppercase eyebrow badge above the My Projects title
+  ///
+  /// In en, this message translates to:
+  /// **'PORTFOLIO DASHBOARD'**
+  String get myProjectsEyebrow;
+
+  /// Main title of the My Projects screen
+  ///
+  /// In en, this message translates to:
+  /// **'My Projects'**
+  String get myProjectsTitle;
+
+  /// Button label to start a new project draft in My Projects
+  ///
+  /// In en, this message translates to:
+  /// **'New Project'**
+  String get myProjectsNewProjectButton;
+
+  /// Tab label for active projects with count
+  ///
+  /// In en, this message translates to:
+  /// **'Active ({count})'**
+  String myProjectsTabActive(int count);
+
+  /// Tab label for direct contractor quote requests with count
+  ///
+  /// In en, this message translates to:
+  /// **'Direct Requests ({count})'**
+  String myProjectsTabDirectRequests(int count);
+
+  /// Tab label for tendering projects with count
+  ///
+  /// In en, this message translates to:
+  /// **'Tendering ({count})'**
+  String myProjectsTabTendering(int count);
+
+  /// Tab label for draft projects with count
+  ///
+  /// In en, this message translates to:
+  /// **'Drafts ({count})'**
+  String myProjectsTabDrafts(int count);
+
+  /// Tab label for completed projects with count
+  ///
+  /// In en, this message translates to:
+  /// **'Done ({count})'**
+  String myProjectsTabDone(int count);
+
+  /// Empty state heading for Active Projects tab
+  ///
+  /// In en, this message translates to:
+  /// **'No Active Projects'**
+  String get myProjectsActiveEmptyTitle;
+
+  /// Empty state description for Active Projects tab
+  ///
+  /// In en, this message translates to:
+  /// **'Projects move here once a quotation agreement is activated.'**
+  String get myProjectsActiveEmptyDescription;
+
+  /// Action button label to create a new draft from empty state
+  ///
+  /// In en, this message translates to:
+  /// **'Start Draft'**
+  String get myProjectsStartDraftButton;
+
+  /// Empty state heading for Direct Requests tab
+  ///
+  /// In en, this message translates to:
+  /// **'No Direct Requests'**
+  String get myProjectsDirectRequestsEmptyTitle;
+
+  /// Empty state description for Direct Requests tab
+  ///
+  /// In en, this message translates to:
+  /// **'No direct contractor quote requests pending.'**
+  String get myProjectsDirectRequestsEmptyDescription;
+
+  /// Empty state heading for Tendering tab
+  ///
+  /// In en, this message translates to:
+  /// **'No Projects Found'**
+  String get myProjectsTenderingEmptyTitle;
+
+  /// Empty state description for Tendering tab
+  ///
+  /// In en, this message translates to:
+  /// **'No projects currently in open tendering.'**
+  String get myProjectsTenderingEmptyDescription;
+
+  /// Action button label to browse contractors from Tendering empty state
+  ///
+  /// In en, this message translates to:
+  /// **'Browse Directory'**
+  String get myProjectsBrowseDirectoryButton;
+
+  /// Empty state heading for Drafts tab
+  ///
+  /// In en, this message translates to:
+  /// **'No Saved Drafts'**
+  String get myProjectsDraftsEmptyTitle;
+
+  /// Empty state description for Drafts tab
+  ///
+  /// In en, this message translates to:
+  /// **'No draft projects saved. Start your project with AI scope assistance.'**
+  String get myProjectsDraftsEmptyDescription;
+
+  /// Error heading when loading saved drafts fails
+  ///
+  /// In en, this message translates to:
+  /// **'Could Not Load Drafts'**
+  String get myProjectsDraftsErrorTitle;
+
+  /// Fallback error message when loading saved drafts fails
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load your saved drafts right now.'**
+  String get myProjectsDraftsErrorFallback;
+
+  /// Retry button label in My Projects error view
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get myProjectsRetryButton;
+
+  /// Empty state heading for Done tab
+  ///
+  /// In en, this message translates to:
+  /// **'No Completed Projects'**
+  String get myProjectsDoneEmptyTitle;
+
+  /// Empty state description for Done tab
+  ///
+  /// In en, this message translates to:
+  /// **'No completed or handed over projects.'**
+  String get myProjectsDoneEmptyDescription;
+
+  /// Project site location paired with default Villa building type
+  ///
+  /// In en, this message translates to:
+  /// **'{location} · Villa'**
+  String myProjectsLocationWithDefaultType(String location);
+
+  /// Action link text on an active or tendering project card
+  ///
+  /// In en, this message translates to:
+  /// **'Open Workspace'**
+  String get myProjectsOpenWorkspaceAction;
+
+  /// Fallback title when a saved project draft has no title
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled Draft Project'**
+  String get myProjectsUntitledDraft;
+
+  /// Fallback description on a draft card showing LKR budget and duration in months
+  ///
+  /// In en, this message translates to:
+  /// **'Target Budget: {budget} · Duration: {months} Mos'**
+  String myProjectsDraftBudgetDuration(String budget, int months);
+
+  /// Compact estimated LKR budget label on a draft card footer
+  ///
+  /// In en, this message translates to:
+  /// **'Est: {budget}'**
+  String myProjectsEstimatedBudget(String budget);
+
+  /// Text button label to edit a saved draft project
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get myProjectsEditAction;
+
+  /// Action link text to resume setup on a draft project card
+  ///
+  /// In en, this message translates to:
+  /// **'Continue Setup'**
+  String get myProjectsContinueSetupAction;
+
+  /// Localized status badge label for ACTIVE projects
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get myProjectsStatusActive;
+
+  /// Localized status badge label for HANDOVER projects
+  ///
+  /// In en, this message translates to:
+  /// **'Handover'**
+  String get myProjectsStatusHandover;
+
+  /// Localized status badge label for TENDER projects
+  ///
+  /// In en, this message translates to:
+  /// **'Tender'**
+  String get myProjectsStatusTender;
+
+  /// Localized status badge label for AGREEMENT_PENDING projects
+  ///
+  /// In en, this message translates to:
+  /// **'Agreement Pending'**
+  String get myProjectsStatusAgreementPending;
+
+  /// Localized status badge label for COMPLETED projects
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get myProjectsStatusCompleted;
+
+  /// Localized status badge label for DRAFT projects
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get myProjectsStatusDraft;
 }
 
 class _AppLocalizationsDelegate

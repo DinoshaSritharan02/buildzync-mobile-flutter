@@ -154,23 +154,36 @@ class OwnerQuotation {
 
     final rawLines = json['lineItems'] as List<dynamic>? ??
         json['boqLines'] as List<dynamic>? ??
+        json['lines'] as List<dynamic>? ??
         [];
     final rawAttachments = json['attachments'] as List<dynamic>? ?? [];
     final rawClarifications =
         json['clarificationMessages'] as List<dynamic>? ?? [];
 
+    int parseMinor(dynamic value) {
+      if (value is num) return value.round();
+      return int.tryParse(value?.toString() ?? '') ?? 0;
+    }
+
     return OwnerQuotation(
       id: json['id'] as String? ?? json['quotationId'] as String? ?? '',
       projectId: json['projectId'] as String? ?? '',
-      tenderId: json['tenderId'] as String? ?? '',
-      contractorId: json['contractorId'] as String? ?? '',
-      contractorName: json['contractorName'] as String? ?? 'Contractor',
+      tenderId: json['tenderId'] as String? ?? json['tenderRoundId'] as String? ?? '',
+      contractorId: json['contractorId'] as String? ?? json['orgId'] as String? ?? '',
+      contractorName: json['contractorName'] as String? ??
+          json['tradingName'] as String? ??
+          'Contractor',
       contractorLogo: json['contractorLogo'] as String?,
       contractorGrade: json['contractorGrade'] as String? ?? 'CIDA C1',
-      version: (json['version'] as num?)?.toInt() ?? 1,
-      totalAmountMinorUnits:
-          (json['totalAmountMinorUnits'] as num?)?.toInt() ?? 0,
-      durationMonths: (json['durationMonths'] as num?)?.toInt() ?? 12,
+      version: (json['version'] as num?)?.toInt() ??
+          (json['versionNo'] as num?)?.toInt() ??
+          1,
+      totalAmountMinorUnits: parseMinor(
+        json['totalAmountMinorUnits'] ?? json['totalBidMinorUnits'],
+      ),
+      durationMonths: (json['durationMonths'] as num?)?.toInt() ??
+          (json['proposedDurationMonths'] as num?)?.toInt() ??
+          12,
       proposedStartDate: json['proposedStartDate'] != null
           ? DateTime.tryParse(json['proposedStartDate'] as String) ??
               DateTime.now()

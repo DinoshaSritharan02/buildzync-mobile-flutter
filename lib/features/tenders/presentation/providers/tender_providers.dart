@@ -424,7 +424,13 @@ class DirectIntakeNotifier extends Notifier<DirectIntakeState> {
         addendumVersionAcknowledged: 1,
       );
 
-      final sharedAttachments = [...activeDraft.attachments, descriptionAttachment];
+      final selectedAttachments = activeDraft.attachments
+          .where((a) => state.selectedAttachmentIds.contains(a.id))
+          .toList();
+      final sharedAttachments = [
+        ...selectedAttachments,
+        if (descriptionAttachment != null) descriptionAttachment,
+      ];
       final sharedAttNames = sharedAttachments.map((a) => a.name).toList();
 
       final directTender = ProjectTender(
