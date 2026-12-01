@@ -586,6 +586,7 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
                           ),
                         ),
                         IconButton(
+                          tooltip: 'Preview or download ${doc.title}',
                           icon: Icon(Icons.download_outlined, size: 18, color: iconColor),
                           onPressed: () {
                             ModernDocumentViewerModal.show(
@@ -1554,6 +1555,7 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
                     ),
                     const Spacer(),
                     IconButton(
+                      tooltip: 'Close review sheet',
                       icon: const Icon(Icons.close, color: AppTokens.textMuted),
                       onPressed: () => Navigator.pop(modalCtx),
                     ),
@@ -1604,10 +1606,11 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
                           final active = starVal <= selectedStars;
                           return IconButton(
                             key: Key('handover_star_$starVal'),
+                            tooltip: 'Rate $starVal out of 5 stars',
                             onPressed: () => setModalState(() => selectedStars = starVal),
                             iconSize: 36,
                             padding: const EdgeInsets.symmetric(horizontal: 4),
-                            constraints: const BoxConstraints(),
+                            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                             icon: Icon(
                               active ? Icons.star_rounded : Icons.star_outline_rounded,
                               color: active ? const Color(0xFFF59E0B) : const Color(0xFFCBD5E1),

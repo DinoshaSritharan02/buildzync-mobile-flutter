@@ -78,6 +78,7 @@ abstract final class ApiEndpoints {
   static String workspaceProgress(String projectId) => '$apiVersion/owner/projects/$projectId/workspace/progress';
   static String ownerHandover(String projectId) => '$apiVersion/owner/projects/$projectId/handover';
   static String ownerHandoverEvents(String projectId) => '$apiVersion/owner/projects/$projectId/handover/events';
+  static String ownerHandoverAcknowledge(String projectId) => '$apiVersion/owner/projects/$projectId/handover/acknowledge';
   static String ownerHandoverReturn(String projectId) => '$apiVersion/owner/projects/$projectId/handover/return-rectification';
   static String ownerReviews(String projectId) => '$apiVersion/owner/projects/$projectId/reviews';
   static String ownerNotifications([String? projectId]) =>
@@ -92,8 +93,70 @@ abstract final class ApiEndpoints {
       '$apiVersion/owner/projects/$projectId/milestones/$milestoneId/tasks/$taskId/flag-defect';
   static String acceptTask(String projectId, String milestoneId, String taskId) =>
       '$apiVersion/owner/projects/$projectId/milestones/$milestoneId/tasks/$taskId/accept';
+  static String ownerTaskAccept(String projectId, String taskId) =>
+      '$apiVersion/owner/projects/$projectId/tasks/$taskId/accept';
+  static String ownerTaskFlagIssue(String projectId, String taskId) =>
+      '$apiVersion/owner/projects/$projectId/tasks/$taskId/flag-issue';
+  static String ownerMilestoneAcceptQuality(String projectId, String milestoneId) =>
+      '$apiVersion/owner/projects/$projectId/milestones/$milestoneId/accept-quality';
+  static String ownerMilestoneRejectQuality(String projectId, String milestoneId) =>
+      '$apiVersion/owner/projects/$projectId/milestones/$milestoneId/reject-quality';
+  static String ownerTaskRectificationHistory(String projectId, String taskId) =>
+      '$apiVersion/owner/projects/$projectId/tasks/$taskId/rectification-history';
+  static String ownerTaskEvidenceRevisions(String projectId, String taskId) =>
+      '$apiVersion/owner/projects/$projectId/tasks/$taskId/evidence-revisions';
+  // Owner Revision & Quality Endpoints (Dev2 / Dev6)
+  static String ownerRevisionNotifications(String projectId) =>
+      '$apiVersion/owner/projects/$projectId/notifications/revisions';
+  static String ownerRevisionNotificationRead(String projectId, String notificationId) =>
+      '$apiVersion/owner/projects/$projectId/notifications/revisions/$notificationId/read';
 
   // Owner Tender Attachments & Option 2 Direct Object Storage (Cloudflare R2)
+  // Project Controls: Documents (Dev2 / Dev6 - M6-07)
+  static String ownerDocuments(String projectId) =>
+      '$apiVersion/owner/projects/$projectId/documents';
+  static String ownerDocumentRevisions(String projectId, String documentId) =>
+      '$apiVersion/owner/projects/$projectId/documents/$documentId/revision-history';
+  static String ownerDocumentComments(String projectId, String documentId) =>
+      '$apiVersion/owner/projects/$projectId/documents/$documentId/comments';
+  static String ownerDocumentRevisionAcknowledge(String projectId, String documentId, String revisionId) =>
+      '$apiVersion/owner/projects/$projectId/documents/$documentId/revisions/$revisionId/acknowledge';
+  static String ownerDocumentRevisionDownload(String projectId, String documentId, String revisionId) =>
+      '$apiVersion/owner/projects/$projectId/documents/$documentId/revisions/$revisionId/download';
+
+  // Project Controls: Finance, Claims & Payments (Dev2 / Dev6 - M6-11)
+  static String ownerClaimApprove(String projectId, String claimId) =>
+      '$apiVersion/owner/projects/$projectId/claims/$claimId/approve';
+  static String ownerClaimReject(String projectId, String claimId) =>
+      '$apiVersion/owner/projects/$projectId/claims/$claimId/reject';
+  static String ownerPayments(String projectId) =>
+      '$apiVersion/owner/projects/$projectId/payments';
+  static String ownerFinanceSummary(String projectId) =>
+      '$apiVersion/owner/projects/$projectId/finance/summary';
+
+  // Project Controls: Scope Variations (Dev2 / Dev6 - M6-14)
+  static String ownerVariationDecide(String projectId, String variationId) =>
+      '$apiVersion/owner/projects/$projectId/variations/$variationId/decide';
+  static String ownerScopeChange(String projectId) =>
+      '$apiVersion/owner/projects/$projectId/variations/scope-change';
+  static String ownerVariationClarify(String projectId, String variationId) =>
+      '$apiVersion/owner/projects/$projectId/variations/$variationId/clarify';
+  static String ownerVariationWithdraw(String projectId, String variationId) =>
+      '$apiVersion/owner/projects/$projectId/variations/$variationId/withdraw';
+
+  // Project Controls: Decisions & Chat (Dev2 / Dev6 - M6-18)
+  static String ownerDecisionSelect(String projectId, String decisionId) =>
+      '$apiVersion/owner/projects/$projectId/decisions/$decisionId/select';
+  static String ownerDecisionReject(String projectId, String decisionId) =>
+      '$apiVersion/owner/projects/$projectId/decisions/$decisionId/reject';
+  static String ownerDecisionMaterial(String projectId, String decisionId) =>
+      '$apiVersion/owner/projects/$projectId/decisions/$decisionId/material-decision';
+  static String ownerDecisionAdvanceRemittance(String projectId, String decisionId) =>
+      '$apiVersion/owner/projects/$projectId/decisions/$decisionId/advance-remittance';
+  static String ownerChatMessages(String projectId) =>
+      '$apiVersion/owner/projects/$projectId/chat/messages';
+
+  // Owner Tender Attachments & Direct Object Storage (Cloudflare R2)
   static const String fileStorageStatus = '$apiVersion/files/storage-status';
   static const String presignUpload = '$apiVersion/files/presign-upload';
   static String completeFileUpload(String fileAssetId) =>
