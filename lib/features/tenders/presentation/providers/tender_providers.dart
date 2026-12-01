@@ -57,12 +57,15 @@ class TenderTrackingNotifier
 
     final repository = ref.read(tenderRepositoryProvider);
     try {
-      final updated = await repository.issueAddendum(
+      await repository.issueAddendum(
         tenderId: currentTender.id,
         notes: notes,
       );
+      final refreshed = await repository.getTenderByProjectId(projectId);
       if (!ref.mounted) return true;
-      state = AsyncValue.data(updated);
+      if (refreshed != null) {
+        state = AsyncValue.data(refreshed);
+      }
       return true;
     } catch (e, st) {
       if (!ref.mounted) return false;
@@ -77,13 +80,16 @@ class TenderTrackingNotifier
 
     final repository = ref.read(tenderRepositoryProvider);
     try {
-      final updated = await repository.cancelInvitation(
+      await repository.cancelInvitation(
         tenderId: currentTender.id,
         invitationId: invitationId,
         reason: reason,
       );
+      final refreshed = await repository.getTenderByProjectId(projectId);
       if (!ref.mounted) return true;
-      state = AsyncValue.data(updated);
+      if (refreshed != null) {
+        state = AsyncValue.data(refreshed);
+      }
       return true;
     } catch (e, st) {
       if (!ref.mounted) return false;
@@ -98,12 +104,15 @@ class TenderTrackingNotifier
 
     final repository = ref.read(tenderRepositoryProvider);
     try {
-      final updated = await repository.cancelTender(
+      await repository.cancelTender(
         tenderId: currentTender.id,
         reason: reason,
       );
+      final refreshed = await repository.getTenderByProjectId(projectId);
       if (!ref.mounted) return true;
-      state = AsyncValue.data(updated);
+      if (refreshed != null) {
+        state = AsyncValue.data(refreshed);
+      }
       return true;
     } catch (e, st) {
       if (!ref.mounted) return false;
@@ -398,7 +407,7 @@ class DirectIntakeNotifier extends Notifier<DirectIntakeState> {
           activeDraft.id.startsWith('draft_')) {
         throw StateError('The project could not be saved. Please try again.');
       }
-      if (activeDraft.status != 'DRAFT') {
+      if (activeDraft.status.toUpperCase() != 'DRAFT') {
         throw StateError('Select a draft project before requesting a quotation.');
       }
 

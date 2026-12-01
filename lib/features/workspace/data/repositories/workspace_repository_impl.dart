@@ -1044,10 +1044,10 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
       siteLocation: p['siteLocation']?.toString() ?? p['district']?.toString() ?? 'Sri Lanka',
       contractorName: p['contractorName']?.toString() ?? 'Verified Contractor',
       contractorGrade: p['contractorGrade']?.toString() ?? 'Verified',
-      status: p['status']?.toString() ?? 'ACTIVE',
+      status: (p['status']?.toString() ?? 'ACTIVE').toUpperCase(),
       isDirect: p['isDirect'] == true ||
           p['kind']?.toString() == 'DirectQuotation' ||
-          p['status']?.toString() == 'DIRECT_REQUEST',
+          p['status']?.toString().toUpperCase() == 'DIRECT_REQUEST',
       contractAmountMinorUnits: (p['contractAmountMinorUnits'] as num?)?.toInt() ?? 0,
       claimedAmountMinorUnits: (p['claimedAmountMinorUnits'] as num?)?.toInt() ?? 0,
       paidAmountMinorUnits: (p['paidAmountMinorUnits'] as num?)?.toInt() ?? 0,

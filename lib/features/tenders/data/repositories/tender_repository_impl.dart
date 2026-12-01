@@ -153,6 +153,10 @@ class TenderRepositoryImpl implements ITenderRepository {
       isDirect: (json['kind'] ?? '').toString() == 'DirectQuotation' || (fallback?.isDirect ?? false),
       roundReference: 'Round 1 — Private Tender',
       status: (json['status'] ?? 'Open').toString(),
+      addendumVersion: (json['scopeVersion'] as num?)?.toInt() ??
+          (json['addendumVersion'] as num?)?.toInt() ??
+          fallback?.addendumVersion ??
+          1,
       targetBudgetDisclosed: json['targetBudgetDisclosed'] as bool? ?? false,
       sharedAttachmentIds: sharedIds,
       sharedAttachmentNames: sharedNames,

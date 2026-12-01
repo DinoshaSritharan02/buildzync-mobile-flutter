@@ -57,6 +57,13 @@ abstract class IAgreementRepository {
     required String reason,
   });
 
+  /// Owner revises and reissues the agreement (incrementing version & clearing prior signatures).
+  Future<AgreementDraft> reviseAgreement({
+    required String agreementId,
+    required int agreedContractSumMinorUnits,
+    String? amendmentReason,
+  });
+
   /// Test-harness simulation: simulates Contractor confirming the agreement.
   /// Used for independent verification of dual confirmed and active unlock UX.
   Future<AgreementDraft> simulateContractorConfirmation({

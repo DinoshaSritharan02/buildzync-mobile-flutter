@@ -433,12 +433,23 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                     ),
                   ),
                   // Tab 5: Done
-                  _buildEmptyStateView(
-                    icon: Icons.check_circle_outline_rounded,
-                    title: l10n?.myProjectsDoneEmptyTitle ?? 'No Completed Projects',
-                    description: l10n?.myProjectsDoneEmptyDescription ??
-                        'No completed or handed over projects.',
-                  ),
+                  completedList.isEmpty
+                      ? _buildEmptyStateView(
+                          icon: Icons.check_circle_outline_rounded,
+                          title: l10n?.myProjectsDoneEmptyTitle ?? 'No Completed Projects',
+                          description: l10n?.myProjectsDoneEmptyDescription ??
+                              'No completed or handed over projects.',
+                        )
+                      : RefreshIndicator(
+                          onRefresh: () async => ref.invalidate(ownerProjectsProvider),
+                          child: ListView.separated(
+                            padding: const EdgeInsets.all(16),
+                            itemCount: completedList.length,
+                            separatorBuilder: (_, _) => const SizedBox(height: 12),
+                            itemBuilder: (context, index) =>
+                                _buildActiveProjectCard(context, completedList[index]),
+                          ),
+                        ),
                 ],
               ),
             ),
@@ -450,7 +461,7 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
 
   Widget _buildActiveProjectCard(BuildContext context, ActiveProjectModel proj) {
     final l10n = AppLocalizations.of(context);
-    final resolvedStatus = proj.status.isNotEmpty ? proj.status : 'ACTIVE';
+    final resolvedStatus = proj.status.isNotEmpty ? proj.status.toUpperCase() : 'ACTIVE';
 
     return Container(
       decoration: BoxDecoration(
@@ -470,7 +481,11 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
           onTap: () {
-            if (proj.status == 'TENDER' || proj.status == 'AGREEMENT_PENDING') {
+            if (resolvedStatus == 'AGREEMENT_PENDING') {
+              context.push(
+                RoutePaths.agreementReview.replaceFirst(':projectId', proj.id),
+              );
+            } else if (resolvedStatus == 'TENDER' || resolvedStatus == 'DIRECT_REQUEST') {
               context.push(
                 RoutePaths.tenderTracking.replaceFirst(':projectId', proj.id),
               );

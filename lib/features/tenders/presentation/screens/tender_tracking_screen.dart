@@ -176,15 +176,19 @@ class TenderTrackingScreen extends ConsumerWidget {
               final reason = reasonController.text.trim().isEmpty
                   ? 'Withdrawn by owner'
                   : reasonController.text.trim();
-              await ref
+              final ok = await ref
                   .read(tenderTrackingProvider(projectId).notifier)
                   .cancelInvitation(invitationId, reason);
 
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text('Invitation to $contractorName cancelled.'),
-                    backgroundColor: AppColors.textPrimary,
+                    content: Text(
+                      ok
+                          ? 'Invitation to $contractorName cancelled.'
+                          : 'Could not cancel invitation. Please try again.',
+                    ),
+                    backgroundColor: ok ? AppColors.textPrimary : AppColors.error,
                   ),
                 );
               }

@@ -36,7 +36,27 @@ class QuotationRepositoryImpl implements IQuotationRepository {
     // Aligned with GET /v1/owner/quotations/{quotationId}
     final response = await _dio.get(ApiEndpoints.ownerQuotationDetail(quoteId));
     if (response.data != null && response.data is Map<String, dynamic>) {
-      return OwnerQuotation.fromJson(response.data as Map<String, dynamic>);
+      var quote = OwnerQuotation.fromJson(response.data as Map<String, dynamic>);
+      if (quote.clarificationMessages.isEmpty) {
+        try {
+          final clrResp = await _dio.get(ApiEndpoints.tenderClarifications(quoteId));
+          final clrData = clrResp.data;
+          final rawClrs = clrData is Map<String, dynamic>
+              ? (clrData['items'] as List? ?? const [])
+              : (clrData is List ? clrData : const []);
+          if (rawClrs.isNotEmpty) {
+            quote = quote.copyWith(
+              clarificationMessages: rawClrs
+                  .whereType<Map<String, dynamic>>()
+                  .map(QuotationClarificationMessage.fromJson)
+                  .toList(),
+            );
+          }
+        } catch (_) {
+          // Non-blocking fallback if clarifications endpoint is unavailable
+        }
+      }
+      return quote;
     }
     return null;
   }
