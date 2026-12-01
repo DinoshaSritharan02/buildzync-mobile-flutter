@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/theme/app_typography.dart';
 
@@ -13,6 +14,8 @@ class DraftStepIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: const BoxDecoration(
@@ -26,21 +29,21 @@ class DraftStepIndicator extends StatelessWidget {
         children: [
           _buildStep(
             stepNumber: 1,
-            title: '1. Basic & Scope',
+            title: l10n?.projectStepBasicScope ?? '1. Basic & Scope',
             isActive: currentStep == 1,
             isCompleted: currentStep > 1,
           ),
           _buildDivider(isPassed: currentStep > 1),
           _buildStep(
             stepNumber: 2,
-            title: '2. Budget & Time',
+            title: l10n?.projectStepBudgetTime ?? '2. Budget & Time',
             isActive: currentStep == 2,
             isCompleted: currentStep > 2,
           ),
           _buildDivider(isPassed: currentStep > 2),
           _buildStep(
             stepNumber: 3,
-            title: '3. Readiness',
+            title: l10n?.projectStepReadiness ?? '3. Readiness',
             isActive: currentStep == 3,
             isCompleted: false,
           ),

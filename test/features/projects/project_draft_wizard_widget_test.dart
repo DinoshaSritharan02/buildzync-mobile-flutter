@@ -4,6 +4,7 @@ import 'package:buildzync_mobile_flutter/features/projects/presentation/provider
 import 'package:buildzync_mobile_flutter/features/projects/presentation/screens/create_project_basic_screen.dart';
 import 'package:buildzync_mobile_flutter/features/projects/presentation/screens/create_project_finance_screen.dart';
 import 'package:buildzync_mobile_flutter/features/projects/presentation/screens/project_draft_readiness_screen.dart';
+import 'package:buildzync_mobile_flutter/l10n/app_localizations.dart';
 import 'package:buildzync_mobile_flutter/shared/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,13 +13,17 @@ import 'package:flutter_test/flutter_test.dart';
 Widget _buildTestableWidget({
   required Widget child,
   Size size = const Size(393, 852),
+  Locale locale = const Locale('en'),
 }) {
   return ProviderScope(
     overrides: [
       projectDraftRepositoryProvider.overrideWith((_) => FakeProjectDraftRepository(seedInitialData: true)),
-        aiPreAwardServiceProvider.overrideWith((_) => FakeAiPreAwardService()),
+      aiPreAwardServiceProvider.overrideWith((_) => FakeAiPreAwardService()),
     ],
     child: MaterialApp(
+      locale: locale,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       theme: AppTheme.light,
       home: MediaQuery(
         data: MediaQueryData(size: size),
