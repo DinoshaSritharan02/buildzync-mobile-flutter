@@ -282,5 +282,610 @@
   "myProjectsStatusDraft": "Draft",
   "@myProjectsStatusDraft": {
     "description": "Localized status badge label for DRAFT projects"
+  },
+  "projectStepBasicScope": "1. Basic & Scope",
+  "@projectStepBasicScope": {
+    "description": "Step 1 label on the Project Creation wizard step indicator"
+  },
+  "projectStepBudgetTime": "2. Budget & Time",
+  "@projectStepBudgetTime": {
+    "description": "Step 2 label on the Project Creation wizard step indicator"
+  },
+  "projectStepReadiness": "3. Readiness",
+  "@projectStepReadiness": {
+    "description": "Step 3 label on the Project Creation wizard step indicator"
+  },
+  "projectCreateTitle": "Create Project",
+  "@projectCreateTitle": {
+    "description": "AppBar title when creating a new project draft"
+  },
+  "projectEditTitle": "Edit Project",
+  "@projectEditTitle": {
+    "description": "AppBar title when editing an existing project draft"
+  },
+  "projectSaveDraftAction": "Save Draft",
+  "@projectSaveDraftAction": {
+    "description": "Action label to save current project draft"
+  },
+  "projectSavingDraftAction": "Saving...",
+  "@projectSavingDraftAction": {
+    "description": "Loading state label while saving project draft"
+  },
+  "projectUnsavedDialogTitle": "Unsaved Changes",
+  "@projectUnsavedDialogTitle": {
+    "description": "Confirmation dialog title when navigating away with unsaved draft changes"
+  },
+  "projectUnsavedDialogContent": "You have unsaved changes in this project draft. Do you want to save before leaving?",
+  "@projectUnsavedDialogContent": {
+    "description": "Confirmation dialog content when navigating away with unsaved draft changes"
+  },
+  "projectDiscardAction": "Discard",
+  "@projectDiscardAction": {
+    "description": "Action button to discard unsaved changes and leave"
+  },
+  "projectSaveAndExitAction": "Save & Exit",
+  "@projectSaveAndExitAction": {
+    "description": "Action button to save draft changes and leave"
+  },
+  "projectDraftSaveSuccess": "Project draft saved successfully",
+  "@projectDraftSaveSuccess": {
+    "description": "SnackBar message when project draft is saved successfully"
+  },
+  "projectDraftSaveFailed": "Failed to save project draft",
+  "@projectDraftSaveFailed": {
+    "description": "SnackBar message when project draft save fails"
+  },
+  "projectFieldTitle": "Project Title *",
+  "@projectFieldTitle": {
+    "description": "Field label for project title input"
+  },
+  "projectFieldTitleHint": "e.g. Modern Two-Storey Residence Colombo 07",
+  "@projectFieldTitleHint": {
+    "description": "Placeholder hint for project title input"
+  },
+  "projectValidationTitleRequired": "Please enter a project title",
+  "@projectValidationTitleRequired": {
+    "description": "Validation error when project title is empty"
+  },
+  "projectValidationTitleLength": "Title must be at least 5 characters",
+  "@projectValidationTitleLength": {
+    "description": "Validation error when project title is shorter than 5 characters"
+  },
+  "projectFieldDistrict": "District *",
+  "@projectFieldDistrict": {
+    "description": "Field label for district selector"
+  },
+  "projectFieldSize": "Est. Size (sq ft)",
+  "@projectFieldSize": {
+    "description": "Field label for estimated area size in square feet"
+  },
+  "projectFieldSizeHint": "e.g. 2800",
+  "@projectFieldSizeHint": {
+    "description": "Placeholder hint for estimated area size"
+  },
+  "projectFieldDetailedLocation": "Detailed Site Location / Plot Address",
+  "@projectFieldDetailedLocation": {
+    "description": "Field label for detailed site location or plot address"
+  },
+  "projectFieldDetailedLocationHint": "e.g. No. 42 Ward Place, Colombo 07",
+  "@projectFieldDetailedLocationHint": {
+    "description": "Placeholder hint for detailed site address"
+  },
+  "projectFieldBuildingType": "Building Typology",
+  "@projectFieldBuildingType": {
+    "description": "Field label for building typology dropdown"
+  },
+  "projectBuildingTypeResidentialTwoStorey": "Residential (Two-Storey Villa)",
+  "@projectBuildingTypeResidentialTwoStorey": {
+    "description": "Building typology option: Two-storey residential villa"
+  },
+  "projectBuildingTypeResidentialSingleStorey": "Residential (Single-Storey)",
+  "@projectBuildingTypeResidentialSingleStorey": {
+    "description": "Building typology option: Single-storey residential house"
+  },
+  "projectBuildingTypeResidentialApartment": "Residential (Multi-Storey Apartment)",
+  "@projectBuildingTypeResidentialApartment": {
+    "description": "Building typology option: Multi-storey apartment building"
+  },
+  "projectBuildingTypeCommercialMixed": "Commercial / Mixed Use",
+  "@projectBuildingTypeCommercialMixed": {
+    "description": "Building typology option: Commercial or mixed-use building"
+  },
+  "projectBuildingTypeRenovationExtension": "Renovation & Extension",
+  "@projectBuildingTypeRenovationExtension": {
+    "description": "Building typology option: Renovation or extension of existing structure"
+  },
+  "projectFieldFinishTier": "Finish Quality Tier",
+  "@projectFieldFinishTier": {
+    "description": "Section label for finish quality tier selector"
+  },
+  "projectFinishTierStandard": "Standard Economy",
+  "@projectFinishTierStandard": {
+    "description": "Finish quality tier option: Standard economy"
+  },
+  "projectFinishTierSemiLuxury": "Semi-Luxury",
+  "@projectFinishTierSemiLuxury": {
+    "description": "Finish quality tier option: Semi-luxury"
+  },
+  "projectFinishTierLuxury": "Luxury High-End",
+  "@projectFinishTierLuxury": {
+    "description": "Finish quality tier option: Luxury high-end"
+  },
+  "projectFieldScopeLabel": "Scope of Work / Key Requirements *",
+  "@projectFieldScopeLabel": {
+    "description": "Field label for construction scope of work"
+  },
+  "projectAiDraftScopeButton": "AI Draft Scope",
+  "@projectAiDraftScopeButton": {
+    "description": "Button label to open the AI scope writer assistant modal"
+  },
+  "projectFieldScopeHint": "Detail the construction requirements, foundation type, number of rooms, electrical/plumbing specs, and finishes...",
+  "@projectFieldScopeHint": {
+    "description": "Placeholder hint for construction scope of work"
+  },
+  "projectValidationScopeRequired": "Please describe the construction scope (min 10 characters)",
+  "@projectValidationScopeRequired": {
+    "description": "Validation error when construction scope is missing or less than 10 characters"
+  },
+  "projectFieldCoverPhoto": "Project Cover Photo",
+  "@projectFieldCoverPhoto": {
+    "description": "Section label for project cover photo selector"
+  },
+  "projectChangePhotoButton": "Change Photo",
+  "@projectChangePhotoButton": {
+    "description": "Button label to change project cover photo"
+  },
+  "projectFieldDocuments": "Supporting Documents & Plans",
+  "@projectFieldDocuments": {
+    "description": "Section label for project supporting documents and plans"
+  },
+  "projectAddDocumentButton": "Add Document",
+  "@projectAddDocumentButton": {
+    "description": "Button label to attach a supporting document"
+  },
+  "projectNoDocumentsMessage": "No documents attached yet. You can attach architectural drawings (PDF), structural plans (DWG), or surveys.",
+  "@projectNoDocumentsMessage": {
+    "description": "Empty state description when no documents are attached to the draft"
+  },
+  "projectContinueToFinanceAction": "Continue to Finance",
+  "@projectContinueToFinanceAction": {
+    "description": "Primary action button to proceed from Step 1 to Step 2"
+  },
+  "projectFinanceTitle": "Project Budget",
+  "@projectFinanceTitle": {
+    "description": "AppBar title for Step 2: Budget & Timeline"
+  },
+  "projectFieldTargetBudget": "Owner Target Budget (LKR) *",
+  "@projectFieldTargetBudget": {
+    "description": "Field label for owner target budget in Sri Lankan Rupees"
+  },
+  "projectFieldTargetBudgetHint": "e.g. 18,500,000",
+  "@projectFieldTargetBudgetHint": {
+    "description": "Placeholder hint for owner target budget"
+  },
+  "projectValidationBudgetRequired": "Please enter a target budget",
+  "@projectValidationBudgetRequired": {
+    "description": "Validation error when target budget is empty"
+  },
+  "projectValidationBudgetPositive": "Please enter a valid positive budget amount",
+  "@projectValidationBudgetPositive": {
+    "description": "Validation error when target budget is zero or negative"
+  },
+  "projectFormattedBudgetPill": "Formatted: {formattedBudget}",
+  "@projectFormattedBudgetPill": {
+    "description": "Formatted LKR budget preview pill",
+    "placeholders": {
+      "formattedBudget": {
+        "type": "String"
+      }
+    }
+  },
+  "projectBudgetDiscloseTitle": "Disclose Target Budget to Contractors",
+  "@projectBudgetDiscloseTitle": {
+    "description": "Switch tile title to toggle target budget disclosure to contractors"
+  },
+  "projectBudgetDiscloseSubtitle": "When enabled, invited contractors see your target budget envelope to prepare aligned BOQ pricing.",
+  "@projectBudgetDiscloseSubtitle": {
+    "description": "Explanation text below target budget disclosure switch"
+  },
+  "projectFieldDuration": "Expected Completion Duration",
+  "@projectFieldDuration": {
+    "description": "Section label for project completion duration"
+  },
+  "projectDurationMonthsQuickChip": "{months} mo",
+  "@projectDurationMonthsQuickChip": {
+    "description": "Quick chip duration label in months",
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "projectDurationMonthsWithDate": "Months ({formattedDate})",
+  "@projectDurationMonthsWithDate": {
+    "description": "Duration stepper suffix with target date",
+    "placeholders": {
+      "formattedDate": {
+        "type": "String"
+      }
+    }
+  },
+  "projectProjectedHandoverHeading": "Projected Handover Target",
+  "@projectProjectedHandoverHeading": {
+    "description": "Heading on the projected handover date card"
+  },
+  "projectProjectedHandoverSummary": "{formattedDate} (~{months} months from start)",
+  "@projectProjectedHandoverSummary": {
+    "description": "Summary line on projected handover date card",
+    "placeholders": {
+      "formattedDate": {
+        "type": "String"
+      },
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "projectBackToScopeAction": "Back to Scope",
+  "@projectBackToScopeAction": {
+    "description": "Button label to return to Step 1 Basic Scope"
+  },
+  "projectReviewReadinessAction": "Review Readiness",
+  "@projectReviewReadinessAction": {
+    "description": "Button label to advance to Step 3 Readiness Review"
+  },
+  "projectReadinessTitle": "Draft Readiness",
+  "@projectReadinessTitle": {
+    "description": "AppBar title for Step 3: Draft Readiness & Sourcing Gate"
+  },
+  "projectReadinessReadyBannerTitle": "Draft Project Validated & Ready",
+  "@projectReadinessReadyBannerTitle": {
+    "description": "Banner heading when project draft passes all validation requirements"
+  },
+  "projectReadinessReadyBannerDescription": "All required scope, district, and financial parameters meet BuildZync tender standards.",
+  "@projectReadinessReadyBannerDescription": {
+    "description": "Banner description when project draft is ready for tender sourcing"
+  },
+  "projectReadinessIncompleteBannerTitle": "Incomplete Draft Details",
+  "@projectReadinessIncompleteBannerTitle": {
+    "description": "Banner heading when project draft is missing required information"
+  },
+  "projectReadinessIncompleteBannerDescription": "Please complete all required fields in Step 1 and Step 2 before sourcing contractors.",
+  "@projectReadinessIncompleteBannerDescription": {
+    "description": "Banner description when project draft is incomplete"
+  },
+  "projectReadinessChecklistHeading": "Tender Readiness Checklist",
+  "@projectReadinessChecklistHeading": {
+    "description": "Heading for the tender readiness checklist"
+  },
+  "projectChecklistTitleDistrict": "Project Title & District",
+  "@projectChecklistTitleDistrict": {
+    "description": "Checklist item label for project title and district"
+  },
+  "projectChecklistMissingTitle": "Missing Title",
+  "@projectChecklistMissingTitle": {
+    "description": "Checklist item subtitle when project title is missing"
+  },
+  "projectChecklistScope": "Construction Scope of Work",
+  "@projectChecklistScope": {
+    "description": "Checklist item label for construction scope"
+  },
+  "projectChecklistScopeTooShort": "Scope too short (min 10 chars)",
+  "@projectChecklistScopeTooShort": {
+    "description": "Checklist item subtitle when scope is shorter than 10 characters"
+  },
+  "projectChecklistScopeReady": "{charCount} characters specified ({finishTier})",
+  "@projectChecklistScopeReady": {
+    "description": "Checklist item subtitle when scope is valid",
+    "placeholders": {
+      "charCount": {
+        "type": "int"
+      },
+      "finishTier": {
+        "type": "String"
+      }
+    }
+  },
+  "projectChecklistBudget": "Target Budget & Disclosure",
+  "@projectChecklistBudget": {
+    "description": "Checklist item label for target budget and disclosure setting"
+  },
+  "projectChecklistBudgetMissing": "Budget missing",
+  "@projectChecklistBudgetMissing": {
+    "description": "Checklist item subtitle when target budget is missing"
+  },
+  "projectChecklistBudgetDisclosed": "Disclosed",
+  "@projectChecklistBudgetDisclosed": {
+    "description": "Label indicating target budget will be disclosed to contractors"
+  },
+  "projectChecklistBudgetUndisclosed": "Undisclosed",
+  "@projectChecklistBudgetUndisclosed": {
+    "description": "Label indicating target budget will be hidden from contractors"
+  },
+  "projectChecklistDuration": "Duration & Projected Handover",
+  "@projectChecklistDuration": {
+    "description": "Checklist item label for duration and projected handover date"
+  },
+  "projectChecklistDurationValue": "{months} Months • Projected: {date}",
+  "@projectChecklistDurationValue": {
+    "description": "Checklist item subtitle showing duration and projected handover date",
+    "placeholders": {
+      "months": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "projectChecklistDocuments": "Supporting Documents & Drawings",
+  "@projectChecklistDocuments": {
+    "description": "Checklist item label for supporting documents"
+  },
+  "projectChecklistDocumentsEmpty": "0 documents (Optional but recommended)",
+  "@projectChecklistDocumentsEmpty": {
+    "description": "Checklist item subtitle when no documents are attached"
+  },
+  "projectChecklistDocumentsAttached": "{count} files attached",
+  "@projectChecklistDocumentsAttached": {
+    "description": "Checklist item subtitle showing count of attached files",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "projectSummaryPreviewHeading": "Draft Summary Preview",
+  "@projectSummaryPreviewHeading": {
+    "description": "Heading for the project summary preview card"
+  },
+  "projectSummaryUntitled": "Untitled Project Draft",
+  "@projectSummaryUntitled": {
+    "description": "Fallback title when project draft has no title"
+  },
+  "projectSummaryEmptyScope": "No scope description entered.",
+  "@projectSummaryEmptyScope": {
+    "description": "Fallback text when project draft has no scope description"
+  },
+  "projectEditScopeAction": "Edit Scope",
+  "@projectEditScopeAction": {
+    "description": "Shortcut button to jump to Step 1 Scope editing"
+  },
+  "projectEditBudgetAction": "Edit Budget",
+  "@projectEditBudgetAction": {
+    "description": "Shortcut button to jump to Step 2 Budget editing"
+  },
+  "projectSourcingGateHeading": "Contractor Sourcing Gate (M2-07)",
+  "@projectSourcingGateHeading": {
+    "description": "Heading for the contractor sourcing gate section"
+  },
+  "projectSourcingGateDescription": "Launch competitive tendering to 2–3 verified CIDA contractors or dispatch a direct quotation request.",
+  "@projectSourcingGateDescription": {
+    "description": "Explanation of contractor sourcing options"
+  },
+  "projectInviteContractorsTenderAction": "Invite 2–3 Contractors (Tender)",
+  "@projectInviteContractorsTenderAction": {
+    "description": "Primary action button to launch competitive tender"
+  },
+  "projectSaveAndExitToMyProjectsAction": "Save & Exit to My Projects",
+  "@projectSaveAndExitToMyProjectsAction": {
+    "description": "Secondary button to save draft and return to My Projects list"
+  },
+  "projectAiScopeModalTitle": "AI Scope Writer (AI 02)",
+  "@projectAiScopeModalTitle": {
+    "description": "Modal title for the AI scope generator bottom sheet"
+  },
+  "projectAiScopeModalSubtitle": "Trilingual construction scope generator",
+  "@projectAiScopeModalSubtitle": {
+    "description": "Modal subtitle explaining the AI scope writer functionality"
+  },
+  "projectAiScopeLanguageLabel": "Voice & Input Language",
+  "@projectAiScopeLanguageLabel": {
+    "description": "Label for language selection chips in AI scope writer modal"
+  },
+  "projectAiScopeRequirementsLabel": "Describe Requirements or Desired Features",
+  "@projectAiScopeRequirementsLabel": {
+    "description": "Label for prompt input field in AI scope writer modal"
+  },
+  "projectAiScopeListening": "Listening...",
+  "@projectAiScopeListening": {
+    "description": "State label while voice dictation is actively listening"
+  },
+  "projectAiScopeVoiceDictate": "Voice Dictate",
+  "@projectAiScopeVoiceDictate": {
+    "description": "Button label to start voice dictation"
+  },
+  "projectAiScopeGenerateAction": "Generate Structured Scope",
+  "@projectAiScopeGenerateAction": {
+    "description": "Button label to generate structured construction scope"
+  },
+  "projectAiScopeRegenerateAction": "Regenerate Scope",
+  "@projectAiScopeRegenerateAction": {
+    "description": "Button label to regenerate construction scope"
+  },
+  "projectAiScopePreviewTitle": "Generated Scope Preview (CIDA Standard)",
+  "@projectAiScopePreviewTitle": {
+    "description": "Heading above the generated scope preview box"
+  },
+  "projectAiScopeApplyAction": "Apply to Project Scope",
+  "@projectAiScopeApplyAction": {
+    "description": "Button label to apply generated scope into project draft"
+  },
+  "projectAiBudgetSanityTitle": "AI Budget Sanity Check (AI 03)",
+  "@projectAiBudgetSanityTitle": {
+    "description": "Title of the AI budget sanity check card component"
+  },
+  "projectAiBudgetSanityDescription": "Compare your target budget against regional residential construction indices in {district} for {sqFt} sq ft.",
+  "@projectAiBudgetSanityDescription": {
+    "description": "Explanation text on initial budget sanity check card",
+    "placeholders": {
+      "district": {
+        "type": "String"
+      },
+      "sqFt": {
+        "type": "String"
+      }
+    }
+  },
+  "projectAiBudgetSanityRunAction": "Run Regional Sanity Check",
+  "@projectAiBudgetSanityRunAction": {
+    "description": "Button label to run AI regional budget benchmark calculation"
+  },
+  "projectAiBudgetSanityReanalyzeTooltip": "Re-analyze",
+  "@projectAiBudgetSanityReanalyzeTooltip": {
+    "description": "Tooltip on refresh button to re-run budget sanity analysis"
+  },
+  "projectAiBudgetSanityWithinMarket": "Within Regional Market Norms",
+  "@projectAiBudgetSanityWithinMarket": {
+    "description": "Status badge label when planned budget is within regional norms"
+  },
+  "projectAiBudgetSanityBelowMarket": "Below Regional Baseline",
+  "@projectAiBudgetSanityBelowMarket": {
+    "description": "Status badge label when planned budget is below regional baseline"
+  },
+  "projectAiBudgetSanityAboveMarket": "Above Premium Range",
+  "@projectAiBudgetSanityAboveMarket": {
+    "description": "Status badge label when planned budget is above typical premium range"
+  },
+  "projectAiBudgetSanityRegionalBenchmark": "Regional Benchmark",
+  "@projectAiBudgetSanityRegionalBenchmark": {
+    "description": "Label for regional cost per sq ft benchmark"
+  },
+  "projectAiBudgetSanityExpectedRange": "Expected Range",
+  "@projectAiBudgetSanityExpectedRange": {
+    "description": "Label for expected total budget range"
+  },
+  "projectAiBudgetSanityBenchmarkPerSqFt": "LKR {minPrice}–{maxPrice} / sq ft",
+  "@projectAiBudgetSanityBenchmarkPerSqFt": {
+    "description": "Regional benchmark price range per square foot",
+    "placeholders": {
+      "minPrice": {
+        "type": "String"
+      },
+      "maxPrice": {
+        "type": "String"
+      }
+    }
+  },
+  "projectAiBudgetSanityDisclaimer": "Advisory cost benchmark only. Does not restrict or invalidate owner target budget.",
+  "@projectAiBudgetSanityDisclaimer": {
+    "description": "Disclaimer text at the bottom of the budget sanity card"
+  },
+  "projectAiBudgetSanityLoading": "Analyzing regional CIDA construction indices...",
+  "@projectAiBudgetSanityLoading": {
+    "description": "Loading message while analyzing regional construction indices"
+  },
+  "projectAiBudgetSanityUnavailable": "Benchmark Unavailable",
+  "@projectAiBudgetSanityUnavailable": {
+    "description": "Error heading when budget benchmark calculation fails"
+  },
+  "projectAiBudgetSanityErrorPrefix": "Could not retrieve benchmark data: {error}",
+  "@projectAiBudgetSanityErrorPrefix": {
+    "description": "Error message when budget benchmark fails",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "projectAiBudgetSanityRetryAction": "Retry Analysis",
+  "@projectAiBudgetSanityRetryAction": {
+    "description": "Button label to retry budget sanity analysis after failure"
+  },
+  "workspaceTitle": "Project Workspace",
+  "@workspaceTitle": {
+    "description": "App bar title for the Project Owner active project workspace"
+  },
+  "workspaceActiveTitle": "Active Workspace",
+  "@workspaceActiveTitle": {
+    "description": "Loading app bar title for active project workspace"
+  },
+  "workspaceErrorTitle": "Workspace Error",
+  "@workspaceErrorTitle": {
+    "description": "Error app bar title for active project workspace"
+  },
+  "workspaceProjectNotAvailable": "Project Not Available",
+  "@workspaceProjectNotAvailable": {
+    "description": "Heading shown when an active project cannot be loaded or accessed"
+  },
+  "workspaceLoadingMessage": "Loading project workspace...",
+  "@workspaceLoadingMessage": {
+    "description": "Loading indicator status label for the active workspace"
+  },
+  "workspaceTabOverview": "Overview",
+  "@workspaceTabOverview": {
+    "description": "Workspace tab label for Project Overview"
+  },
+  "workspaceTabProgress": "Progress",
+  "@workspaceTabProgress": {
+    "description": "Workspace tab label for Site Progress and Inspection"
+  },
+  "workspaceTabDocuments": "Documents",
+  "@workspaceTabDocuments": {
+    "description": "Workspace tab label for Controlled Documents"
+  },
+  "workspaceTabFinance": "Finance",
+  "@workspaceTabFinance": {
+    "description": "Workspace tab label for Finance and Claims"
+  },
+  "workspaceTabActions": "Actions",
+  "@workspaceTabActions": {
+    "description": "Workspace tab label for Project Actions Hub"
+  },
+  "workspaceRetryAction": "Try Again",
+  "@workspaceRetryAction": {
+    "description": "Retry CTA button label on workspace error screens"
+  },
+  "workspaceNotificationCentreTooltip": "Notification Centre",
+  "@workspaceNotificationCentreTooltip": {
+    "description": "Tooltip and semantics label for opening Notification Centre"
+  },
+  "workspaceProjectInfoTooltip": "Project Information",
+  "@workspaceProjectInfoTooltip": {
+    "description": "Tooltip and semantics label for opening Project Information dialog"
+  },
+  "workspaceActionAcceptTask": "Accept Task",
+  "@workspaceActionAcceptTask": {
+    "description": "Owner inspection action to accept a published task"
+  },
+  "workspaceActionFlagIssue": "Flag Issue",
+  "@workspaceActionFlagIssue": {
+    "description": "Owner inspection action to flag a task-linked defect"
+  },
+  "workspaceActionReturnForCorrection": "Return for Correction",
+  "@workspaceActionReturnForCorrection": {
+    "description": "Action to return a deliverable or handover package with a mandatory reason"
+  },
+  "workspaceStatusPublished": "Published",
+  "@workspaceStatusPublished": {
+    "description": "Status indicating PM has explicitly published evidence or a revision to the Owner"
+  },
+  "workspaceStatusAwaitingPmReview": "Awaiting PM Review",
+  "@workspaceStatusAwaitingPmReview": {
+    "description": "Status indicating submission is pending Contractor PM review"
+  },
+  "workspaceStatusReinspection": "Reinspection",
+  "@workspaceStatusReinspection": {
+    "description": "Status indicating revised rectified work is ready for Owner reinspection"
+  },
+  "workspaceTermClaim": "Claim",
+  "@workspaceTermClaim": {
+    "description": "Commercial milestone valuation claim term"
+  },
+  "workspaceTermExternalPaymentProof": "External Payment Proof",
+  "@workspaceTermExternalPaymentProof": {
+    "description": "Owner-recorded external bank transfer proof (distinct from verified receipt)"
+  },
+  "workspaceTermReceiptConfirmed": "Receipt Confirmed",
+  "@workspaceTermReceiptConfirmed": {
+    "description": "Authoritative PM-verified bank receipt confirmation status"
+  },
+  "workspaceTermVariation": "Variation",
+  "@workspaceTermVariation": {
+    "description": "Formal scope or contract variation term"
+  },
+  "workspaceActionAcknowledgeHandover": "Acknowledge Handover",
+  "@workspaceActionAcknowledgeHandover": {
+    "description": "Owner action to acknowledge an eligible published digital handover package"
   }
 }

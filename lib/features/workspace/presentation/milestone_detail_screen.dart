@@ -164,6 +164,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
                       ),
                     ),
                     IconButton(
+                      tooltip: 'Close',
                       icon: const Icon(Icons.close, color: AppTokens.textMuted),
                       onPressed: () => Navigator.pop(ctx),
                     ),
@@ -379,6 +380,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
                       ),
                     ),
                     IconButton(
+                      tooltip: 'Close',
                       icon: const Icon(Icons.close, color: AppTokens.textMuted),
                       onPressed: () => Navigator.pop(ctx),
                     ),
@@ -563,6 +565,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
           error: (_, _) => const Text('Milestone Inspection', style: TextStyle(color: Colors.white)),
         ),
         leading: IconButton(
+          tooltip: 'Back',
           icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => Navigator.of(context).maybePop(),
         ),

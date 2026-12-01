@@ -70,6 +70,7 @@ class _VariationListScreenState extends ConsumerState<VariationListScreen> {
                         ),
                       ),
                       IconButton(
+                        tooltip: 'Close',
                         icon: const Icon(Icons.close, color: AppColors.textMuted),
                         onPressed: () => Navigator.pop(ctx),
                       ),
@@ -323,6 +324,7 @@ class _VariationListScreenState extends ConsumerState<VariationListScreen> {
           ),
         ),
         leading: IconButton(
+          tooltip: 'Back',
           icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => context.pop(),
         ),

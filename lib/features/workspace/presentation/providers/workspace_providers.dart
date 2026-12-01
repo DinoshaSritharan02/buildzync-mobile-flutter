@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/errors/exceptions.dart';
 import '../../../../core/network/dio_client.dart';
+import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../data/repositories/workspace_repository_impl.dart';
 import '../../domain/models/active_project_models.dart';
 import '../../domain/models/document_comment.dart';
@@ -51,10 +52,21 @@ final httpWorkspaceRepositoryProvider = Provider<HttpWorkspaceRepository>((ref) 
   );
 });
 
+/// Tracks the active authenticated Owner session identity so protected
+/// workspace caches automatically invalidate on logout or account switch (M8-10).
+final workspaceAuthSessionKeyProvider = Provider<String?>((ref) {
+  final authState = ref.watch(authNotifierProvider);
+  final session = authState.sessionOrNull;
+  if (session == null) return null;
+  return '${session.userId}:${session.accessToken.hashCode}';
+});
+
 /// Provider for the active workspace repository contract.
 /// Connects to BuildZync live backend endpoints via [WorkspaceRepositoryImpl] or [HttpWorkspaceRepository].
+/// Automatically scoped to [workspaceAuthSessionKeyProvider] so logout clears protected caches.
 /// Overridable in unit and widget tests.
 final workspaceRepositoryProvider = Provider<IWorkspaceRepository>((ref) {
+  ref.watch(workspaceAuthSessionKeyProvider);
   final dataSource = ref.watch(workspaceDataSourceProvider);
   switch (dataSource) {
     case WorkspaceDataSource.http:
@@ -66,6 +78,7 @@ final workspaceRepositoryProvider = Provider<IWorkspaceRepository>((ref) {
 
 /// FutureProvider that fetches all projects belonging to the authenticated Owner.
 final ownerProjectsProvider = FutureProvider<List<ActiveProjectModel>>((ref) async {
+  ref.watch(workspaceAuthSessionKeyProvider);
   final repository = WorkspaceRepositoryImpl(ref.watch(dioProvider));
   return repository.listOwnerProjects();
 });

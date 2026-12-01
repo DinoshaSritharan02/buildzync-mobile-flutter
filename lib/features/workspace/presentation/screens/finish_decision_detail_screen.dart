@@ -68,6 +68,7 @@ class _FinishDecisionDetailScreenState
         showBackButton: true,
         actions: [
           IconButton(
+            tooltip: 'Refresh decision details',
             icon: const Icon(Icons.refresh),
             onPressed: () => ref.invalidate(workspaceDecisionDetailProvider(queryKey)),
           ),

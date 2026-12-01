@@ -115,6 +115,7 @@ class EvidenceRevisionComparisonModal extends StatelessWidget {
                   ),
                 ),
                 IconButton(
+                  tooltip: 'Close revision comparison',
                   icon: const Icon(Icons.close, color: AppTokens.textSecondary),
                   onPressed: () => Navigator.of(context).pop(),
                 ),

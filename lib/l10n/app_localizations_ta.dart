@@ -215,4 +215,476 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get myProjectsStatusDraft => 'வரைவு';
+
+  @override
+  String get projectStepBasicScope => '1. அடிப்படை & பணி விவரம்';
+
+  @override
+  String get projectStepBudgetTime => '2. பட்ஜெட் & கால அளவு';
+
+  @override
+  String get projectStepReadiness => '3. தயார்நிலை';
+
+  @override
+  String get projectCreateTitle => 'புதிய திட்டத்தை உருவாக்கு';
+
+  @override
+  String get projectEditTitle => 'திட்டத்தைத் திருத்து';
+
+  @override
+  String get projectSaveDraftAction => 'வரைவைச் சேமி';
+
+  @override
+  String get projectSavingDraftAction => 'சேமிக்கப்படுகிறது...';
+
+  @override
+  String get projectUnsavedDialogTitle => 'சேமிக்கப்படாத மாற்றங்கள்';
+
+  @override
+  String get projectUnsavedDialogContent =>
+      'இந்த திட்ட வரைவில் சேமிக்கப்படாத மாற்றங்கள் உள்ளன. வெளியேறும் முன் சேமிக்க விரும்புகிறீர்களா?';
+
+  @override
+  String get projectDiscardAction => 'நிராகரி';
+
+  @override
+  String get projectSaveAndExitAction => 'சேமித்து வெளியேறு';
+
+  @override
+  String get projectDraftSaveSuccess =>
+      'திட்ட வரைவு வெற்றிகரமாகச் சேமிக்கப்பட்டது';
+
+  @override
+  String get projectDraftSaveFailed => 'திட்ட வரைவைச் சேமிக்க முடியவில்லை';
+
+  @override
+  String get projectFieldTitle => 'திட்டத்தின் பெயர் *';
+
+  @override
+  String get projectFieldTitleHint => 'எ.கா: நவீன இரு மாடி இல்லம் கொழும்பு 07';
+
+  @override
+  String get projectValidationTitleRequired =>
+      'தயவுசெய்து திட்டத்தின் பெயரை உள்ளிடவும்';
+
+  @override
+  String get projectValidationTitleLength =>
+      'பெயர் குறைந்தது 5 எழுத்துக்களைக் கொண்டிருக்க வேண்டும்';
+
+  @override
+  String get projectFieldDistrict => 'மாவட்டம் *';
+
+  @override
+  String get projectFieldSize => 'மதிப்பிடப்பட்ட பரப்பளவு (ச.அடி)';
+
+  @override
+  String get projectFieldSizeHint => 'எ.கா: 2800';
+
+  @override
+  String get projectFieldDetailedLocation =>
+      'விரிவான நில அமைவிடம் / காணி முகவரி';
+
+  @override
+  String get projectFieldDetailedLocationHint =>
+      'எ.கா: இல. 42 வார்ட் பிளேஸ், கொழும்பு 07';
+
+  @override
+  String get projectFieldBuildingType => 'கட்டிட வகை';
+
+  @override
+  String get projectBuildingTypeResidentialTwoStorey =>
+      'குடியிருப்பு (இரு மாடி வில்லா)';
+
+  @override
+  String get projectBuildingTypeResidentialSingleStorey =>
+      'குடியிருப்பு (தனி மாடி)';
+
+  @override
+  String get projectBuildingTypeResidentialApartment =>
+      'குடியிருப்பு (பல அடுக்கு மாடி குடியிருப்பு)';
+
+  @override
+  String get projectBuildingTypeCommercialMixed => 'வணிக / பல்துறை பயன்பாடு';
+
+  @override
+  String get projectBuildingTypeRenovationExtension =>
+      'புதுப்பித்தல் & விரிவாக்கம்';
+
+  @override
+  String get projectFieldFinishTier => 'வேலைப்பாட்டின் தரம்';
+
+  @override
+  String get projectFinishTierStandard => 'வழக்கமான சிக்கன நிலை';
+
+  @override
+  String get projectFinishTierSemiLuxury => 'அரை சொகுசு';
+
+  @override
+  String get projectFinishTierLuxury => 'உயர் தர சொகுசு';
+
+  @override
+  String get projectFieldScopeLabel =>
+      'திட்டப் பணிகளின் விவரம் / முக்கிய தேவைகள் *';
+
+  @override
+  String get projectAiDraftScopeButton => 'AI பணி விவர வரைவு';
+
+  @override
+  String get projectFieldScopeHint =>
+      'கட்டுமான தேவைகள், அடித்தள வகை, அறைகளின் எண்ணிக்கை, மின்சாரம்/குழாய் விவரங்கள் மற்றும் வேலைப்பாடுகளை விவரிக்கவும்...';
+
+  @override
+  String get projectValidationScopeRequired =>
+      'கட்டுமான பணி விவரத்தை உள்ளிடவும் (குறைந்தது 10 எழுத்துக்கள்)';
+
+  @override
+  String get projectFieldCoverPhoto => 'திட்ட முகப்புப் படம்';
+
+  @override
+  String get projectChangePhotoButton => 'படத்தை மாற்று';
+
+  @override
+  String get projectFieldDocuments => 'துணை ஆவணங்கள் & திட்ட வரைபடங்கள்';
+
+  @override
+  String get projectAddDocumentButton => 'ஆவணத்தைச் சேர்';
+
+  @override
+  String get projectNoDocumentsMessage =>
+      'ஆவணங்கள் எதுவும் இன்னும் இணைக்கப்படவில்லை. கட்டிடக் கலை வரைபடங்கள் (PDF), கட்டமைப்பு திட்டங்கள் (DWG) அல்லது நில அளவை வரைபடங்களை இணைக்கலாம்.';
+
+  @override
+  String get projectContinueToFinanceAction => 'நிதி விவரங்களுக்குத் தொடர்க';
+
+  @override
+  String get projectFinanceTitle => 'திட்ட பட்ஜெட்';
+
+  @override
+  String get projectFieldTargetBudget => 'உரிமையாளரின் இலக்கு பட்ஜெட் (LKR) *';
+
+  @override
+  String get projectFieldTargetBudgetHint => 'எ.கா: 18,500,000';
+
+  @override
+  String get projectValidationBudgetRequired =>
+      'தயவுசெய்து இலக்கு பட்ஜெட்டை உள்ளிடவும்';
+
+  @override
+  String get projectValidationBudgetPositive =>
+      'சரியான நேர்மறை பட்ஜெட் தொகையை உள்ளிடவும்';
+
+  @override
+  String projectFormattedBudgetPill(String formattedBudget) {
+    return 'வடிவமைக்கப்பட்டது: $formattedBudget';
+  }
+
+  @override
+  String get projectBudgetDiscloseTitle =>
+      'ஒப்பந்ததாரர்களுக்கு இலக்கு பட்ஜெட்டை வெளிப்படுத்து';
+
+  @override
+  String get projectBudgetDiscloseSubtitle =>
+      'இயக்கப்பட்டால், அழைக்கப்பட்ட ஒப்பந்ததாரர்கள் தகுந்த BOQ விலையைத் தயாரிக்க உங்கள் இலக்கு பட்ஜெட்டைக் காண்பார்கள்.';
+
+  @override
+  String get projectFieldDuration => 'எதிர்பார்க்கப்படும் பூர்த்தி கால அளவு';
+
+  @override
+  String projectDurationMonthsQuickChip(int months) {
+    return '$months மாதம்';
+  }
+
+  @override
+  String projectDurationMonthsWithDate(String formattedDate) {
+    return 'மாதங்கள் ($formattedDate)';
+  }
+
+  @override
+  String get projectProjectedHandoverHeading =>
+      'திட்டமிடப்பட்ட ஒப்படைப்பு இலக்கு';
+
+  @override
+  String projectProjectedHandoverSummary(String formattedDate, int months) {
+    return '$formattedDate (தொடக்கத்திலிருந்து ~$months மாதங்கள்)';
+  }
+
+  @override
+  String get projectBackToScopeAction => 'பணி விவரத்திற்குத் திரும்பு';
+
+  @override
+  String get projectReviewReadinessAction => 'தயார்நிலையை மதிப்பாய்வு செய்';
+
+  @override
+  String get projectReadinessTitle => 'வரைவு தயார்நிலை';
+
+  @override
+  String get projectReadinessReadyBannerTitle =>
+      'திட்ட வரைவு சரிபார்க்கப்பட்டு தயாராக உள்ளது';
+
+  @override
+  String get projectReadinessReadyBannerDescription =>
+      'அனைத்து தேவையான பணி விவரங்கள், மாவட்டம் மற்றும் நிதி வரம்புகள் BuildZync டெண்டர் தரநிலைகளை பூர்த்தி செய்கின்றன.';
+
+  @override
+  String get projectReadinessIncompleteBannerTitle =>
+      'முழுமையற்ற வரைவு விவரங்கள்';
+
+  @override
+  String get projectReadinessIncompleteBannerDescription =>
+      'ஒப்பந்ததாரர்களைத் தேர்ந்தெடுப்பதற்கு முன் படி 1 மற்றும் படி 2-ல் தேவையான அனைத்து விவரங்களையும் நிரப்பவும்.';
+
+  @override
+  String get projectReadinessChecklistHeading =>
+      'டெண்டர் தயார்நிலை சரிபார்ப்புப் பட்டியல்';
+
+  @override
+  String get projectChecklistTitleDistrict => 'திட்டத்தின் பெயர் & மாவட்டம்';
+
+  @override
+  String get projectChecklistMissingTitle => 'பெயர் விடுபட்டுள்ளது';
+
+  @override
+  String get projectChecklistScope => 'கட்டுமானப் பணிகளின் விவரம்';
+
+  @override
+  String get projectChecklistScopeTooShort =>
+      'பணி விவரம் மிகக் குறைவு (குறைந்தது 10 எழுத்துக்கள்)';
+
+  @override
+  String projectChecklistScopeReady(int charCount, String finishTier) {
+    return '$charCount எழுத்துக்கள் குறிப்பிடப்பட்டுள்ளன ($finishTier)';
+  }
+
+  @override
+  String get projectChecklistBudget => 'இலக்கு பட்ஜெட் & வெளிப்படுத்தல்';
+
+  @override
+  String get projectChecklistBudgetMissing => 'பட்ஜெட் விடுபட்டுள்ளது';
+
+  @override
+  String get projectChecklistBudgetDisclosed => 'வெளிப்படுத்தப்பட்டது';
+
+  @override
+  String get projectChecklistBudgetUndisclosed => 'வெளிப்படுத்தப்படாதது';
+
+  @override
+  String get projectChecklistDuration => 'கால அளவு & திட்டமிடப்பட்ட ஒப்படைப்பு';
+
+  @override
+  String projectChecklistDurationValue(int months, String date) {
+    return '$months மாதங்கள் • திட்டமிடப்பட்டது: $date';
+  }
+
+  @override
+  String get projectChecklistDocuments => 'துணை ஆவணங்கள் & வரைபடங்கள்';
+
+  @override
+  String get projectChecklistDocumentsEmpty =>
+      '0 ஆவணங்கள் (விருப்பத்திற்குரியது ஆனால் பரிந்துரைக்கப்படுகிறது)';
+
+  @override
+  String projectChecklistDocumentsAttached(int count) {
+    return '$count கோப்புகள் இணைக்கப்பட்டுள்ளன';
+  }
+
+  @override
+  String get projectSummaryPreviewHeading => 'வரைவு சுருக்க முன்னோட்டம்';
+
+  @override
+  String get projectSummaryUntitled => 'பெயரிடப்படாத திட்ட வரைவு';
+
+  @override
+  String get projectSummaryEmptyScope => 'பணி விவரம் எதுவும் உள்ளிடப்படவில்லை.';
+
+  @override
+  String get projectEditScopeAction => 'பணி விவரத்தைத் திருத்து';
+
+  @override
+  String get projectEditBudgetAction => 'பட்ஜெட்டைத் திருத்து';
+
+  @override
+  String get projectSourcingGateHeading =>
+      'ஒப்பந்ததாரர் தேர்வு நுழைவாயில் (M2-07)';
+
+  @override
+  String get projectSourcingGateDescription =>
+      'சரிபார்க்கப்பட்ட 2-3 CIDA ஒப்பந்ததாரர்களுக்கு போட்டி டெண்டரைத் தொடங்குங்கள் அல்லது நேரடி விலைப்பட்டியல் கோரிக்கையை அனுப்புங்கள்.';
+
+  @override
+  String get projectInviteContractorsTenderAction =>
+      '2–3 ஒப்பந்ததாரர்களை அழைக்கவும் (டெண்டர்)';
+
+  @override
+  String get projectSaveAndExitToMyProjectsAction =>
+      'சேமித்து எனது திட்டங்களுக்கு வெளியேறு';
+
+  @override
+  String get projectAiScopeModalTitle => 'AI பணி விவர உதவியாளர் (AI 02)';
+
+  @override
+  String get projectAiScopeModalSubtitle =>
+      'மும்மொழி கட்டுமானப் பணி விவர உருவாக்கி';
+
+  @override
+  String get projectAiScopeLanguageLabel => 'குரல் & உள்ளீட்டு மொழி';
+
+  @override
+  String get projectAiScopeRequirementsLabel =>
+      'தேவைகள் அல்லது விரும்பிய அம்சங்களை விவரிக்கவும்';
+
+  @override
+  String get projectAiScopeListening => 'கேட்கிறது...';
+
+  @override
+  String get projectAiScopeVoiceDictate => 'குரல் உள்ளீடு';
+
+  @override
+  String get projectAiScopeGenerateAction =>
+      'கட்டமைக்கப்பட்ட பணி விவரத்தை உருவாக்கு';
+
+  @override
+  String get projectAiScopeRegenerateAction => 'மீண்டும் உருவாக்கு';
+
+  @override
+  String get projectAiScopePreviewTitle =>
+      'உருவாக்கப்பட்ட பணி விவர முன்னோட்டம் (CIDA தரம்)';
+
+  @override
+  String get projectAiScopeApplyAction => 'திட்டப் பணி விவரத்தில் சேர்க்கவும்';
+
+  @override
+  String get projectAiBudgetSanityTitle =>
+      'AI பட்ஜெட் நம்பகத்தன்மை சரிபார்ப்பு (AI 03)';
+
+  @override
+  String projectAiBudgetSanityDescription(String district, String sqFt) {
+    return '$district மாவட்டத்தில் $sqFt ச.அடி குடியிருப்பு கட்டுமான குறியீடுகளுடன் உங்கள் இலக்கு பட்ஜெட்டை ஒப்பிடுங்கள்.';
+  }
+
+  @override
+  String get projectAiBudgetSanityRunAction =>
+      'பிராந்திய நம்பகத்தன்மை சரிபார்ப்பை இயக்கு';
+
+  @override
+  String get projectAiBudgetSanityReanalyzeTooltip =>
+      'மீண்டும் பகுப்பாய்வு செய்';
+
+  @override
+  String get projectAiBudgetSanityWithinMarket =>
+      'பிராந்திய சந்தை அளவுக்குள் உள்ளது';
+
+  @override
+  String get projectAiBudgetSanityBelowMarket =>
+      'பிராந்திய அடிப்படை நிலைக்குக் கீழ் உள்ளது';
+
+  @override
+  String get projectAiBudgetSanityAboveMarket => 'உயர் தர விலைக்கு மேல் உள்ளது';
+
+  @override
+  String get projectAiBudgetSanityRegionalBenchmark => 'பிராந்திய அளவுகோல்';
+
+  @override
+  String get projectAiBudgetSanityExpectedRange =>
+      'எதிர்பார்க்கப்படும் விலை வரம்பு';
+
+  @override
+  String projectAiBudgetSanityBenchmarkPerSqFt(
+    String minPrice,
+    String maxPrice,
+  ) {
+    return 'LKR $minPrice–$maxPrice / ச.அடி';
+  }
+
+  @override
+  String get projectAiBudgetSanityDisclaimer =>
+      'ஆலோசனைக்கான மதிப்பீடு மட்டுமே. உரிமையாளரின் இலக்கு பட்ஜெட்டைக் கட்டுப்படுத்தவோ நிராகரிக்கவோ செய்யாது.';
+
+  @override
+  String get projectAiBudgetSanityLoading =>
+      'பிராந்திய CIDA கட்டுமான குறியீடுகள் பகுப்பாய்வு செய்யப்படுகின்றன...';
+
+  @override
+  String get projectAiBudgetSanityUnavailable =>
+      'அளவுகோல் விவரங்கள் கிடைக்கவில்லை';
+
+  @override
+  String projectAiBudgetSanityErrorPrefix(String error) {
+    return 'அளவுகோல் தரவை பெற முடியவில்லை: $error';
+  }
+
+  @override
+  String get projectAiBudgetSanityRetryAction => 'மீண்டும் பகுப்பாய்வு செய்';
+
+  @override
+  String get workspaceTitle => 'திட்ட பணியிடம்';
+
+  @override
+  String get workspaceActiveTitle => 'செயலில் உள்ள பணியிடம்';
+
+  @override
+  String get workspaceErrorTitle => 'பணியிடப் பிழை';
+
+  @override
+  String get workspaceProjectNotAvailable => 'திட்டம் கிடைக்கவில்லை';
+
+  @override
+  String get workspaceLoadingMessage => 'திட்ட பணியிடம் ஏற்றப்படுகிறது...';
+
+  @override
+  String get workspaceTabOverview => 'கண்ணோட்டம்';
+
+  @override
+  String get workspaceTabProgress => 'முன்னேற்றம்';
+
+  @override
+  String get workspaceTabDocuments => 'ஆவணங்கள்';
+
+  @override
+  String get workspaceTabFinance => 'நிதி';
+
+  @override
+  String get workspaceTabActions => 'செயல்கள்';
+
+  @override
+  String get workspaceRetryAction => 'மீண்டும் முயற்சி';
+
+  @override
+  String get workspaceNotificationCentreTooltip => 'அறிவிப்பு மையம்';
+
+  @override
+  String get workspaceProjectInfoTooltip => 'திட்ட விவரங்கள்';
+
+  @override
+  String get workspaceActionAcceptTask => 'பணியை ஏற்பு';
+
+  @override
+  String get workspaceActionFlagIssue => 'சிக்கலைக் குறி';
+
+  @override
+  String get workspaceActionReturnForCorrection =>
+      'திருத்தத்திற்கு திருப்பி அனுப்பு';
+
+  @override
+  String get workspaceStatusPublished => 'வெளியிடப்பட்டது';
+
+  @override
+  String get workspaceStatusAwaitingPmReview => 'PM ஆய்வுக்கு காத்திருக்கிறது';
+
+  @override
+  String get workspaceStatusReinspection => 'மறுஆய்வு';
+
+  @override
+  String get workspaceTermClaim => 'கோரிக்கை';
+
+  @override
+  String get workspaceTermExternalPaymentProof => 'வெளிப்புற கட்டண ஆதாரம்';
+
+  @override
+  String get workspaceTermReceiptConfirmed => 'ரசீது உறுதிப்படுத்தப்பட்டது';
+
+  @override
+  String get workspaceTermVariation => 'மாற்றம்';
+
+  @override
+  String get workspaceActionAcknowledgeHandover => 'ஒப்படைப்பை உறுதிப்படுத்து';
 }

@@ -82,6 +82,7 @@ class _MilestoneClaimDetailScreenState
           ),
         ),
         leading: IconButton(
+          tooltip: 'Back',
           icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => context.pop(),
         ),
@@ -867,6 +868,7 @@ class _MilestoneClaimDetailScreenState
                       ),
                     ),
                     IconButton(
+                      tooltip: 'Close',
                       icon: const Icon(Icons.close, color: AppColors.textMuted),
                       onPressed: () => Navigator.pop(ctx),
                     ),
