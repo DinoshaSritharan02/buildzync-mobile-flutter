@@ -78,6 +78,7 @@ abstract final class ApiEndpoints {
   static String workspaceProgress(String projectId) => '$apiVersion/owner/projects/$projectId/workspace/progress';
   static String ownerHandover(String projectId) => '$apiVersion/owner/projects/$projectId/handover';
   static String ownerHandoverEvents(String projectId) => '$apiVersion/owner/projects/$projectId/handover/events';
+  static String ownerHandoverAcknowledge(String projectId) => '$apiVersion/owner/projects/$projectId/handover/acknowledge';
   static String ownerHandoverReturn(String projectId) => '$apiVersion/owner/projects/$projectId/handover/return-rectification';
   static String ownerReviews(String projectId) => '$apiVersion/owner/projects/$projectId/reviews';
   static String ownerNotifications([String? projectId]) =>
