@@ -65,6 +65,7 @@ class _ProjectMessagesScreenState extends ConsumerState<ProjectMessagesScreen> {
         showBackButton: true,
         actions: [
           IconButton(
+            tooltip: 'Refresh messages',
             icon: const Icon(Icons.refresh),
             onPressed: () {
               ref.invalidate(workspaceChatThreadProvider(widget.projectId));
@@ -533,6 +534,7 @@ class _ProjectMessagesScreenState extends ConsumerState<ProjectMessagesScreen> {
 
             // Send icon button
             IconButton(
+              tooltip: 'Send message',
               onPressed: (isLocked || isSending) ? null : () => _onSendMessage(thread),
               icon: isSending
                   ? const SizedBox(

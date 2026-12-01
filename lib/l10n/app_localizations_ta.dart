@@ -215,4 +215,77 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get myProjectsStatusDraft => 'வரைவு';
+
+  @override
+  String get workspaceTitle => 'திட்ட பணியிடம்';
+
+  @override
+  String get workspaceActiveTitle => 'செயலில் உள்ள பணியிடம்';
+
+  @override
+  String get workspaceErrorTitle => 'பணியிடப் பிழை';
+
+  @override
+  String get workspaceProjectNotAvailable => 'திட்டம் கிடைக்கவில்லை';
+
+  @override
+  String get workspaceLoadingMessage => 'திட்ட பணியிடம் ஏற்றப்படுகிறது...';
+
+  @override
+  String get workspaceTabOverview => 'கண்ணோட்டம்';
+
+  @override
+  String get workspaceTabProgress => 'முன்னேற்றம்';
+
+  @override
+  String get workspaceTabDocuments => 'ஆவணங்கள்';
+
+  @override
+  String get workspaceTabFinance => 'நிதி';
+
+  @override
+  String get workspaceTabActions => 'செயல்கள்';
+
+  @override
+  String get workspaceRetryAction => 'மீண்டும் முயற்சி';
+
+  @override
+  String get workspaceNotificationCentreTooltip => 'அறிவிப்பு மையம்';
+
+  @override
+  String get workspaceProjectInfoTooltip => 'திட்ட விவரங்கள்';
+
+  @override
+  String get workspaceActionAcceptTask => 'பணியை ஏற்பு';
+
+  @override
+  String get workspaceActionFlagIssue => 'சிக்கலைக் குறி';
+
+  @override
+  String get workspaceActionReturnForCorrection =>
+      'திருத்தத்திற்கு திருப்பி அனுப்பு';
+
+  @override
+  String get workspaceStatusPublished => 'வெளியிடப்பட்டது';
+
+  @override
+  String get workspaceStatusAwaitingPmReview => 'PM ஆய்வுக்கு காத்திருக்கிறது';
+
+  @override
+  String get workspaceStatusReinspection => 'மறுஆய்வு';
+
+  @override
+  String get workspaceTermClaim => 'கோரிக்கை';
+
+  @override
+  String get workspaceTermExternalPaymentProof => 'வெளிப்புற கட்டண ஆதாரம்';
+
+  @override
+  String get workspaceTermReceiptConfirmed => 'ரசீது உறுதிப்படுத்தப்பட்டது';
+
+  @override
+  String get workspaceTermVariation => 'மாற்றம்';
+
+  @override
+  String get workspaceActionAcknowledgeHandover => 'ஒப்படைப்பை உறுதிப்படுத்து';
 }

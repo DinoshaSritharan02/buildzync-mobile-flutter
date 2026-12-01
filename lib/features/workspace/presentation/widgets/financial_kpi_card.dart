@@ -38,10 +38,14 @@ class FinancialKpiCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            spacing: AppTokens.space8,
+            runSpacing: AppTokens.space4,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               const Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
                     Icons.account_balance_wallet_outlined,
@@ -49,12 +53,16 @@ class FinancialKpiCard extends StatelessWidget {
                     color: AppTokens.navyPrimary,
                   ),
                   SizedBox(width: AppTokens.space8),
-                  Text(
-                    'Financial Health',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      color: AppTokens.textPrimary,
+                  Flexible(
+                    child: Text(
+                      'Financial Health',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        color: AppTokens.textPrimary,
+                      ),
                     ),
                   ),
                 ],
@@ -69,6 +77,7 @@ class FinancialKpiCard extends StatelessWidget {
                       vertical: AppTokens.space4,
                     ),
                     child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
                           'Finance Tab',
@@ -117,8 +126,11 @@ class FinancialKpiCard extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Wrap(
+                spacing: AppTokens.space8,
+                runSpacing: AppTokens.space2,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
                     'Disbursement: $paidPercent% of baseline',
