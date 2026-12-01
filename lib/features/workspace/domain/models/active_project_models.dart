@@ -8,6 +8,7 @@ class ActiveProjectModel {
   final String contractorName;
   final String contractorGrade;
   final String status; // DRAFT, PLANNING, ACTIVE, SUSPENDED, COMPLETED, HANDOVER
+  final bool isDirect;
   final int contractAmountMinorUnits;
   final int claimedAmountMinorUnits;
   final int paidAmountMinorUnits;
@@ -25,6 +26,7 @@ class ActiveProjectModel {
     required this.contractorName,
     required this.contractorGrade,
     required this.status,
+    this.isDirect = false,
     required this.contractAmountMinorUnits,
     required this.claimedAmountMinorUnits,
     required this.paidAmountMinorUnits,
@@ -60,6 +62,7 @@ class ActiveProjectModel {
     String? contractorName,
     String? contractorGrade,
     String? status,
+    bool? isDirect,
     int? contractAmountMinorUnits,
     int? claimedAmountMinorUnits,
     int? paidAmountMinorUnits,
@@ -77,6 +80,7 @@ class ActiveProjectModel {
       contractorName: contractorName ?? this.contractorName,
       contractorGrade: contractorGrade ?? this.contractorGrade,
       status: status ?? this.status,
+      isDirect: isDirect ?? this.isDirect,
       contractAmountMinorUnits: contractAmountMinorUnits ?? this.contractAmountMinorUnits,
       claimedAmountMinorUnits: claimedAmountMinorUnits ?? this.claimedAmountMinorUnits,
       paidAmountMinorUnits: paidAmountMinorUnits ?? this.paidAmountMinorUnits,

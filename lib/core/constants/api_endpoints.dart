@@ -2,7 +2,7 @@
 abstract final class ApiEndpoints {
   // Base API Version
   static const String apiVersion = '/v1';
-  static const String defaultBaseUrl = 'https://feet-viii-contribution-workstation.trycloudflare.com';
+  static const String defaultBaseUrl = 'http://localhost:5090';
 
   // Auth & Identity (Dev1)
   static const String authGoogleConfig = '$apiVersion/auth/google/config';
@@ -94,8 +94,6 @@ abstract final class ApiEndpoints {
       '$apiVersion/owner/projects/$projectId/milestones/$milestoneId/tasks/$taskId/accept';
 
   // Owner Tender Attachments & Option 2 Direct Object Storage (Cloudflare R2)
-  static String ownerProjectAttachments(String projectId) =>
-      '$apiVersion/owner/projects/$projectId/attachments';
   static const String fileStorageStatus = '$apiVersion/files/storage-status';
   static const String presignUpload = '$apiVersion/files/presign-upload';
   static String completeFileUpload(String fileAssetId) =>

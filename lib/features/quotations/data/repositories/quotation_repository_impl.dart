@@ -22,7 +22,12 @@ class QuotationRepositoryImpl implements IQuotationRepository {
         ? (data['bids'] as List? ?? data['items'] as List? ?? const [])
         : (data is List ? data : const []);
     return raw
-        .map((item) => OwnerQuotation.fromJson(item as Map<String, dynamic>))
+        .whereType<Map<String, dynamic>>()
+        .where((item) {
+          final qId = (item['quotationId'] ?? item['id'])?.toString().trim();
+          return qId != null && qId.isNotEmpty;
+        })
+        .map((item) => OwnerQuotation.fromJson(item))
         .toList();
   }
 

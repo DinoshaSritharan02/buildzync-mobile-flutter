@@ -63,8 +63,14 @@ class ProjectDraftRepositoryImpl implements IProjectDraftRepository {
             break;
           }
         }
-        final attachments = rawItems.where((raw) =>
-            (raw as Map<String, dynamic>)['category'] != 'CoverPhoto').map((raw) {
+        final attachments = rawItems.where((raw) {
+          final item = raw as Map<String, dynamic>;
+          final category = item['category']?.toString();
+          final fileName = item['fileName']?.toString();
+          return category != 'CoverPhoto' &&
+              category != 'ScopeDescription' &&
+              fileName != 'tender-description.txt';
+        }).map((raw) {
           final item = raw as Map<String, dynamic>;
           final name = item['fileName'] as String;
           return ProjectAttachment(

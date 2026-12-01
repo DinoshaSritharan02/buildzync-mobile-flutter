@@ -1,5 +1,4 @@
 import '../../support/fake_profile_repository.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:buildzync_mobile_flutter/core/constants/api_endpoints.dart';
