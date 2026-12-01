@@ -151,6 +151,24 @@ class AgreementRepositoryImpl implements IAgreementRepository {
   }
 
   @override
+  Future<AgreementDraft> reviseAgreement({
+    required String agreementId,
+    required int agreedContractSumMinorUnits,
+    String? amendmentReason,
+  }) async {
+    // Aligned with POST /v1/owner/agreements/{agreementId}/revise
+    final response = await _dio.post(
+      '${ApiEndpoints.apiVersion}/owner/agreements/$agreementId/revise',
+      data: {
+        'agreedContractSumMinorUnits': agreedContractSumMinorUnits,
+        if (amendmentReason != null && amendmentReason.trim().isNotEmpty)
+          'amendmentReason': amendmentReason.trim(),
+      },
+    );
+    return AgreementDraft.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  @override
   Future<AgreementDraft> simulateContractorConfirmation({
     required String agreementId,
     required int revision,

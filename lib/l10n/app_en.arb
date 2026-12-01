@@ -791,5 +791,101 @@
   "projectAiBudgetSanityRetryAction": "Retry Analysis",
   "@projectAiBudgetSanityRetryAction": {
     "description": "Button label to retry budget sanity analysis after failure"
+  },
+  "workspaceTitle": "Project Workspace",
+  "@workspaceTitle": {
+    "description": "App bar title for the Project Owner active project workspace"
+  },
+  "workspaceActiveTitle": "Active Workspace",
+  "@workspaceActiveTitle": {
+    "description": "Loading app bar title for active project workspace"
+  },
+  "workspaceErrorTitle": "Workspace Error",
+  "@workspaceErrorTitle": {
+    "description": "Error app bar title for active project workspace"
+  },
+  "workspaceProjectNotAvailable": "Project Not Available",
+  "@workspaceProjectNotAvailable": {
+    "description": "Heading shown when an active project cannot be loaded or accessed"
+  },
+  "workspaceLoadingMessage": "Loading project workspace...",
+  "@workspaceLoadingMessage": {
+    "description": "Loading indicator status label for the active workspace"
+  },
+  "workspaceTabOverview": "Overview",
+  "@workspaceTabOverview": {
+    "description": "Workspace tab label for Project Overview"
+  },
+  "workspaceTabProgress": "Progress",
+  "@workspaceTabProgress": {
+    "description": "Workspace tab label for Site Progress and Inspection"
+  },
+  "workspaceTabDocuments": "Documents",
+  "@workspaceTabDocuments": {
+    "description": "Workspace tab label for Controlled Documents"
+  },
+  "workspaceTabFinance": "Finance",
+  "@workspaceTabFinance": {
+    "description": "Workspace tab label for Finance and Claims"
+  },
+  "workspaceTabActions": "Actions",
+  "@workspaceTabActions": {
+    "description": "Workspace tab label for Project Actions Hub"
+  },
+  "workspaceRetryAction": "Try Again",
+  "@workspaceRetryAction": {
+    "description": "Retry CTA button label on workspace error screens"
+  },
+  "workspaceNotificationCentreTooltip": "Notification Centre",
+  "@workspaceNotificationCentreTooltip": {
+    "description": "Tooltip and semantics label for opening Notification Centre"
+  },
+  "workspaceProjectInfoTooltip": "Project Information",
+  "@workspaceProjectInfoTooltip": {
+    "description": "Tooltip and semantics label for opening Project Information dialog"
+  },
+  "workspaceActionAcceptTask": "Accept Task",
+  "@workspaceActionAcceptTask": {
+    "description": "Owner inspection action to accept a published task"
+  },
+  "workspaceActionFlagIssue": "Flag Issue",
+  "@workspaceActionFlagIssue": {
+    "description": "Owner inspection action to flag a task-linked defect"
+  },
+  "workspaceActionReturnForCorrection": "Return for Correction",
+  "@workspaceActionReturnForCorrection": {
+    "description": "Action to return a deliverable or handover package with a mandatory reason"
+  },
+  "workspaceStatusPublished": "Published",
+  "@workspaceStatusPublished": {
+    "description": "Status indicating PM has explicitly published evidence or a revision to the Owner"
+  },
+  "workspaceStatusAwaitingPmReview": "Awaiting PM Review",
+  "@workspaceStatusAwaitingPmReview": {
+    "description": "Status indicating submission is pending Contractor PM review"
+  },
+  "workspaceStatusReinspection": "Reinspection",
+  "@workspaceStatusReinspection": {
+    "description": "Status indicating revised rectified work is ready for Owner reinspection"
+  },
+  "workspaceTermClaim": "Claim",
+  "@workspaceTermClaim": {
+    "description": "Commercial milestone valuation claim term"
+  },
+  "workspaceTermExternalPaymentProof": "External Payment Proof",
+  "@workspaceTermExternalPaymentProof": {
+    "description": "Owner-recorded external bank transfer proof (distinct from verified receipt)"
+  },
+  "workspaceTermReceiptConfirmed": "Receipt Confirmed",
+  "@workspaceTermReceiptConfirmed": {
+    "description": "Authoritative PM-verified bank receipt confirmation status"
+  },
+  "workspaceTermVariation": "Variation",
+  "@workspaceTermVariation": {
+    "description": "Formal scope or contract variation term"
+  },
+  "workspaceActionAcknowledgeHandover": "Acknowledge Handover",
+  "@workspaceActionAcknowledgeHandover": {
+    "description": "Owner action to acknowledge an eligible published digital handover package"
   }
 }

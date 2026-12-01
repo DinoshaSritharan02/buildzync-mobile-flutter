@@ -33,10 +33,14 @@ class DualProgressCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            spacing: AppTokens.space8,
+            runSpacing: AppTokens.space6,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               const Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
                     Icons.trending_up,
@@ -44,12 +48,16 @@ class DualProgressCard extends StatelessWidget {
                     color: AppTokens.navyPrimary,
                   ),
                   SizedBox(width: AppTokens.space8),
-                  Text(
-                    'Progress Breakdown',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      color: AppTokens.textPrimary,
+                  Flexible(
+                    child: Text(
+                      'Progress Breakdown',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        color: AppTokens.textPrimary,
+                      ),
                     ),
                   ),
                 ],
@@ -66,6 +74,8 @@ class DualProgressCard extends StatelessWidget {
                   ),
                   child: Text(
                     '+${deltaPct.round()}% Pending Review',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
@@ -96,12 +106,16 @@ class DualProgressCard extends StatelessWidget {
                         children: [
                           Icon(Icons.engineering_outlined, size: 14, color: AppTokens.constructionOrange),
                           SizedBox(width: AppTokens.space4),
-                          Text(
-                            'Reported',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: AppTokens.textSecondary,
-                              fontWeight: FontWeight.w500,
+                          Expanded(
+                            child: Text(
+                              'Reported',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AppTokens.textSecondary,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
                           ),
                         ],
@@ -145,12 +159,16 @@ class DualProgressCard extends StatelessWidget {
                         children: [
                           Icon(Icons.verified_outlined, size: 14, color: AppTokens.emeraldDark),
                           SizedBox(width: AppTokens.space4),
-                          Text(
-                            'Accepted',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: AppTokens.textSecondary,
-                              fontWeight: FontWeight.w500,
+                          Expanded(
+                            child: Text(
+                              'Accepted',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AppTokens.textSecondary,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
                           ),
                         ],

@@ -8,6 +8,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/theme/app_typography.dart';
 import '../../../../shared/widgets/buildzync_button.dart';
+import '../../../../shared/widgets/safe_asset_image.dart';
 import '../providers/project_draft_providers.dart';
 import '../widgets/draft_step_indicator.dart';
 
@@ -279,9 +280,10 @@ class ProjectDraftReadinessScreen extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          if (draft.coverPhotoAsset != null)
-                            Image.asset(
-                              draft.coverPhotoAsset!,
+                          if (draft.coverPhotoAsset != null &&
+                              draft.coverPhotoAsset!.trim().isNotEmpty)
+                            SafeAssetImage(
+                              assetPath: draft.coverPhotoAsset!,
                               height: 150,
                               width: double.infinity,
                               fit: BoxFit.cover,

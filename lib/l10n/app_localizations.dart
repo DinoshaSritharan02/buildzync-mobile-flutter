@@ -1128,6 +1128,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Retry Analysis'**
   String get projectAiBudgetSanityRetryAction;
+
+  /// App bar title for the Project Owner active project workspace
+  ///
+  /// In en, this message translates to:
+  /// **'Project Workspace'**
+  String get workspaceTitle;
+
+  /// Loading app bar title for active project workspace
+  ///
+  /// In en, this message translates to:
+  /// **'Active Workspace'**
+  String get workspaceActiveTitle;
+
+  /// Error app bar title for active project workspace
+  ///
+  /// In en, this message translates to:
+  /// **'Workspace Error'**
+  String get workspaceErrorTitle;
+
+  /// Heading shown when an active project cannot be loaded or accessed
+  ///
+  /// In en, this message translates to:
+  /// **'Project Not Available'**
+  String get workspaceProjectNotAvailable;
+
+  /// Loading indicator status label for the active workspace
+  ///
+  /// In en, this message translates to:
+  /// **'Loading project workspace...'**
+  String get workspaceLoadingMessage;
+
+  /// Workspace tab label for Project Overview
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get workspaceTabOverview;
+
+  /// Workspace tab label for Site Progress and Inspection
+  ///
+  /// In en, this message translates to:
+  /// **'Progress'**
+  String get workspaceTabProgress;
+
+  /// Workspace tab label for Controlled Documents
+  ///
+  /// In en, this message translates to:
+  /// **'Documents'**
+  String get workspaceTabDocuments;
+
+  /// Workspace tab label for Finance and Claims
+  ///
+  /// In en, this message translates to:
+  /// **'Finance'**
+  String get workspaceTabFinance;
+
+  /// Workspace tab label for Project Actions Hub
+  ///
+  /// In en, this message translates to:
+  /// **'Actions'**
+  String get workspaceTabActions;
+
+  /// Retry CTA button label on workspace error screens
+  ///
+  /// In en, this message translates to:
+  /// **'Try Again'**
+  String get workspaceRetryAction;
+
+  /// Tooltip and semantics label for opening Notification Centre
+  ///
+  /// In en, this message translates to:
+  /// **'Notification Centre'**
+  String get workspaceNotificationCentreTooltip;
+
+  /// Tooltip and semantics label for opening Project Information dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Project Information'**
+  String get workspaceProjectInfoTooltip;
+
+  /// Owner inspection action to accept a published task
+  ///
+  /// In en, this message translates to:
+  /// **'Accept Task'**
+  String get workspaceActionAcceptTask;
+
+  /// Owner inspection action to flag a task-linked defect
+  ///
+  /// In en, this message translates to:
+  /// **'Flag Issue'**
+  String get workspaceActionFlagIssue;
+
+  /// Action to return a deliverable or handover package with a mandatory reason
+  ///
+  /// In en, this message translates to:
+  /// **'Return for Correction'**
+  String get workspaceActionReturnForCorrection;
+
+  /// Status indicating PM has explicitly published evidence or a revision to the Owner
+  ///
+  /// In en, this message translates to:
+  /// **'Published'**
+  String get workspaceStatusPublished;
+
+  /// Status indicating submission is pending Contractor PM review
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting PM Review'**
+  String get workspaceStatusAwaitingPmReview;
+
+  /// Status indicating revised rectified work is ready for Owner reinspection
+  ///
+  /// In en, this message translates to:
+  /// **'Reinspection'**
+  String get workspaceStatusReinspection;
+
+  /// Commercial milestone valuation claim term
+  ///
+  /// In en, this message translates to:
+  /// **'Claim'**
+  String get workspaceTermClaim;
+
+  /// Owner-recorded external bank transfer proof (distinct from verified receipt)
+  ///
+  /// In en, this message translates to:
+  /// **'External Payment Proof'**
+  String get workspaceTermExternalPaymentProof;
+
+  /// Authoritative PM-verified bank receipt confirmation status
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt Confirmed'**
+  String get workspaceTermReceiptConfirmed;
+
+  /// Formal scope or contract variation term
+  ///
+  /// In en, this message translates to:
+  /// **'Variation'**
+  String get workspaceTermVariation;
+
+  /// Owner action to acknowledge an eligible published digital handover package
+  ///
+  /// In en, this message translates to:
+  /// **'Acknowledge Handover'**
+  String get workspaceActionAcknowledgeHandover;
 }
 
 class _AppLocalizationsDelegate

@@ -598,4 +598,76 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get projectAiBudgetSanityRetryAction => 'Retry Analysis';
+
+  @override
+  String get workspaceTitle => 'Project Workspace';
+
+  @override
+  String get workspaceActiveTitle => 'Active Workspace';
+
+  @override
+  String get workspaceErrorTitle => 'Workspace Error';
+
+  @override
+  String get workspaceProjectNotAvailable => 'Project Not Available';
+
+  @override
+  String get workspaceLoadingMessage => 'Loading project workspace...';
+
+  @override
+  String get workspaceTabOverview => 'Overview';
+
+  @override
+  String get workspaceTabProgress => 'Progress';
+
+  @override
+  String get workspaceTabDocuments => 'Documents';
+
+  @override
+  String get workspaceTabFinance => 'Finance';
+
+  @override
+  String get workspaceTabActions => 'Actions';
+
+  @override
+  String get workspaceRetryAction => 'Try Again';
+
+  @override
+  String get workspaceNotificationCentreTooltip => 'Notification Centre';
+
+  @override
+  String get workspaceProjectInfoTooltip => 'Project Information';
+
+  @override
+  String get workspaceActionAcceptTask => 'Accept Task';
+
+  @override
+  String get workspaceActionFlagIssue => 'Flag Issue';
+
+  @override
+  String get workspaceActionReturnForCorrection => 'Return for Correction';
+
+  @override
+  String get workspaceStatusPublished => 'Published';
+
+  @override
+  String get workspaceStatusAwaitingPmReview => 'Awaiting PM Review';
+
+  @override
+  String get workspaceStatusReinspection => 'Reinspection';
+
+  @override
+  String get workspaceTermClaim => 'Claim';
+
+  @override
+  String get workspaceTermExternalPaymentProof => 'External Payment Proof';
+
+  @override
+  String get workspaceTermReceiptConfirmed => 'Receipt Confirmed';
+
+  @override
+  String get workspaceTermVariation => 'Variation';
+
+  @override
+  String get workspaceActionAcknowledgeHandover => 'Acknowledge Handover';
 }

@@ -927,7 +927,13 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
   Future<DigitalHandoverPackage> getDigitalHandoverPackage(String projectId) async {
     try {
       final res = await _dio.get(ApiEndpoints.ownerHandover(projectId));
-      return _mapHandoverPackage(Map<String, dynamic>.from(res.data as Map), projectId);
+      final mapped = _mapHandoverPackage(Map<String, dynamic>.from(res.data as Map), projectId);
+      if (mapped.status == HandoverStatus.draft || !mapped.isPublishedToOwner) {
+        throw const ForbiddenException(
+          'Unpublished draft handover packages are not accessible to Project Owner.',
+        );
+      }
+      return mapped;
     } on DioException catch (e) {
       if (e.response?.statusCode == 404) {
         throw const NotFoundException('No digital handover package published yet.');
@@ -951,7 +957,19 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
   @override
   Future<DigitalHandoverPackage> acknowledgeHandoverPackage({required String projectId, required String packageId, required int expectedVersion, String? idempotencyKey}) async {
     try {
-      await _dio.post('${ApiEndpoints.apiVersion}/owner/projects/$projectId/handover/acknowledge');
+      await _dio.post(
+        ApiEndpoints.ownerHandoverAcknowledge(projectId),
+        data: {
+          'packageId': packageId,
+          'expectedVersion': expectedVersion,
+          'decision': 'Acknowledge',
+          if (idempotencyKey != null && idempotencyKey.trim().isNotEmpty)
+            'idempotencyKey': idempotencyKey.trim(),
+        },
+        options: idempotencyKey != null && idempotencyKey.trim().isNotEmpty
+            ? Options(headers: {'Idempotency-Key': idempotencyKey.trim()})
+            : null,
+      );
       return await getDigitalHandoverPackage(projectId);
     } on DioException catch (e) {
       throw _mapError(e);
@@ -960,10 +978,30 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
 
   @override
   Future<DigitalHandoverPackage> returnHandoverForRectification({required String projectId, required String packageId, required int expectedVersion, required String reason, String? idempotencyKey}) async {
+    if (reason.trim().isEmpty) {
+      throw ApiException(
+        ProblemDetails.clientError(
+          title: 'Validation Error',
+          detail: 'A mandatory return reason is required when returning a handover package.',
+          status: 400,
+        ),
+      );
+    }
     try {
       final res = await _dio.post(
         ApiEndpoints.ownerHandoverReturn(projectId),
-        data: {'returnReason': reason, 'reason': reason},
+        data: {
+          'packageId': packageId,
+          'expectedVersion': expectedVersion,
+          'decision': 'Return',
+          'returnReason': reason.trim(),
+          'reason': reason.trim(),
+          if (idempotencyKey != null && idempotencyKey.trim().isNotEmpty)
+            'idempotencyKey': idempotencyKey.trim(),
+        },
+        options: idempotencyKey != null && idempotencyKey.trim().isNotEmpty
+            ? Options(headers: {'Idempotency-Key': idempotencyKey.trim()})
+            : null,
       );
       return _mapHandoverPackage(Map<String, dynamic>.from(res.data as Map), projectId);
     } on DioException catch (e) {
@@ -1044,7 +1082,10 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
       siteLocation: p['siteLocation']?.toString() ?? p['district']?.toString() ?? 'Sri Lanka',
       contractorName: p['contractorName']?.toString() ?? 'Verified Contractor',
       contractorGrade: p['contractorGrade']?.toString() ?? 'Verified',
-      status: p['status']?.toString() ?? 'ACTIVE',
+      status: (p['status']?.toString() ?? 'ACTIVE').toUpperCase(),
+      isDirect: p['isDirect'] == true ||
+          p['kind']?.toString() == 'DirectQuotation' ||
+          p['status']?.toString().toUpperCase() == 'DIRECT_REQUEST',
       contractAmountMinorUnits: (p['contractAmountMinorUnits'] as num?)?.toInt() ?? 0,
       claimedAmountMinorUnits: (p['claimedAmountMinorUnits'] as num?)?.toInt() ?? 0,
       paidAmountMinorUnits: (p['paidAmountMinorUnits'] as num?)?.toInt() ?? 0,
@@ -1294,14 +1335,27 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
     return const [];
   }
 
-  ApiException _mapError(DioException e) {
-    if (e.error is ApiException) return e.error as ApiException;
+  BuildZyncException _mapError(DioException e) {
+    if (e.error is BuildZyncException) return e.error as BuildZyncException;
+    final status = e.response?.statusCode;
+    final data = e.response?.data;
+    String? detail;
+    if (data is Map) {
+      detail = (data['detail'] ?? data['title'] ?? data['error'])?.toString();
+    }
+    final msg = (detail != null && detail.trim().isNotEmpty)
+        ? detail.trim()
+        : (e.message ?? 'Failed to synchronize active workspace data.');
+    if (status == 401) return UnauthorizedException(msg);
+    if (status == 403) return ForbiddenException(msg);
+    if (status == 404) return NotFoundException(msg);
+    if (status == 409) return ConflictException(msg);
     return ApiException(
       ProblemDetails(
         type: 'urn:buildzync:error:workspace',
         title: 'Workspace Error',
-        status: e.response?.statusCode ?? 500,
-        detail: e.message ?? 'Failed to synchronize active workspace data.',
+        status: status ?? 500,
+        detail: msg,
       ),
     );
   }

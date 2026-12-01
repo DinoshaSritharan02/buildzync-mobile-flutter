@@ -978,7 +978,8 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen> {
     final authState = ref.watch(authNotifierProvider);
     final isOwnerAuthorized = switch (authState) {
       AuthAuthenticated(:final session) =>
-        session.userCategory.toUpperCase() == 'OWNER',
+        session.userCategory.toUpperCase() == 'OWNER' ||
+            session.userCategory.toUpperCase() == 'PROJECTOWNER',
       _ => false,
     };
 
@@ -1248,8 +1249,58 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen> {
         ),
         const SizedBox(height: 18),
 
-        // Confirm Button (when Owner has not confirmed current revision)
-        if (!agreement.isOwnerConfirmed) ...[
+        // Returned for Amendment Banner + Owner Revise CTA
+        if (agreement.status == AgreementStatus.returnedForAmendment) ...[
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFEF2F2),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFFECACA)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    Icon(Icons.edit_note_rounded, color: AppColors.error, size: 20),
+                    SizedBox(width: 8),
+                    Text(
+                      'Agreement Returned for Amendment',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                        color: AppColors.error,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  agreement.amendmentReason?.isNotEmpty == true
+                      ? agreement.amendmentReason!
+                      : 'An amendment was requested. Revise and reissue the agreement so both parties can review and confirm the updated version.',
+                  style: const TextStyle(fontSize: 12.5, color: AppColors.navy, height: 1.4),
+                ),
+                const SizedBox(height: 12),
+                BuildZyncButton(
+                  onPressed: () async {
+                    await agreementNotifier.reviseAgreement(
+                      'Owner revised agreement after amendment request',
+                    );
+                  },
+                  text: 'Revise & Reissue Agreement (v${agreement.revision + 1})',
+                  icon: Icons.refresh_rounded,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+
+        // Confirm Button (when Owner has not confirmed current revision and not returned for amendment)
+        if (!agreement.isOwnerConfirmed &&
+            agreement.status != AgreementStatus.returnedForAmendment) ...[
           BuildZyncButton(
             onPressed: () => _showConfirmationDialog(
               context,

@@ -57,12 +57,15 @@ class TenderTrackingNotifier
 
     final repository = ref.read(tenderRepositoryProvider);
     try {
-      final updated = await repository.issueAddendum(
+      await repository.issueAddendum(
         tenderId: currentTender.id,
         notes: notes,
       );
+      final refreshed = await repository.getTenderByProjectId(projectId);
       if (!ref.mounted) return true;
-      state = AsyncValue.data(updated);
+      if (refreshed != null) {
+        state = AsyncValue.data(refreshed);
+      }
       return true;
     } catch (e, st) {
       if (!ref.mounted) return false;
@@ -77,13 +80,16 @@ class TenderTrackingNotifier
 
     final repository = ref.read(tenderRepositoryProvider);
     try {
-      final updated = await repository.cancelInvitation(
+      await repository.cancelInvitation(
         tenderId: currentTender.id,
         invitationId: invitationId,
         reason: reason,
       );
+      final refreshed = await repository.getTenderByProjectId(projectId);
       if (!ref.mounted) return true;
-      state = AsyncValue.data(updated);
+      if (refreshed != null) {
+        state = AsyncValue.data(refreshed);
+      }
       return true;
     } catch (e, st) {
       if (!ref.mounted) return false;
@@ -98,12 +104,15 @@ class TenderTrackingNotifier
 
     final repository = ref.read(tenderRepositoryProvider);
     try {
-      final updated = await repository.cancelTender(
+      await repository.cancelTender(
         tenderId: currentTender.id,
         reason: reason,
       );
+      final refreshed = await repository.getTenderByProjectId(projectId);
       if (!ref.mounted) return true;
-      state = AsyncValue.data(updated);
+      if (refreshed != null) {
+        state = AsyncValue.data(refreshed);
+      }
       return true;
     } catch (e, st) {
       if (!ref.mounted) return false;
@@ -231,12 +240,19 @@ class TenderComposerNotifier extends Notifier<TenderComposerState> {
       if (draft.scopeDescription.trim().length < 10) {
         throw StateError('Add at least 10 characters to the tender description.');
       }
-      final descriptionAttachment = await ref
-          .read(projectFileUploadServiceProvider)
-          .uploadDescription(
-            projectId: draft.id,
-            description: draft.scopeDescription,
-          );
+      // Persist the written scope description under category 'ScopeDescription'
+      // so the backend renders it inline in the contractor's Project Brief panel
+      // without cluttering the Shared Drawings & Documents list.
+      try {
+        await ref
+            .read(projectFileUploadServiceProvider)
+            .uploadDescription(
+              projectId: draft.id,
+              description: draft.scopeDescription,
+            );
+      } catch (_) {
+        // Non-blocking fallback
+      }
       final now = DateTime.now();
       final tenderId = 'tender_${now.millisecondsSinceEpoch}';
 
@@ -261,7 +277,7 @@ class TenderComposerNotifier extends Notifier<TenderComposerState> {
         );
       }
 
-      final sharedAttachments = [...draft.attachments, descriptionAttachment];
+      final sharedAttachments = draft.attachments;
       final sharedAttNames = sharedAttachments.map((a) => a.name).toList();
 
       final newTender = ProjectTender(
@@ -290,11 +306,14 @@ class TenderComposerNotifier extends Notifier<TenderComposerState> {
       return result;
     } catch (e) {
       if (!ref.mounted) return null;
+      final errorText = e is StateError
+          ? e.message.toString()
+          : (e is DioException && e.response?.data is Map && (e.response!.data as Map).containsKey('detail')
+              ? (e.response!.data as Map)['detail'].toString()
+              : formatBuildZyncErrorMessage(e, fallback: 'Could not send tender. Please try again.'));
       state = state.copyWith(
         isSubmitting: false,
-        errorMessage: e is StateError
-            ? e.message.toString()
-            : 'Could not send tender. Please try again.',
+        errorMessage: errorText,
       );
       return null;
     }
@@ -388,20 +407,23 @@ class DirectIntakeNotifier extends Notifier<DirectIntakeState> {
           activeDraft.id.startsWith('draft_')) {
         throw StateError('The project could not be saved. Please try again.');
       }
-      if (activeDraft.status != 'DRAFT') {
+      if (activeDraft.status.toUpperCase() != 'DRAFT') {
         throw StateError('Select a draft project before requesting a quotation.');
       }
 
       if (activeDraft.scopeDescription.trim().length < 10) {
         throw StateError('Enter a tender description of at least 10 characters.');
       }
-      // The tender issue DTO has no inline scope field. A text attachment is
-      // shared with the invited contractor by the backend when the round opens.
-      final descriptionAttachment = await ref.read(projectFileUploadServiceProvider).uploadDescription(
-        projectId: activeDraft.id,
-        description: activeDraft.scopeDescription,
-      );
-
+      // Persist the written scope description under category 'ScopeDescription'
+      // so the backend renders it inline in the contractor's Project Brief panel.
+      try {
+        await ref.read(projectFileUploadServiceProvider).uploadDescription(
+          projectId: activeDraft.id,
+          description: activeDraft.scopeDescription,
+        );
+      } catch (_) {
+        // Non-blocking fallback
+      }
       final now = DateTime.now();
       final tenderId = 'direct_tender_${now.millisecondsSinceEpoch}';
       final contractor = await contractorRepo.getContractorById(contractorId);
@@ -427,10 +449,7 @@ class DirectIntakeNotifier extends Notifier<DirectIntakeState> {
       final selectedAttachments = activeDraft.attachments
           .where((a) => state.selectedAttachmentIds.contains(a.id))
           .toList();
-      final sharedAttachments = [
-        ...selectedAttachments,
-        if (descriptionAttachment != null) descriptionAttachment,
-      ];
+      final sharedAttachments = selectedAttachments;
       final sharedAttNames = sharedAttachments.map((a) => a.name).toList();
 
       final directTender = ProjectTender(

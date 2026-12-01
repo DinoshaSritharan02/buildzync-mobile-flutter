@@ -20,16 +20,27 @@ class QuotationClarificationMessage {
   });
 
   factory QuotationClarificationMessage.fromJson(Map<String, dynamic> json) {
-    final role = (json['authorRole'] as String? ?? 'OWNER').toUpperCase();
+    final rawRole = (json['authorRole'] as String? ??
+            json['senderRole'] as String? ??
+            'OWNER')
+        .toUpperCase();
+    final isContractor = rawRole.contains('CONTRACTOR');
+    final normalizedRole = isContractor ? 'CONTRACTOR' : 'OWNER';
+    final rawDate = json['sentAt'] as String? ?? json['timestamp'] as String?;
     return QuotationClarificationMessage(
-      id: json['id'] as String? ?? '',
+      id: json['id'] as String? ?? json['clarificationId'] as String? ?? '',
       quotationId: json['quotationId'] as String? ?? '',
-      authorName: json['authorName'] as String? ?? 'Project Owner',
-      authorRole: role,
-      isOwner: json['isOwner'] as bool? ?? (role == 'OWNER'),
-      messageText: json['messageText'] as String? ?? json['text'] as String? ?? '',
-      sentAt: json['sentAt'] != null
-          ? DateTime.tryParse(json['sentAt'] as String) ?? DateTime.now()
+      authorName: json['authorName'] as String? ??
+          json['senderName'] as String? ??
+          (isContractor ? 'Contractor PM' : 'Project Owner'),
+      authorRole: normalizedRole,
+      isOwner: json['isOwner'] as bool? ?? !isContractor,
+      messageText: json['messageText'] as String? ??
+          json['message'] as String? ??
+          json['text'] as String? ??
+          '',
+      sentAt: rawDate != null
+          ? DateTime.tryParse(rawDate) ?? DateTime.now()
           : DateTime.now(),
     );
   }

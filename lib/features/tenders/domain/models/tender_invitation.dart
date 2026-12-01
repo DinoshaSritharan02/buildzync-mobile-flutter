@@ -147,32 +147,49 @@ class TenderInvitation {
       };
 
   factory TenderInvitation.fromJson(Map<String, dynamic> json) {
+    final rawStatus = (json['status'] as String? ?? 'invited').toLowerCase();
+    final parsedStatus = TenderInvitationStatus.values.firstWhere(
+      (s) =>
+          s.name.toLowerCase() == rawStatus ||
+          (rawStatus == 'pendingresponse' && s == TenderInvitationStatus.invited),
+      orElse: () => TenderInvitationStatus.invited,
+    );
+
     return TenderInvitation(
-      id: json['id'] as String,
-      tenderId: json['tenderId'] as String,
-      projectId: json['projectId'] as String,
-      contractorId: json['contractorId'] as String,
-      contractorName: json['contractorName'] as String,
-      contractorLogo: json['contractorLogo'] as String,
-      contractorGrade: json['contractorGrade'] as String,
-      status: TenderInvitationStatus.values.firstWhere(
-        (s) => s.name == json['status'],
-        orElse: () => TenderInvitationStatus.invited,
-      ),
-      invitedAt: DateTime.parse(json['invitedAt'] as String),
+      id: (json['id'] ?? json['invitationId'] ?? '').toString(),
+      tenderId: (json['tenderId'] ?? json['tenderRoundId'] ?? '').toString(),
+      projectId: (json['projectId'] ?? '').toString(),
+      contractorId:
+          (json['contractorId'] ?? json['organisationId'] ?? json['orgId'] ?? '')
+              .toString(),
+      contractorName:
+          (json['contractorName'] ?? json['tradingName'] ?? 'Contractor')
+              .toString(),
+      contractorLogo:
+          (json['contractorLogo'] ?? 'assets/images/phase1/contractor_logo.png')
+              .toString(),
+      contractorGrade:
+          (json['contractorGrade'] ?? json['cidaGrade'] ?? 'CIDA').toString(),
+      status: parsedStatus,
+      invitedAt: json['invitedAt'] != null
+          ? DateTime.tryParse(json['invitedAt'].toString()) ?? DateTime.now()
+          : DateTime.now(),
       respondedAt: json['respondedAt'] != null
-          ? DateTime.parse(json['respondedAt'] as String)
+          ? DateTime.tryParse(json['respondedAt'].toString())
           : null,
       quoteSubmittedAt: json['quoteSubmittedAt'] != null
-          ? DateTime.parse(json['quoteSubmittedAt'] as String)
+          ? DateTime.tryParse(json['quoteSubmittedAt'].toString())
           : null,
-      quotedAmountMinorUnits: json['quotedAmountMinorUnits'] as int?,
-      attachedQuoteDocsCount: json['attachedQuoteDocsCount'] as int? ?? 0,
-      declineReason: json['declineReason'] as String?,
-      cancelReason: json['cancelReason'] as String?,
+      quotedAmountMinorUnits: (json['quotedAmountMinorUnits'] as num?)?.toInt(),
+      attachedQuoteDocsCount:
+          (json['attachedQuoteDocsCount'] as num?)?.toInt() ?? 0,
+      declineReason:
+          (json['declineReason'] ?? json['declinedReason'])?.toString(),
+      cancelReason: json['cancelReason']?.toString(),
       addendumVersionAcknowledged:
-          json['addendumVersionAcknowledged'] as int? ?? 1,
-      quotationId: json['quotationId'] as String?,
+          (json['addendumVersionAcknowledged'] as num?)?.toInt() ?? 1,
+      quotationId:
+          (json['quotationId'] ?? json['submittedQuotationId'])?.toString(),
     );
   }
 }
