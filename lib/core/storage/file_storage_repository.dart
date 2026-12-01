@@ -132,7 +132,7 @@ class FileStorageRepository {
           'mimeType': mimeType,
           'sizeBytes': sizeBytes,
           'category': category,
-          if (projectId != null) 'projectId': projectId,
+          'projectId': ?projectId,
           'accessClass': accessClass,
         },
       );

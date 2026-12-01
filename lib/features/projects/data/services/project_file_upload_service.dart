@@ -113,6 +113,7 @@ class ProjectFileUploadService {
         fileName: 'tender-description.txt',
         mimeType: 'text/plain',
         bytes: Uint8List.fromList(utf8.encode(description.trim())),
+        category: 'ScopeDescription',
       );
 
   Future<String> downloadUrl(String fileAssetId) async {

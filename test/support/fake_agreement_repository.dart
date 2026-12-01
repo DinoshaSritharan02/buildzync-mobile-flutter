@@ -543,5 +543,22 @@ class FakeAgreementRepository implements IAgreementRepository {
     _agreementsById[agreementId] = updated;
     return updated;
   }
+
+  @override
+  Future<AgreementDraft> reviseAgreement({
+    required String agreementId,
+    required int agreedContractSumMinorUnits,
+    String? amendmentReason,
+  }) async {
+    final revised = await simulateAgreementRevision(
+      agreementId: agreementId,
+      amendmentReason: amendmentReason ?? 'Revised contract agreement',
+    );
+    final updated = revised.copyWith(
+      agreedAmountMinorUnits: agreedContractSumMinorUnits,
+    );
+    _agreementsById[agreementId] = updated;
+    return updated;
+  }
 }
 

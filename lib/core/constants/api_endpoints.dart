@@ -2,7 +2,7 @@
 abstract final class ApiEndpoints {
   // Base API Version
   static const String apiVersion = '/v1';
-  static const String defaultBaseUrl = 'https://feet-viii-contribution-workstation.trycloudflare.com';
+  static const String defaultBaseUrl = 'http://localhost:5090';
 
   // Auth & Identity (Dev1)
   static const String authGoogleConfig = '$apiVersion/auth/google/config';
