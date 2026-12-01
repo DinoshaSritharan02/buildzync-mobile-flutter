@@ -43,7 +43,9 @@ class _TenderComposerScreenState extends ConsumerState<TenderComposerScreen> {
     final composerNotifier = ref.read(tenderComposerProvider.notifier);
     final result = await composerNotifier.sendTenderInvitations(draft: draft);
 
-    if (result != null && mounted) {
+    if (!mounted) return;
+
+    if (result != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Tender invitations sent successfully!'),
@@ -55,6 +57,16 @@ class _TenderComposerScreenState extends ConsumerState<TenderComposerScreen> {
       context.go(
         RoutePaths.tenderTracking.replaceFirst(':projectId', draft.id),
       );
+    } else {
+      final err = ref.read(tenderComposerProvider).errorMessage;
+      if (err != null && err.isNotEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(err),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
     }
   }
 

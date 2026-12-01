@@ -199,15 +199,19 @@ class _QuotationDetailScreenState
       final reason = reasonController.text.trim().isEmpty
           ? 'Owner selected another bidder'
           : reasonController.text.trim();
-      await ref
+      final ok = await ref
           .read(quotationDetailProvider(widget.quoteId).notifier)
           .rejectQuotation(reason);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            backgroundColor: AppColors.navy,
-            content: Text('${quote.contractorName}\'s quotation was marked as rejected.'),
+            backgroundColor: ok ? AppColors.navy : AppColors.error,
+            content: Text(
+              ok
+                  ? '${quote.contractorName}\'s quotation was marked as rejected.'
+                  : 'Could not reject quotation. Please try again.',
+            ),
           ),
         );
       }
