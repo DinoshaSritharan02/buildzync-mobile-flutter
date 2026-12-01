@@ -820,6 +820,7 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
               ),
               const SizedBox(height: 10),
               Wrap(
+                alignment: WrapAlignment.spaceBetween,
                 spacing: 8,
                 runSpacing: 6,
                 crossAxisAlignment: WrapCrossAlignment.center,
