@@ -110,8 +110,6 @@ abstract final class ApiEndpoints {
       '$apiVersion/owner/projects/$projectId/notifications/revisions/$notificationId/read';
 
   // Owner Tender Attachments & Option 2 Direct Object Storage (Cloudflare R2)
-  static String ownerProjectAttachments(String projectId) =>
-      '$apiVersion/owner/projects/$projectId/attachments';
   static const String fileStorageStatus = '$apiVersion/files/storage-status';
   static const String presignUpload = '$apiVersion/files/presign-upload';
   static String completeFileUpload(String fileAssetId) =>

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/errors/exceptions.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/theme/app_typography.dart';
 import '../../domain/models/ai_budget_sanity.dart';
@@ -22,6 +23,18 @@ class AiBudgetSanityCard extends ConsumerWidget {
     required this.buildingType,
     required this.plannedBudgetMinorUnits,
   });
+
+  String _statusTitle(
+      BudgetSanityStatus status, AppLocalizations? l10n, String fallback) {
+    switch (status) {
+      case BudgetSanityStatus.withinMarket:
+        return l10n?.projectAiBudgetSanityWithinMarket ?? fallback;
+      case BudgetSanityStatus.belowMarket:
+        return l10n?.projectAiBudgetSanityBelowMarket ?? fallback;
+      case BudgetSanityStatus.aboveMarket:
+        return l10n?.projectAiBudgetSanityAboveMarket ?? fallback;
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -48,7 +61,7 @@ class AiBudgetSanityCard extends ConsumerWidget {
           }
           return _buildResultView(context, ref, sanity);
         },
-        loading: () => _buildLoadingView(),
+        loading: () => _buildLoadingView(context),
         error: (err, _) => _buildErrorView(
           context,
           ref,
@@ -62,6 +75,8 @@ class AiBudgetSanityCard extends ConsumerWidget {
   }
 
   Widget _buildInitialView(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final sqftStr = (areaSqFt <= 0 ? 2500 : areaSqFt).toStringAsFixed(0);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -82,7 +97,7 @@ class AiBudgetSanityCard extends ConsumerWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'AI Budget Sanity Check (AI 03)',
+                l10n?.projectAiBudgetSanityTitle ?? 'AI Budget Sanity Check (AI 03)',
                 style: TextStyle(
                   fontFamily: AppTypography.fontFamily,
                   fontSize: AppTypography.fontSizeSecondaryBody,
@@ -95,7 +110,8 @@ class AiBudgetSanityCard extends ConsumerWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          'Compare your target budget against regional residential construction indices in $district for ${(areaSqFt <= 0 ? 2500 : areaSqFt).toStringAsFixed(0)} sq ft.',
+          l10n?.projectAiBudgetSanityDescription(district, sqftStr) ??
+              'Compare your target budget against regional residential construction indices in $district for $sqftStr sq ft.',
           style: const TextStyle(
             fontSize: AppTypography.fontSizeCaption,
             color: AppColors.textSecondary,
@@ -115,7 +131,9 @@ class AiBudgetSanityCard extends ConsumerWidget {
                   );
             },
             icon: const Icon(Icons.analytics_outlined, size: 16),
-            label: const Text('Run Regional Sanity Check'),
+            label: Text(
+              l10n?.projectAiBudgetSanityRunAction ?? 'Run Regional Sanity Check',
+            ),
             style: OutlinedButton.styleFrom(
               foregroundColor: AppColors.navy,
               side: const BorderSide(color: AppColors.cardBorder),
@@ -131,6 +149,7 @@ class AiBudgetSanityCard extends ConsumerWidget {
 
   Widget _buildResultView(
       BuildContext context, WidgetRef ref, AiBudgetSanity sanity) {
+    final l10n = AppLocalizations.of(context);
     Color badgeColor;
     Color badgeTextColor;
     IconData badgeIcon;
@@ -173,7 +192,7 @@ class AiBudgetSanityCard extends ConsumerWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'AI Budget Sanity Check (AI 03)',
+                l10n?.projectAiBudgetSanityTitle ?? 'AI Budget Sanity Check (AI 03)',
                 style: TextStyle(
                   fontFamily: AppTypography.fontFamily,
                   fontSize: AppTypography.fontSizeSecondaryBody,
@@ -184,7 +203,7 @@ class AiBudgetSanityCard extends ConsumerWidget {
             ),
             IconButton(
               icon: const Icon(Icons.refresh, size: 18, color: AppColors.textMuted),
-              tooltip: 'Re-analyze',
+              tooltip: l10n?.projectAiBudgetSanityReanalyzeTooltip ?? 'Re-analyze',
               onPressed: () {
                 ref.read(aiBudgetSanityNotifierProvider.notifier).checkSanity(
                       district: district,
@@ -212,7 +231,7 @@ class AiBudgetSanityCard extends ConsumerWidget {
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
-                  sanity.statusDisplayTitle,
+                  _statusTitle(sanity.status, l10n, sanity.statusDisplayTitle),
                   style: TextStyle(
                     fontFamily: AppTypography.fontFamily,
                     fontSize: AppTypography.fontSizeBadge,
@@ -240,9 +259,9 @@ class AiBudgetSanityCard extends ConsumerWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Regional Benchmark',
-                    style: TextStyle(
+                  Text(
+                    l10n?.projectAiBudgetSanityRegionalBenchmark ?? 'Regional Benchmark',
+                    style: const TextStyle(
                       fontSize: AppTypography.fontSizeMicro,
                       color: AppColors.textMuted,
                       fontWeight: FontWeight.w500,
@@ -262,9 +281,9 @@ class AiBudgetSanityCard extends ConsumerWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  const Text(
-                    'Expected Range',
-                    style: TextStyle(
+                  Text(
+                    l10n?.projectAiBudgetSanityExpectedRange ?? 'Expected Range',
+                    style: const TextStyle(
                       fontSize: AppTypography.fontSizeMicro,
                       color: AppColors.textMuted,
                       fontWeight: FontWeight.w500,
@@ -303,10 +322,11 @@ class AiBudgetSanityCard extends ConsumerWidget {
           children: [
             const Icon(Icons.info_outline, size: 13, color: AppColors.textMuted),
             const SizedBox(width: 6),
-            const Expanded(
+            Expanded(
               child: Text(
-                'Advisory cost benchmark only. Does not restrict or invalidate owner target budget.',
-                style: TextStyle(
+                l10n?.projectAiBudgetSanityDisclaimer ??
+                    'Advisory cost benchmark only. Does not restrict or invalidate owner target budget.',
+                style: const TextStyle(
                   fontSize: AppTypography.fontSizeMicro,
                   color: AppColors.textMuted,
                   fontStyle: FontStyle.italic,
@@ -319,13 +339,14 @@ class AiBudgetSanityCard extends ConsumerWidget {
     );
   }
 
-  Widget _buildLoadingView() {
-    return const Padding(
-      padding: EdgeInsets.symmetric(vertical: 24),
+  Widget _buildLoadingView(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 24),
       child: Center(
         child: Column(
           children: [
-            SizedBox(
+            const SizedBox(
               width: 24,
               height: 24,
               child: CircularProgressIndicator(
@@ -333,10 +354,11 @@ class AiBudgetSanityCard extends ConsumerWidget {
                 valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
               ),
             ),
-            SizedBox(height: 12),
+            const SizedBox(height: 12),
             Text(
-              'Analyzing regional CIDA construction indices...',
-              style: TextStyle(
+              l10n?.projectAiBudgetSanityLoading ??
+                  'Analyzing regional CIDA construction indices...',
+              style: const TextStyle(
                 fontSize: AppTypography.fontSizeCaption,
                 color: AppColors.textSecondary,
               ),
@@ -348,6 +370,7 @@ class AiBudgetSanityCard extends ConsumerWidget {
   }
 
   Widget _buildErrorView(BuildContext context, WidgetRef ref, String error) {
+    final l10n = AppLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -356,7 +379,7 @@ class AiBudgetSanityCard extends ConsumerWidget {
             const Icon(Icons.error_outline, size: 18, color: AppColors.error),
             const SizedBox(width: 8),
             Text(
-              'Benchmark Unavailable',
+              l10n?.projectAiBudgetSanityUnavailable ?? 'Benchmark Unavailable',
               style: TextStyle(
                 fontFamily: AppTypography.fontFamily,
                 fontSize: AppTypography.fontSizeSecondaryBody,
@@ -368,7 +391,8 @@ class AiBudgetSanityCard extends ConsumerWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          'Could not retrieve benchmark data: $error',
+          l10n?.projectAiBudgetSanityErrorPrefix(error) ??
+              'Could not retrieve benchmark data: $error',
           style: const TextStyle(
             fontSize: AppTypography.fontSizeCaption,
             color: AppColors.textSecondary,
@@ -384,7 +408,9 @@ class AiBudgetSanityCard extends ConsumerWidget {
                   plannedBudgetMinorUnits: plannedBudgetMinorUnits,
                 );
           },
-          child: const Text('Retry Analysis'),
+          child: Text(
+            l10n?.projectAiBudgetSanityRetryAction ?? 'Retry Analysis',
+          ),
         ),
       ],
     );

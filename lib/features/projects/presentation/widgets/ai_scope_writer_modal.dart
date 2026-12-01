@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/theme/app_typography.dart';
 import '../../../../shared/widgets/buildzync_button.dart';
@@ -110,8 +111,22 @@ class _AiScopeWriterModalState extends ConsumerState<AiScopeWriterModal> {
     }
   }
 
+  String _localizedTierName(String tier, AppLocalizations? l10n) {
+    switch (tier) {
+      case 'Standard Economy':
+        return l10n?.projectFinishTierStandard ?? 'Standard Economy';
+      case 'Semi-Luxury':
+        return l10n?.projectFinishTierSemiLuxury ?? 'Semi-Luxury';
+      case 'Luxury High-End':
+        return l10n?.projectFinishTierLuxury ?? 'Luxury High-End';
+      default:
+        return tier;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final aiState = ref.watch(aiScopeGeneratorProvider);
     final isLoading = aiState.isLoading;
 
@@ -160,7 +175,8 @@ class _AiScopeWriterModalState extends ConsumerState<AiScopeWriterModal> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'AI Scope Writer (AI 02)',
+                        l10n?.projectAiScopeModalTitle ??
+                            'AI Scope Writer (AI 02)',
                         style: TextStyle(
                           fontFamily: AppTypography.fontFamily,
                           fontSize: AppTypography.fontSizeCardTitle,
@@ -169,8 +185,9 @@ class _AiScopeWriterModalState extends ConsumerState<AiScopeWriterModal> {
                         ),
                       ),
                       Text(
-                        'Trilingual construction scope generator',
-                        style: TextStyle(
+                        l10n?.projectAiScopeModalSubtitle ??
+                            'Trilingual construction scope generator',
+                        style: const TextStyle(
                           fontFamily: AppTypography.fontFamily,
                           fontSize: AppTypography.fontSizeCaption,
                           color: AppColors.textSecondary,
@@ -197,7 +214,8 @@ class _AiScopeWriterModalState extends ConsumerState<AiScopeWriterModal> {
                 children: [
                   // Language chips
                   Text(
-                    'Voice & Input Language',
+                    l10n?.projectAiScopeLanguageLabel ??
+                        'Voice & Input Language',
                     style: TextStyle(
                       fontFamily: AppTypography.fontFamily,
                       fontSize: AppTypography.fontSizeFormLabel,
@@ -219,7 +237,8 @@ class _AiScopeWriterModalState extends ConsumerState<AiScopeWriterModal> {
 
                   // Finish Tier selector
                   Text(
-                    'Finish Quality Tier',
+                    l10n?.projectFieldFinishTier ??
+                        'Finish Quality Tier',
                     style: TextStyle(
                       fontFamily: AppTypography.fontFamily,
                       fontSize: AppTypography.fontSizeFormLabel,
@@ -231,9 +250,9 @@ class _AiScopeWriterModalState extends ConsumerState<AiScopeWriterModal> {
                   Wrap(
                     spacing: 8,
                     children: [
-                      _buildTierChip('Standard Economy'),
-                      _buildTierChip('Semi-Luxury'),
-                      _buildTierChip('Luxury High-End'),
+                      _buildTierChip('Standard Economy', l10n),
+                      _buildTierChip('Semi-Luxury', l10n),
+                      _buildTierChip('Luxury High-End', l10n),
                     ],
                   ),
                   const SizedBox(height: 16),
@@ -244,7 +263,8 @@ class _AiScopeWriterModalState extends ConsumerState<AiScopeWriterModal> {
                     children: [
                       Expanded(
                         child: Text(
-                          'Describe Requirements or Desired Features',
+                          l10n?.projectAiScopeRequirementsLabel ??
+                              'Describe Requirements or Desired Features',
                           style: TextStyle(
                             fontFamily: AppTypography.fontFamily,
                             fontSize: AppTypography.fontSizeFormLabel,
@@ -268,7 +288,11 @@ class _AiScopeWriterModalState extends ConsumerState<AiScopeWriterModal> {
                             ),
                             const SizedBox(width: 4),
                             Text(
-                              _isListening ? 'Listening...' : 'Voice Dictate',
+                              _isListening
+                                  ? (l10n?.projectAiScopeListening ??
+                                      'Listening...')
+                                  : (l10n?.projectAiScopeVoiceDictate ??
+                                      'Voice Dictate'),
                               style: TextStyle(
                                 fontFamily: AppTypography.fontFamily,
                                 fontSize: AppTypography.fontSizeCaption,
@@ -317,8 +341,10 @@ class _AiScopeWriterModalState extends ConsumerState<AiScopeWriterModal> {
                   // Generate Button
                   BuildZyncButton(
                     text: _generatedDraft == null
-                        ? 'Generate Structured Scope'
-                        : 'Regenerate Scope',
+                        ? (l10n?.projectAiScopeGenerateAction ??
+                            'Generate Structured Scope')
+                        : (l10n?.projectAiScopeRegenerateAction ??
+                            'Regenerate Scope'),
                     icon: Icons.auto_awesome,
                     isLoading: isLoading,
                     onPressed: isLoading ? null : _handleGenerate,
@@ -344,7 +370,8 @@ class _AiScopeWriterModalState extends ConsumerState<AiScopeWriterModal> {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  'Generated Scope Preview (CIDA Standard)',
+                                  l10n?.projectAiScopePreviewTitle ??
+                                      'Generated Scope Preview (CIDA Standard)',
                                   style: TextStyle(
                                     fontFamily: AppTypography.fontFamily,
                                     fontSize:
@@ -362,7 +389,7 @@ class _AiScopeWriterModalState extends ConsumerState<AiScopeWriterModal> {
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
-                                  _selectedTier,
+                                  _localizedTierName(_selectedTier, l10n),
                                   style: const TextStyle(
                                     fontSize: AppTypography.fontSizeMicro,
                                     fontWeight: FontWeight.bold,
@@ -387,7 +414,10 @@ class _AiScopeWriterModalState extends ConsumerState<AiScopeWriterModal> {
                             child: ElevatedButton.icon(
                               onPressed: _handleApply,
                               icon: const Icon(Icons.check, size: 18),
-                              label: const Text('Apply to Project Scope'),
+                              label: Text(
+                                l10n?.projectAiScopeApplyAction ??
+                                    'Apply to Project Scope',
+                              ),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: AppColors.navy,
                                 foregroundColor: Colors.white,
@@ -436,10 +466,10 @@ class _AiScopeWriterModalState extends ConsumerState<AiScopeWriterModal> {
     );
   }
 
-  Widget _buildTierChip(String tier) {
+  Widget _buildTierChip(String tier, AppLocalizations? l10n) {
     final isSelected = _selectedTier == tier;
     return ChoiceChip(
-      label: Text(tier),
+      label: Text(_localizedTierName(tier, l10n)),
       selected: isSelected,
       onSelected: (selected) {
         if (selected) {
