@@ -67,8 +67,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           location == RoutePaths.languageAlias;
       final isAuthRoute = location == RoutePaths.auth;
       final isContractorDirectoryRoute =
-          location.startsWith('/contractor') ||
-              location == RoutePaths.contractorDirectory ||
+          location == RoutePaths.contractorDirectory ||
               location == RoutePaths.exploreAlias;
       final isContractorProfileRoute = (location.startsWith('/contractor/') ||
               location.startsWith('/contractors/')) &&

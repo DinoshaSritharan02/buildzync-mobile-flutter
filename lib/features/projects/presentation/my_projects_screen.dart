@@ -174,7 +174,8 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
     final ownerProjectsAsync = ref.watch(ownerProjectsProvider);
     final allProjects = ownerProjectsAsync.value ?? const <ActiveProjectModel>[];
     final activeList = allProjects.where((p) => p.status == 'ACTIVE' || p.status == 'HANDOVER').toList();
-    final tenderList = allProjects.where((p) => p.status == 'TENDER' || p.status == 'AGREEMENT_PENDING').toList();
+    final directList = allProjects.where((p) => p.status == 'DIRECT_REQUEST' || (p.status == 'TENDER' && p.isDirect)).toList();
+    final tenderList = allProjects.where((p) => (p.status == 'TENDER' || p.status == 'AGREEMENT_PENDING') && !p.isDirect).toList();
     final completedList = allProjects.where((p) => p.status == 'COMPLETED').toList();
     final draftsAsync = ref.watch(ownerDraftsListProvider);
     final drafts = draftsAsync.value ?? [];
@@ -287,7 +288,7 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                       tabAlignment: TabAlignment.start,
                       tabs: [
                         Tab(text: l10n?.myProjectsTabActive(activeList.length) ?? 'Active (${activeList.length})'),
-                        Tab(text: l10n?.myProjectsTabDirectRequests(0) ?? 'Direct Requests (0)'),
+                        Tab(text: l10n?.myProjectsTabDirectRequests(directList.length) ?? 'Direct Requests (${directList.length})'),
                         Tab(text: l10n?.myProjectsTabTendering(tenderList.length) ?? 'Tendering (${tenderList.length})'),
                         Tab(text: l10n?.myProjectsTabDrafts(drafts.length) ?? 'Drafts (${drafts.length})'),
                         Tab(text: l10n?.myProjectsTabDone(completedList.length) ?? 'Done (${completedList.length})'),
@@ -325,14 +326,21 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                               ),
                   ),
                   // Tab 2: Direct Requests
-                  _buildEmptyStateView(
-                    icon: Icons.folder_open_rounded,
-                    title: l10n?.myProjectsDirectRequestsEmptyTitle ?? 'No Direct Requests',
-                    description: l10n?.myProjectsDirectRequestsEmptyDescription ??
-                        'No direct contractor quote requests pending.',
-                    actionLabel: l10n?.welcomeExploreContractorsButton ?? 'Explore Contractors',
-                    onAction: () => context.go(RoutePaths.contractorDirectory),
-                  ),
+                  directList.isEmpty
+                      ? _buildEmptyStateView(
+                          icon: Icons.folder_open_rounded,
+                          title: l10n?.myProjectsDirectRequestsEmptyTitle ?? 'No Direct Requests',
+                          description: l10n?.myProjectsDirectRequestsEmptyDescription ??
+                              'No direct contractor quote requests pending.',
+                          actionLabel: l10n?.welcomeExploreContractorsButton ?? 'Explore Contractors',
+                          onAction: () => context.go(RoutePaths.contractorDirectory),
+                        )
+                      : ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 104),
+                          itemCount: directList.length,
+                          separatorBuilder: (_, _) => const SizedBox(height: 12),
+                          itemBuilder: (context, index) => _buildActiveProjectCard(context, directList[index]),
+                        ),
                   // Tab 3: Tendering
                   tenderList.isEmpty
                       ? _buildEmptyStateView(
@@ -425,12 +433,23 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                     ),
                   ),
                   // Tab 5: Done
-                  _buildEmptyStateView(
-                    icon: Icons.check_circle_outline_rounded,
-                    title: l10n?.myProjectsDoneEmptyTitle ?? 'No Completed Projects',
-                    description: l10n?.myProjectsDoneEmptyDescription ??
-                        'No completed or handed over projects.',
-                  ),
+                  completedList.isEmpty
+                      ? _buildEmptyStateView(
+                          icon: Icons.check_circle_outline_rounded,
+                          title: l10n?.myProjectsDoneEmptyTitle ?? 'No Completed Projects',
+                          description: l10n?.myProjectsDoneEmptyDescription ??
+                              'No completed or handed over projects.',
+                        )
+                      : RefreshIndicator(
+                          onRefresh: () async => ref.invalidate(ownerProjectsProvider),
+                          child: ListView.separated(
+                            padding: const EdgeInsets.all(16),
+                            itemCount: completedList.length,
+                            separatorBuilder: (_, _) => const SizedBox(height: 12),
+                            itemBuilder: (context, index) =>
+                                _buildActiveProjectCard(context, completedList[index]),
+                          ),
+                        ),
                 ],
               ),
             ),
@@ -442,7 +461,7 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
 
   Widget _buildActiveProjectCard(BuildContext context, ActiveProjectModel proj) {
     final l10n = AppLocalizations.of(context);
-    final resolvedStatus = proj.status.isNotEmpty ? proj.status : 'ACTIVE';
+    final resolvedStatus = proj.status.isNotEmpty ? proj.status.toUpperCase() : 'ACTIVE';
 
     return Container(
       decoration: BoxDecoration(
@@ -462,9 +481,19 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
           onTap: () {
-            context.go(
-              RoutePaths.workspace.replaceFirst(':projectId', proj.id),
-            );
+            if (resolvedStatus == 'AGREEMENT_PENDING') {
+              context.push(
+                RoutePaths.agreementReview.replaceFirst(':projectId', proj.id),
+              );
+            } else if (resolvedStatus == 'TENDER' || resolvedStatus == 'DIRECT_REQUEST') {
+              context.push(
+                RoutePaths.tenderTracking.replaceFirst(':projectId', proj.id),
+              );
+            } else {
+              context.go(
+                RoutePaths.workspace.replaceFirst(':projectId', proj.id),
+              );
+            }
           },
           child: Padding(
             padding: const EdgeInsets.all(16),

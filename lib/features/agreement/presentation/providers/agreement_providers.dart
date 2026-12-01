@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/network/dio_client.dart';
+import '../../../projects/presentation/providers/project_draft_providers.dart';
+import '../../../workspace/presentation/providers/workspace_providers.dart';
 import '../../data/repositories/agreement_repository_impl.dart';
 import '../../data/repositories/i_agreement_repository.dart';
 import '../../domain/models/agreement_draft.dart';
@@ -104,6 +106,15 @@ class AgreementDraftNotifier
   Future<void> _loadAgreement() async {
     final repository = ref.read(agreementRepositoryProvider);
     try {
+      // Check for an existing agreement on this project first (avoids 412 stale-version
+      // errors when navigating here after selecting a revised v2+ quotation).
+      final existing = await repository.getAgreementByProject(params.projectId);
+      if (existing != null) {
+        if (!ref.mounted) return;
+        state = AsyncValue.data(existing);
+        return;
+      }
+
       if (params.quoteId != null) {
         final agreement = await repository.createOrGetAgreementForQuotation(
           projectId: params.projectId,
@@ -113,9 +124,8 @@ class AgreementDraftNotifier
         if (!ref.mounted) return;
         state = AsyncValue.data(agreement);
       } else {
-        final agreement = await repository.getAgreementByProject(params.projectId);
         if (!ref.mounted) return;
-        state = AsyncValue.data(agreement);
+        state = const AsyncValue.data(null);
       }
     } catch (e, st) {
       if (!ref.mounted) return;
@@ -142,6 +152,10 @@ class AgreementDraftNotifier
       );
       if (!ref.mounted) return;
       state = AsyncValue.data(updated);
+      if (updated.isAuthoritativelyActive) {
+        ref.invalidate(ownerProjectsProvider);
+        ref.invalidate(ownerDraftsListProvider);
+      }
     } catch (e, st) {
       if (!ref.mounted) return;
       state = AsyncValue.error(e, st);
@@ -209,13 +223,26 @@ class AgreementDraftNotifier
     }
   }
 
-  /// Convenience alias for simulateAgreementRevision.
-  Future<void> reviseAgreement([String? reason]) async {
+  /// Owner revises and reissues the agreement via real backend endpoint.
+  Future<void> reviseAgreement([String? reason, int? agreedContractSumMinorUnits]) async {
     final current = state.value;
-    final r = current?.revision ?? 1;
-    await simulateAgreementRevision(
-      reason: reason ?? 'Simulate Revise to v${r + 1}',
-    );
+    if (current == null) return;
+
+    final repository = ref.read(agreementRepositoryProvider);
+    state = const AsyncValue.loading();
+    try {
+      final updated = await repository.reviseAgreement(
+        agreementId: current.id,
+        agreedContractSumMinorUnits:
+            agreedContractSumMinorUnits ?? current.agreedAmountMinorUnits,
+        amendmentReason: reason,
+      );
+      if (!ref.mounted) return;
+      state = AsyncValue.data(updated);
+    } catch (e, st) {
+      if (!ref.mounted) return;
+      state = AsyncValue.error(e, st);
+    }
   }
 
   /// Explicit Owner quotation selection action (Workflow T05).
@@ -259,6 +286,8 @@ class AgreementDraftNotifier
       );
       if (!ref.mounted) return;
       state = AsyncValue.data(updated);
+      ref.invalidate(ownerProjectsProvider);
+      ref.invalidate(ownerDraftsListProvider);
     } catch (e, st) {
       if (!ref.mounted) return;
       state = AsyncValue.error(e, st);

@@ -169,12 +169,17 @@ class OwnerQuotation {
       id: json['id'] as String? ?? json['quotationId'] as String? ?? '',
       projectId: json['projectId'] as String? ?? '',
       tenderId: json['tenderId'] as String? ?? json['tenderRoundId'] as String? ?? '',
-      contractorId: json['contractorId'] as String? ?? json['orgId'] as String? ?? '',
+      contractorId: json['contractorId'] as String? ??
+          json['orgId'] as String? ??
+          json['organisationId'] as String? ??
+          '',
       contractorName: json['contractorName'] as String? ??
           json['tradingName'] as String? ??
           'Contractor',
       contractorLogo: json['contractorLogo'] as String?,
-      contractorGrade: json['contractorGrade'] as String? ?? 'CIDA C1',
+      contractorGrade: json['contractorGrade'] as String? ??
+          json['cidaGrade'] as String? ??
+          'CIDA C1',
       version: (json['version'] as num?)?.toInt() ??
           (json['versionNo'] as num?)?.toInt() ??
           1,
