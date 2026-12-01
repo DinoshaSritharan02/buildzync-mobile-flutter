@@ -50,6 +50,9 @@ void main() {
     final saved = await repository.saveDraft(draft);
 
     expect(sent!['projectType'], 'Villa');
+    expect(sent!['scopeDescription'], 'Build a two-storey home');
+    expect(sent!['budgetMinorUnits'], draft.budgetMinorUnits.toString());
+    expect(sent!['requestedHandoverMonths'], draft.durationMonths);
     expect(saved.id, 'project_123');
     expect(saved.status, 'DRAFT');
     final reopened = await repository.getDraftById(saved.id);

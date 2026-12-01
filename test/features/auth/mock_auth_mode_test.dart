@@ -1,4 +1,5 @@
 import '../../support/fake_profile_repository.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:buildzync_mobile_flutter/core/constants/api_endpoints.dart';
@@ -55,7 +56,9 @@ void main() {
       addTearDown(container.dispose);
 
       final dio = container.read(dioProvider);
-      final expectedBaseUrl = ApiEndpoints.defaultBaseUrl;
+      final expectedBaseUrl = kDebugMode && defaultTargetPlatform == TargetPlatform.android
+          ? 'http://10.0.2.2:5090'
+          : ApiEndpoints.defaultBaseUrl;
       expect(dio.options.baseUrl, equals(expectedBaseUrl));
 
       final combinedUri = Uri.parse(dio.options.baseUrl).resolve(ApiEndpoints.authGoogleAttempts);

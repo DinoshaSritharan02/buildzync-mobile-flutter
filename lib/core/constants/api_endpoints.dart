@@ -111,6 +111,7 @@ abstract final class ApiEndpoints {
   static String ownerRevisionNotificationRead(String projectId, String notificationId) =>
       '$apiVersion/owner/projects/$projectId/notifications/revisions/$notificationId/read';
 
+  // Owner Tender Attachments & Direct Object Storage (Cloudflare R2)
   // Project Controls: Documents (Dev2 / Dev6 - M6-07)
   static String ownerDocuments(String projectId) =>
       '$apiVersion/owner/projects/$projectId/documents';

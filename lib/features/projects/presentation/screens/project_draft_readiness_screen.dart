@@ -440,7 +440,7 @@ class ProjectDraftReadinessScreen extends ConsumerWidget {
                               Expanded(
                                 child: Text(
                                   l10n?.projectSourcingGateHeading ??
-                                      'Contractor Sourcing Gate (M2-07)',
+                                      'Contractor sourcing',
                                   style: TextStyle(
                                     fontFamily: AppTypography.fontFamily,
                                     fontSize:

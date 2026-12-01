@@ -416,14 +416,12 @@ class DirectIntakeNotifier extends Notifier<DirectIntakeState> {
       }
       // Persist the written scope description under category 'ScopeDescription'
       // so the backend renders it inline in the contractor's Project Brief panel.
-      try {
-        await ref.read(projectFileUploadServiceProvider).uploadDescription(
-          projectId: activeDraft.id,
-          description: activeDraft.scopeDescription,
-        );
-      } catch (_) {
-        // Non-blocking fallback
-      }
+      // A direct request must not be dispatched unless its brief has been
+      // persisted. Otherwise the contractor receives an incomplete request.
+      await ref.read(projectFileUploadServiceProvider).uploadDescription(
+        projectId: activeDraft.id,
+        description: activeDraft.scopeDescription,
+      );
       final now = DateTime.now();
       final tenderId = 'direct_tender_${now.millisecondsSinceEpoch}';
       final contractor = await contractorRepo.getContractorById(contractorId);

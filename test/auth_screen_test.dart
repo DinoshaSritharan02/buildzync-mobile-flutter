@@ -1,8 +1,11 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import 'support/fake_auth_repository.dart';
+
 import 'package:buildzync_mobile_flutter/features/auth/domain/auth_state.dart';
 import 'package:buildzync_mobile_flutter/features/auth/domain/user_session.dart';
 import 'package:buildzync_mobile_flutter/features/auth/presentation/auth_screen.dart';
@@ -18,16 +21,14 @@ void main() {
 
     Widget createWidgetUnderTest() {
       return ProviderScope(
-        overrides: [
-          authRepositoryProvider.overrideWithValue(fakeRepo),
-        ],
-        child: const MaterialApp(
-          home: AuthScreen(),
-        ),
-      ); 
+        overrides: [authRepositoryProvider.overrideWithValue(fakeRepo)],
+        child: const MaterialApp(home: AuthScreen()),
+      );
     }
 
-    testWidgets('renders Google sign-in button and email/password fields', (tester) async {
+    testWidgets('renders Google sign-in button and email/password fields', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -43,7 +44,9 @@ void main() {
       expect(find.text('Explore Contractors as Guest'), findsOneWidget);
     });
 
-    testWidgets('triggers Google sign-in on tap and shows loading state', (tester) async {
+    testWidgets('triggers Google sign-in on tap and shows loading state', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -76,7 +79,9 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('displays error container when Google auth is cancelled', (tester) async {
+    testWidgets('displays error container when Google auth is cancelled', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -90,7 +95,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Google Sign-In Cancelled'), findsOneWidget);
-      expect(find.text('User closed the Google account selection dialog.'), findsOneWidget);
+      expect(
+        find.text('User closed the Google account selection dialog.'),
+        findsOneWidget,
+      );
 
       // Dismiss error
       final closeBtn = find.byIcon(Icons.close);
@@ -100,7 +108,9 @@ void main() {
       expect(find.text('Google Sign-In Cancelled'), findsNothing);
     });
 
-    testWidgets('validates email & password input before submission', (tester) async {
+    testWidgets('validates email & password input before submission', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -125,44 +135,91 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Please enter a valid email address'), findsOneWidget);
-      expect(find.text('Password must be at least 6 characters'), findsOneWidget);
+      expect(
+        find.text('Password must be at least 6 characters'),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('supports Owner email registration -> OTP mode and Forgot password flow', (tester) async {
+    testWidgets('shows a short message for invalid login credentials', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
 
+      fakeRepo.simulateInvalidCredentials = true;
       await tester.pumpWidget(createWidgetUnderTest());
       await tester.pumpAndSettle();
-
-      // Switch to Create Account
-      await tester.tap(find.text('Create Account'));
-      await tester.pumpAndSettle();
-
-      await tester.enterText(find.widgetWithText(TextFormField, 'Full Name'), 'Charan Perera');
-      await tester.enterText(find.byKey(const Key('input_auth_email')), 'charan@buildzync.lk');
-      await tester.enterText(find.byKey(const Key('input_auth_password')), 'OwnerPass123!');
+      await tester.enterText(
+        find.byKey(const Key('input_auth_email')),
+        'owner@example.com',
+      );
+      await tester.enterText(
+        find.byKey(const Key('input_auth_password')),
+        'WrongPass123',
+      );
       await tester.tap(find.byKey(const Key('btn_email_signin')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Verify Your Email'), findsOneWidget);
-      expect(find.byKey(const Key('input_auth_otp')), findsOneWidget);
-
-      // Navigate back to Sign In and open Forgot password
-      await tester.tap(find.text('Back to Sign In'));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(const Key('btn_forgot_password')));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Reset Password'), findsOneWidget);
-      await tester.enterText(find.byKey(const Key('input_recovery_email')), 'charan@buildzync.lk');
-      await tester.tap(find.byKey(const Key('btn_send_recovery_code')));
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('input_recovery_code')), findsOneWidget);
-      expect(find.byKey(const Key('input_recovery_new_password')), findsOneWidget);
+      expect(find.text('Email or password is incorrect.'), findsOneWidget);
+      expect(find.text('Invalid email or password provided.'), findsNothing);
+      expect(tester.takeException(), isNull);
     });
+
+    testWidgets(
+      'supports Owner email registration -> OTP mode and Forgot password flow',
+      (tester) async {
+        tester.view.physicalSize = const Size(1080, 2400);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        await tester.pumpWidget(createWidgetUnderTest());
+        await tester.pumpAndSettle();
+
+        // Switch to Create Account
+        await tester.tap(find.text('Create Account'));
+        await tester.pumpAndSettle();
+
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Full Name'),
+          'Charan Perera',
+        );
+        await tester.enterText(
+          find.byKey(const Key('input_auth_email')),
+          'charan@buildzync.lk',
+        );
+        await tester.enterText(
+          find.byKey(const Key('input_auth_password')),
+          'OwnerPass123!',
+        );
+        await tester.tap(find.byKey(const Key('btn_email_signin')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Verify Your Email'), findsOneWidget);
+        expect(find.byKey(const Key('input_auth_otp')), findsOneWidget);
+
+        // Navigate back to Sign In and open Forgot password
+        await tester.tap(find.text('Back to Sign In'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('btn_forgot_password')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Reset Password'), findsOneWidget);
+        await tester.enterText(
+          find.byKey(const Key('input_recovery_email')),
+          'charan@buildzync.lk',
+        );
+        await tester.tap(find.byKey(const Key('btn_send_recovery_code')));
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('input_recovery_code')), findsOneWidget);
+        expect(
+          find.byKey(const Key('input_recovery_new_password')),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }

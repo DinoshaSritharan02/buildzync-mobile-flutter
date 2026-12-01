@@ -198,6 +198,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get myProjectsContinueSetupAction => 'Continue Setup';
 
   @override
+  String get myProjectsDeleteDraftAction => 'Delete';
+
+  @override
+  String get myProjectsDeleteDraftTitle => 'Delete this draft?';
+
+  @override
+  String get myProjectsDeleteDraftMessage =>
+      'This draft project will be permanently deleted. You can\'t undo this action.';
+
+  @override
+  String get myProjectsDeleteDraftSuccess => 'Draft project deleted';
+
+  @override
+  String get myProjectsDeleteDraftFailed =>
+      'Could not delete this draft. Please try again.';
+
+  @override
   String get myProjectsStatusActive => 'Active';
 
   @override
@@ -495,7 +512,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get projectEditBudgetAction => 'Edit Budget';
 
   @override
-  String get projectSourcingGateHeading => 'Contractor Sourcing Gate (M2-07)';
+  String get projectSourcingGateHeading => 'Contractor sourcing';
 
   @override
   String get projectSourcingGateDescription =>
@@ -510,7 +527,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Save & Exit to My Projects';
 
   @override
-  String get projectAiScopeModalTitle => 'AI Scope Writer (AI 02)';
+  String get projectAiScopeModalTitle => 'AI Scope Writer';
 
   @override
   String get projectAiScopeModalSubtitle =>
@@ -543,7 +560,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get projectAiScopeApplyAction => 'Apply to Project Scope';
 
   @override
-  String get projectAiBudgetSanityTitle => 'AI Budget Sanity Check (AI 03)';
+  String get projectAiBudgetSanityTitle => 'AI Budget Check';
 
   @override
   String projectAiBudgetSanityDescription(String district, String sqFt) {
@@ -670,4 +687,84 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get workspaceActionAcknowledgeHandover => 'Acknowledge Handover';
+
+  @override
+  String get tenderRoundBadgeAwarded => 'PROJECT ACTIVE · TENDER AWARDED';
+
+  @override
+  String get tenderRoundBadgeCancelled => 'TENDER CANCELLED';
+
+  @override
+  String get tenderRoundBadgeClosed => 'TENDER CLOSED';
+
+  @override
+  String get tenderRoundBadgeOpen => 'TENDER OPEN';
+
+  @override
+  String get tenderRoundNoticeAwarded =>
+      'Project activated. This tender is closed; the awarded contractor is shown below.';
+
+  @override
+  String get tenderRoundNoticeCancelled =>
+      'This tender was cancelled. Contractors can no longer respond.';
+
+  @override
+  String get tenderRoundNoticeClosed =>
+      'This tender round is closed. Contractors can no longer respond.';
+
+  @override
+  String get tenderInvitationInvitedShort => 'PENDING';
+
+  @override
+  String get tenderInvitationInvited => 'Invited · Pending Response';
+
+  @override
+  String get tenderInvitationAcceptedShort => 'ACCEPTED';
+
+  @override
+  String get tenderInvitationAccepted => 'Accepted · Preparing Quotation';
+
+  @override
+  String get tenderInvitationSubmittedShort => 'SUBMITTED';
+
+  @override
+  String get tenderInvitationSubmitted => 'Quotation Submitted';
+
+  @override
+  String get tenderInvitationDeclinedShort => 'DECLINED';
+
+  @override
+  String get tenderInvitationDeclined => 'Declined';
+
+  @override
+  String get tenderInvitationCancelledShort => 'CANCELLED';
+
+  @override
+  String get tenderInvitationCancelled => 'Cancelled';
+
+  @override
+  String get tenderInvitationAwardedShort => 'AWARDED';
+
+  @override
+  String get tenderInvitationAwarded => 'Awarded · Project Active';
+
+  @override
+  String get tenderInvitationNotSelectedShort => 'NOT SELECTED';
+
+  @override
+  String get tenderInvitationNotSelected =>
+      'Tender closed · Another contractor selected';
+
+  @override
+  String get tenderInvitationExpiredShort => 'EXPIRED';
+
+  @override
+  String get tenderInvitationExpired =>
+      'Invitation expired · Response deadline passed';
+
+  @override
+  String get tenderInvitationUnknownShort => 'UNKNOWN';
+
+  @override
+  String get tenderInvitationUnknown => 'Status unavailable';
 }

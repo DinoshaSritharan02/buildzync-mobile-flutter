@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../../app/routes/route_paths.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/theme/app_colors.dart';
@@ -19,10 +20,7 @@ import '../providers/tender_providers.dart';
 class DirectContractorIntakeScreen extends ConsumerStatefulWidget {
   final String contractorId;
 
-  const DirectContractorIntakeScreen({
-    super.key,
-    required this.contractorId,
-  });
+  const DirectContractorIntakeScreen({super.key, required this.contractorId});
 
   @override
   ConsumerState<DirectContractorIntakeScreen> createState() =>
@@ -34,42 +32,22 @@ class _DirectContractorIntakeScreenState
   final _formKey = GlobalKey<FormState>();
 
   String? _selectedDraftId;
-  bool _isInlineEditorExpanded = false;
-
-  // New project brief controllers if creating fresh
-  late final TextEditingController _titleController;
   late final TextEditingController _scopeController;
-  late final TextEditingController _budgetController;
-  String _selectedDistrict = 'Colombo';
-  int _durationMonths = 12;
-  bool _targetBudgetDisclosed = false;
 
   @override
   void initState() {
     super.initState();
-    _titleController = TextEditingController();
     _scopeController = TextEditingController();
-    _budgetController = TextEditingController(text: '18500000');
   }
 
   @override
   void dispose() {
-    _titleController.dispose();
     _scopeController.dispose();
-    _budgetController.dispose();
     super.dispose();
   }
 
   void _syncControllersFromDraft(ProjectDraft draft) {
-    _titleController.text = draft.title;
     _scopeController.text = draft.scopeDescription;
-    _selectedDistrict = draft.district.isNotEmpty ? draft.district : 'Colombo';
-    _durationMonths = draft.durationMonths;
-    _targetBudgetDisclosed = draft.targetBudgetDisclosed;
-    if (draft.budgetMinorUnits != null) {
-      _budgetController.text =
-          (draft.budgetMinorUnits! / 100).toStringAsFixed(0);
-    }
   }
 
   Future<void> _handleRequestQuotation(ProjectDraft activeDraft) async {
@@ -97,16 +75,18 @@ class _DirectContractorIntakeScreenState
 
   @override
   Widget build(BuildContext context) {
-    final contractorAsync =
-        ref.watch(contractorDetailProvider(widget.contractorId));
+    final contractorAsync = ref.watch(
+      contractorDetailProvider(widget.contractorId),
+    );
     final draftsAsync = ref.watch(ownerDraftsListProvider);
     final directState = ref.watch(directIntakeProvider);
+    final selectedDraft = draftsAsync.value
+        ?.where((draft) => draft.id == _selectedDraftId)
+        .firstOrNull;
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: const BzAppBar(
-        title: 'Request Direct Quotation',
-      ),
+      appBar: const BzAppBar(title: 'Request Direct Quotation'),
       body: contractorAsync.when(
         data: (contractor) {
           if (contractor == null) {
@@ -164,7 +144,9 @@ class _DirectContractorIntakeScreenState
                       ),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.primaryLight,
                           borderRadius: BorderRadius.circular(6),
@@ -214,6 +196,27 @@ class _DirectContractorIntakeScreenState
                 // Mode A: Existing Saved Drafts List
                 draftsAsync.when(
                   data: (drafts) {
+                    if (drafts.isEmpty) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Create and save a project draft before requesting a quotation.',
+                          ),
+                          const SizedBox(height: 8),
+                          TextButton.icon(
+                            onPressed: () => context.push(
+                              RoutePaths.projectIntakeBasic.replaceFirst(
+                                ':projectId',
+                                'draft_${DateTime.now().millisecondsSinceEpoch}',
+                              ),
+                            ),
+                            icon: const Icon(Icons.add),
+                            label: const Text('Create Project'),
+                          ),
+                        ],
+                      );
+                    }
                     if (drafts.isNotEmpty && _selectedDraftId == null) {
                       // Pre-select first draft
                       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -309,7 +312,20 @@ class _DirectContractorIntakeScreenState
                       child: CircularProgressIndicator(),
                     ),
                   ),
-                  error: (err, _) => Text('Could not load drafts: $err'),
+                  error: (_, _) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Could not load project drafts. Please try again.',
+                      ),
+                      TextButton.icon(
+                        onPressed: () =>
+                            ref.invalidate(ownerDraftsListProvider),
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Retry'),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 16),
 
@@ -326,16 +342,20 @@ class _DirectContractorIntakeScreenState
                       Row(
                         children: [
                           const Expanded(
-                            child: Text('Tender description *',
-                                style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: AppTypography.fontSizeFormLabel)),
+                            child: Text(
+                              'Tender description *',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: AppTypography.fontSizeFormLabel,
+                              ),
+                            ),
                           ),
                           TextButton.icon(
                             onPressed: () => TenderDescriptionSheet.show(
                               context,
                               initialDescription: _scopeController.text,
-                              onApply: (text) => setState(() => _scopeController.text = text),
+                              onApply: (text) =>
+                                  setState(() => _scopeController.text = text),
                             ),
                             icon: const Icon(Icons.mic_none),
                             label: const Text('Voice / Language'),
@@ -358,150 +378,19 @@ class _DirectContractorIntakeScreenState
                 ),
                 const SizedBox(height: 16),
 
-                // Inline Brief Editor Toggle Card
-                Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.cardBorder),
-                  ),
-                  child: Column(
-                    children: [
-                      InkWell(
-                        onTap: () {
-                          setState(() {
-                            _isInlineEditorExpanded = !_isInlineEditorExpanded;
-                          });
-                        },
-                        borderRadius: BorderRadius.circular(14),
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Row(
-                            children: [
-                              const Icon(Icons.edit_note,
-                                  color: AppColors.navy, size: 22),
-                              const SizedBox(width: 10),
-                              const Expanded(
-                                child: Text(
-                                  'Review & Customize Project Brief',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColors.navy,
-                                  ),
-                                ),
-                              ),
-                              Icon(
-                                _isInlineEditorExpanded
-                                    ? Icons.keyboard_arrow_up
-                                    : Icons.keyboard_arrow_down,
-                                color: AppColors.textSecondary,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      if (_isInlineEditorExpanded) ...[
-                        const Divider(height: 1),
-                        Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // Project Title
-                              const Text('Project Title *',
-                                  style: TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 13)),
-                              const SizedBox(height: 6),
-                              TextFormField(
-                                controller: _titleController,
-                                decoration: InputDecoration(
-                                  hintText: 'e.g. Modern Two-Storey Residence',
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-
-                              // Budget & Sanity
-                              const Text('Owner Target Budget (LKR) *',
-                                  style: TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 13)),
-                              const SizedBox(height: 6),
-                              TextFormField(
-                                controller: _budgetController,
-                                keyboardType: TextInputType.number,
-                                decoration: InputDecoration(
-                                  hintText: 'e.g. 18500000',
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-
-                              // Budget Disclosure Switch
-                              Material(
-                                color: Colors.transparent,
-                                child: SwitchListTile(
-                                  contentPadding: EdgeInsets.zero,
-                                  title: const Text(
-                                    'Disclose Target Budget to Contractor',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 13,
-                                      color: AppColors.navy,
-                                    ),
-                                  ),
-                                  subtitle: const Text(
-                                    'BuildZync procurement rules enforce sealed blind bidding: target budget is kept confidential.',
-                                    style: TextStyle(fontSize: 11),
-                                  ),
-                                  value: _targetBudgetDisclosed,
-                                  onChanged: null,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 24),
-
                 // Submit Primary CTA
                 ElevatedButton.icon(
-                  onPressed: directState.isSubmitting
+                  onPressed: directState.isSubmitting || selectedDraft == null
                       ? null
                       : () {
                           if (!(_formKey.currentState?.validate() ?? false)) {
                             return;
                           }
-                          // Assemble draft entity
-                          final budgetMinor =
-                              (int.tryParse(_budgetController.text) ??
-                                      18500000) *
-                                  100;
-                          final draft = ProjectDraft(
-                            id: _selectedDraftId ??
-                                'draft_${DateTime.now().millisecondsSinceEpoch}',
-                            title: _titleController.text.trim().isEmpty
-                                ? 'Residential Project'
-                                : _titleController.text.trim(),
-                            district: _selectedDistrict,
-                            detailedLocation: '',
-                            scopeDescription: _scopeController.text.trim(),
-                            budgetMinorUnits: budgetMinor,
-                            targetBudgetDisclosed: _targetBudgetDisclosed,
-                            durationMonths: _durationMonths,
-                            createdAt: DateTime.now(),
-                            updatedAt: DateTime.now(),
+                          _handleRequestQuotation(
+                            selectedDraft.copyWith(
+                              scopeDescription: _scopeController.text.trim(),
+                            ),
                           );
-                          _handleRequestQuotation(draft);
                         },
                   icon: directState.isSubmitting
                       ? const SizedBox(
@@ -509,8 +398,9 @@ class _DirectContractorIntakeScreenState
                           height: 18,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            valueColor:
-                                AlwaysStoppedAnimation<Color>(Colors.white),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Colors.white,
+                            ),
                           ),
                         )
                       : const Icon(Icons.send, color: Colors.white),

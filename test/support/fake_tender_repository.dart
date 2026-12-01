@@ -6,7 +6,13 @@ import 'package:buildzync_mobile_flutter/features/tenders/data/repositories/i_te
 class FakeTenderRepository implements ITenderRepository {
   final Map<String, ProjectTender> _tendersByProjectId = {};
 
-  FakeTenderRepository({bool seedInitialData = true}) {
+  FakeTenderRepository({
+    bool seedInitialData = true,
+    Iterable<ProjectTender> initialTenders = const [],
+  }) {
+    for (final tender in initialTenders) {
+      _tendersByProjectId[tender.projectId] = tender;
+    }
     if (seedInitialData) {
       _seedSampleData();
     }

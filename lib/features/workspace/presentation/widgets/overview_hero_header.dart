@@ -31,7 +31,7 @@ class OverviewHeroHeader extends StatelessWidget {
       ),
       padding: const EdgeInsets.fromLTRB(
         AppTokens.space16,
-        AppTokens.space8,
+        AppTokens.space16,
         AppTokens.space16,
         AppTokens.space20,
       ),
@@ -53,7 +53,7 @@ class OverviewHeroHeader extends StatelessWidget {
                       ),
                       child: const Icon(
                         Icons.apartment_outlined,
-                        size: 16,
+                        size: 20,
                         color: AppTokens.amber,
                       ),
                     ),
@@ -66,7 +66,7 @@ class OverviewHeroHeader extends StatelessWidget {
                             project.contractorName,
                             style: const TextStyle(
                               color: AppTokens.amber,
-                              fontSize: 13,
+                              fontSize: 16,
                               fontWeight: FontWeight.bold,
                               letterSpacing: 0.2,
                             ),
@@ -77,7 +77,7 @@ class OverviewHeroHeader extends StatelessWidget {
                             'Grade: ${project.contractorGrade}',
                             style: const TextStyle(
                               color: AppTokens.textMuted,
-                              fontSize: 11,
+                              fontSize: 13,
                             ),
                           ),
                         ],
@@ -93,23 +93,22 @@ class OverviewHeroHeader extends StatelessWidget {
           const SizedBox(height: AppTokens.space12),
 
           // Location and Contract Value
-          Row(
+          Wrap(
+            spacing: AppTokens.space12,
+            runSpacing: AppTokens.space12,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               const Icon(
                 Icons.location_on_outlined,
-                size: 14,
+                size: 18,
                 color: AppTokens.textMuted,
               ),
               const SizedBox(width: AppTokens.space4),
-              Expanded(
-                child: Text(
-                  project.siteLocation,
-                  style: const TextStyle(
-                    color: AppTokens.textMuted,
-                    fontSize: 12,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+              Text(
+                project.siteLocation,
+                style: const TextStyle(
+                  color: AppTokens.textMuted,
+                  fontSize: 14,
                 ),
               ),
               Container(
@@ -127,7 +126,7 @@ class OverviewHeroHeader extends StatelessWidget {
                   style: const TextStyle(
                     color: AppTokens.textOnNavy,
                     fontWeight: FontWeight.bold,
-                    fontSize: 14,
+                    fontSize: 16,
                   ),
                 ),
               ),

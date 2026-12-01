@@ -141,6 +141,16 @@ void main() {
       expect(fakeRepo.currentSession, isNull);
     });
 
+    test('signOut exits authenticated UI even if server sign-out fails', () async {
+      final notifier = container.read(authNotifierProvider.notifier);
+      await notifier.signInWithGoogle();
+      fakeRepo.simulateSignOutFailure = true;
+
+      await notifier.signOut();
+
+      expect(container.read(authNotifierProvider), isA<AuthUnauthenticated>());
+    });
+
     test('clearError resets AuthError to AuthUnauthenticated', () async {
       fakeRepo.simulateCancel = true;
       final notifier = container.read(authNotifierProvider.notifier);

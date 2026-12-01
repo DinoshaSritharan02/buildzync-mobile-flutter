@@ -74,12 +74,27 @@ class ProjectTender {
     required this.updatedAt,
   });
 
-  bool get hasSubmittedQuotes =>
-      invitations.any((i) => i.status == TenderInvitationStatus.quoteSubmitted);
+  bool get isAwarded => status.toLowerCase() == 'awarded';
+
+  bool get isCancelled =>
+      status.toLowerCase() == 'cancelled' || status.toLowerCase() == 'canceled';
+
+  bool get isOpen =>
+      status.toLowerCase() == 'open' || status.toLowerCase() == 'invitations_sent';
+
+  bool get isClosed => !isOpen;
+
+  bool get hasSubmittedQuotes => invitations.any(_hasSubmittedQuote);
 
   int get quoteSubmittedCount => invitations
-      .where((i) => i.status == TenderInvitationStatus.quoteSubmitted)
+      .where(_hasSubmittedQuote)
       .length;
+
+  bool _hasSubmittedQuote(TenderInvitation invitation) =>
+      invitation.status == TenderInvitationStatus.quoteSubmitted ||
+      ((invitation.status == TenderInvitationStatus.awarded ||
+              invitation.status == TenderInvitationStatus.notSelected) &&
+          (invitation.quotedAmountMinorUnits != null || invitation.quotationId != null));
 
   int get acceptedCount => invitations
       .where((i) => i.status == TenderInvitationStatus.accepted)

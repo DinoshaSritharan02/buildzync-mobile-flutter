@@ -52,29 +52,29 @@ final routerProvider = Provider<GoRouter>((ref) {
       final authState = ref.read(authNotifierProvider);
       final location = state.uri.path;
 
-      final isUnauthenticated =
-          authState is AuthUnauthenticated ||
-          authState is AuthError ||
-          authState is AuthOtpVerificationRequired;
       final isOnboardingRequired = authState is AuthOnboardingRequired;
       final isAuthenticated = authState is AuthAuthenticated;
+      final isUnauthenticated = !isAuthenticated && !isOnboardingRequired;
 
       final isStartRoute = location == RoutePaths.start;
       final isHomeRoute = location == RoutePaths.home;
       final isWelcomeRoute =
           location == RoutePaths.welcome || location == RoutePaths.welcomeAlias;
-      final isLanguageRoute = location == RoutePaths.languageSelection ||
+      final isLanguageRoute =
+          location == RoutePaths.languageSelection ||
           location == RoutePaths.languageAlias;
       final isAuthRoute = location == RoutePaths.auth;
       final isContractorDirectoryRoute =
           location == RoutePaths.contractorDirectory ||
-              location == RoutePaths.exploreAlias;
-      final isContractorProfileRoute = (location.startsWith('/contractor/') ||
+          location == RoutePaths.exploreAlias;
+      final isContractorProfileRoute =
+          (location.startsWith('/contractor/') ||
               location.startsWith('/contractors/')) &&
           !location.contains('/direct-intake');
       final isOnboardingRoute = location == RoutePaths.onboarding;
 
-      final isPublicRoute = isStartRoute ||
+      final isPublicRoute =
+          isStartRoute ||
           isHomeRoute ||
           isWelcomeRoute ||
           isAuthRoute ||
@@ -90,7 +90,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       // 2. If unauthenticated, redirect away from protected routes to /auth with intendedRoute
       if (isUnauthenticated) {
         if (!isPublicRoute) {
-          if (location == RoutePaths.profile || location == RoutePaths.account) {
+          if (location == RoutePaths.profile ||
+              location == RoutePaths.account) {
             return RoutePaths.auth;
           }
           return Uri(
@@ -282,10 +283,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final projectId = state.pathParameters['projectId'] ?? '';
           final quoteId = state.pathParameters['quoteId'] ?? '';
-          return QuotationDetailScreen(
-            projectId: projectId,
-            quoteId: quoteId,
-          );
+          return QuotationDetailScreen(projectId: projectId, quoteId: quoteId);
         },
       ),
       GoRoute(
@@ -293,10 +291,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final projectId = state.pathParameters['projectId'] ?? '';
           final quoteId = state.pathParameters['quoteId'] ?? '';
-          return QuotationDetailScreen(
-            projectId: projectId,
-            quoteId: quoteId,
-          );
+          return QuotationDetailScreen(projectId: projectId, quoteId: quoteId);
         },
       ),
 
@@ -362,9 +357,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ...workspaceRoutes,
     ],
     errorBuilder: (context, state) => Scaffold(
-      body: Center(
-        child: Text('Page not found: ${state.uri.path}'),
-      ),
+      body: Center(child: Text('Page not found: ${state.uri.path}')),
     ),
   );
 });
