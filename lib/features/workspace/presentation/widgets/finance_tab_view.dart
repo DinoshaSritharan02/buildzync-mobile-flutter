@@ -925,14 +925,19 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            payment.referenceNumber,
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.navy,
+                          Expanded(
+                            child: Text(
+                              payment.referenceNumber,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.navy,
+                              ),
                             ),
                           ),
+                          const SizedBox(width: 8),
                           Text(
                             FinancialUtils.formatLkr(payment.amountSentCents),
                             style: const TextStyle(
@@ -947,15 +952,18 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            payment.claimTitle,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: AppColors.textSecondary,
+                          Expanded(
+                            child: Text(
+                              payment.claimTitle,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: AppColors.textSecondary,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                           ),
+                          const SizedBox(width: 8),
                           Text(
                             payment.contractorAcknowledged
                                 ? 'Reconciled'

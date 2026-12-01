@@ -607,4 +607,77 @@ class AppLocalizationsSi extends AppLocalizations {
 
   @override
   String get projectAiBudgetSanityRetryAction => 'විශ්ලේෂණය නැවත උත්සාහ කරන්න';
+
+  @override
+  String get workspaceTitle => 'ව්‍යාපෘති වැඩබිම';
+
+  @override
+  String get workspaceActiveTitle => 'සක්‍රීය වැඩබිම';
+
+  @override
+  String get workspaceErrorTitle => 'වැඩබිම් දෝෂය';
+
+  @override
+  String get workspaceProjectNotAvailable => 'ව්‍යාපෘතිය ලබාගත නොහැක';
+
+  @override
+  String get workspaceLoadingMessage => 'ව්‍යාපෘති වැඩබිම පූරණය වෙමින්...';
+
+  @override
+  String get workspaceTabOverview => 'සාරාංශය';
+
+  @override
+  String get workspaceTabProgress => 'ප්‍රගතිය';
+
+  @override
+  String get workspaceTabDocuments => 'ලේඛන';
+
+  @override
+  String get workspaceTabFinance => 'මූල්‍ය';
+
+  @override
+  String get workspaceTabActions => 'ක්‍රියා';
+
+  @override
+  String get workspaceRetryAction => 'නැවත උත්සාහ කරන්න';
+
+  @override
+  String get workspaceNotificationCentreTooltip => 'දැනුම්දීම් මධ්‍යස්ථානය';
+
+  @override
+  String get workspaceProjectInfoTooltip => 'ව්‍යාපෘති තොරතුරු';
+
+  @override
+  String get workspaceActionAcceptTask => 'කාර්යය පිළිගන්න';
+
+  @override
+  String get workspaceActionFlagIssue => 'ගැටළුවක් සලකුණු කරන්න';
+
+  @override
+  String get workspaceActionReturnForCorrection =>
+      'නිවැරදි කිරීම සඳහා ආපසු යවන්න';
+
+  @override
+  String get workspaceStatusPublished => 'ප්‍රකාශිතයි';
+
+  @override
+  String get workspaceStatusAwaitingPmReview => 'PM සමාලෝචනය අපේක්ෂිතයි';
+
+  @override
+  String get workspaceStatusReinspection => 'නැවත පරීක්ෂාව';
+
+  @override
+  String get workspaceTermClaim => 'හිමිකම් පෑම';
+
+  @override
+  String get workspaceTermExternalPaymentProof => 'බාහිර ගෙවීම් සාක්ෂි';
+
+  @override
+  String get workspaceTermReceiptConfirmed => 'ලදුපත තහවුරු විය';
+
+  @override
+  String get workspaceTermVariation => 'වෙනස්කම';
+
+  @override
+  String get workspaceActionAcknowledgeHandover => 'භාරදීම පිළිගන්න';
 }

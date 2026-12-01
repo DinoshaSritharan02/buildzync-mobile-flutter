@@ -180,6 +180,7 @@ class _DocumentDetailScreenState extends ConsumerState<DocumentDetailScreen> {
               overflow: TextOverflow.ellipsis,
             ),
             leading: IconButton(
+              tooltip: 'Back',
               icon: const Icon(Icons.arrow_back, color: Colors.white),
               onPressed: () {
                 if (context.canPop()) {
