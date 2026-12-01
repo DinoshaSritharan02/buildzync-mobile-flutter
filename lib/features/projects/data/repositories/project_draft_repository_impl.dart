@@ -109,6 +109,18 @@ class ProjectDraftRepositoryImpl implements IProjectDraftRepository {
           ? draft.detailedLocation.trim()
           : draft.district.trim(),
       'projectType': _serverProjectType(draft.buildingType),
+      'budgetMinorUnits': draft.budgetMinorUnits.toString(),
+      'requestedHandoverMonths': draft.durationMonths,
+      'scopeDescription': draft.scopeDescription.trim(),
+      'estimatedAreaSqFt': draft.estimatedAreaSqFt,
+      'finishTier': draft.finishTier,
+      // Only server-issued asset IDs belong in the API payload. Local paths
+      // and UI attachment IDs are not valid backend file references.
+      'attachments': draft.attachments
+          .map((attachment) => attachment.fileAssetId)
+          .whereType<String>()
+          .where((fileAssetId) => fileAssetId.isNotEmpty)
+          .toList(),
     };
 
     try {

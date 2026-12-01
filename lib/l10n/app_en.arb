@@ -259,6 +259,11 @@
   "@myProjectsContinueSetupAction": {
     "description": "Action link text to resume setup on a draft project card"
   },
+  "myProjectsDeleteDraftAction": "Delete",
+  "myProjectsDeleteDraftTitle": "Delete this draft?",
+  "myProjectsDeleteDraftMessage": "This draft project will be permanently deleted. You can't undo this action.",
+  "myProjectsDeleteDraftSuccess": "Draft project deleted",
+  "myProjectsDeleteDraftFailed": "Could not delete this draft. Please try again.",
   "myProjectsStatusActive": "Active",
   "@myProjectsStatusActive": {
     "description": "Localized status badge label for ACTIVE projects"
@@ -655,7 +660,7 @@
   "@projectEditBudgetAction": {
     "description": "Shortcut button to jump to Step 2 Budget editing"
   },
-  "projectSourcingGateHeading": "Contractor Sourcing Gate (M2-07)",
+  "projectSourcingGateHeading": "Contractor sourcing",
   "@projectSourcingGateHeading": {
     "description": "Heading for the contractor sourcing gate section"
   },
@@ -671,7 +676,7 @@
   "@projectSaveAndExitToMyProjectsAction": {
     "description": "Secondary button to save draft and return to My Projects list"
   },
-  "projectAiScopeModalTitle": "AI Scope Writer (AI 02)",
+  "projectAiScopeModalTitle": "AI Scope Writer",
   "@projectAiScopeModalTitle": {
     "description": "Modal title for the AI scope generator bottom sheet"
   },
@@ -711,7 +716,7 @@
   "@projectAiScopeApplyAction": {
     "description": "Button label to apply generated scope into project draft"
   },
-  "projectAiBudgetSanityTitle": "AI Budget Sanity Check (AI 03)",
+  "projectAiBudgetSanityTitle": "AI Budget Check",
   "@projectAiBudgetSanityTitle": {
     "description": "Title of the AI budget sanity check card component"
   },

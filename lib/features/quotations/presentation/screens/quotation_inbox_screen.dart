@@ -47,7 +47,7 @@ class _QuotationInboxScreenState extends ConsumerState<QuotationInboxScreen> {
             const SizedBox(width: 10),
             const Expanded(
               child: Text(
-                'Milestone M3 Boundary',
+                'Review contractor selection',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
@@ -86,7 +86,7 @@ class _QuotationInboxScreenState extends ConsumerState<QuotationInboxScreen> {
                 border: Border.all(color: AppColors.cardBorder),
               ),
               child: const Text(
-                'Notice: Final contractor award, CIDA digital building agreement generation, and dual-party signature execution are strictly reserved for Milestone M3.\n\nProject baseline and workspace activation will be confirmed during M3.',
+                'Selecting a quotation starts the agreement review. The project becomes active after the agreement is completed by both parties.',
                 style: TextStyle(
                   fontSize: 11.5,
                   color: AppColors.navy,

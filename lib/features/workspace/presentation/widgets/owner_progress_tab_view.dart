@@ -25,17 +25,16 @@ import 'workspace_loading_view.dart';
 class OwnerProgressTabView extends ConsumerWidget {
   final String projectId;
 
-  const OwnerProgressTabView({
-    super.key,
-    required this.projectId,
-  });
+  const OwnerProgressTabView({super.key, required this.projectId});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final projectAsync = ref.watch(workspaceProjectProvider(projectId));
 
     return projectAsync.when(
-      loading: () => const WorkspaceLoadingView(message: 'Loading construction milestones...'),
+      loading: () => const WorkspaceLoadingView(
+        message: 'Loading construction milestones...',
+      ),
       error: (err, _) => WorkspaceErrorView(
         title: 'Unable to Load Progress',
         message: err,
@@ -45,7 +44,11 @@ class OwnerProgressTabView extends ConsumerWidget {
     );
   }
 
-  Widget _buildProgressBody(BuildContext context, WidgetRef ref, ActiveProjectModel project) {
+  Widget _buildProgressBody(
+    BuildContext context,
+    WidgetRef ref,
+    ActiveProjectModel project,
+  ) {
     final milestones = project.milestones;
 
     return RefreshIndicator(
@@ -118,12 +121,17 @@ class OwnerProgressTabView extends ConsumerWidget {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppTokens.radiusMd),
               ),
-              side: const BorderSide(color: AppTokens.constructionOrange, width: 1.25),
+              side: const BorderSide(
+                color: AppTokens.constructionOrange,
+                width: 1.25,
+              ),
             ),
             onPressed: () {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text('Opening Contractor Clarification Channel for Active Stage...'),
+                  content: Text(
+                    'Opening Contractor Clarification Channel for Active Stage...',
+                  ),
                   backgroundColor: AppTokens.navyPrimary,
                 ),
               );
@@ -161,26 +169,42 @@ class OwnerProgressTabView extends ConsumerWidget {
         border: Border.all(color: AppTokens.borderLight),
         boxShadow: AppTokens.shadowSm,
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            spacing: AppTokens.space6,
+            runSpacing: AppTokens.space4,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              const Icon(Icons.trending_up, color: AppTokens.infoBlue, size: 16),
+              const Icon(
+                Icons.trending_up,
+                color: AppTokens.infoBlue,
+                size: 16,
+              ),
               const SizedBox(width: AppTokens.space6),
               RichText(
                 text: TextSpan(
-                  style: const TextStyle(fontSize: 12, color: AppTokens.textSecondary),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppTokens.textSecondary,
+                  ),
                   children: [
                     const TextSpan(text: 'Contractor: '),
                     TextSpan(
                       text: '$reportedPct%',
-                      style: const TextStyle(fontWeight: FontWeight.bold, color: AppTokens.infoBlue),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: AppTokens.infoBlue,
+                      ),
                     ),
                     const TextSpan(text: ' · Accepted: '),
                     TextSpan(
                       text: '$acceptedPct%',
-                      style: const TextStyle(fontWeight: FontWeight.bold, color: AppTokens.emeraldDark),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: AppTokens.emeraldDark,
+                      ),
                     ),
                   ],
                 ),
@@ -189,14 +213,21 @@ class OwnerProgressTabView extends ConsumerWidget {
           ),
           if (deltaPct > 0)
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: AppTokens.space6, vertical: 2),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTokens.space6,
+                vertical: 2,
+              ),
               decoration: BoxDecoration(
                 color: AppTokens.amberLight,
                 borderRadius: BorderRadius.circular(AppTokens.radiusSm),
               ),
               child: Text(
                 '+$deltaPct% Pending Review',
-                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTokens.amberDark),
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                  color: AppTokens.amberDark,
+                ),
               ),
             ),
         ],
@@ -215,7 +246,11 @@ class OwnerProgressTabView extends ConsumerWidget {
       child: const Center(
         child: Column(
           children: [
-            Icon(Icons.inventory_2_outlined, size: 36, color: AppTokens.textMuted),
+            Icon(
+              Icons.inventory_2_outlined,
+              size: 36,
+              color: AppTokens.textMuted,
+            ),
             SizedBox(height: AppTokens.space8),
             Text(
               'No milestones currently scheduled for this project.',
@@ -231,8 +266,11 @@ class OwnerProgressTabView extends ConsumerWidget {
     final publishedTasks = ms.tasks.where((t) => t.publishedToOwner).toList();
     final pendingReviewCount = ms.pendingOwnerReviewCount;
     final totalPhotos = ms.totalPhotosCount;
-    final phaseLabel = ms.phase ?? 'PHASE ${ms.order.toString().padLeft(2, '0')}';
-    final targetDateStr = ms.targetDate != null ? Formatters.formatDateShort(ms.targetDate!) : 'Scheduled';
+    final phaseLabel =
+        ms.phase ?? 'PHASE ${ms.order.toString().padLeft(2, '0')}';
+    final targetDateStr = ms.targetDate != null
+        ? Formatters.formatDateShort(ms.targetDate!)
+        : 'Scheduled';
 
     Color badgeBg;
     Color badgeColor;
@@ -284,7 +322,10 @@ class OwnerProgressTabView extends ConsumerWidget {
           } catch (_) {
             Navigator.of(context).push(
               MaterialPageRoute(
-                builder: (_) => MilestoneDetailScreen(projectId: projectId, milestoneId: ms.id),
+                builder: (_) => MilestoneDetailScreen(
+                  projectId: projectId,
+                  milestoneId: ms.id,
+                ),
               ),
             );
           }
@@ -308,7 +349,10 @@ class OwnerProgressTabView extends ConsumerWidget {
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: AppTokens.space8, vertical: AppTokens.space2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppTokens.space8,
+                      vertical: AppTokens.space2,
+                    ),
                     decoration: BoxDecoration(
                       color: badgeBg,
                       borderRadius: BorderRadius.circular(AppTokens.radiusSm),
@@ -345,13 +389,23 @@ class OwnerProgressTabView extends ConsumerWidget {
               const SizedBox(height: AppTokens.space8),
 
               // Planned Date
-              Row(
+              Wrap(
+                spacing: AppTokens.space6,
+                runSpacing: AppTokens.space4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  const Icon(Icons.calendar_today_outlined, size: 13, color: AppTokens.textMuted),
+                  const Icon(
+                    Icons.calendar_today_outlined,
+                    size: 16,
+                    color: AppTokens.textMuted,
+                  ),
                   const SizedBox(width: AppTokens.space6),
                   Text(
                     'Planned Stage Date: $targetDateStr',
-                    style: const TextStyle(fontSize: 12, color: AppTokens.textSecondary),
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: AppTokens.textSecondary,
+                    ),
                   ),
                 ],
               ),
@@ -364,7 +418,9 @@ class OwnerProgressTabView extends ConsumerWidget {
                   value: ms.reportedProgress.clamp(0.0, 1.0),
                   backgroundColor: AppTokens.surfaceSecondary,
                   valueColor: AlwaysStoppedAnimation<Color>(
-                    ms.status == 'Accepted' ? AppTokens.emeraldDark : AppTokens.constructionOrange,
+                    ms.status == 'Accepted'
+                        ? AppTokens.emeraldDark
+                        : AppTokens.constructionOrange,
                   ),
                   minHeight: 7,
                 ),
@@ -389,14 +445,25 @@ class OwnerProgressTabView extends ConsumerWidget {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.photo_camera_outlined, size: 13, color: AppTokens.textMuted),
+                      const Icon(
+                        Icons.photo_camera_outlined,
+                        size: 13,
+                        color: AppTokens.textMuted,
+                      ),
                       const SizedBox(width: AppTokens.space4),
                       Text(
                         '$totalPhotos Site Photos',
-                        style: const TextStyle(fontSize: 11, color: AppTokens.textSecondary),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppTokens.textSecondary,
+                        ),
                       ),
                       const SizedBox(width: AppTokens.space2),
-                      const Icon(Icons.chevron_right, size: 16, color: AppTokens.textMuted),
+                      const Icon(
+                        Icons.chevron_right,
+                        size: 16,
+                        color: AppTokens.textMuted,
+                      ),
                     ],
                   ),
                 ],
@@ -404,29 +471,39 @@ class OwnerProgressTabView extends ConsumerWidget {
               const SizedBox(height: AppTokens.space8),
 
               // AI Photo Check Badge
-              if (ms.aiCheck != null) Container(
-                padding: const EdgeInsets.symmetric(horizontal: AppTokens.space8, vertical: AppTokens.space4),
-                decoration: BoxDecoration(
-                  color: AppTokens.infoBlueLight,
-                  borderRadius: BorderRadius.circular(AppTokens.radiusFull),
-                  border: Border.all(color: AppTokens.infoBlue.withValues(alpha: 0.25)),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.auto_awesome_rounded, size: 11, color: AppTokens.infoBlue),
-                    const SizedBox(width: AppTokens.space4),
-                    Text(
-                      'AI Photo Check: ${ms.aiCheck!.readinessScore}% Readiness',
-                      style: const TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
+              if (ms.aiCheck != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppTokens.space8,
+                    vertical: AppTokens.space4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTokens.infoBlueLight,
+                    borderRadius: BorderRadius.circular(AppTokens.radiusFull),
+                    border: Border.all(
+                      color: AppTokens.infoBlue.withValues(alpha: 0.25),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.auto_awesome_rounded,
+                        size: 11,
                         color: AppTokens.infoBlue,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: AppTokens.space4),
+                      Text(
+                        'AI Photo Check: ${ms.aiCheck!.readinessScore}% Readiness',
+                        style: const TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: AppTokens.infoBlue,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
 
               // Pending Review Alert Banner
               if (pendingReviewCount > 0) ...[
@@ -440,11 +517,17 @@ class OwnerProgressTabView extends ConsumerWidget {
                   decoration: BoxDecoration(
                     color: AppTokens.amberLight,
                     borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                    border: Border.all(color: AppTokens.amberDark.withValues(alpha: 0.3)),
+                    border: Border.all(
+                      color: AppTokens.amberDark.withValues(alpha: 0.3),
+                    ),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.fact_check_outlined, size: 14, color: AppTokens.amberDark),
+                      const Icon(
+                        Icons.fact_check_outlined,
+                        size: 14,
+                        color: AppTokens.amberDark,
+                      ),
                       const SizedBox(width: AppTokens.space6),
                       Expanded(
                         child: Text(
@@ -466,7 +549,9 @@ class OwnerProgressTabView extends ConsumerWidget {
                 const SizedBox(height: 10.0),
                 const Divider(height: 1, color: AppTokens.borderLight),
                 const SizedBox(height: AppTokens.space8),
-                ...publishedTasks.take(3).map((task) => _buildCompactTaskPreviewRow(task)),
+                ...publishedTasks
+                    .take(3)
+                    .map((task) => _buildCompactTaskPreviewRow(task)),
               ],
             ],
           ),
@@ -517,21 +602,31 @@ class OwnerProgressTabView extends ConsumerWidget {
           Expanded(
             child: Text(
               task.title,
-              style: const TextStyle(fontSize: 11.5, color: AppTokens.textPrimary),
+              style: const TextStyle(
+                fontSize: 11.5,
+                color: AppTokens.textPrimary,
+              ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
           ),
           const SizedBox(width: AppTokens.space6),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: AppTokens.space6, vertical: 2),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppTokens.space6,
+              vertical: 2,
+            ),
             decoration: BoxDecoration(
               color: tagBg,
               borderRadius: BorderRadius.circular(AppTokens.radiusSm),
             ),
             child: Text(
               tagText,
-              style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: tagColor),
+              style: TextStyle(
+                fontSize: 9.5,
+                fontWeight: FontWeight.bold,
+                color: tagColor,
+              ),
             ),
           ),
         ],
@@ -539,4 +634,3 @@ class OwnerProgressTabView extends ConsumerWidget {
     );
   }
 }
-

@@ -199,6 +199,23 @@ class AppLocalizationsTa extends AppLocalizations {
   String get myProjectsContinueSetupAction => 'அமைப்பைத் தொடரவும்';
 
   @override
+  String get myProjectsDeleteDraftAction => 'Delete';
+
+  @override
+  String get myProjectsDeleteDraftTitle => 'Delete this draft?';
+
+  @override
+  String get myProjectsDeleteDraftMessage =>
+      'This draft project will be permanently deleted. You can\'t undo this action.';
+
+  @override
+  String get myProjectsDeleteDraftSuccess => 'Draft project deleted';
+
+  @override
+  String get myProjectsDeleteDraftFailed =>
+      'Could not delete this draft. Please try again.';
+
+  @override
   String get myProjectsStatusActive => 'செயலில்';
 
   @override
@@ -503,8 +520,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get projectEditBudgetAction => 'பட்ஜெட்டைத் திருத்து';
 
   @override
-  String get projectSourcingGateHeading =>
-      'ஒப்பந்ததாரர் தேர்வு நுழைவாயில் (M2-07)';
+  String get projectSourcingGateHeading => 'ஒப்பந்ததாரர் தேர்வு';
 
   @override
   String get projectSourcingGateDescription =>
@@ -519,7 +535,7 @@ class AppLocalizationsTa extends AppLocalizations {
       'சேமித்து எனது திட்டங்களுக்கு வெளியேறு';
 
   @override
-  String get projectAiScopeModalTitle => 'AI பணி விவர உதவியாளர் (AI 02)';
+  String get projectAiScopeModalTitle => 'AI பணி விவர உதவியாளர்';
 
   @override
   String get projectAiScopeModalSubtitle =>
@@ -553,8 +569,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get projectAiScopeApplyAction => 'திட்டப் பணி விவரத்தில் சேர்க்கவும்';
 
   @override
-  String get projectAiBudgetSanityTitle =>
-      'AI பட்ஜெட் நம்பகத்தன்மை சரிபார்ப்பு (AI 03)';
+  String get projectAiBudgetSanityTitle => 'AI பட்ஜெட் சரிபார்ப்பு';
 
   @override
   String projectAiBudgetSanityDescription(String district, String sqFt) {

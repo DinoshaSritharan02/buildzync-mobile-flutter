@@ -234,7 +234,7 @@ void main() {
       expect(find.text('Reject Quotation?'), findsNothing);
     });
 
-    testWidgets('Tapping Accept & Select opens Milestone M3 Boundary dialog',
+    testWidgets('Tapping Accept & Select opens contractor selection confirmation',
         (tester) async {
       tester.view.physicalSize = const Size(393, 2400);
       tester.view.devicePixelRatio = 1.0;
@@ -256,16 +256,16 @@ void main() {
       await tester.tap(acceptBtn);
       await tester.pumpAndSettle();
 
-      expect(find.text('Milestone M3 Boundary'), findsOneWidget);
+      expect(find.text('Review contractor selection'), findsOneWidget);
       expect(
-        find.textContaining('Formal agreement execution, contract PDF generation'),
+        find.textContaining('Confirming this quotation starts the agreement review.'),
         findsOneWidget,
       );
 
       await tester.tap(find.text('Understood'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Milestone M3 Boundary'), findsNothing);
+      expect(find.text('Review contractor selection'), findsNothing);
     });
 
     testWidgets('Tapping Review Agreement calls selectQuotationForAward on repository',

@@ -56,7 +56,7 @@ class _QuotationDetailScreenState
             const SizedBox(width: 10),
             const Expanded(
               child: Text(
-                'Milestone M3 Boundary',
+                'Review contractor selection',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
@@ -87,7 +87,7 @@ class _QuotationDetailScreenState
                 border: Border.all(color: AppColors.cardBorder),
               ),
               child: const Text(
-                'Formal agreement execution, contract PDF generation ({Project}-Building-Agreement-v1.pdf), owner/contractor dual signing, and baseline project activation are handled in Milestone M3 (Dual Agreement Review).\n\nNo active project workspace mutation is performed during M2-08.',
+                'Confirming this quotation starts the agreement review. The project becomes active after the agreement is completed by both parties.',
                 style: TextStyle(
                   fontSize: 11.5,
                   color: AppColors.navy,

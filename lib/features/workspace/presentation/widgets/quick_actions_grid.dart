@@ -7,10 +7,7 @@ import '../../../../shared/theme/app_tokens.dart';
 class QuickActionsGrid extends StatelessWidget {
   final ValueChanged<int> onTabSelected;
 
-  const QuickActionsGrid({
-    super.key,
-    required this.onTabSelected,
-  });
+  const QuickActionsGrid({super.key, required this.onTabSelected});
 
   @override
   Widget build(BuildContext context) {
@@ -22,9 +19,9 @@ class QuickActionsGrid extends StatelessWidget {
             Icon(Icons.bolt_outlined, size: 18, color: AppTokens.navyPrimary),
             SizedBox(width: AppTokens.space8),
             Text(
-              'Quick Jump Actions',
+              'Quick Actions',
               style: TextStyle(
-                fontSize: 15,
+                fontSize: 18,
                 fontWeight: FontWeight.bold,
                 color: AppTokens.textPrimary,
               ),
@@ -32,52 +29,36 @@ class QuickActionsGrid extends StatelessWidget {
           ],
         ),
         const SizedBox(height: AppTokens.space12),
-        Row(
-          children: [
-            Expanded(
-              child: _buildActionTile(
-                title: 'Progress & Photos',
-                subtitle: 'Site inspections',
-                icon: Icons.camera_alt_outlined,
-                color: AppTokens.infoBlue,
-                onTap: () => onTabSelected(1),
-              ),
-            ),
-            const SizedBox(width: AppTokens.space12),
-            Expanded(
-              child: _buildActionTile(
-                title: 'Drawings & Vault',
-                subtitle: 'Controlled plans',
-                icon: Icons.folder_open_outlined,
-                color: AppTokens.navyPrimary,
-                onTap: () => onTabSelected(2),
-              ),
-            ),
-          ],
+        _buildActionTile(
+          title: 'Progress & Photos',
+          subtitle: 'Site inspections',
+          icon: Icons.camera_alt_outlined,
+          color: AppTokens.infoBlue,
+          onTap: () => onTabSelected(1),
         ),
-        const SizedBox(height: AppTokens.space12),
-        Row(
-          children: [
-            Expanded(
-              child: _buildActionTile(
-                title: 'Milestone Claims',
-                subtitle: 'Payment proofs',
-                icon: Icons.receipt_long_outlined,
-                color: AppTokens.emeraldDark,
-                onTap: () => onTabSelected(3),
-              ),
-            ),
-            const SizedBox(width: AppTokens.space12),
-            Expanded(
-              child: _buildActionTile(
-                title: 'Finish Decisions',
-                subtitle: 'Material choices',
-                icon: Icons.how_to_reg_outlined,
-                color: AppTokens.amberDark,
-                onTap: () => onTabSelected(4),
-              ),
-            ),
-          ],
+        const SizedBox(height: AppTokens.space8),
+        _buildActionTile(
+          title: 'Drawings & Vault',
+          subtitle: 'Controlled plans',
+          icon: Icons.folder_open_outlined,
+          color: AppTokens.navyPrimary,
+          onTap: () => onTabSelected(2),
+        ),
+        const SizedBox(height: AppTokens.space8),
+        _buildActionTile(
+          title: 'Payment Claims',
+          subtitle: 'Payment proofs',
+          icon: Icons.receipt_long_outlined,
+          color: AppTokens.emeraldDark,
+          onTap: () => onTabSelected(3),
+        ),
+        const SizedBox(height: AppTokens.space8),
+        _buildActionTile(
+          title: 'Finish Decisions',
+          subtitle: 'Material choices',
+          icon: Icons.how_to_reg_outlined,
+          color: AppTokens.amberDark,
+          onTap: () => onTabSelected(4),
         ),
       ],
     );
@@ -94,7 +75,10 @@ class QuickActionsGrid extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppTokens.radiusMd),
       child: Container(
-        padding: const EdgeInsets.all(AppTokens.space12),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppTokens.space16,
+          vertical: AppTokens.space12,
+        ),
         decoration: BoxDecoration(
           color: AppTokens.surfaceWhite,
           borderRadius: BorderRadius.circular(AppTokens.radiusMd),
@@ -109,7 +93,7 @@ class QuickActionsGrid extends StatelessWidget {
                 color: color.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(AppTokens.radiusSm),
               ),
-              child: Icon(icon, size: 18, color: color),
+              child: Icon(icon, size: 22, color: color),
             ),
             const SizedBox(width: AppTokens.space8),
             Expanded(
@@ -119,18 +103,17 @@ class QuickActionsGrid extends StatelessWidget {
                   Text(
                     title,
                     style: const TextStyle(
-                      fontSize: 12,
+                      fontSize: 15,
                       fontWeight: FontWeight.bold,
                       color: AppTokens.textPrimary,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    maxLines: 2,
                   ),
                   const SizedBox(height: AppTokens.space2),
                   Text(
                     subtitle,
                     style: const TextStyle(
-                      fontSize: 10,
+                      fontSize: 13,
                       color: AppTokens.textSecondary,
                     ),
                     maxLines: 1,
@@ -139,7 +122,11 @@ class QuickActionsGrid extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, size: 14, color: AppTokens.textMuted),
+            const Icon(
+              Icons.chevron_right,
+              size: 22,
+              color: AppTokens.textSecondary,
+            ),
           ],
         ),
       ),

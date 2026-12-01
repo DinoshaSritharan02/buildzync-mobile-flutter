@@ -21,7 +21,10 @@ class FinancialKpiCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final remainingMinorUnits =
-        (contractAmountMinorUnits - paidAmountMinorUnits).clamp(0, contractAmountMinorUnits);
+        (contractAmountMinorUnits - paidAmountMinorUnits).clamp(
+          0,
+          contractAmountMinorUnits,
+        );
     final paidFraction = contractAmountMinorUnits > 0
         ? (paidAmountMinorUnits / contractAmountMinorUnits).clamp(0.0, 1.0)
         : 0.0;
@@ -59,7 +62,7 @@ class FinancialKpiCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 15,
+                        fontSize: 18,
                         fontWeight: FontWeight.bold,
                         color: AppTokens.textPrimary,
                       ),
@@ -82,7 +85,7 @@ class FinancialKpiCard extends StatelessWidget {
                         Text(
                           'Finance Tab',
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 14,
                             fontWeight: FontWeight.w600,
                             color: AppTokens.infoBlue,
                           ),
@@ -100,20 +103,22 @@ class FinancialKpiCard extends StatelessWidget {
           ),
           const SizedBox(height: AppTokens.space16),
 
-          // 3-Metric Horizontal Row
-          Row(
+          // Full amounts stay readable at mobile widths.
+          Column(
             children: [
-              _buildMetricColumn(
+              _buildMetricRow(
                 label: 'Approved Contract',
                 value: Formatters.formatLkr(contractAmountMinorUnits),
                 color: AppTokens.textPrimary,
               ),
-              _buildMetricColumn(
+              const SizedBox(height: AppTokens.space8),
+              _buildMetricRow(
                 label: 'Verified Paid',
                 value: Formatters.formatLkr(paidAmountMinorUnits),
                 color: AppTokens.emeraldDark,
               ),
-              _buildMetricColumn(
+              const SizedBox(height: AppTokens.space8),
+              _buildMetricRow(
                 label: 'Remaining Balance',
                 value: Formatters.formatLkr(remainingMinorUnits),
                 color: AppTokens.infoBlue,
@@ -135,7 +140,7 @@ class FinancialKpiCard extends StatelessWidget {
                   Text(
                     'Disbursement: $paidPercent% of baseline',
                     style: const TextStyle(
-                      fontSize: 11,
+                      fontSize: 13,
                       color: AppTokens.textSecondary,
                       fontWeight: FontWeight.w500,
                     ),
@@ -143,7 +148,7 @@ class FinancialKpiCard extends StatelessWidget {
                   Text(
                     '${Formatters.formatLkrCompact(paidAmountMinorUnits)} of ${Formatters.formatLkrCompact(contractAmountMinorUnits)}',
                     style: const TextStyle(
-                      fontSize: 11,
+                      fontSize: 13,
                       color: AppTokens.textMuted,
                       fontWeight: FontWeight.w600,
                     ),
@@ -157,56 +162,58 @@ class FinancialKpiCard extends StatelessWidget {
                   value: paidFraction,
                   minHeight: 6,
                   backgroundColor: AppTokens.surfaceSecondary,
-                  valueColor: const AlwaysStoppedAnimation<Color>(AppTokens.emerald),
+                  valueColor: const AlwaysStoppedAnimation<Color>(
+                    AppTokens.emerald,
+                  ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: AppTokens.space8),
           const Text(
-            'Amounts represented in integer minor units (LKR cents). Verified payments exclude pending/unacknowledged claims.',
-            style: TextStyle(
-              fontSize: 10,
-              color: AppTokens.textMuted,
-            ),
+            'Pending payments are not included in the verified total.',
+            style: TextStyle(fontSize: 13, color: AppTokens.textSecondary),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildMetricColumn({
+  Widget _buildMetricRow({
     required String label,
     required String value,
     required Color color,
   }) {
-    return Expanded(
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppTokens.space12,
+        vertical: AppTokens.space12,
+      ),
+      decoration: BoxDecoration(
+        color: AppTokens.backgroundLight,
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             label,
             style: const TextStyle(
-              fontSize: 11,
+              fontSize: 13,
               color: AppTokens.textSecondary,
               fontWeight: FontWeight.w500,
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: AppTokens.space4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              value,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.bold,
-                color: color,
-              ),
-              maxLines: 1,
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: color,
             ),
+            softWrap: true,
           ),
         ],
       ),

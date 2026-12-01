@@ -14,6 +14,7 @@ class FakeAuthRepository implements AuthRepository {
   bool simulateCancel = false;
   bool simulateNetworkError = false;
   bool simulateInvalidCredentials = false;
+  bool simulateSignOutFailure = false;
 
   Completer<AuthState>? pendingAuthCompleter;
   UserSession? currentSession;
@@ -246,6 +247,7 @@ class FakeAuthRepository implements AuthRepository {
   @override
   Future<void> signOut() async {
     await Future<void>.value();
+    if (simulateSignOutFailure) throw StateError('Remote sign-out unavailable');
     currentSession = null;
   }
 }

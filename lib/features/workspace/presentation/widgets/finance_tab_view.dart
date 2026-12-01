@@ -18,10 +18,7 @@ import 'workspace_loading_view.dart';
 class FinanceTabView extends ConsumerStatefulWidget {
   final String projectId;
 
-  const FinanceTabView({
-    super.key,
-    required this.projectId,
-  });
+  const FinanceTabView({super.key, required this.projectId});
 
   @override
   ConsumerState<FinanceTabView> createState() => _FinanceTabViewState();
@@ -30,13 +27,18 @@ class FinanceTabView extends ConsumerStatefulWidget {
 class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
   @override
   Widget build(BuildContext context) {
-    final summaryAsync = ref.watch(workspaceFinanceSummaryProvider(widget.projectId));
+    final summaryAsync = ref.watch(
+      workspaceFinanceSummaryProvider(widget.projectId),
+    );
     final claimsAsync = ref.watch(workspaceClaimsProvider(widget.projectId));
-    final paymentsAsync = ref.watch(workspacePaymentHistoryProvider(widget.projectId));
+    final paymentsAsync = ref.watch(
+      workspacePaymentHistoryProvider(widget.projectId),
+    );
     final selectedFilter = ref.watch(workspaceClaimFilterProvider);
 
     return summaryAsync.when(
-      loading: () => const WorkspaceLoadingView(message: 'Loading financial ledger...'),
+      loading: () =>
+          const WorkspaceLoadingView(message: 'Loading financial ledger...'),
       error: (err, stack) => WorkspaceErrorView(
         message: 'Failed to load financial summary: $err',
         onRetry: () {
@@ -47,10 +49,13 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
       ),
       data: (summary) {
         return claimsAsync.when(
-          loading: () => const WorkspaceLoadingView(message: 'Loading milestone claims...'),
+          loading: () => const WorkspaceLoadingView(
+            message: 'Loading milestone claims...',
+          ),
           error: (err, stack) => WorkspaceErrorView(
             message: 'Failed to load claims: $err',
-            onRetry: () => ref.invalidate(workspaceClaimsProvider(widget.projectId)),
+            onRetry: () =>
+                ref.invalidate(workspaceClaimsProvider(widget.projectId)),
           ),
           data: (claims) {
             final payments = paymentsAsync.asData?.value ?? [];
@@ -88,9 +93,13 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
 
             return RefreshIndicator(
               onRefresh: () async {
-                ref.invalidate(workspaceFinanceSummaryProvider(widget.projectId));
+                ref.invalidate(
+                  workspaceFinanceSummaryProvider(widget.projectId),
+                );
                 ref.invalidate(workspaceClaimsProvider(widget.projectId));
-                ref.invalidate(workspacePaymentHistoryProvider(widget.projectId));
+                ref.invalidate(
+                  workspacePaymentHistoryProvider(widget.projectId),
+                );
               },
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(
@@ -186,10 +195,26 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
                       physics: const ClampingScrollPhysics(),
                       child: Row(
                         children: [
-                          _buildFilterChip('All', ClaimFilterOption.all, selectedFilter),
-                          _buildFilterChip('Paid', ClaimFilterOption.paid, selectedFilter),
-                          _buildFilterChip('In Transit', ClaimFilterOption.inTransit, selectedFilter),
-                          _buildFilterChip('Pending', ClaimFilterOption.pending, selectedFilter),
+                          _buildFilterChip(
+                            'All',
+                            ClaimFilterOption.all,
+                            selectedFilter,
+                          ),
+                          _buildFilterChip(
+                            'Paid',
+                            ClaimFilterOption.paid,
+                            selectedFilter,
+                          ),
+                          _buildFilterChip(
+                            'In Transit',
+                            ClaimFilterOption.inTransit,
+                            selectedFilter,
+                          ),
+                          _buildFilterChip(
+                            'Pending',
+                            ClaimFilterOption.pending,
+                            selectedFilter,
+                          ),
                         ],
                       ),
                     ),
@@ -212,7 +237,9 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
                         ),
                       ),
                     ] else ...[
-                      ...filteredClaims.map((claim) => _buildClaimCard(context, claim)),
+                      ...filteredClaims.map(
+                        (claim) => _buildClaimCard(context, claim),
+                      ),
                     ],
 
                     const SizedBox(height: AppTokens.space24),
@@ -299,10 +326,7 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 3,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(6),
@@ -371,11 +395,7 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
                   ],
                 ),
               ),
-              Container(
-                height: 36,
-                width: 1,
-                color: Colors.white24,
-              ),
+              Container(height: 36, width: 1, color: Colors.white24),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
@@ -426,7 +446,9 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
               value: summary.disbursementPercent / 100,
               minHeight: 8,
               backgroundColor: Colors.white12,
-              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
+              valueColor: const AlwaysStoppedAnimation<Color>(
+                AppColors.primary,
+              ),
             ),
           ),
           const SizedBox(height: 6),
@@ -499,10 +521,7 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
               ),
               const SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 3,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: const Color(0xFFF0FDF4),
                   borderRadius: BorderRadius.circular(6),
@@ -510,7 +529,11 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
                 ),
                 child: const Row(
                   children: [
-                    Icon(Icons.tune_rounded, size: 12, color: Color(0xFF166534)),
+                    Icon(
+                      Icons.tune_rounded,
+                      size: 12,
+                      color: Color(0xFF166534),
+                    ),
                     SizedBox(width: 4),
                     Text(
                       '3-Category Audit',
@@ -528,10 +551,7 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
           const SizedBox(height: 4),
           const Text(
             'Every milestone claim is tracked separately between Planned Contract Base and Extra Cost Deviations.',
-            style: TextStyle(
-              fontSize: 12,
-              color: AppColors.textSecondary,
-            ),
+            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
           ),
           const SizedBox(height: 16),
 
@@ -563,7 +583,8 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
             amountColor: const Color(0xFFD97706),
             title: 'Approved Scope Variations',
             subtitle: 'Owner-requested architectural & finish additions',
-            amountText: '+ ${FinancialUtils.formatLkr(totalVariationExtraCents)}',
+            amountText:
+                '+ ${FinancialUtils.formatLkr(totalVariationExtraCents)}',
           ),
           const SizedBox(height: 10),
 
@@ -579,7 +600,8 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
             amountColor: const Color(0xFF9333EA),
             title: 'Unforeseen / Site Extra Costs',
             subtitle: 'Bedrock, heavy rainfall dewatering & soil stabilizing',
-            amountText: '+ ${FinancialUtils.formatLkr(totalUnforeseenExtraCents)}',
+            amountText:
+                '+ ${FinancialUtils.formatLkr(totalUnforeseenExtraCents)}',
           ),
           const SizedBox(height: 14),
 
@@ -668,10 +690,7 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: subtitleColor,
-                  ),
+                  style: TextStyle(fontSize: 11, color: subtitleColor),
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -740,7 +759,9 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
         onTap: () {
-          context.push('/project/${widget.projectId}/finance/claim/${claim.id}');
+          context.push(
+            '/project/${widget.projectId}/finance/claim/${claim.id}',
+          );
         },
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -798,10 +819,10 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
                 ],
               ),
               const SizedBox(height: 10),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
                     FinancialUtils.formatLkr(claim.claimAmountCents),
@@ -814,7 +835,10 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
                   ),
                   if (hasExtra)
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
                         color: const Color(0xFFFEF3C7),
                         borderRadius: BorderRadius.circular(4),
@@ -822,7 +846,7 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
                       child: Text(
                         '+ ${FinancialUtils.formatLkr(claim.extraAmountCents)} Extra',
                         style: const TextStyle(
-                          fontSize: 10,
+                          fontSize: 12.5,
                           fontWeight: FontWeight.w700,
                           color: Color(0xFFB45309),
                         ),
@@ -831,7 +855,10 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
                 ],
               ),
               const SizedBox(height: 8),
-              Row(
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   const Icon(
                     Icons.calendar_today_outlined,
@@ -842,11 +869,10 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
                   Text(
                     'Submitted ${_formatShortDate(claim.submittedAt)}',
                     style: const TextStyle(
-                      fontSize: 11.5,
+                      fontSize: 13,
                       color: AppColors.textMuted,
                     ),
                   ),
-                  const Spacer(),
                   const Icon(
                     Icons.chevron_right,
                     size: 18,
@@ -922,26 +948,22 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: Text(
-                              payment.referenceNumber,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.navy,
-                              ),
+                          Text(
+                            payment.referenceNumber,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.navy,
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(height: 4),
                           Text(
                             FinancialUtils.formatLkr(payment.amountSentCents),
                             style: const TextStyle(
-                              fontSize: 13,
+                              fontSize: 16,
                               fontWeight: FontWeight.w800,
                               color: AppColors.primary,
                             ),
@@ -949,27 +971,23 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
                         ],
                       ),
                       const SizedBox(height: 2),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: Text(
-                              payment.claimTitle,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: AppColors.textSecondary,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                          Text(
+                            payment.claimTitle,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: AppColors.textSecondary,
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(height: 4),
                           Text(
                             payment.contractorAcknowledged
                                 ? 'Reconciled'
                                 : 'Awaiting PM Verification',
                             style: TextStyle(
-                              fontSize: 10,
+                              fontSize: 12.5,
                               fontWeight: FontWeight.w700,
                               color: payment.contractorAcknowledged
                                   ? const Color(0xFF166534)
@@ -1002,7 +1020,7 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
       'Sep',
       'Oct',
       'Nov',
-      'Dec'
+      'Dec',
     ];
     return '${date.day} ${months[date.month - 1]} ${date.year}';
   }

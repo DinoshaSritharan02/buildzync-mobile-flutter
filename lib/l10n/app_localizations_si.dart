@@ -201,6 +201,23 @@ class AppLocalizationsSi extends AppLocalizations {
   String get myProjectsContinueSetupAction => 'සැකසුම ඉදිරියට';
 
   @override
+  String get myProjectsDeleteDraftAction => 'Delete';
+
+  @override
+  String get myProjectsDeleteDraftTitle => 'Delete this draft?';
+
+  @override
+  String get myProjectsDeleteDraftMessage =>
+      'This draft project will be permanently deleted. You can\'t undo this action.';
+
+  @override
+  String get myProjectsDeleteDraftSuccess => 'Draft project deleted';
+
+  @override
+  String get myProjectsDeleteDraftFailed =>
+      'Could not delete this draft. Please try again.';
+
+  @override
   String get myProjectsStatusActive => 'සක්‍රීය';
 
   @override
@@ -500,8 +517,7 @@ class AppLocalizationsSi extends AppLocalizations {
   String get projectEditBudgetAction => 'අයවැය සංස්කරණය';
 
   @override
-  String get projectSourcingGateHeading =>
-      'කොන්ත්‍රාත්කරු තෝරා ගැනීමේ දොරටුව (M2-07)';
+  String get projectSourcingGateHeading => 'කොන්ත්‍රාත්කරු තෝරාගැනීම';
 
   @override
   String get projectSourcingGateDescription =>
@@ -516,7 +532,7 @@ class AppLocalizationsSi extends AppLocalizations {
       'සුරැක මගේ ව්‍යාපෘති වෙත ඉවත් වන්න';
 
   @override
-  String get projectAiScopeModalTitle => 'AI විෂය පථ සම්පාදක (AI 02)';
+  String get projectAiScopeModalTitle => 'AI විෂය පථ සම්පාදක';
 
   @override
   String get projectAiScopeModalSubtitle => 'ත්‍රෛභාෂික ඉදිකිරීම් විෂය පථ ජනකය';
@@ -548,8 +564,7 @@ class AppLocalizationsSi extends AppLocalizations {
   String get projectAiScopeApplyAction => 'ව්‍යාපෘති විෂය පථයට යොදන්න';
 
   @override
-  String get projectAiBudgetSanityTitle =>
-      'AI අයවැය නිරවද්‍යතා පරීක්ෂාව (AI 03)';
+  String get projectAiBudgetSanityTitle => 'AI අයවැය පරීක්ෂාව';
 
   @override
   String projectAiBudgetSanityDescription(String district, String sqFt) {

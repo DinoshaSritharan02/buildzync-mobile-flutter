@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../../core/network/dio_client.dart';
+import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../data/repositories/i_project_draft_repository.dart';
 import '../../data/repositories/project_draft_repository_impl.dart';
 import '../../data/services/ai_preaward_service_impl.dart';
@@ -24,6 +26,8 @@ final aiPreAwardServiceProvider = Provider<IAiPreAwardService>((ref) {
 class OwnerDraftsNotifier extends AsyncNotifier<List<ProjectDraft>> {
   @override
   Future<List<ProjectDraft>> build() async {
+    // Recreate the private list when the signed-in owner changes or logs out.
+    ref.watch(authNotifierProvider).sessionOrNull?.userId;
     final repository = ref.watch(projectDraftRepositoryProvider);
     return repository.getDrafts();
   }
@@ -45,14 +49,23 @@ class OwnerDraftsNotifier extends AsyncNotifier<List<ProjectDraft>> {
     final repository = ref.read(projectDraftRepositoryProvider);
     await repository.deleteDraft(id);
     if (!ref.mounted) return;
-    await refresh();
+    // The DELETE has succeeded. Remove the card immediately; a follow-up GET
+    // failure must not make the deleted draft appear to remain on screen.
+    final visibleDrafts = state.value;
+    if (visibleDrafts != null) {
+      state = AsyncValue.data(
+        visibleDrafts.where((draft) => draft.id != id).toList(),
+      );
+    } else {
+      ref.invalidateSelf();
+    }
   }
 }
 
 final ownerDraftsListProvider =
     AsyncNotifierProvider<OwnerDraftsNotifier, List<ProjectDraft>>(
-  OwnerDraftsNotifier.new,
-);
+      OwnerDraftsNotifier.new,
+    );
 
 /// State model for the currently active/editing project draft.
 class CurrentDraftState {
@@ -88,8 +101,9 @@ class CurrentDraftState {
       isSaving: isSaving ?? this.isSaving,
       hasUnsavedChanges: hasUnsavedChanges ?? this.hasUnsavedChanges,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
-      successMessage:
-          clearSuccess ? null : (successMessage ?? this.successMessage),
+      successMessage: clearSuccess
+          ? null
+          : (successMessage ?? this.successMessage),
     );
   }
 }
@@ -254,7 +268,11 @@ class CurrentDraftNotifier extends Notifier<CurrentDraftState> {
   }
 
   Future<bool> saveDraft() async {
-    state = state.copyWith(isSaving: true, clearError: true, clearSuccess: true);
+    state = state.copyWith(
+      isSaving: true,
+      clearError: true,
+      clearSuccess: true,
+    );
     final repository = ref.read(projectDraftRepositoryProvider);
     try {
       final saved = await repository.saveDraft(state.draft);
@@ -286,8 +304,8 @@ class CurrentDraftNotifier extends Notifier<CurrentDraftState> {
 /// Riverpod 3.x NotifierProvider.family for CurrentDraftNotifier
 final currentDraftNotifierProvider =
     NotifierProvider.family<CurrentDraftNotifier, CurrentDraftState, String>(
-  (draftId) => CurrentDraftNotifier(draftId),
-);
+      (draftId) => CurrentDraftNotifier(draftId),
+    );
 
 /// AI Scope Generator Notifier (AI 02 in Riverpod 3).
 class AiScopeGeneratorNotifier extends Notifier<AsyncValue<AiScopeDraft?>> {
@@ -326,8 +344,8 @@ class AiScopeGeneratorNotifier extends Notifier<AsyncValue<AiScopeDraft?>> {
 
 final aiScopeGeneratorProvider =
     NotifierProvider<AiScopeGeneratorNotifier, AsyncValue<AiScopeDraft?>>(
-  AiScopeGeneratorNotifier.new,
-);
+      AiScopeGeneratorNotifier.new,
+    );
 
 /// AI Budget Sanity Notifier (AI 03 in Riverpod 3).
 class AiBudgetSanityNotifier extends Notifier<AsyncValue<AiBudgetSanity?>> {
@@ -366,5 +384,5 @@ class AiBudgetSanityNotifier extends Notifier<AsyncValue<AiBudgetSanity?>> {
 
 final aiBudgetSanityNotifierProvider =
     NotifierProvider<AiBudgetSanityNotifier, AsyncValue<AiBudgetSanity?>>(
-  AiBudgetSanityNotifier.new,
-);
+      AiBudgetSanityNotifier.new,
+    );

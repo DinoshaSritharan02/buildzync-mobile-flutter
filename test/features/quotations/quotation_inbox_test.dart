@@ -168,7 +168,7 @@ void main() {
       expect(find.text('Retry'), findsOneWidget);
     });
 
-    testWidgets('Tapping Select Bid opens Milestone M3 Boundary informational dialog',
+    testWidgets('Tapping Select Bid opens contractor selection confirmation',
         (tester) async {
       tester.view.physicalSize = const Size(393, 2400);
       tester.view.devicePixelRatio = 1.0;
@@ -190,10 +190,10 @@ void main() {
       await tester.tap(selectBidButtons.first);
       await tester.pumpAndSettle();
 
-      // Verify M3 dialog appears
-      expect(find.text('Milestone M3 Boundary'), findsOneWidget);
+      // Verify contractor selection confirmation appears
+      expect(find.text('Review contractor selection'), findsOneWidget);
       expect(
-        find.textContaining('Final contractor award, CIDA digital building agreement generation'),
+        find.textContaining('Selecting a quotation starts the agreement review.'),
         findsOneWidget,
       );
 
@@ -201,7 +201,7 @@ void main() {
       await tester.tap(find.text('Understood'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Milestone M3 Boundary'), findsNothing);
+      expect(find.text('Review contractor selection'), findsNothing);
     });
 
     testWidgets('Tapping Review Agreement in M3 Boundary dialog executes selectQuotationForAward',

@@ -424,6 +424,36 @@ abstract class AppLocalizations {
   /// **'Continue Setup'**
   String get myProjectsContinueSetupAction;
 
+  /// No description provided for @myProjectsDeleteDraftAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get myProjectsDeleteDraftAction;
+
+  /// No description provided for @myProjectsDeleteDraftTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this draft?'**
+  String get myProjectsDeleteDraftTitle;
+
+  /// No description provided for @myProjectsDeleteDraftMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This draft project will be permanently deleted. You can\'t undo this action.'**
+  String get myProjectsDeleteDraftMessage;
+
+  /// No description provided for @myProjectsDeleteDraftSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft project deleted'**
+  String get myProjectsDeleteDraftSuccess;
+
+  /// No description provided for @myProjectsDeleteDraftFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete this draft. Please try again.'**
+  String get myProjectsDeleteDraftFailed;
+
   /// Localized status badge label for ACTIVE projects
   ///
   /// In en, this message translates to:
@@ -955,7 +985,7 @@ abstract class AppLocalizations {
   /// Heading for the contractor sourcing gate section
   ///
   /// In en, this message translates to:
-  /// **'Contractor Sourcing Gate (M2-07)'**
+  /// **'Contractor sourcing'**
   String get projectSourcingGateHeading;
 
   /// Explanation of contractor sourcing options
@@ -979,7 +1009,7 @@ abstract class AppLocalizations {
   /// Modal title for the AI scope generator bottom sheet
   ///
   /// In en, this message translates to:
-  /// **'AI Scope Writer (AI 02)'**
+  /// **'AI Scope Writer'**
   String get projectAiScopeModalTitle;
 
   /// Modal subtitle explaining the AI scope writer functionality
@@ -1039,7 +1069,7 @@ abstract class AppLocalizations {
   /// Title of the AI budget sanity check card component
   ///
   /// In en, this message translates to:
-  /// **'AI Budget Sanity Check (AI 03)'**
+  /// **'AI Budget Check'**
   String get projectAiBudgetSanityTitle;
 
   /// Explanation text on initial budget sanity check card

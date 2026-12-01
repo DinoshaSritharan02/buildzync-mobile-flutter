@@ -198,6 +198,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get myProjectsContinueSetupAction => 'Continue Setup';
 
   @override
+  String get myProjectsDeleteDraftAction => 'Delete';
+
+  @override
+  String get myProjectsDeleteDraftTitle => 'Delete this draft?';
+
+  @override
+  String get myProjectsDeleteDraftMessage =>
+      'This draft project will be permanently deleted. You can\'t undo this action.';
+
+  @override
+  String get myProjectsDeleteDraftSuccess => 'Draft project deleted';
+
+  @override
+  String get myProjectsDeleteDraftFailed =>
+      'Could not delete this draft. Please try again.';
+
+  @override
   String get myProjectsStatusActive => 'Active';
 
   @override
@@ -495,7 +512,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get projectEditBudgetAction => 'Edit Budget';
 
   @override
-  String get projectSourcingGateHeading => 'Contractor Sourcing Gate (M2-07)';
+  String get projectSourcingGateHeading => 'Contractor sourcing';
 
   @override
   String get projectSourcingGateDescription =>
@@ -510,7 +527,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Save & Exit to My Projects';
 
   @override
-  String get projectAiScopeModalTitle => 'AI Scope Writer (AI 02)';
+  String get projectAiScopeModalTitle => 'AI Scope Writer';
 
   @override
   String get projectAiScopeModalSubtitle =>
@@ -543,7 +560,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get projectAiScopeApplyAction => 'Apply to Project Scope';
 
   @override
-  String get projectAiBudgetSanityTitle => 'AI Budget Sanity Check (AI 03)';
+  String get projectAiBudgetSanityTitle => 'AI Budget Check';
 
   @override
   String projectAiBudgetSanityDescription(String district, String sqFt) {

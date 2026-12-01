@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../../app/routes/route_paths.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/theme/app_typography.dart';
 import '../../../../shared/widgets/buildzync_button.dart';
+import '../../../../shared/widgets/safe_asset_image.dart';
 import '../../domain/models/project_draft.dart';
 import '../providers/project_draft_providers.dart';
 import '../widgets/ai_scope_writer_modal.dart';
@@ -58,10 +60,7 @@ const List<String> kCoverPhotoOptions = [
 class CreateProjectBasicScreen extends ConsumerStatefulWidget {
   final String projectId;
 
-  const CreateProjectBasicScreen({
-    super.key,
-    required this.projectId,
-  });
+  const CreateProjectBasicScreen({super.key, required this.projectId});
 
   @override
   ConsumerState<CreateProjectBasicScreen> createState() =>
@@ -80,7 +79,7 @@ class _CreateProjectBasicScreenState
   String _selectedDistrict = 'Colombo';
   String _selectedBuildingType = 'Residential (Two-Storey Villa)';
   String _selectedFinishTier = 'Semi-Luxury';
-  String _selectedCoverPhoto = 'assets/images/phase1/hero_villa.png';
+  String _selectedCoverPhoto = '';
 
   bool _initializedFromDraft = false;
 
@@ -156,8 +155,7 @@ class _CreateProjectBasicScreenState
   }
 
   Future<bool> _onWillPop() async {
-    final draftState =
-        ref.read(currentDraftNotifierProvider(widget.projectId));
+    final draftState = ref.read(currentDraftNotifierProvider(widget.projectId));
     if (!draftState.hasUnsavedChanges) return true;
 
     final l10n = AppLocalizations.of(context);
@@ -166,8 +164,7 @@ class _CreateProjectBasicScreenState
       builder: (dialogCtx) => AlertDialog(
         title: Text(l10n?.projectUnsavedDialogTitle ?? 'Unsaved Changes'),
         content: Text(
-          l10n?.projectUnsavedDialogContent ??
-              'You have unsaved changes in this project draft. Do you want to save before leaving?',
+          l10n?.projectUnsavedDialogContent ?? 'You have unsaved changes in this project draft. Do you want to save before leaving?',
         ),
         actions: [
           TextButton(
@@ -193,8 +190,9 @@ class _CreateProjectBasicScreenState
   }
 
   Future<void> _saveDraftSilently() async {
-    final notifier =
-        ref.read(currentDraftNotifierProvider(widget.projectId).notifier);
+    final notifier = ref.read(
+      currentDraftNotifierProvider(widget.projectId).notifier,
+    );
     notifier.updateTitle(_titleController.text.trim());
     notifier.updateDistrict(_selectedDistrict);
     notifier.updateDetailedLocation(_locationController.text.trim());
@@ -207,8 +205,9 @@ class _CreateProjectBasicScreenState
   }
 
   Future<void> _handleSaveDraft() async {
-    final notifier =
-        ref.read(currentDraftNotifierProvider(widget.projectId).notifier);
+    final notifier = ref.read(
+      currentDraftNotifierProvider(widget.projectId).notifier,
+    );
     notifier.updateTitle(_titleController.text.trim());
     notifier.updateDistrict(_selectedDistrict);
     notifier.updateDetailedLocation(_locationController.text.trim());
@@ -226,12 +225,11 @@ class _CreateProjectBasicScreenState
           content: Text(
             success
                 ? (l10n?.projectDraftSaveSuccess ??
-                    'Project draft saved successfully')
+                      'Project draft saved successfully')
                 : (l10n?.projectDraftSaveFailed ??
-                    'Failed to save project draft'),
+                      'Failed to save project draft'),
           ),
-          backgroundColor:
-              success ? AppColors.success : AppColors.error,
+          backgroundColor: success ? AppColors.success : AppColors.error,
         ),
       );
     }
@@ -239,8 +237,9 @@ class _CreateProjectBasicScreenState
 
   void _handleContinue() {
     if (_formKey.currentState?.validate() ?? false) {
-      final notifier =
-          ref.read(currentDraftNotifierProvider(widget.projectId).notifier);
+      final notifier = ref.read(
+        currentDraftNotifierProvider(widget.projectId).notifier,
+      );
       notifier.updateTitle(_titleController.text.trim());
       notifier.updateDistrict(_selectedDistrict);
       notifier.updateDetailedLocation(_locationController.text.trim());
@@ -251,8 +250,10 @@ class _CreateProjectBasicScreenState
       notifier.updateCoverPhoto(_selectedCoverPhoto);
 
       context.push(
-        RoutePaths.projectIntakeFinance
-            .replaceFirst(':projectId', widget.projectId),
+        RoutePaths.projectIntakeFinance.replaceFirst(
+          ':projectId',
+          widget.projectId,
+        ),
       );
     }
   }
@@ -291,8 +292,9 @@ class _CreateProjectBasicScreenState
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final draftState =
-        ref.watch(currentDraftNotifierProvider(widget.projectId));
+    final draftState = ref.watch(
+      currentDraftNotifierProvider(widget.projectId),
+    );
 
     if (!draftState.isLoading && !_initializedFromDraft) {
       _syncFromDraft(draftState.draft);
@@ -316,6 +318,7 @@ class _CreateProjectBasicScreenState
         appBar: AppBar(
           backgroundColor: AppColors.navy,
           elevation: 0,
+          titleSpacing: 0,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back, color: Colors.white),
             onPressed: () async {
@@ -335,29 +338,38 @@ class _CreateProjectBasicScreenState
                 : (l10n?.projectEditTitle ?? 'Edit Project'),
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 18,
+              fontSize: 16,
               fontWeight: FontWeight.bold,
             ),
           ),
           actions: [
             TextButton.icon(
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                visualDensity: VisualDensity.compact,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
               onPressed: draftState.isSaving ? null : _handleSaveDraft,
               icon: draftState.isSaving
                   ? const SizedBox(
-                      width: 14,
-                      height: 14,
+                      width: 13,
+                      height: 13,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
                         valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                       ),
                     )
-                  : const Icon(Icons.save_outlined, color: Colors.white, size: 18),
+                  : const Icon(
+                      Icons.save_outlined,
+                      color: Colors.white,
+                      size: 16,
+                    ),
               label: Text(
                 l10n?.projectSaveDraftAction ?? 'Save Draft',
                 style: const TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.w600,
-                  fontSize: AppTypography.fontSizeButton,
+                  fontSize: 13,
                 ),
               ),
             ),
@@ -379,11 +391,15 @@ class _CreateProjectBasicScreenState
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         // Project Title
-                        _buildLabel(l10n?.projectFieldTitle ?? 'Project Title *'),
+                        _buildLabel(
+                          l10n?.projectFieldTitle ?? 'Project Title *',
+                        ),
                         TextFormField(
                           controller: _titleController,
                           decoration: InputDecoration(
-                            hintText: l10n?.projectFieldTitleHint ?? 'e.g. Modern Two-Storey Residence Colombo 07',
+                            hintText:
+                                l10n?.projectFieldTitleHint ??
+                                'e.g. Modern Two-Storey Residence Colombo 07',
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
@@ -392,18 +408,21 @@ class _CreateProjectBasicScreenState
                           ),
                           validator: (value) {
                             if (value == null || value.trim().isEmpty) {
-                              return l10n?.projectValidationTitleRequired ?? 'Please enter a project title';
+                              return l10n?.projectValidationTitleRequired ??
+                                  'Please enter a project title';
                             }
                             if (value.trim().length < 5) {
-                              return l10n?.projectValidationTitleLength ?? 'Title must be at least 5 characters';
+                              return l10n?.projectValidationTitleLength ??
+                                  'Title must be at least 5 characters';
                             }
                             return null;
                           },
                           onChanged: (val) {
                             ref
-                                .read(currentDraftNotifierProvider(
-                                        widget.projectId)
-                                    .notifier)
+                                .read(
+                                  currentDraftNotifierProvider(widget.projectId)
+                                      .notifier,
+                                )
                                 .updateTitle(val);
                           },
                         ),
@@ -418,33 +437,47 @@ class _CreateProjectBasicScreenState
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  _buildLabel(l10n?.projectFieldDistrict ?? 'District *'),
+                                  _buildLabel(
+                                    l10n?.projectFieldDistrict ?? 'District *',
+                                  ),
                                   DropdownButtonFormField<String>(
                                     isExpanded: true,
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w500,
+                                      color: AppColors.navy,
+                                    ),
                                     initialValue: _selectedDistrict,
                                     decoration: InputDecoration(
                                       border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(12),
+                                        borderRadius: BorderRadius.circular(14),
                                       ),
                                       filled: true,
                                       fillColor: Colors.white,
                                       contentPadding:
                                           const EdgeInsets.symmetric(
-                                              horizontal: 12, vertical: 14),
+                                            horizontal: 16,
+                                            vertical: 12,
+                                          ),
                                     ),
                                     items: kSriLankanDistricts.map((district) {
                                       return DropdownMenuItem(
                                         value: district,
-                                        child: Text(district),
+                                        child: Text(
+                                          district,
+                                          style: const TextStyle(fontSize: 15),
+                                        ),
                                       );
                                     }).toList(),
                                     onChanged: (val) {
                                       if (val != null) {
                                         setState(() => _selectedDistrict = val);
                                         ref
-                                            .read(currentDraftNotifierProvider(
-                                                    widget.projectId)
-                                                .notifier)
+                                            .read(
+                                              currentDraftNotifierProvider(
+                                                widget.projectId,
+                                              ).notifier,
+                                            )
                                             .updateDistrict(val);
                                       }
                                     },
@@ -460,12 +493,17 @@ class _CreateProjectBasicScreenState
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  _buildLabel(l10n?.projectFieldSize ?? 'Est. Size (sq ft)'),
+                                  _buildLabel(
+                                    l10n?.projectFieldSize ??
+                                        'Est. Size (sq ft)',
+                                  ),
                                   TextFormField(
                                     controller: _sqFtController,
                                     keyboardType: TextInputType.number,
                                     decoration: InputDecoration(
-                                      hintText: l10n?.projectFieldSizeHint ?? 'e.g. 2800',
+                                      hintText:
+                                          l10n?.projectFieldSizeHint ??
+                                          'e.g. 2800',
                                       border: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(12),
                                       ),
@@ -473,14 +511,18 @@ class _CreateProjectBasicScreenState
                                       fillColor: Colors.white,
                                       contentPadding:
                                           const EdgeInsets.symmetric(
-                                              horizontal: 12, vertical: 14),
+                                            horizontal: 12,
+                                            vertical: 14,
+                                          ),
                                     ),
                                     onChanged: (val) {
                                       ref
-                                          .read(currentDraftNotifierProvider(
-                                                  widget.projectId)
-                                              .notifier)
-                                              .updateAreaSqFt(double.tryParse(val));
+                                          .read(
+                                            currentDraftNotifierProvider(
+                                              widget.projectId,
+                                            ).notifier,
+                                          )
+                                          .updateAreaSqFt(double.tryParse(val));
                                     },
                                   ),
                                 ],
@@ -491,11 +533,16 @@ class _CreateProjectBasicScreenState
                         const SizedBox(height: 16),
 
                         // Detailed Location
-                        _buildLabel(l10n?.projectFieldDetailedLocation ?? 'Detailed Site Location / Plot Address'),
+                        _buildLabel(
+                          l10n?.projectFieldDetailedLocation ??
+                              'Detailed Site Location / Plot Address',
+                        ),
                         TextFormField(
                           controller: _locationController,
                           decoration: InputDecoration(
-                            hintText: l10n?.projectFieldDetailedLocationHint ?? 'e.g. No. 42 Ward Place, Colombo 07',
+                            hintText:
+                                l10n?.projectFieldDetailedLocationHint ??
+                                'e.g. No. 42 Ward Place, Colombo 07',
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
@@ -504,39 +551,61 @@ class _CreateProjectBasicScreenState
                           ),
                           onChanged: (val) {
                             ref
-                                .read(currentDraftNotifierProvider(
-                                        widget.projectId)
-                                    .notifier)
+                                .read(
+                                  currentDraftNotifierProvider(widget.projectId)
+                                      .notifier,
+                                )
                                 .updateDetailedLocation(val);
                           },
                         ),
                         const SizedBox(height: 16),
 
                         // Building Typology Dropdown
-                        _buildLabel(l10n?.projectFieldBuildingType ?? 'Building Typology'),
+                        _buildLabel(
+                          l10n?.projectFieldBuildingType ?? 'Building Typology',
+                        ),
                         DropdownButtonFormField<String>(
                           isExpanded: true,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.navy,
+                          ),
                           initialValue: _selectedBuildingType,
                           decoration: InputDecoration(
                             border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(14),
                             ),
                             filled: true,
                             fillColor: Colors.white,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 12,
+                            ),
                           ),
                           items: kBuildingTypes.map((type) {
                             return DropdownMenuItem(
                               value: type,
-                              child: Text(_localizedBuildingType(l10n, type)),
+                              child: Text(
+                                _localizedBuildingType(l10n, type),
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             );
                           }).toList(),
                           onChanged: (val) {
                             if (val != null) {
                               setState(() => _selectedBuildingType = val);
                               ref
-                                  .read(currentDraftNotifierProvider(
-                                          widget.projectId)
-                                      .notifier)
+                                  .read(
+                                    currentDraftNotifierProvider(
+                                      widget.projectId,
+                                    ).notifier,
+                                  )
                                   .updateBuildingType(val);
                             }
                           },
@@ -544,7 +613,9 @@ class _CreateProjectBasicScreenState
                         const SizedBox(height: 16),
 
                         // Finish Quality Tier Chips
-                        _buildLabel(l10n?.projectFieldFinishTier ?? 'Finish Quality Tier'),
+                        _buildLabel(
+                          l10n?.projectFieldFinishTier ?? 'Finish Quality Tier',
+                        ),
                         Wrap(
                           spacing: 8,
                           children: [
@@ -560,7 +631,10 @@ class _CreateProjectBasicScreenState
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Expanded(
-                              child: _buildLabel(l10n?.projectFieldScopeLabel ?? 'Scope of Work / Key Requirements *'),
+                              child: _buildLabel(
+                                l10n?.projectFieldScopeLabel ??
+                                    'Scope of Work / Key Requirements *',
+                              ),
                             ),
                             TextButton.icon(
                               onPressed: _openAiScopeModal,
@@ -570,7 +644,8 @@ class _CreateProjectBasicScreenState
                                 color: AppColors.primary,
                               ),
                               label: Text(
-                                l10n?.projectAiDraftScopeButton ?? 'AI Draft Scope',
+                                l10n?.projectAiDraftScopeButton ??
+                                    'AI Draft Scope',
                                 style: const TextStyle(
                                   color: AppColors.primary,
                                   fontWeight: FontWeight.bold,
@@ -579,7 +654,9 @@ class _CreateProjectBasicScreenState
                               ),
                               style: TextButton.styleFrom(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 4),
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
                                 backgroundColor: AppColors.primaryLight,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(8),
@@ -593,8 +670,7 @@ class _CreateProjectBasicScreenState
                           controller: _scopeController,
                           maxLines: 6,
                           decoration: InputDecoration(
-                            hintText: l10n?.projectFieldScopeHint ??
-                                'Detail the construction requirements, foundation type, number of rooms, electrical/plumbing specs, and finishes...',
+                            hintText: l10n?.projectFieldScopeHint ?? 'Detail the construction requirements, foundation type, number of rooms, electrical/plumbing specs, and finishes...',
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
@@ -603,84 +679,129 @@ class _CreateProjectBasicScreenState
                           ),
                           validator: (value) {
                             if (value == null || value.trim().length < 10) {
-                              return l10n?.projectValidationScopeRequired ?? 'Please describe the construction scope (min 10 characters)';
+                              return l10n?.projectValidationScopeRequired ??
+                                  'Please describe the construction scope (min 10 characters)';
                             }
                             return null;
                           },
                           onChanged: (val) {
                             ref
-                                .read(currentDraftNotifierProvider(
-                                        widget.projectId)
-                                    .notifier)
+                                .read(
+                                  currentDraftNotifierProvider(widget.projectId)
+                                      .notifier,
+                                )
                                 .updateScope(val);
                           },
                         ),
                         const SizedBox(height: 20),
 
                         // Cover Photo Preview Card
-                        _buildLabel(l10n?.projectFieldCoverPhoto ?? 'Project Cover Photo'),
+                        _buildLabel(
+                          l10n?.projectFieldCoverPhoto ?? 'Project Cover Photo',
+                        ),
                         Container(
-                          height: 140,
+                          height: 156,
                           width: double.infinity,
+                          clipBehavior: Clip.antiAlias,
                           decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(14),
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(16),
                             border: Border.all(color: AppColors.cardBorder),
-                            image: DecorationImage(
-                              image: AssetImage(_selectedCoverPhoto),
-                              fit: BoxFit.cover,
-                            ),
                           ),
-                          child: Align(
-                            alignment: Alignment.bottomRight,
-                            child: Padding(
-                              padding: const EdgeInsets.all(8.0),
-                              child: PopupMenuButton<String>(
-                                initialValue: _selectedCoverPhoto,
-                                onSelected: (asset) {
-                                  setState(() => _selectedCoverPhoto = asset);
-                                  ref
-                                      .read(currentDraftNotifierProvider(
-                                              widget.projectId)
-                                          .notifier)
-                                      .updateCoverPhoto(asset);
-                                },
-                                itemBuilder: (context) => kCoverPhotoOptions
-                                    .map(
-                                      (asset) => PopupMenuItem(
-                                        value: asset,
-                                        child: Text(
-                                          asset.split('/').last,
-                                          style: const TextStyle(fontSize: 13),
-                                        ),
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              if (_selectedCoverPhoto.isNotEmpty)
+                                SafeAssetImage(
+                                  assetPath: _selectedCoverPhoto,
+                                  width: double.infinity,
+                                  height: 156,
+                                )
+                              else
+                                Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.add_photo_alternate_outlined,
+                                      size: 34,
+                                      color: AppColors.navy.withValues(
+                                        alpha: .65,
                                       ),
-                                    )
-                                    .toList(),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 10, vertical: 6),
-                                  decoration: BoxDecoration(
-                                    color: Colors.black.withValues(alpha: 0.7),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Icon(Icons.photo_library,
-                                          color: Colors.white, size: 14),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        l10n?.projectChangePhotoButton ?? 'Change Photo',
-                                        style: const TextStyle(
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      l10n?.projectChangePhotoButton ??
+                                          'Add project photo',
+                                      style: const TextStyle(
+                                        color: AppColors.navy,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              Positioned(
+                                right: 10,
+                                bottom: 10,
+                                child: PopupMenuButton<String>(
+                                  initialValue: _selectedCoverPhoto,
+                                  onSelected: (asset) {
+                                    setState(() => _selectedCoverPhoto = asset);
+                                    ref
+                                        .read(
+                                          currentDraftNotifierProvider(
+                                            widget.projectId,
+                                          ).notifier,
+                                        )
+                                        .updateCoverPhoto(asset);
+                                  },
+                                  itemBuilder: (context) => kCoverPhotoOptions
+                                      .map(
+                                        (asset) => PopupMenuItem(
+                                          value: asset,
+                                          child: Text(
+                                            asset.split('/').last,
+                                            style: const TextStyle(
+                                              fontSize: 13,
+                                            ),
+                                          ),
+                                        ),
+                                      )
+                                      .toList(),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 6,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.7,
+                                      ),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(
+                                          Icons.photo_library,
                                           color: Colors.white,
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w600,
+                                          size: 14,
                                         ),
-                                      ),
-                                    ],
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          l10n?.projectChangePhotoButton ??
+                                              'Choose Photo',
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
+                            ],
                           ),
                         ),
                         const SizedBox(height: 20),
@@ -690,12 +811,18 @@ class _CreateProjectBasicScreenState
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Expanded(
-                              child: _buildLabel(l10n?.projectFieldDocuments ?? 'Supporting Documents & Plans'),
+                              child: _buildLabel(
+                                l10n?.projectFieldDocuments ??
+                                    'Supporting Documents & Plans',
+                              ),
                             ),
                             TextButton.icon(
                               onPressed: _addSampleAttachment,
                               icon: const Icon(Icons.add, size: 16),
-                              label: Text(l10n?.projectAddDocumentButton ?? 'Add Document'),
+                              label: Text(
+                                l10n?.projectAddDocumentButton ??
+                                    'Add Document',
+                              ),
                               style: TextButton.styleFrom(
                                 foregroundColor: AppColors.navy,
                                 textStyle: const TextStyle(
@@ -720,8 +847,7 @@ class _CreateProjectBasicScreenState
                               ),
                             ),
                             child: Text(
-                              l10n?.projectNoDocumentsMessage ??
-                                  'No documents attached yet. You can attach architectural drawings (PDF), structural plans (DWG), or surveys.',
+                              l10n?.projectNoDocumentsMessage ?? 'No documents attached yet. You can attach architectural drawings (PDF), structural plans (DWG), or surveys.',
                               style: const TextStyle(
                                 color: AppColors.textMuted,
                                 fontSize: AppTypography.fontSizeCaption,
@@ -737,8 +863,9 @@ class _CreateProjectBasicScreenState
                                 decoration: BoxDecoration(
                                   color: Colors.white,
                                   borderRadius: BorderRadius.circular(10),
-                                  border:
-                                      Border.all(color: AppColors.cardBorder),
+                                  border: Border.all(
+                                    color: AppColors.cardBorder,
+                                  ),
                                 ),
                                 child: Row(
                                   children: [
@@ -769,21 +896,26 @@ class _CreateProjectBasicScreenState
                                             '${att.fileType} • ${att.formattedSize}',
                                             style: const TextStyle(
                                               color: AppColors.textMuted,
-                                              fontSize: AppTypography
-                                                  .fontSizeCaption,
+                                              fontSize:
+                                                  AppTypography.fontSizeCaption,
                                             ),
                                           ),
                                         ],
                                       ),
                                     ),
                                     IconButton(
-                                      icon: const Icon(Icons.delete_outline,
-                                          color: AppColors.textMuted, size: 20),
+                                      icon: const Icon(
+                                        Icons.delete_outline,
+                                        color: AppColors.textMuted,
+                                        size: 20,
+                                      ),
                                       onPressed: () {
                                         ref
-                                            .read(currentDraftNotifierProvider(
-                                                    widget.projectId)
-                                                .notifier)
+                                            .read(
+                                              currentDraftNotifierProvider(
+                                                widget.projectId,
+                                              ).notifier,
+                                            )
                                             .removeAttachment(att.id);
                                       },
                                     ),
@@ -805,18 +937,22 @@ class _CreateProjectBasicScreenState
                                     ? null
                                     : _handleSaveDraft,
                                 style: OutlinedButton.styleFrom(
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 16),
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 16,
+                                  ),
                                   side: const BorderSide(
-                                      color: AppColors.cardBorder),
+                                    color: AppColors.cardBorder,
+                                  ),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(12),
                                   ),
                                 ),
                                 child: Text(
                                   draftState.isSaving
-                                      ? (l10n?.projectSavingDraftAction ?? 'Saving...')
-                                      : (l10n?.projectSaveDraftAction ?? 'Save Draft'),
+                                      ? (l10n?.projectSavingDraftAction ??
+                                            'Saving...')
+                                      : (l10n?.projectSaveDraftAction ??
+                                            'Save Draft'),
                                   style: TextStyle(
                                     fontFamily: AppTypography.fontFamily,
                                     fontSize: AppTypography.fontSizeButton,
@@ -830,7 +966,9 @@ class _CreateProjectBasicScreenState
                             Expanded(
                               flex: 2,
                               child: BuildZyncButton(
-                                text: l10n?.projectContinueToFinanceAction ?? 'Continue to Finance',
+                                text:
+                                    l10n?.projectContinueToFinanceAction ??
+                                    'Continue to Finance',
                                 icon: Icons.arrow_forward,
                                 onPressed: _handleContinue,
                               ),

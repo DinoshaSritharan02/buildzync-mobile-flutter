@@ -31,11 +31,15 @@ class MyProjectsScreen extends ConsumerStatefulWidget {
 class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  final Set<String> _deletingDraftIds = <String>{};
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 5, vsync: this);
+    // Project statuses can change while another page is open (for example,
+    // when a tender is awarded). Always fetch the latest list on entry.
+    ref.invalidate(ownerProjectsProvider);
   }
 
   @override
@@ -68,6 +72,16 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
       default:
         return status;
     }
+  }
+
+  String _projectLoadErrorMessage(Object error) {
+    if (error is ApiException && error.statusCode >= 500) {
+      return 'The server could not load your projects (HTTP ${error.statusCode}). Please try again.';
+    }
+    return formatBuildZyncErrorMessage(
+      error,
+      fallback: 'Check your connection and try again.',
+    );
   }
 
   @override
@@ -110,7 +124,8 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                         ),
                         const SizedBox(height: 20),
                         Text(
-                          l10n?.myProjectsGuestTitle ?? 'Sign In to View Your Projects',
+                          l10n?.myProjectsGuestTitle ??
+                              'Sign In to View Your Projects',
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                             fontSize: 21,
@@ -121,8 +136,7 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                         ),
                         const SizedBox(height: 10),
                         Text(
-                          l10n?.myProjectsGuestDescription ??
-                              'Project workspaces, milestones, financial claims, and approved variations are private to registered project owners.',
+                          l10n?.myProjectsGuestDescription ?? 'Project workspaces, milestones, financial claims, and approved variations are private to registered project owners.',
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                             fontSize: 13.5,
@@ -132,7 +146,9 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                         ),
                         const SizedBox(height: 24),
                         BuildZyncButton(
-                          text: l10n?.myProjectsGuestSignInButton ?? 'Sign In to Your Account',
+                          text:
+                              l10n?.myProjectsGuestSignInButton ??
+                              'Sign In to Your Account',
                           icon: Icons.login_rounded,
                           onPressed: () {
                             context.push(RoutePaths.auth);
@@ -140,7 +156,9 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                         ),
                         const SizedBox(height: 12),
                         BuildZyncButton(
-                          text: l10n?.myProjectsGuestCreateAccountButton ?? 'Create a Free Account',
+                          text:
+                              l10n?.myProjectsGuestCreateAccountButton ??
+                              'Create a Free Account',
                           icon: Icons.person_add_outlined,
                           isOutlined: true,
                           onPressed: () {
@@ -149,10 +167,16 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                         ),
                         const SizedBox(height: 16),
                         TextButton.icon(
-                          onPressed: () => context.go(RoutePaths.contractorDirectory),
-                          icon: const Icon(Icons.explore_outlined, size: 18, color: AppColors.primary),
+                          onPressed: () =>
+                              context.go(RoutePaths.contractorDirectory),
+                          icon: const Icon(
+                            Icons.explore_outlined,
+                            size: 18,
+                            color: AppColors.primary,
+                          ),
                           label: Text(
-                            l10n?.myProjectsGuestBrowseDirectoryButton ?? 'Browse Public Contractor Directory',
+                            l10n?.myProjectsGuestBrowseDirectoryButton ??
+                                'Browse Public Contractor Directory',
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                               color: AppColors.primary,
@@ -172,11 +196,28 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
     }
 
     final ownerProjectsAsync = ref.watch(ownerProjectsProvider);
-    final allProjects = ownerProjectsAsync.value ?? const <ActiveProjectModel>[];
-    final activeList = allProjects.where((p) => p.status == 'ACTIVE' || p.status == 'HANDOVER').toList();
-    final directList = allProjects.where((p) => p.status == 'DIRECT_REQUEST' || (p.status == 'TENDER' && p.isDirect)).toList();
-    final tenderList = allProjects.where((p) => (p.status == 'TENDER' || p.status == 'AGREEMENT_PENDING') && !p.isDirect).toList();
-    final completedList = allProjects.where((p) => p.status == 'COMPLETED').toList();
+    final allProjects =
+        ownerProjectsAsync.value ?? const <ActiveProjectModel>[];
+    final activeList = allProjects
+        .where((p) => p.status == 'ACTIVE' || p.status == 'HANDOVER')
+        .toList();
+    final directList = allProjects
+        .where(
+          (p) =>
+              p.status == 'DIRECT_REQUEST' ||
+              (p.status == 'TENDER' && p.isDirect),
+        )
+        .toList();
+    final tenderList = allProjects
+        .where(
+          (p) =>
+              (p.status == 'TENDER' || p.status == 'AGREEMENT_PENDING') &&
+              !p.isDirect,
+        )
+        .toList();
+    final completedList = allProjects
+        .where((p) => p.status == 'COMPLETED')
+        .toList();
     final draftsAsync = ref.watch(ownerDraftsListProvider);
     final drafts = draftsAsync.value ?? [];
 
@@ -214,7 +255,8 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
-                                l10n?.myProjectsEyebrow ?? 'PORTFOLIO DASHBOARD',
+                                l10n?.myProjectsEyebrow ??
+                                    'PORTFOLIO DASHBOARD',
                                 style: const TextStyle(
                                   fontSize: 10.5,
                                   fontWeight: FontWeight.w700,
@@ -287,11 +329,33 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                       isScrollable: true,
                       tabAlignment: TabAlignment.start,
                       tabs: [
-                        Tab(text: l10n?.myProjectsTabActive(activeList.length) ?? 'Active (${activeList.length})'),
-                        Tab(text: l10n?.myProjectsTabDirectRequests(directList.length) ?? 'Direct Requests (${directList.length})'),
-                        Tab(text: l10n?.myProjectsTabTendering(tenderList.length) ?? 'Tendering (${tenderList.length})'),
-                        Tab(text: l10n?.myProjectsTabDrafts(drafts.length) ?? 'Drafts (${drafts.length})'),
-                        Tab(text: l10n?.myProjectsTabDone(completedList.length) ?? 'Done (${completedList.length})'),
+                        Tab(
+                          text:
+                              l10n?.myProjectsTabActive(activeList.length) ??
+                              'Active (${activeList.length})',
+                        ),
+                        Tab(
+                          text:
+                              l10n?.myProjectsTabDirectRequests(
+                                directList.length,
+                              ) ??
+                              'Direct Requests (${directList.length})',
+                        ),
+                        Tab(
+                          text:
+                              l10n?.myProjectsTabTendering(tenderList.length) ??
+                              'Tendering (${tenderList.length})',
+                        ),
+                        Tab(
+                          text:
+                              l10n?.myProjectsTabDrafts(drafts.length) ??
+                              'Drafts (${drafts.length})',
+                        ),
+                        Tab(
+                          text:
+                              l10n?.myProjectsTabDone(completedList.length) ??
+                              'Done (${completedList.length})',
+                        ),
                       ],
                     ),
                   ),
@@ -308,81 +372,135 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                   RefreshIndicator(
                     onRefresh: () => ref.refresh(ownerProjectsProvider.future),
                     child: ownerProjectsAsync.isLoading
-                        ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
+                        ? const Center(
+                            child: CircularProgressIndicator(
+                              color: AppColors.primary,
+                            ),
+                          )
+                        : ownerProjectsAsync.hasError
+                        ? _buildEmptyStateView(
+                            icon: Icons.cloud_off_outlined,
+                            title: 'Could not load projects',
+                            description: _projectLoadErrorMessage(
+                              ownerProjectsAsync.error!,
+                            ),
+                            actionLabel: l10n?.myProjectsRetryButton ?? 'Retry',
+                            onAction: () =>
+                                ref.invalidate(ownerProjectsProvider),
+                          )
                         : activeList.isEmpty
-                            ? _buildEmptyStateView(
-                                icon: Icons.home_work_outlined,
-                                title: l10n?.myProjectsActiveEmptyTitle ?? 'No Active Projects',
-                                description: l10n?.myProjectsActiveEmptyDescription ??
-                                    'Projects move here once a quotation agreement is activated.',
-                                actionLabel: l10n?.myProjectsStartDraftButton ?? 'Start Draft',
-                                onAction: () => _createNewDraft(context),
-                              )
-                            : ListView.separated(
-                                padding: const EdgeInsets.fromLTRB(16, 16, 16, 104),
-                                itemCount: activeList.length,
-                                separatorBuilder: (_, _) => const SizedBox(height: 12),
-                                itemBuilder: (context, index) => _buildActiveProjectCard(context, activeList[index]),
-                              ),
+                        ? _buildEmptyStateView(
+                            icon: Icons.home_work_outlined,
+                            title:
+                                l10n?.myProjectsActiveEmptyTitle ??
+                                'No Active Projects',
+                            description:
+                                l10n?.myProjectsActiveEmptyDescription ?? 'Projects move here once a quotation agreement is activated.',
+                            actionLabel:
+                                l10n?.myProjectsStartDraftButton ??
+                                'Start Draft',
+                            onAction: () => _createNewDraft(context),
+                          )
+                        : ListView.separated(
+                            padding: const EdgeInsets.fromLTRB(16, 16, 16, 104),
+                            itemCount: activeList.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 12),
+                            itemBuilder: (context, index) =>
+                                _buildActiveProjectCard(
+                                  context,
+                                  activeList[index],
+                                ),
+                          ),
                   ),
                   // Tab 2: Direct Requests
                   directList.isEmpty
                       ? _buildEmptyStateView(
                           icon: Icons.folder_open_rounded,
-                          title: l10n?.myProjectsDirectRequestsEmptyTitle ?? 'No Direct Requests',
-                          description: l10n?.myProjectsDirectRequestsEmptyDescription ??
+                          title:
+                              l10n?.myProjectsDirectRequestsEmptyTitle ??
+                              'No Direct Requests',
+                          description:
+                              l10n?.myProjectsDirectRequestsEmptyDescription ??
                               'No direct contractor quote requests pending.',
-                          actionLabel: l10n?.welcomeExploreContractorsButton ?? 'Explore Contractors',
-                          onAction: () => context.go(RoutePaths.contractorDirectory),
+                          actionLabel:
+                              l10n?.welcomeExploreContractorsButton ??
+                              'Explore Contractors',
+                          onAction: () =>
+                              context.go(RoutePaths.contractorDirectory),
                         )
                       : ListView.separated(
                           padding: const EdgeInsets.fromLTRB(16, 16, 16, 104),
                           itemCount: directList.length,
-                          separatorBuilder: (_, _) => const SizedBox(height: 12),
-                          itemBuilder: (context, index) => _buildActiveProjectCard(context, directList[index]),
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 12),
+                          itemBuilder: (context, index) =>
+                              _buildActiveProjectCard(
+                                context,
+                                directList[index],
+                              ),
                         ),
                   // Tab 3: Tendering
                   tenderList.isEmpty
                       ? _buildEmptyStateView(
                           icon: Icons.gavel_rounded,
-                          title: l10n?.myProjectsTenderingEmptyTitle ?? 'No Projects Found',
-                          description: l10n?.myProjectsTenderingEmptyDescription ??
+                          title:
+                              l10n?.myProjectsTenderingEmptyTitle ??
+                              'No Projects Found',
+                          description:
+                              l10n?.myProjectsTenderingEmptyDescription ??
                               'No projects currently in open tendering.',
-                          actionLabel: l10n?.myProjectsBrowseDirectoryButton ?? 'Browse Directory',
-                          onAction: () => context.go(RoutePaths.contractorDirectory),
+                          actionLabel:
+                              l10n?.myProjectsBrowseDirectoryButton ??
+                              'Browse Directory',
+                          onAction: () =>
+                              context.go(RoutePaths.contractorDirectory),
                         )
                       : ListView.separated(
                           padding: const EdgeInsets.fromLTRB(16, 16, 16, 104),
                           itemCount: tenderList.length,
-                          separatorBuilder: (_, _) => const SizedBox(height: 12),
-                          itemBuilder: (context, index) => _buildActiveProjectCard(context, tenderList[index]),
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 12),
+                          itemBuilder: (context, index) =>
+                              _buildActiveProjectCard(
+                                context,
+                                tenderList[index],
+                              ),
                         ),
                   // Tab 4: Drafts
                   RefreshIndicator(
-                    onRefresh: () => ref.read(ownerDraftsListProvider.notifier).refresh(),
+                    onRefresh: () =>
+                        ref.read(ownerDraftsListProvider.notifier).refresh(),
                     child: draftsAsync.when(
                       data: (draftList) {
                         if (draftList.isEmpty) {
                           return _buildEmptyStateView(
                             icon: Icons.folder_open_rounded,
-                            title: l10n?.myProjectsDraftsEmptyTitle ?? 'No Saved Drafts',
-                            description: l10n?.myProjectsDraftsEmptyDescription ??
-                                'No draft projects saved. Start your project with AI scope assistance.',
-                            actionLabel: l10n?.myProjectsStartDraftButton ?? 'Start Draft',
+                            title:
+                                l10n?.myProjectsDraftsEmptyTitle ??
+                                'No Saved Drafts',
+                            description:
+                                l10n?.myProjectsDraftsEmptyDescription ?? 'No draft projects saved. Start your project with AI scope assistance.',
+                            actionLabel:
+                                l10n?.myProjectsStartDraftButton ??
+                                'Start Draft',
                             onAction: () => _createNewDraft(context),
                           );
                         }
                         return ListView.separated(
                           padding: const EdgeInsets.fromLTRB(16, 16, 16, 104),
                           itemCount: draftList.length,
-                          separatorBuilder: (_, _) => const SizedBox(height: 14),
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 14),
                           itemBuilder: (context, index) {
                             return _buildDraftCard(context, draftList[index]);
                           },
                         );
                       },
                       loading: () => const Center(
-                        child: CircularProgressIndicator(color: AppColors.primary),
+                        child: CircularProgressIndicator(
+                          color: AppColors.primary,
+                        ),
                       ),
                       error: (err, _) => Center(
                         child: Padding(
@@ -397,7 +515,8 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                               ),
                               const SizedBox(height: 12),
                               Text(
-                                l10n?.myProjectsDraftsErrorTitle ?? 'Could Not Load Drafts',
+                                l10n?.myProjectsDraftsErrorTitle ??
+                                    'Could Not Load Drafts',
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(
                                   fontWeight: FontWeight.bold,
@@ -409,8 +528,8 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                               Text(
                                 formatBuildZyncErrorMessage(
                                   err,
-                                  fallback: l10n?.myProjectsDraftsErrorFallback ??
-                                      'Unable to load your saved drafts right now.',
+                                  fallback:
+                                      l10n?.myProjectsDraftsErrorFallback ?? 'Unable to load your saved drafts right now.',
                                 ),
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(
@@ -424,7 +543,9 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                                     .read(ownerDraftsListProvider.notifier)
                                     .refresh(),
                                 icon: const Icon(Icons.refresh, size: 16),
-                                label: Text(l10n?.myProjectsRetryButton ?? 'Retry'),
+                                label: Text(
+                                  l10n?.myProjectsRetryButton ?? 'Retry',
+                                ),
                               ),
                             ],
                           ),
@@ -436,18 +557,26 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                   completedList.isEmpty
                       ? _buildEmptyStateView(
                           icon: Icons.check_circle_outline_rounded,
-                          title: l10n?.myProjectsDoneEmptyTitle ?? 'No Completed Projects',
-                          description: l10n?.myProjectsDoneEmptyDescription ??
+                          title:
+                              l10n?.myProjectsDoneEmptyTitle ??
+                              'No Completed Projects',
+                          description:
+                              l10n?.myProjectsDoneEmptyDescription ??
                               'No completed or handed over projects.',
                         )
                       : RefreshIndicator(
-                          onRefresh: () async => ref.invalidate(ownerProjectsProvider),
+                          onRefresh: () async =>
+                              ref.invalidate(ownerProjectsProvider),
                           child: ListView.separated(
                             padding: const EdgeInsets.all(16),
                             itemCount: completedList.length,
-                            separatorBuilder: (_, _) => const SizedBox(height: 12),
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 12),
                             itemBuilder: (context, index) =>
-                                _buildActiveProjectCard(context, completedList[index]),
+                                _buildActiveProjectCard(
+                                  context,
+                                  completedList[index],
+                                ),
                           ),
                         ),
                 ],
@@ -459,9 +588,15 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
     );
   }
 
-  Widget _buildActiveProjectCard(BuildContext context, ActiveProjectModel proj) {
+  Widget _buildActiveProjectCard(
+    BuildContext context,
+    ActiveProjectModel proj,
+  ) {
     final l10n = AppLocalizations.of(context);
-    final resolvedStatus = proj.status.isNotEmpty ? proj.status.toUpperCase() : 'ACTIVE';
+    final resolvedStatus = proj.status.isNotEmpty
+        ? proj.status.toUpperCase()
+        : 'ACTIVE';
+    final showProgress = resolvedStatus == 'ACTIVE';
 
     return Container(
       decoration: BoxDecoration(
@@ -485,7 +620,8 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
               context.push(
                 RoutePaths.agreementReview.replaceFirst(':projectId', proj.id),
               );
-            } else if (resolvedStatus == 'TENDER' || resolvedStatus == 'DIRECT_REQUEST') {
+            } else if (resolvedStatus == 'TENDER' ||
+                resolvedStatus == 'DIRECT_REQUEST') {
               context.push(
                 RoutePaths.tenderTracking.replaceFirst(':projectId', proj.id),
               );
@@ -535,7 +671,10 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                               const SizedBox(width: 8),
                               StatusBadge(
                                 status: resolvedStatus,
-                                label: _localizedProjectStatus(l10n, resolvedStatus),
+                                label: _localizedProjectStatus(
+                                  l10n,
+                                  resolvedStatus,
+                                ),
                               ),
                             ],
                           ),
@@ -550,7 +689,9 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                               const SizedBox(width: 3),
                               Expanded(
                                 child: Text(
-                                  l10n?.myProjectsLocationWithDefaultType(proj.siteLocation) ??
+                                  l10n?.myProjectsLocationWithDefaultType(
+                                        proj.siteLocation,
+                                      ) ??
                                       '${proj.siteLocation} · Villa',
                                   style: const TextStyle(
                                     color: AppColors.textSecondary,
@@ -563,31 +704,36 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                               ),
                             ],
                           ),
-                          const SizedBox(height: 10),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(4),
-                                  child: LinearProgressIndicator(
-                                    value: proj.reportedProgress,
-                                    minHeight: 6,
-                                    backgroundColor: const Color(0xFFE2E8F0),
-                                    valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
+                          if (showProgress) ...[
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(4),
+                                    child: LinearProgressIndicator(
+                                      value: proj.reportedProgress,
+                                      minHeight: 6,
+                                      backgroundColor: const Color(0xFFE2E8F0),
+                                      valueColor:
+                                          const AlwaysStoppedAnimation<Color>(
+                                            AppColors.primary,
+                                          ),
+                                    ),
                                   ),
                                 ),
-                              ),
-                              const SizedBox(width: 10),
-                              Text(
-                                '${(proj.reportedProgress * 100).toInt()}%',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 13,
-                                  color: AppColors.navy,
+                                const SizedBox(width: 10),
+                                Text(
+                                  '${(proj.reportedProgress * 100).toInt()}%',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 13,
+                                    color: AppColors.navy,
+                                  ),
                                 ),
-                              ),
-                            ],
-                          ),
+                              ],
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -595,7 +741,10 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                 ),
                 const SizedBox(height: 12),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 9,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFF8FAFC),
                     borderRadius: BorderRadius.circular(10),
@@ -634,7 +783,8 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            l10n?.myProjectsOpenWorkspaceAction ?? 'Open Workspace',
+                            l10n?.myProjectsOpenWorkspaceAction ??
+                                'Open Workspace',
                             style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
@@ -683,7 +833,10 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
           borderRadius: BorderRadius.circular(16),
           onTap: () {
             context.push(
-              RoutePaths.projectDraftReadiness.replaceFirst(':projectId', draft.id),
+              RoutePaths.projectDraftReadiness.replaceFirst(
+                ':projectId',
+                draft.id,
+              ),
             );
           },
           child: Padding(
@@ -695,7 +848,9 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     SafeAssetImage(
-                      assetPath: draft.coverPhotoAsset ?? 'assets/images/phase1/hero_villa.png',
+                      assetPath:
+                          draft.coverPhotoAsset ??
+                          'assets/images/phase1/hero_villa.png',
                       width: 80,
                       height: 80,
                       fit: BoxFit.cover,
@@ -713,7 +868,8 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                               Expanded(
                                 child: Text(
                                   draft.title.isEmpty
-                                      ? (l10n?.myProjectsUntitledDraft ?? 'Untitled Draft Project')
+                                      ? (l10n?.myProjectsUntitledDraft ??
+                                            'Untitled Draft Project')
                                       : draft.title,
                                   style: const TextStyle(
                                     fontSize: 17,
@@ -779,7 +935,10 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                 ),
                 const SizedBox(height: 12),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFF8FAFC),
                     borderRadius: BorderRadius.circular(10),
@@ -804,7 +963,10 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                             const SizedBox(width: 6),
                             Flexible(
                               child: Text(
-                                l10n?.myProjectsEstimatedBudget(formattedBudget) ?? 'Est: $formattedBudget',
+                                l10n?.myProjectsEstimatedBudget(
+                                      formattedBudget,
+                                    ) ??
+                                    'Est: $formattedBudget',
                                 style: const TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
@@ -821,13 +983,19 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                           children: [
                             TextButton(
                               style: TextButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
                                 minimumSize: Size.zero,
                                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               ),
                               onPressed: () {
                                 context.push(
-                                  RoutePaths.projectIntakeBasic.replaceFirst(':projectId', draft.id),
+                                  RoutePaths.projectIntakeBasic.replaceFirst(
+                                    ':projectId',
+                                    draft.id,
+                                  ),
                                 );
                               },
                               child: Text(
@@ -839,12 +1007,39 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                                 ),
                               ),
                             ),
+                            TextButton.icon(
+                              style: TextButton.styleFrom(
+                                foregroundColor: AppColors.error,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              onPressed: _deletingDraftIds.contains(draft.id)
+                                  ? null
+                                  : () => _confirmDeleteDraft(draft),
+                              icon: _deletingDraftIds.contains(draft.id)
+                                  ? const SizedBox(
+                                      width: 14,
+                                      height: 14,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : const Icon(Icons.delete_outline, size: 16),
+                              label: Text(
+                                l10n?.myProjectsDeleteDraftAction ?? 'Delete',
+                              ),
+                            ),
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Flexible(
                                   child: Text(
-                                    l10n?.myProjectsContinueSetupAction ?? 'Continue Setup',
+                                    l10n?.myProjectsContinueSetupAction ??
+                                        'Continue Setup',
                                     style: const TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700,
@@ -872,6 +1067,63 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
         ),
       ),
     );
+  }
+
+  Future<void> _confirmDeleteDraft(ProjectDraft draft) async {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        icon: const Icon(Icons.delete_outline, color: AppColors.error),
+        title: Text(l10n?.myProjectsDeleteDraftTitle ?? 'Delete this draft?'),
+        content: Text(
+          l10n?.myProjectsDeleteDraftMessage ?? 'This draft project will be permanently deleted. You can\'t undo this action.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n?.myProjectsDeleteDraftAction ?? 'Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _deletingDraftIds.add(draft.id));
+    try {
+      await ref.read(ownerDraftsListProvider.notifier).deleteDraft(draft.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            l10n?.myProjectsDeleteDraftSuccess ?? 'Draft project deleted',
+          ),
+          backgroundColor: AppColors.success,
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            formatBuildZyncErrorMessage(
+              error,
+              fallback:
+                  l10n?.myProjectsDeleteDraftFailed ??
+                  'Could not delete this draft. Please try again.',
+            ),
+          ),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _deletingDraftIds.remove(draft.id));
+    }
   }
 
   Widget _buildEmptyStateView({
