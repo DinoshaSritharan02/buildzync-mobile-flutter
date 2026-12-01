@@ -97,7 +97,7 @@ void main() {
           findsOneWidget);
     });
 
-    testWidgets('Selective document sharing checkboxes toggle attached files',
+    testWidgets('Shows all documents shared with invited contractors',
         (tester) async {
       tester.view.physicalSize = const Size(393, 2400);
       tester.view.devicePixelRatio = 1.0;
@@ -111,8 +111,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('2. Selective Document Sharing'), findsOneWidget);
-      expect(find.textContaining('Shared'), findsOneWidget);
+      expect(find.text('2. Documents Shared'), findsOneWidget);
+      expect(find.textContaining('files'), findsWidgets);
     });
   });
 

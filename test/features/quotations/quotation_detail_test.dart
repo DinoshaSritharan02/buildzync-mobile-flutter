@@ -6,6 +6,7 @@ import 'package:buildzync_mobile_flutter/features/agreement/presentation/provide
 import 'package:buildzync_mobile_flutter/features/projects/presentation/providers/project_draft_providers.dart';
 import 'package:buildzync_mobile_flutter/features/quotations/presentation/providers/quotation_providers.dart';
 import 'package:buildzync_mobile_flutter/features/quotations/presentation/screens/quotation_detail_screen.dart';
+import 'package:buildzync_mobile_flutter/features/workspace/presentation/widgets/modern_document_viewer_modal.dart';
 import 'package:buildzync_mobile_flutter/shared/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -139,14 +140,14 @@ void main() {
       await tester.pumpAndSettle();
 
       // ModernDocumentViewerModal should now be open
-      expect(find.text('BUILDZYNC VERIFIED'), findsOneWidget);
-      expect(find.text('Download PDF'), findsOneWidget);
+      expect(find.byType(ModernDocumentViewerModal), findsOneWidget);
+      expect(find.text('File unavailable'), findsOneWidget);
 
       // Close modal
       await tester.tap(find.byIcon(Icons.close));
       await tester.pumpAndSettle();
 
-      expect(find.text('BUILDZYNC VERIFIED'), findsNothing);
+      expect(find.byType(ModernDocumentViewerModal), findsNothing);
     });
 
     testWidgets('Prefills input from AI chip and sends clarification query',

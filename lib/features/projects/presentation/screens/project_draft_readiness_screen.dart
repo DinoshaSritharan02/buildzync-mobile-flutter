@@ -4,9 +4,11 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../../app/routes/route_paths.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/theme/app_typography.dart';
 import '../../../../shared/widgets/buildzync_button.dart';
+import '../../../../shared/widgets/safe_asset_image.dart';
 import '../providers/project_draft_providers.dart';
 import '../widgets/draft_step_indicator.dart';
 
@@ -19,8 +21,41 @@ class ProjectDraftReadinessScreen extends ConsumerWidget {
     required this.projectId,
   });
 
+  String _localizedFinishTier(String tier, AppLocalizations? l10n) {
+    switch (tier.toLowerCase()) {
+      case 'economy':
+      case 'standard':
+      case 'standard economy':
+        return l10n?.projectFinishTierStandard ?? 'Standard Economy';
+      case 'semi-luxury':
+        return l10n?.projectFinishTierSemiLuxury ?? 'Semi-Luxury';
+      case 'luxury':
+      case 'luxury high-end':
+        return l10n?.projectFinishTierLuxury ?? 'Luxury High-End';
+      default:
+        return tier;
+    }
+  }
+
+  String _localizedBuildingType(String type, AppLocalizations? l10n) {
+    switch (type.toLowerCase()) {
+      case 'residential':
+      case 'residential (two-storey villa)':
+        return l10n?.projectBuildingTypeResidentialTwoStorey ?? 'Residential';
+      case 'commercial':
+      case 'commercial / mixed use':
+        return l10n?.projectBuildingTypeCommercialMixed ?? 'Commercial';
+      case 'renovation':
+      case 'renovation & extension':
+        return l10n?.projectBuildingTypeRenovationExtension ?? 'Renovation';
+      default:
+        return type;
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final draftState = ref.watch(currentDraftNotifierProvider(projectId));
     final draft = draftState.draft;
 
@@ -30,6 +65,13 @@ class ProjectDraftReadinessScreen extends ConsumerWidget {
 
     final targetDate = draft.targetHandoverDate;
     final formattedHandoverDate = DateFormat('MMMM yyyy').format(targetDate);
+
+    final disclosureLabel = draft.targetBudgetDisclosed
+        ? (l10n?.projectChecklistBudgetDisclosed ?? 'Disclosed')
+        : (l10n?.projectChecklistBudgetUndisclosed ?? 'Undisclosed');
+
+    final localizedTier = _localizedFinishTier(draft.finishTier, l10n);
+    final localizedBuildingType = _localizedBuildingType(draft.buildingType, l10n);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -46,9 +88,9 @@ class ProjectDraftReadinessScreen extends ConsumerWidget {
             }
           },
         ),
-        title: const Text(
-          'Draft Readiness',
-          style: TextStyle(
+        title: Text(
+          l10n?.projectReadinessTitle ?? 'Draft Readiness',
+          style: const TextStyle(
             color: Colors.white,
             fontSize: AppTypography.fontSizeSectionHeading,
             fontWeight: FontWeight.bold,
@@ -100,8 +142,10 @@ class ProjectDraftReadinessScreen extends ConsumerWidget {
                               children: [
                                 Text(
                                   isAllReady
-                                      ? 'Draft Project Validated & Ready'
-                                      : 'Incomplete Draft Details',
+                                      ? (l10n?.projectReadinessReadyBannerTitle ??
+                                          'Draft Project Validated & Ready')
+                                      : (l10n?.projectReadinessIncompleteBannerTitle ??
+                                          'Incomplete Draft Details'),
                                   style: TextStyle(
                                     fontFamily: AppTypography.fontFamily,
                                     fontSize: AppTypography.fontSizeCardTitle,
@@ -114,8 +158,10 @@ class ProjectDraftReadinessScreen extends ConsumerWidget {
                                 const SizedBox(height: 2),
                                 Text(
                                   isAllReady
-                                      ? 'All required scope, district, and financial parameters meet BuildZync tender standards.'
-                                      : 'Please complete all required fields in Step 1 and Step 2 before sourcing contractors.',
+                                      ? (l10n?.projectReadinessReadyBannerDescription ??
+                                          'All required scope, district, and financial parameters meet BuildZync tender standards.')
+                                      : (l10n?.projectReadinessIncompleteBannerDescription ??
+                                          'Please complete all required fields in Step 1 and Step 2 before sourcing contractors.'),
                                   style: const TextStyle(
                                     fontSize: AppTypography.fontSizeCaption,
                                     color: AppColors.textSecondary,
@@ -131,7 +177,8 @@ class ProjectDraftReadinessScreen extends ConsumerWidget {
 
                     // Readiness Checklist Card
                     Text(
-                      'Tender Readiness Checklist',
+                      l10n?.projectReadinessChecklistHeading ??
+                          'Tender Readiness Checklist',
                       style: TextStyle(
                         fontFamily: AppTypography.fontFamily,
                         fontSize: AppTypography.fontSizeSectionHeading,
@@ -151,42 +198,58 @@ class ProjectDraftReadinessScreen extends ConsumerWidget {
                       child: Column(
                         children: [
                           _buildChecklistItem(
-                            title: 'Project Title & District',
+                            title: l10n?.projectChecklistTitleDistrict ??
+                                'Project Title & District',
                             subtitle: draft.title.isEmpty
-                                ? 'Missing Title'
+                                ? (l10n?.projectChecklistMissingTitle ??
+                                    'Missing Title')
                                 : '${draft.title} • ${draft.district}',
                             isValid: isBasicValid && draft.title.isNotEmpty,
                           ),
                           const Divider(height: 20),
                           _buildChecklistItem(
-                            title: 'Construction Scope of Work',
+                            title: l10n?.projectChecklistScope ??
+                                'Construction Scope of Work',
                             subtitle: draft.scopeDescription.length < 10
-                                ? 'Scope too short (min 10 chars)'
-                                : '${draft.scopeDescription.length} characters specified (${draft.finishTier})',
+                                ? (l10n?.projectChecklistScopeTooShort ??
+                                    'Scope too short (min 10 chars)')
+                                : (l10n?.projectChecklistScopeReady(
+                                        draft.scopeDescription.length,
+                                        localizedTier) ??
+                                    '${draft.scopeDescription.length} characters specified ($localizedTier)'),
                             isValid: draft.scopeDescription.length >= 10,
                           ),
                           const Divider(height: 20),
                           _buildChecklistItem(
-                            title: 'Target Budget & Disclosure',
+                            title: l10n?.projectChecklistBudget ??
+                                'Target Budget & Disclosure',
                             subtitle: draft.budgetMinorUnits == null ||
                                     draft.budgetMinorUnits! <= 0
-                                ? 'Budget missing'
-                                : '${Formatters.formatLkr(draft.budgetMinorUnits!)} (${draft.targetBudgetDisclosed ? "Disclosed" : "Undisclosed"})',
+                                ? (l10n?.projectChecklistBudgetMissing ??
+                                    'Budget missing')
+                                : '${Formatters.formatLkr(draft.budgetMinorUnits!)} ($disclosureLabel)',
                             isValid: isFinanceValid,
                           ),
                           const Divider(height: 20),
                           _buildChecklistItem(
-                            title: 'Duration & Projected Handover',
-                            subtitle:
+                            title: l10n?.projectChecklistDuration ??
+                                'Duration & Projected Handover',
+                            subtitle: l10n?.projectChecklistDurationValue(
+                                    draft.durationMonths,
+                                    formattedHandoverDate) ??
                                 '${draft.durationMonths} Months • Projected: $formattedHandoverDate',
                             isValid: draft.durationMonths >= 3,
                           ),
                           const Divider(height: 20),
                           _buildChecklistItem(
-                            title: 'Supporting Documents & Drawings',
+                            title: l10n?.projectChecklistDocuments ??
+                                'Supporting Documents & Drawings',
                             subtitle: draft.attachments.isEmpty
-                                ? '0 documents (Optional but recommended)'
-                                : '${draft.attachments.length} files attached',
+                                ? (l10n?.projectChecklistDocumentsEmpty ??
+                                    '0 documents (Optional but recommended)')
+                                : (l10n?.projectChecklistDocumentsAttached(
+                                        draft.attachments.length) ??
+                                    '${draft.attachments.length} files attached'),
                             isValid: true,
                           ),
                         ],
@@ -196,7 +259,8 @@ class ProjectDraftReadinessScreen extends ConsumerWidget {
 
                     // Project Preview Summary Card
                     Text(
-                      'Draft Summary Preview',
+                      l10n?.projectSummaryPreviewHeading ??
+                          'Draft Summary Preview',
                       style: TextStyle(
                         fontFamily: AppTypography.fontFamily,
                         fontSize: AppTypography.fontSizeSectionHeading,
@@ -216,9 +280,10 @@ class ProjectDraftReadinessScreen extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          if (draft.coverPhotoAsset != null)
-                            Image.asset(
-                              draft.coverPhotoAsset!,
+                          if (draft.coverPhotoAsset != null &&
+                              draft.coverPhotoAsset!.trim().isNotEmpty)
+                            SafeAssetImage(
+                              assetPath: draft.coverPhotoAsset!,
                               height: 150,
                               width: double.infinity,
                               fit: BoxFit.cover,
@@ -263,7 +328,8 @@ class ProjectDraftReadinessScreen extends ConsumerWidget {
                                 const SizedBox(height: 8),
                                 Text(
                                   draft.title.isEmpty
-                                      ? 'Untitled Project Draft'
+                                      ? (l10n?.projectSummaryUntitled ??
+                                          'Untitled Project Draft')
                                       : draft.title,
                                   style: TextStyle(
                                     fontFamily: AppTypography.fontFamily,
@@ -274,7 +340,7 @@ class ProjectDraftReadinessScreen extends ConsumerWidget {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  '${draft.district} • ${draft.buildingType} • ${(draft.estimatedAreaSqFt ?? 2500).toStringAsFixed(0)} sq ft',
+                                  '${draft.district} • $localizedBuildingType • ${(draft.estimatedAreaSqFt ?? 2500).toStringAsFixed(0)} sq ft',
                                   style: const TextStyle(
                                     fontSize:
                                         AppTypography.fontSizeSecondaryBody,
@@ -284,7 +350,8 @@ class ProjectDraftReadinessScreen extends ConsumerWidget {
                                 const SizedBox(height: 12),
                                 Text(
                                   draft.scopeDescription.isEmpty
-                                      ? 'No scope description entered.'
+                                      ? (l10n?.projectSummaryEmptyScope ??
+                                          'No scope description entered.')
                                       : draft.scopeDescription,
                                   maxLines: 3,
                                   overflow: TextOverflow.ellipsis,
@@ -314,7 +381,9 @@ class ProjectDraftReadinessScreen extends ConsumerWidget {
                               );
                             },
                             icon: const Icon(Icons.edit_note, size: 18),
-                            label: const Text('Edit Scope'),
+                            label: Text(
+                              l10n?.projectEditScopeAction ?? 'Edit Scope',
+                            ),
                             style: OutlinedButton.styleFrom(
                               foregroundColor: AppColors.navy,
                               side: const BorderSide(color: AppColors.cardBorder),
@@ -335,7 +404,9 @@ class ProjectDraftReadinessScreen extends ConsumerWidget {
                               );
                             },
                             icon: const Icon(Icons.attach_money, size: 18),
-                            label: const Text('Edit Budget'),
+                            label: Text(
+                              l10n?.projectEditBudgetAction ?? 'Edit Budget',
+                            ),
                             style: OutlinedButton.styleFrom(
                               foregroundColor: AppColors.navy,
                               side: const BorderSide(color: AppColors.cardBorder),
@@ -366,22 +437,26 @@ class ProjectDraftReadinessScreen extends ConsumerWidget {
                               const Icon(Icons.hub_outlined,
                                   color: AppColors.navy, size: 20),
                               const SizedBox(width: 8),
-                              Text(
-                                'Contractor Sourcing Gate (M2-07)',
-                                style: TextStyle(
-                                  fontFamily: AppTypography.fontFamily,
-                                  fontSize:
-                                      AppTypography.fontSizeSecondaryBody,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.navy,
+                              Expanded(
+                                child: Text(
+                                  l10n?.projectSourcingGateHeading ??
+                                      'Contractor Sourcing Gate (M2-07)',
+                                  style: TextStyle(
+                                    fontFamily: AppTypography.fontFamily,
+                                    fontSize:
+                                        AppTypography.fontSizeSecondaryBody,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.navy,
+                                  ),
                                 ),
                               ),
                             ],
                           ),
                           const SizedBox(height: 6),
-                          const Text(
-                            'Launch competitive tendering to 2–3 verified CIDA contractors or dispatch a direct quotation request.',
-                            style: TextStyle(
+                          Text(
+                            l10n?.projectSourcingGateDescription ??
+                                'Launch competitive tendering to 2–3 verified CIDA contractors or dispatch a direct quotation request.',
+                            style: const TextStyle(
                               fontSize: AppTypography.fontSizeCaption,
                               color: AppColors.textSecondary,
                             ),
@@ -401,8 +476,10 @@ class ProjectDraftReadinessScreen extends ConsumerWidget {
                                     }
                                   : null,
                               icon: const Icon(Icons.people_outline, size: 18),
-                              label: const Text(
-                                  'Invite 2–3 Contractors (Tender)'),
+                              label: Text(
+                                l10n?.projectInviteContractorsTenderAction ??
+                                    'Invite 2–3 Contractors (Tender)',
+                              ),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: AppColors.primary,
                                 foregroundColor: Colors.white,
@@ -421,7 +498,8 @@ class ProjectDraftReadinessScreen extends ConsumerWidget {
 
                     // Exit to My Projects
                     BuildZyncButton(
-                      text: 'Save & Exit to My Projects',
+                      text: l10n?.projectSaveAndExitToMyProjectsAction ??
+                          'Save & Exit to My Projects',
                       icon: Icons.check,
                       isOutlined: true,
                       onPressed: () async {

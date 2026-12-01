@@ -65,7 +65,15 @@ class ContractorRepositoryImpl implements IContractorRepository {
       final data = response.data;
       if (data is Map<String, dynamic>) {
         if (data['contractor'] is Map<String, dynamic>) {
-          return _mapContractorCard(data['contractor'] as Map<String, dynamic>, const {});
+          final contractor = _mapContractorCard(
+            data['contractor'] as Map<String, dynamic>,
+            const {},
+          );
+          final portfolio = (data['portfolio'] as List<dynamic>? ?? const [])
+              .whereType<Map<String, dynamic>>()
+              .map(_mapPortfolioItem)
+              .toList();
+          return contractor.copyWith(portfolio: portfolio);
         }
         return _mapContractorCard(data, const {});
       }
@@ -121,7 +129,7 @@ class ContractorRepositoryImpl implements IContractorRepository {
   }
 
   Contractor _mapContractorCard(Map<String, dynamic> json, Set<String> savedIds) {
-    final id = (json['id'] ?? json['organisationId'] ?? '').toString();
+    final id = (json['organisationId'] ?? json['id'] ?? '').toString();
     if (json.containsKey('companyName')) {
       return Contractor.fromJson(json).copyWith(
         isSaved: json['isSaved'] as bool? ?? savedIds.contains(id),
@@ -131,22 +139,41 @@ class ContractorRepositoryImpl implements IContractorRepository {
     return Contractor(
       id: id,
       companyName: (json['tradingName'] ?? json['legalName'] ?? '').toString(),
-      logoAsset: (json['thumbnailUrl'] ?? 'assets/images/phase1/contractor_logo.png').toString(),
+      logoAsset: ((json['thumbnailUrl'] as String?)?.trim().isNotEmpty == true
+              ? json['thumbnailUrl']
+              : json['coverImageUrl'] ?? '')
+          .toString(),
       coverAsset: (json['coverImageUrl'] ?? 'assets/images/phase1/contractor_cover.png').toString(),
       cidaGrade: (json['cidaGrade'] ?? 'C4').toString(),
       isVerified: true,
-      yearsInBusiness: (json['experienceYears'] as num?)?.toInt() ?? 5,
-      district: (json['locationSummary'] ?? 'Colombo').toString(),
+      yearsInBusiness: (json['experienceYears'] as num?)?.toInt() ?? 0,
+      district: (json['locationSummary'] ?? '').toString(),
       province: 'Sri Lanka',
       completedProjectsCount: (json['completedBuildsCount'] as num?)?.toInt() ?? 0,
-      rating: (json['ratingAvg'] as num?)?.toDouble() ?? 4.8,
+      rating: (json['ratingAvg'] as num?)?.toDouble() ?? 0,
       reviewCount: (json['reviewCount'] as num?)?.toInt() ?? 0,
       specializations: (json['serviceCategories'] as List<dynamic>?)
               ?.map((e) => e.toString())
               .toList() ??
-          const ['Residential'],
+          const [],
       bio: (json['bio'] ?? '').toString(),
       isSaved: savedIds.contains(id),
+    );
+  }
+
+  ContractorProject _mapPortfolioItem(Map<String, dynamic> json) {
+    final size = (json['sizeDescription'] ?? json['size'] ?? '').toString();
+    final digits = RegExp(r'[\d,.]+').firstMatch(size)?.group(0)?.replaceAll(',', '');
+    return ContractorProject(
+      id: (json['id'] ?? '').toString(),
+      title: (json['title'] ?? '').toString(),
+      location: (json['location'] ?? '').toString(),
+      completionYear: int.tryParse(
+            (json['completionYear'] ?? json['year'] ?? '').toString(),
+          ) ?? 0,
+      sizeSqFt: double.tryParse(digits ?? '') ?? 0,
+      photoAsset: (json['imageUrl'] ?? '').toString(),
+      description: (json['description'] ?? '').toString(),
     );
   }
 }

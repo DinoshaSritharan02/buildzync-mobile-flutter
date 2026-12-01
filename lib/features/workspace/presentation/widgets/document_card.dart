@@ -9,11 +9,13 @@ import 'modern_document_viewer_modal.dart';
 class DocumentCard extends StatelessWidget {
   final ProjectDocument document;
   final VoidCallback? onTap;
+  final Future<String> Function()? onDownload;
 
   const DocumentCard({
     super.key,
     required this.document,
     this.onTap,
+    this.onDownload,
   });
 
   @override
@@ -197,6 +199,7 @@ class DocumentCard extends StatelessWidget {
                         previewType: document.previewType,
                         documentCode: document.documentCode,
                         revisionNumber: document.currentRevisionNumber,
+                        onDownload: onDownload,
                       );
                     },
                     icon: const Icon(
@@ -241,6 +244,7 @@ class DocumentCard extends StatelessWidget {
                         previewType: document.previewType,
                         documentCode: document.documentCode,
                         revisionNumber: document.currentRevisionNumber,
+                        onDownload: onDownload,
                       );
                     },
                     icon: const Icon(Icons.download_rounded, size: 15),

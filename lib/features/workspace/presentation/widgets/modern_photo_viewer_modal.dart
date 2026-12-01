@@ -135,6 +135,7 @@ class _ModernPhotoViewerModalState extends State<ModernPhotoViewerModal> {
                       ),
                     ),
                   IconButton(
+                    tooltip: 'Close photo viewer',
                     icon: const Icon(Icons.close, color: Colors.white, size: 24),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
@@ -194,6 +195,7 @@ class _ModernPhotoViewerModalState extends State<ModernPhotoViewerModal> {
                       child: CircleAvatar(
                         backgroundColor: Colors.black.withValues(alpha: 0.5),
                         child: IconButton(
+                          tooltip: 'Previous photo',
                           icon: const Icon(Icons.chevron_left, color: Colors.white),
                           onPressed: () {
                             _resetZoom();
@@ -210,6 +212,7 @@ class _ModernPhotoViewerModalState extends State<ModernPhotoViewerModal> {
                       child: CircleAvatar(
                         backgroundColor: Colors.black.withValues(alpha: 0.5),
                         child: IconButton(
+                          tooltip: 'Next photo',
                           icon: const Icon(Icons.chevron_right, color: Colors.white),
                           onPressed: () {
                             _resetZoom();

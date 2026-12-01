@@ -156,7 +156,7 @@ class _DocumentDetailScreenState extends ConsumerState<DocumentDetailScreen> {
         ),
         body: WorkspaceErrorView(
           title: 'Document Not Found',
-          message: err.toString(),
+          message: err,
           onRetry: () => ref.invalidate(documentDetailProvider(docKey)),
           onBack: () => context.pop(),
         ),
@@ -180,6 +180,7 @@ class _DocumentDetailScreenState extends ConsumerState<DocumentDetailScreen> {
               overflow: TextOverflow.ellipsis,
             ),
             leading: IconButton(
+              tooltip: 'Back',
               icon: const Icon(Icons.arrow_back, color: Colors.white),
               onPressed: () {
                 if (context.canPop()) {

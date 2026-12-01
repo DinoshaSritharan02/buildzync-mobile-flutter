@@ -164,6 +164,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
                       ),
                     ),
                     IconButton(
+                      tooltip: 'Close',
                       icon: const Icon(Icons.close, color: AppTokens.textMuted),
                       onPressed: () => Navigator.pop(ctx),
                     ),
@@ -379,6 +380,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
                       ),
                     ),
                     IconButton(
+                      tooltip: 'Close',
                       icon: const Icon(Icons.close, color: AppTokens.textMuted),
                       onPressed: () => Navigator.pop(ctx),
                     ),
@@ -563,6 +565,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
           error: (_, _) => const Text('Milestone Inspection', style: TextStyle(color: Colors.white)),
         ),
         leading: IconButton(
+          tooltip: 'Back',
           icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
@@ -595,7 +598,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
         loading: () => const WorkspaceLoadingView(message: 'Loading milestone evidence and site photos...'),
         error: (err, _) => WorkspaceErrorView(
           title: 'Unable to Load Milestone',
-          message: err.toString(),
+          message: err,
           onRetry: () => ref.invalidate(workspaceMilestoneDetailProvider(queryKey)),
           onBack: () => Navigator.of(context).maybePop(),
         ),
@@ -643,7 +646,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
           const SizedBox(height: AppTokens.space16),
 
           // 3. AI Visual Milestone Pre-Check Card
-          AiVisualMilestoneCard(
+          if (ms.aiCheck != null) AiVisualMilestoneCard(
             milestone: ms,
             photoCount: ms.totalPhotosCount,
             approvedTasksCount: acceptedCount,

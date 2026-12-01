@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/routes/route_paths.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/theme/app_typography.dart';
 import '../../../../shared/widgets/buildzync_button.dart';
@@ -70,6 +71,7 @@ class CreateProjectBasicScreen extends ConsumerStatefulWidget {
 class _CreateProjectBasicScreenState
     extends ConsumerState<CreateProjectBasicScreen> {
   final _formKey = GlobalKey<FormState>();
+
   late final TextEditingController _titleController;
   late final TextEditingController _locationController;
   late final TextEditingController _sqFtController;
@@ -106,7 +108,9 @@ class _CreateProjectBasicScreenState
 
     _titleController.text = draft.title;
     _locationController.text = draft.detailedLocation;
-    _sqFtController.text = (draft.estimatedAreaSqFt ?? 2500).toStringAsFixed(0);
+    _sqFtController.text = draft.estimatedAreaSqFt != null
+        ? draft.estimatedAreaSqFt!.toStringAsFixed(0)
+        : '2500';
     _scopeController.text = draft.scopeDescription;
 
     if (kSriLankanDistricts.contains(draft.district)) {
@@ -121,22 +125,57 @@ class _CreateProjectBasicScreenState
     }
   }
 
+  String _localizedBuildingType(AppLocalizations? l10n, String type) {
+    switch (type) {
+      case 'Residential (Two-Storey Villa)':
+        return l10n?.projectBuildingTypeResidentialTwoStorey ?? type;
+      case 'Residential (Single-Storey)':
+        return l10n?.projectBuildingTypeResidentialSingleStorey ?? type;
+      case 'Residential (Multi-Storey Apartment)':
+        return l10n?.projectBuildingTypeResidentialApartment ?? type;
+      case 'Commercial / Mixed Use':
+        return l10n?.projectBuildingTypeCommercialMixed ?? type;
+      case 'Renovation & Extension':
+        return l10n?.projectBuildingTypeRenovationExtension ?? type;
+      default:
+        return type;
+    }
+  }
+
+  String _localizedFinishTier(AppLocalizations? l10n, String tier) {
+    switch (tier) {
+      case 'Standard Economy':
+        return l10n?.projectFinishTierStandard ?? tier;
+      case 'Semi-Luxury':
+        return l10n?.projectFinishTierSemiLuxury ?? tier;
+      case 'Luxury High-End':
+        return l10n?.projectFinishTierLuxury ?? tier;
+      default:
+        return tier;
+    }
+  }
+
   Future<bool> _onWillPop() async {
     final draftState =
         ref.read(currentDraftNotifierProvider(widget.projectId));
     if (!draftState.hasUnsavedChanges) return true;
 
+    final l10n = AppLocalizations.of(context);
     final result = await showDialog<bool>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        title: const Text('Unsaved Changes'),
-        content: const Text(
-          'You have unsaved changes in this project draft. Do you want to save before leaving?',
+        title: Text(l10n?.projectUnsavedDialogTitle ?? 'Unsaved Changes'),
+        content: Text(
+          l10n?.projectUnsavedDialogContent ??
+              'You have unsaved changes in this project draft. Do you want to save before leaving?',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogCtx).pop(true), // Discard
-            child: const Text('Discard', style: TextStyle(color: AppColors.error)),
+            child: Text(
+              l10n?.projectDiscardAction ?? 'Discard',
+              style: const TextStyle(color: AppColors.error),
+            ),
           ),
           ElevatedButton(
             onPressed: () async {
@@ -144,7 +183,7 @@ class _CreateProjectBasicScreenState
               if (dialogCtx.mounted) Navigator.of(dialogCtx).pop(true);
             },
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.navy),
-            child: const Text('Save & Exit'),
+            child: Text(l10n?.projectSaveAndExitAction ?? 'Save & Exit'),
           ),
         ],
       ),
@@ -181,12 +220,15 @@ class _CreateProjectBasicScreenState
 
     final success = await notifier.saveDraft();
     if (mounted) {
+      final l10n = AppLocalizations.of(context);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             success
-                ? 'Project draft saved successfully'
-                : 'Failed to save project draft',
+                ? (l10n?.projectDraftSaveSuccess ??
+                    'Project draft saved successfully')
+                : (l10n?.projectDraftSaveFailed ??
+                    'Failed to save project draft'),
           ),
           backgroundColor:
               success ? AppColors.success : AppColors.error,
@@ -218,16 +260,16 @@ class _CreateProjectBasicScreenState
   void _openAiScopeModal() {
     AiScopeWriterModal.show(
       context,
-      initialPrompt: _scopeController.text.trim(),
+      initialPrompt: _scopeController.text,
       finishTier: _selectedFinishTier,
       buildingType: _selectedBuildingType,
-      onApplyScope: (generatedScope) {
+      onApplyScope: (scope) {
         setState(() {
-          _scopeController.text = generatedScope;
+          _scopeController.text = scope;
         });
         ref
             .read(currentDraftNotifierProvider(widget.projectId).notifier)
-            .updateScope(generatedScope);
+            .updateScope(scope);
       },
     );
   }
@@ -236,7 +278,7 @@ class _CreateProjectBasicScreenState
     final now = DateTime.now();
     final newAttachment = ProjectAttachment(
       id: 'att_${now.millisecondsSinceEpoch}',
-      name: 'Architectural_Plan_${now.second}.pdf',
+      name: 'Architectural_Floorplan_${now.millisecond}.pdf',
       fileType: 'PDF',
       sizeBytes: 3450000,
       uploadedAt: now,
@@ -248,6 +290,7 @@ class _CreateProjectBasicScreenState
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final draftState =
         ref.watch(currentDraftNotifierProvider(widget.projectId));
 
@@ -288,8 +331,8 @@ class _CreateProjectBasicScreenState
           ),
           title: Text(
             draftState.draft.title.isEmpty
-                ? 'Create Project'
-                : 'Edit Project',
+                ? (l10n?.projectCreateTitle ?? 'Create Project')
+                : (l10n?.projectEditTitle ?? 'Edit Project'),
             style: const TextStyle(
               color: Colors.white,
               fontSize: 18,
@@ -309,9 +352,9 @@ class _CreateProjectBasicScreenState
                       ),
                     )
                   : const Icon(Icons.save_outlined, color: Colors.white, size: 18),
-              label: const Text(
-                'Save Draft',
-                style: TextStyle(
+              label: Text(
+                l10n?.projectSaveDraftAction ?? 'Save Draft',
+                style: const TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.w600,
                   fontSize: AppTypography.fontSizeButton,
@@ -336,11 +379,11 @@ class _CreateProjectBasicScreenState
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         // Project Title
-                        _buildLabel('Project Title *'),
+                        _buildLabel(l10n?.projectFieldTitle ?? 'Project Title *'),
                         TextFormField(
                           controller: _titleController,
                           decoration: InputDecoration(
-                            hintText: 'e.g. Modern Two-Storey Residence Colombo 07',
+                            hintText: l10n?.projectFieldTitleHint ?? 'e.g. Modern Two-Storey Residence Colombo 07',
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
@@ -349,10 +392,10 @@ class _CreateProjectBasicScreenState
                           ),
                           validator: (value) {
                             if (value == null || value.trim().isEmpty) {
-                              return 'Please enter a project title';
+                              return l10n?.projectValidationTitleRequired ?? 'Please enter a project title';
                             }
                             if (value.trim().length < 5) {
-                              return 'Title must be at least 5 characters';
+                              return l10n?.projectValidationTitleLength ?? 'Title must be at least 5 characters';
                             }
                             return null;
                           },
@@ -375,8 +418,9 @@ class _CreateProjectBasicScreenState
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  _buildLabel('District *'),
+                                  _buildLabel(l10n?.projectFieldDistrict ?? 'District *'),
                                   DropdownButtonFormField<String>(
+                                    isExpanded: true,
                                     initialValue: _selectedDistrict,
                                     decoration: InputDecoration(
                                       border: OutlineInputBorder(
@@ -416,12 +460,12 @@ class _CreateProjectBasicScreenState
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  _buildLabel('Est. Size (sq ft)'),
+                                  _buildLabel(l10n?.projectFieldSize ?? 'Est. Size (sq ft)'),
                                   TextFormField(
                                     controller: _sqFtController,
                                     keyboardType: TextInputType.number,
                                     decoration: InputDecoration(
-                                      hintText: 'e.g. 2800',
+                                      hintText: l10n?.projectFieldSizeHint ?? 'e.g. 2800',
                                       border: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(12),
                                       ),
@@ -447,11 +491,11 @@ class _CreateProjectBasicScreenState
                         const SizedBox(height: 16),
 
                         // Detailed Location
-                        _buildLabel('Detailed Site Location / Plot Address'),
+                        _buildLabel(l10n?.projectFieldDetailedLocation ?? 'Detailed Site Location / Plot Address'),
                         TextFormField(
                           controller: _locationController,
                           decoration: InputDecoration(
-                            hintText: 'e.g. No. 42 Ward Place, Colombo 07',
+                            hintText: l10n?.projectFieldDetailedLocationHint ?? 'e.g. No. 42 Ward Place, Colombo 07',
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
@@ -469,8 +513,9 @@ class _CreateProjectBasicScreenState
                         const SizedBox(height: 16),
 
                         // Building Typology Dropdown
-                        _buildLabel('Building Typology'),
+                        _buildLabel(l10n?.projectFieldBuildingType ?? 'Building Typology'),
                         DropdownButtonFormField<String>(
+                          isExpanded: true,
                           initialValue: _selectedBuildingType,
                           decoration: InputDecoration(
                             border: OutlineInputBorder(
@@ -482,7 +527,7 @@ class _CreateProjectBasicScreenState
                           items: kBuildingTypes.map((type) {
                             return DropdownMenuItem(
                               value: type,
-                              child: Text(type),
+                              child: Text(_localizedBuildingType(l10n, type)),
                             );
                           }).toList(),
                           onChanged: (val) {
@@ -499,13 +544,13 @@ class _CreateProjectBasicScreenState
                         const SizedBox(height: 16),
 
                         // Finish Quality Tier Chips
-                        _buildLabel('Finish Quality Tier'),
+                        _buildLabel(l10n?.projectFieldFinishTier ?? 'Finish Quality Tier'),
                         Wrap(
                           spacing: 8,
                           children: [
-                            _buildFinishChip('Standard Economy'),
-                            _buildFinishChip('Semi-Luxury'),
-                            _buildFinishChip('Luxury High-End'),
+                            _buildFinishChip('Standard Economy', l10n),
+                            _buildFinishChip('Semi-Luxury', l10n),
+                            _buildFinishChip('Luxury High-End', l10n),
                           ],
                         ),
                         const SizedBox(height: 20),
@@ -514,7 +559,9 @@ class _CreateProjectBasicScreenState
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            _buildLabel('Scope of Work / Key Requirements *'),
+                            Expanded(
+                              child: _buildLabel(l10n?.projectFieldScopeLabel ?? 'Scope of Work / Key Requirements *'),
+                            ),
                             TextButton.icon(
                               onPressed: _openAiScopeModal,
                               icon: const Icon(
@@ -522,9 +569,9 @@ class _CreateProjectBasicScreenState
                                 size: 16,
                                 color: AppColors.primary,
                               ),
-                              label: const Text(
-                                'AI Draft Scope',
-                                style: TextStyle(
+                              label: Text(
+                                l10n?.projectAiDraftScopeButton ?? 'AI Draft Scope',
+                                style: const TextStyle(
                                   color: AppColors.primary,
                                   fontWeight: FontWeight.bold,
                                   fontSize: AppTypography.fontSizeCaption,
@@ -546,7 +593,7 @@ class _CreateProjectBasicScreenState
                           controller: _scopeController,
                           maxLines: 6,
                           decoration: InputDecoration(
-                            hintText:
+                            hintText: l10n?.projectFieldScopeHint ??
                                 'Detail the construction requirements, foundation type, number of rooms, electrical/plumbing specs, and finishes...',
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
@@ -556,7 +603,7 @@ class _CreateProjectBasicScreenState
                           ),
                           validator: (value) {
                             if (value == null || value.trim().length < 10) {
-                              return 'Please describe the construction scope (min 10 characters)';
+                              return l10n?.projectValidationScopeRequired ?? 'Please describe the construction scope (min 10 characters)';
                             }
                             return null;
                           },
@@ -571,7 +618,7 @@ class _CreateProjectBasicScreenState
                         const SizedBox(height: 20),
 
                         // Cover Photo Preview Card
-                        _buildLabel('Project Cover Photo'),
+                        _buildLabel(l10n?.projectFieldCoverPhoto ?? 'Project Cover Photo'),
                         Container(
                           height: 140,
                           width: double.infinity,
@@ -615,15 +662,15 @@ class _CreateProjectBasicScreenState
                                     color: Colors.black.withValues(alpha: 0.7),
                                     borderRadius: BorderRadius.circular(8),
                                   ),
-                                  child: const Row(
+                                  child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(Icons.photo_library,
+                                      const Icon(Icons.photo_library,
                                           color: Colors.white, size: 14),
-                                      SizedBox(width: 4),
+                                      const SizedBox(width: 4),
                                       Text(
-                                        'Change Photo',
-                                        style: TextStyle(
+                                        l10n?.projectChangePhotoButton ?? 'Change Photo',
+                                        style: const TextStyle(
                                           color: Colors.white,
                                           fontSize: 12,
                                           fontWeight: FontWeight.w600,
@@ -642,11 +689,13 @@ class _CreateProjectBasicScreenState
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            _buildLabel('Supporting Documents & Plans'),
+                            Expanded(
+                              child: _buildLabel(l10n?.projectFieldDocuments ?? 'Supporting Documents & Plans'),
+                            ),
                             TextButton.icon(
                               onPressed: _addSampleAttachment,
                               icon: const Icon(Icons.add, size: 16),
-                              label: const Text('Add Document'),
+                              label: Text(l10n?.projectAddDocumentButton ?? 'Add Document'),
                               style: TextButton.styleFrom(
                                 foregroundColor: AppColors.navy,
                                 textStyle: const TextStyle(
@@ -670,9 +719,10 @@ class _CreateProjectBasicScreenState
                                 style: BorderStyle.solid,
                               ),
                             ),
-                            child: const Text(
-                              'No documents attached yet. You can attach architectural drawings (PDF), structural plans (DWG), or surveys.',
-                              style: TextStyle(
+                            child: Text(
+                              l10n?.projectNoDocumentsMessage ??
+                                  'No documents attached yet. You can attach architectural drawings (PDF), structural plans (DWG), or surveys.',
+                              style: const TextStyle(
                                 color: AppColors.textMuted,
                                 fontSize: AppTypography.fontSizeCaption,
                               ),
@@ -765,8 +815,8 @@ class _CreateProjectBasicScreenState
                                 ),
                                 child: Text(
                                   draftState.isSaving
-                                      ? 'Saving...'
-                                      : 'Save Draft',
+                                      ? (l10n?.projectSavingDraftAction ?? 'Saving...')
+                                      : (l10n?.projectSaveDraftAction ?? 'Save Draft'),
                                   style: TextStyle(
                                     fontFamily: AppTypography.fontFamily,
                                     fontSize: AppTypography.fontSizeButton,
@@ -780,7 +830,7 @@ class _CreateProjectBasicScreenState
                             Expanded(
                               flex: 2,
                               child: BuildZyncButton(
-                                text: 'Continue to Finance',
+                                text: l10n?.projectContinueToFinanceAction ?? 'Continue to Finance',
                                 icon: Icons.arrow_forward,
                                 onPressed: _handleContinue,
                               ),
@@ -815,10 +865,10 @@ class _CreateProjectBasicScreenState
     );
   }
 
-  Widget _buildFinishChip(String tier) {
+  Widget _buildFinishChip(String tier, AppLocalizations? l10n) {
     final isSelected = _selectedFinishTier == tier;
     return ChoiceChip(
-      label: Text(tier),
+      label: Text(_localizedFinishTier(l10n, tier)),
       selected: isSelected,
       onSelected: (selected) {
         if (selected) {

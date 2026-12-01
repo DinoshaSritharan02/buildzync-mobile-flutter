@@ -48,9 +48,8 @@ void main() {
       expect(find.text('Good morning Mr. Perera. Site excavation completed yesterday. Foundation casting begins on Thursday.'), findsOneWidget);
       expect(find.text('Thank you Nuwan. Please ensure soil compaction test reports are uploaded to the documents tab before pouring.'), findsOneWidget);
 
-      // AI compose assistant tools
-      expect(find.text('Voice Note (F18)'), findsOneWidget);
-      expect(find.text('Translate & Formalize EN'), findsOneWidget);
+      expect(find.text('Speak message'), findsOneWidget);
+      expect(find.text('Translate & Formalize EN'), findsNothing);
     });
 
     testWidgets('switching read language displays trilingual AI preview block underneath original text', (tester) async {
@@ -72,7 +71,7 @@ void main() {
       expect(find.text('வணக்கம், மாஸ்டர் பாத்ரூம் டைல்ஸ் தெரிவு செய்ய வேண்டிய முடிவு வந்துள்ளதா?'), findsOneWidget);
     });
 
-    testWidgets('typing draft and tapping Translate & Formalize EN inserts polished construction draft', (tester) async {
+    testWidgets('typing a draft keeps the original message editable', (tester) async {
       tester.view.physicalSize = const Size(800, 2000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -87,16 +86,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Tap Translate & Formalize EN
-      await tester.tap(find.text('Translate & Formalize EN'));
-      await tester.pumpAndSettle();
-
-      // Composer text now contains formalized construction English
       final field = tester.widget<TextField>(find.widgetWithText(TextField, 'Type a message to contractor...'));
-      expect(field.controller?.text, contains('Dear PM Nuwan, regarding our ongoing progress'));
+      expect(field.controller?.text, 'Please verify tile grout waterproof additive');
     });
 
-    testWidgets('tapping Voice Note (F18) opens voice sheet modal and applies draft', (tester) async {
+    testWidgets('voice composer accepts an edited transcript', (tester) async {
       tester.view.physicalSize = const Size(800, 2000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -105,22 +99,23 @@ void main() {
       await tester.pumpAndSettle();
 
       // Tap Voice Note
-      await tester.tap(find.text('Voice Note (F18)'));
+      await tester.tap(find.text('Speak message'));
       await tester.pumpAndSettle();
 
       // Voice sheet is displayed
-      expect(find.text('Voice Note & Translation (F18)'), findsOneWidget);
-      expect(find.text('Speaking Language:'), findsOneWidget);
-      expect(find.text('Apply Draft'), findsOneWidget);
+      expect(find.text('Speak or type a message'), findsOneWidget);
+      expect(find.text('Voice language'), findsOneWidget);
+      expect(find.text('Use message'), findsOneWidget);
 
-      // Tap Apply Draft
-      await tester.tap(find.text('Apply Draft'));
+      await tester.enterText(find.widgetWithText(TextField, 'Description'), 'Please confirm the tile choice.');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Use message'));
       await tester.pumpAndSettle();
 
       // Voice sheet closed and draft inserted into composer
-      expect(find.text('Voice Note & Translation (F18)'), findsNothing);
+      expect(find.text('Speak or type a message'), findsNothing);
       final field = tester.widget<TextField>(find.widgetWithText(TextField, 'Type a message to contractor...'));
-      expect(field.controller?.text.isNotEmpty, isTrue);
+      expect(field.controller?.text, 'Please confirm the tile choice.');
     });
 
     testWidgets('sending message appends new bubble and clears composer', (tester) async {

@@ -1,0 +1,72 @@
+{
+  "projectId": "proj-active-001",
+  "projectName": "Colombo Villa Renovation",
+  "siteLocation": "No. 42, Havelock Road, Colombo 05",
+  "contractorName": "Apex Construction Pvt Ltd",
+  "contractorGrade": "C1",
+  "status": "ACTIVE",
+  "contractAmountMinorUnits": 1500000000,
+  "claimedAmountMinorUnits": 600000000,
+  "paidAmountMinorUnits": 450000000,
+  "reportedProgress": 0.42,
+  "acceptedProgress": 0.35,
+  "startDate": "2026-03-01T08:00:00.000Z",
+  "targetCompletionDate": "2026-11-30T17:00:00.000Z",
+  "milestones": [
+    {
+      "milestoneId": "ms-001",
+      "milestoneName": "Substructure & Foundation",
+      "order": 1,
+      "reportedProgress": 1.0,
+      "acceptedProgress": 1.0,
+      "status": "Accepted",
+      "targetAmountMinorUnits": 300000000,
+      "phase": "Structural",
+      "description": "Reinforced concrete foundation and damp proofing",
+      "tasks": [
+        {
+          "taskId": "task-001",
+          "title": "Site Excavation & Shoring",
+          "status": "Accepted",
+          "isReportedComplete": true,
+          "isAccepted": true,
+          "hasDefect": false,
+          "version": 1,
+          "publishedToOwner": true
+        }
+      ]
+    },
+    {
+      "milestoneId": "ms-002",
+      "milestoneName": "Superstructure & Slab Casting",
+      "order": 2,
+      "reportedProgress": 0.65,
+      "acceptedProgress": 0.45,
+      "status": "InProgress",
+      "targetAmountMinorUnits": 450000000,
+      "phase": "Structural",
+      "description": "Column reinforcement, formwork, and ground floor slab",
+      "tasks": [
+        {
+          "taskId": "task-002",
+          "title": "Ground Floor Column Casting",
+          "status": "ReportedComplete",
+          "isReportedComplete": true,
+          "isAccepted": false,
+          "hasDefect": false,
+          "version": 1,
+          "publishedToOwner": true
+        }
+      ]
+    }
+  ],
+  "notices": [
+    {
+      "id": "notice-001",
+      "title": "Concrete Pouring Notification",
+      "content": "First floor slab pour scheduled for tomorrow morning.",
+      "type": "info",
+      "date": "2026-04-10T09:00:00.000Z"
+    }
+  ]
+}

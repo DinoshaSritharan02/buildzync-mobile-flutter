@@ -148,7 +148,7 @@ class _DocumentsTabViewState extends ConsumerState<DocumentsTabView> {
               ),
               error: (err, stack) => WorkspaceErrorView(
                 title: 'Unable to Load Documents',
-                message: err.toString(),
+                message: err,
                 onRetry: () => ref.invalidate(projectDocumentsProvider),
               ),
               data: (docs) {
@@ -183,7 +183,20 @@ class _DocumentsTabViewState extends ConsumerState<DocumentsTabView> {
                 }
 
                 return Column(
-                  children: docs.map((doc) => DocumentCard(document: doc)).toList(),
+                  children: docs
+                      .map(
+                        (doc) => DocumentCard(
+                          document: doc,
+                          onDownload: () => ref
+                              .read(workspaceRepositoryProvider)
+                              .downloadDocumentRevision(
+                                projectId: widget.projectId,
+                                documentId: doc.id,
+                                revisionNumber: doc.currentRevisionNumber,
+                              ),
+                        ),
+                      )
+                      .toList(),
                 );
               },
             ),

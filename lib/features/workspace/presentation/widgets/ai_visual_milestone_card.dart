@@ -24,33 +24,8 @@ class AiVisualMilestoneCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final aiCheck = milestone.aiCheck ??
-        AiPhotoCheckModel(
-          readinessScore: photoCount > 0 ? 82 : 40,
-          summary: 'Automated photographic readiness pre-check based on $photoCount uploaded site photos.',
-          checkItems: [
-            AiInspectionItem(
-              category: 'Rebar Spacing & Cover',
-              observation: 'Reinforcement bar pitch and spacing visually detected within tolerance.',
-              passed: photoCount > 0,
-            ),
-            AiInspectionItem(
-              category: 'Formwork & Shuttering',
-              observation: 'Support scaffolding and vertical props detected in place.',
-              passed: photoCount > 1,
-            ),
-            AiInspectionItem(
-              category: 'Conduits & Wall Chasing',
-              observation: 'Electrical rough-in conduits visible across partition lines.',
-              passed: false,
-            ),
-            AiInspectionItem(
-              category: 'Site Safety & PPE Clearances',
-              observation: 'Perimeter caution tape and safety helmets detected on site personnel.',
-              passed: true,
-            ),
-          ],
-        );
+    final aiCheck = milestone.aiCheck;
+    if (aiCheck == null) return const SizedBox.shrink();
 
     final scoreColor = aiCheck.readinessScore >= 80
         ? AppTokens.infoBlue
@@ -68,8 +43,11 @@ class AiVisualMilestoneCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header Row with AI Badge
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
             children: [
               Row(
                 children: [

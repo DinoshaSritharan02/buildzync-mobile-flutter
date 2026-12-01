@@ -50,10 +50,14 @@ class CurrentStageCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            spacing: AppTokens.space8,
+            runSpacing: AppTokens.space6,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -113,10 +117,14 @@ class CurrentStageCard extends StatelessWidget {
           const SizedBox(height: AppTokens.space12),
 
           // Target Date & Budget Value
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            spacing: AppTokens.space8,
+            runSpacing: AppTokens.space4,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   const Icon(
                     Icons.event_outlined,
@@ -155,10 +163,16 @@ class CurrentStageCard extends StatelessWidget {
           const SizedBox(height: AppTokens.space12),
 
           // Task Summary and Action
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            spacing: AppTokens.space8,
+            runSpacing: AppTokens.space6,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Row(
+              Wrap(
+                spacing: AppTokens.space8,
+                runSpacing: AppTokens.space4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -178,8 +192,7 @@ class CurrentStageCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (flaggedCount > 0) ...[
-                    const SizedBox(width: AppTokens.space8),
+                  if (flaggedCount > 0)
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: AppTokens.space8,
@@ -190,6 +203,7 @@ class CurrentStageCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(AppTokens.radiusSm),
                       ),
                       child: Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
                           const Icon(Icons.warning_amber_rounded, size: 12, color: AppTokens.dangerRed),
                           const SizedBox(width: AppTokens.space2),
@@ -204,7 +218,6 @@ class CurrentStageCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                  ],
                 ],
               ),
               if (onInspectStageTap != null)
@@ -215,6 +228,7 @@ class CurrentStageCard extends StatelessWidget {
                     visualDensity: VisualDensity.compact,
                   ),
                   child: const Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
                         'View Tasks',

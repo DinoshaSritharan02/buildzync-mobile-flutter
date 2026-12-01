@@ -509,6 +509,7 @@ class _VariationDetailScreenState extends ConsumerState<VariationDetailScreen> {
           ),
         ),
         leading: IconButton(
+          tooltip: 'Back',
           icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => context.pop(),
         ),

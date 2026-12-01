@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/errors/exceptions.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/theme/app_colors.dart';
@@ -198,15 +199,19 @@ class _QuotationDetailScreenState
       final reason = reasonController.text.trim().isEmpty
           ? 'Owner selected another bidder'
           : reasonController.text.trim();
-      await ref
+      final ok = await ref
           .read(quotationDetailProvider(widget.quoteId).notifier)
           .rejectQuotation(reason);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            backgroundColor: AppColors.navy,
-            content: Text('${quote.contractorName}\'s quotation was marked as rejected.'),
+            backgroundColor: ok ? AppColors.navy : AppColors.error,
+            content: Text(
+              ok
+                  ? '${quote.contractorName}\'s quotation was marked as rejected.'
+                  : 'Could not reject quotation. Please try again.',
+            ),
           ),
         );
       }
@@ -304,7 +309,10 @@ class _QuotationDetailScreenState
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    error.toString(),
+                    formatBuildZyncErrorMessage(
+                      error,
+                      fallback: 'We could not load this quotation. Check your connection and try again.',
+                    ),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: 12,
@@ -457,7 +465,13 @@ class _QuotationDetailScreenState
                   // AI Bid Audit & Risk Card
                   aiAnalysisAsync.when(
                     loading: () => const SizedBox.shrink(),
-                    error: (err, stack) => const SizedBox.shrink(),
+                    error: (err, stack) => TextButton.icon(
+                      onPressed: () => ref.invalidate(
+                        aiQuotationRiskProvider(widget.quoteId),
+                      ),
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Bid audit unavailable. Retry'),
+                    ),
                     data: (analysis) => AiQuotationRiskCard(analysis: analysis),
                   ),
                   const SizedBox(height: 16),

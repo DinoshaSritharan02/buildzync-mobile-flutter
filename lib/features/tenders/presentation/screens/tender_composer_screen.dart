@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/routes/route_paths.dart';
-import '../../../../core/utils/formatters.dart';
 import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/theme/app_tokens.dart';
 import '../../../../shared/theme/app_typography.dart';
@@ -44,7 +43,9 @@ class _TenderComposerScreenState extends ConsumerState<TenderComposerScreen> {
     final composerNotifier = ref.read(tenderComposerProvider.notifier);
     final result = await composerNotifier.sendTenderInvitations(draft: draft);
 
-    if (result != null && mounted) {
+    if (!mounted) return;
+
+    if (result != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Tender invitations sent successfully!'),
@@ -56,6 +57,16 @@ class _TenderComposerScreenState extends ConsumerState<TenderComposerScreen> {
       context.go(
         RoutePaths.tenderTracking.replaceFirst(':projectId', draft.id),
       );
+    } else {
+      final err = ref.read(tenderComposerProvider).errorMessage;
+      if (err != null && err.isNotEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(err),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
     }
   }
 
@@ -124,7 +135,7 @@ class _TenderComposerScreenState extends ConsumerState<TenderComposerScreen> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '${draft.district} • Target Budget: ${Formatters.formatLkr(draft.budgetMinorUnits ?? 0)} (${draft.targetBudgetDisclosed ? "Disclosed" : "Hidden"})',
+                  '${draft.district} • Budget kept private',
                   style: const TextStyle(
                     fontSize: 12,
                     color: Colors.white70,
@@ -331,13 +342,13 @@ class _TenderComposerScreenState extends ConsumerState<TenderComposerScreen> {
           ),
           const SizedBox(height: 20),
 
-          // Step 2: Selective Document Sharing Section
+          // Backend shares every project attachment with each invited contractor.
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const Expanded(
                 child: Text(
-                  '2. Selective Document Sharing',
+                  '2. Documents Shared',
                   style: TextStyle(
                     fontSize: AppTokens.fontSizeSectionHeading,
                     fontWeight: FontWeight.bold,
@@ -346,7 +357,7 @@ class _TenderComposerScreenState extends ConsumerState<TenderComposerScreen> {
                 ),
               ),
               Text(
-                '${composerState.selectedAttachmentIds.length} of ${draft.attachments.length} Shared',
+                '${draft.attachments.length} files',
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -357,7 +368,7 @@ class _TenderComposerScreenState extends ConsumerState<TenderComposerScreen> {
           ),
           const SizedBox(height: 4),
           const Text(
-            'Check only the drawings and architectural specs you wish to share with bidding contractors.',
+            'All attached plans and the tender description will be shared with invited contractors.',
             style: TextStyle(
               fontSize: 12,
               color: AppColors.textSecondary,
@@ -384,9 +395,6 @@ class _TenderComposerScreenState extends ConsumerState<TenderComposerScreen> {
           else
             Column(
               children: draft.attachments.map((att) {
-                final isSelected =
-                    composerState.selectedAttachmentIds.contains(att.id);
-
                 return Container(
                   margin: const EdgeInsets.only(bottom: 8),
                   padding:
@@ -394,23 +402,10 @@ class _TenderComposerScreenState extends ConsumerState<TenderComposerScreen> {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: isSelected
-                          ? AppColors.primary
-                          : AppColors.cardBorder,
-                    ),
+                    border: Border.all(color: AppColors.cardBorder),
                   ),
                   child: Row(
                     children: [
-                      Checkbox(
-                        value: isSelected,
-                        activeColor: AppColors.primary,
-                        onChanged: (_) {
-                          ref
-                              .read(tenderComposerProvider.notifier)
-                              .toggleAttachmentSelection(att.id);
-                        },
-                      ),
                       Icon(
                         att.fileType == 'PDF'
                             ? Icons.picture_as_pdf

@@ -15,7 +15,7 @@ import '../../../shared/widgets/safe_asset_image.dart';
 /// OWN-SCR-003: Welcome & Guest Entry Gate
 /// Authentic Project Owner Prototype welcome layout:
 /// - Curved dark navy header with left-aligned BuildZync logo and language pill
-/// - Photographic hero image (hero_team.jpg)
+/// - Photographic hero image with a Sri Lankan construction setting
 /// - "Plan. Build. Stay in control." typography
 /// - Primary Explore Contractors & Sign In / Register actions
 class WelcomeScreen extends ConsumerWidget {
@@ -184,9 +184,10 @@ class WelcomeScreen extends ConsumerWidget {
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(20),
                               child: const SafeAssetImage(
-                                assetPath: 'assets/images/hero_team.jpg',
-                                height: 200,
+                                assetPath: 'assets/images/landing_construction_v2.png',
+                                height: 228,
                                 fit: BoxFit.cover,
+                                alignment: Alignment.bottomCenter,
                                 borderRadius: 20,
                                 fallbackIcon: Icons.engineering_rounded,
                               ),

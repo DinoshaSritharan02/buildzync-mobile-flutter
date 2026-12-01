@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/routes/route_paths.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../l10n/app_localizations.dart';
 import '../domain/models/active_project_models.dart';
 import '../../../shared/theme/app_tokens.dart';
 import '../../../shared/widgets/bz_app_bar.dart';
@@ -54,6 +55,16 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
   }
 
   @override
+  void didUpdateWidget(covariant ProjectWorkspaceShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final nextIndex = widget.initialTabIndex.clamp(0, 4);
+    if (oldWidget.initialTabIndex != widget.initialTabIndex &&
+        _tabController.index != nextIndex) {
+      _tabController.animateTo(nextIndex);
+    }
+  }
+
+  @override
   void dispose() {
     _tabController.dispose();
     super.dispose();
@@ -61,18 +72,19 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final projectAsync = ref.watch(workspaceProjectProvider(widget.projectId));
 
     return projectAsync.when(
-      loading: () => const Scaffold(
-        appBar: BzAppBar(title: 'Active Workspace'),
-        body: WorkspaceLoadingView(),
+      loading: () => Scaffold(
+        appBar: BzAppBar(title: l10n?.workspaceActiveTitle ?? 'Active Workspace'),
+        body: const WorkspaceLoadingView(),
       ),
       error: (err, stack) => Scaffold(
-        appBar: const BzAppBar(title: 'Workspace Error'),
+        appBar: BzAppBar(title: l10n?.workspaceErrorTitle ?? 'Workspace Error'),
         body: WorkspaceErrorView(
-          title: 'Project Not Available',
-          message: err.toString(),
+          title: l10n?.workspaceProjectNotAvailable ?? 'Project Not Available',
+          message: err,
           onRetry: () => ref.invalidate(workspaceProjectProvider(widget.projectId)),
           onBack: () {
             if (context.canPop()) {
@@ -88,6 +100,10 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
   }
 
   Widget _buildWorkspaceContent(BuildContext context, ActiveProjectModel project) {
+    final l10n = AppLocalizations.of(context);
+    final textScale = MediaQuery.textScalerOf(context).scale(11.0) / 11.0;
+    final tabBarHeight = (56.0 * textScale.clamp(1.0, 1.35)).ceilToDouble();
+
     return Scaffold(
       backgroundColor: AppTokens.backgroundLight,
       appBar: BzAppBar(
@@ -96,13 +112,15 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Text(
-              'Project Workspace',
-              style: TextStyle(
+            Text(
+              l10n?.workspaceTitle ?? 'Project Workspace',
+              style: const TextStyle(
                 color: Colors.white,
                 fontSize: 16.5,
                 fontWeight: FontWeight.w700,
               ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
             const SizedBox(height: 1),
             Text(
@@ -120,14 +138,14 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
         actions: [
           IconButton(
             icon: const Icon(Icons.notifications_outlined),
-            tooltip: 'Notification Centre',
+            tooltip: l10n?.workspaceNotificationCentreTooltip ?? 'Notification Centre',
             onPressed: () {
               context.push('/notifications');
             },
           ),
           IconButton(
             icon: const Icon(Icons.info_outline),
-            tooltip: 'Project Information',
+            tooltip: l10n?.workspaceProjectInfoTooltip ?? 'Project Information',
             onPressed: () {
               _showProjectInfoDialog(context, project);
             },
@@ -146,7 +164,7 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
             SliverPersistentHeader(
               pinned: true,
               delegate: _SliverTabBarDelegate(
-                height: 56.0,
+                height: tabBarHeight,
                 child: TabBar(
                   controller: _tabController,
                   isScrollable: false,
@@ -165,11 +183,26 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
                     insets: EdgeInsets.symmetric(horizontal: 10),
                   ),
                   tabs: [
-                    _buildNavTab(icon: Icons.grid_view_rounded, label: 'Overview'),
-                    _buildNavTab(icon: Icons.trending_up_rounded, label: 'Progress'),
-                    _buildNavTab(icon: Icons.folder_open_rounded, label: 'Documents'),
-                    _buildNavTab(icon: Icons.account_balance_wallet_outlined, label: 'Finance'),
-                    _buildNavTab(icon: Icons.check_circle_outline_rounded, label: 'Actions'),
+                    _buildNavTab(
+                      icon: Icons.grid_view_rounded,
+                      label: l10n?.workspaceTabOverview ?? 'Overview',
+                    ),
+                    _buildNavTab(
+                      icon: Icons.trending_up_rounded,
+                      label: l10n?.workspaceTabProgress ?? 'Progress',
+                    ),
+                    _buildNavTab(
+                      icon: Icons.folder_open_rounded,
+                      label: l10n?.workspaceTabDocuments ?? 'Documents',
+                    ),
+                    _buildNavTab(
+                      icon: Icons.account_balance_wallet_outlined,
+                      label: l10n?.workspaceTabFinance ?? 'Finance',
+                    ),
+                    _buildNavTab(
+                      icon: Icons.check_circle_outline_rounded,
+                      label: l10n?.workspaceTabActions ?? 'Actions',
+                    ),
                   ],
                 ),
               ),

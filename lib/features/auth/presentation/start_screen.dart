@@ -20,8 +20,29 @@ class StartScreen extends StatelessWidget {
         backgroundColor: const Color(0xFF0D1526),
         body: Stack(
           children: [
-            // Deep architectural canvas with crisp vector blueprint motif
-            const Positioned.fill(child: ColoredBox(color: Color(0xFF0D1526))),
+            Positioned.fill(
+              child: Image.asset(
+                'assets/images/landing_construction_v2.png',
+                fit: BoxFit.cover,
+                alignment: Alignment.center,
+              ),
+            ),
+            const Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color(0xC90D1526),
+                      Color(0x420D1526),
+                      Color(0xD90D1526),
+                    ],
+                    stops: [0, 0.48, 1],
+                  ),
+                ),
+              ),
+            ),
             Positioned.fill(
               child: CustomPaint(painter: _ArchitecturalBackdropPainter()),
             ),
@@ -240,10 +261,10 @@ class StartScreen extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 14),
                                 const Text(
-                                  'CIDA-verified Sri Lankan contractor ecosystem',
+                                  'Find verified builders. Build with clarity.',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
-                                    color: Color(0xFF64748B),
+                                    color: Color(0xFFE2E8F0),
                                     fontSize: AppTypography.fontSizeCaption,
                                     fontWeight: FontWeight.w500,
                                   ),

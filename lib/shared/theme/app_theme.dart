@@ -74,7 +74,7 @@ abstract final class AppTheme {
           backgroundColor: AppTokens.navyPrimary,
           foregroundColor: AppTokens.textOnNavy,
           elevation: 0,
-          minimumSize: const Size.fromHeight(50),
+          minimumSize: const Size(64, 50),
           padding: const EdgeInsets.symmetric(
             horizontal: AppTokens.space24,
             vertical: AppTokens.space12,
@@ -88,7 +88,7 @@ abstract final class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppTokens.navyPrimary,
-          minimumSize: const Size.fromHeight(50),
+          minimumSize: const Size(64, 50),
           side: const BorderSide(color: AppTokens.borderMedium, width: 1.5),
           padding: const EdgeInsets.symmetric(
             horizontal: AppTokens.space24,

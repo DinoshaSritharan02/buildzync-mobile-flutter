@@ -91,9 +91,11 @@ void main() {
       expect(find.text('LKR 18,200,000.00'), findsOneWidget);
       expect(find.text('12 Months'), findsOneWidget);
 
-      // Escrow Protection Note
+      // Agreement and payment evidence note
       expect(
-        find.textContaining('BuildZync protects this contract with statutory escrow'),
+        find.textContaining(
+          'BuildZync keeps the agreement and milestone confirmation history together.',
+        ),
         findsOneWidget,
       );
 
@@ -147,7 +149,7 @@ void main() {
       expect(find.text('Download PDF'), findsOneWidget);
 
       // AI 06 Explainer Card
-      expect(find.text('AI Agreement Explainer (AI 06)'), findsOneWidget);
+      expect(find.text('Agreement explanation'), findsOneWidget);
       expect(find.text('CIDA Plain-Language'), findsOneWidget);
       expect(find.text('English'), findsOneWidget);
       expect(find.text('සිංහල'), findsOneWidget);
@@ -212,7 +214,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.textContaining('Statutory Escrow Notice'),
+        find.textContaining('Payments are made outside BuildZync.'),
         findsOneWidget,
       );
 
@@ -351,9 +353,9 @@ void main() {
       expect(find.text('Dual Confirmed'), findsOneWidget);
       expect(find.text('Confirmed'), findsNWidgets(2)); // Both Owner & Contractor
 
-      // Banner indicates dual confirmation verified awaiting escrow / authoritative activation
+      // Banner indicates both parties confirmed the same revision; workspace activation is still authoritative.
       expect(
-        find.textContaining('Dual confirmation verified on Revision v1'),
+        find.textContaining('Both parties confirmed Revision v1.'),
         findsOneWidget,
       );
 

@@ -33,7 +33,6 @@ class ProjectMessagesScreen extends ConsumerStatefulWidget {
 class _ProjectMessagesScreenState extends ConsumerState<ProjectMessagesScreen> {
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
-  bool _isPolishingDraft = false;
   List<MessageAttachment> _pendingAttachments = [];
 
   @override
@@ -66,6 +65,7 @@ class _ProjectMessagesScreenState extends ConsumerState<ProjectMessagesScreen> {
         showBackButton: true,
         actions: [
           IconButton(
+            tooltip: 'Refresh messages',
             icon: const Icon(Icons.refresh),
             onPressed: () {
               ref.invalidate(workspaceChatThreadProvider(widget.projectId));
@@ -81,13 +81,13 @@ class _ProjectMessagesScreenState extends ConsumerState<ProjectMessagesScreen> {
           if (err is ForbiddenException || err.toString().contains('Access denied')) {
             return AccessDeniedScreen(
               attemptedRoute: '/project/${widget.projectId}/actions/messages',
-              denialReason: err.toString(),
+              denialReason: 'Access denied. You do not have permission to view this project or action.',
               currentProjectId: widget.projectId,
             );
           }
           return WorkspaceErrorView(
             title: 'Conversation Unavailable',
-            message: err.toString(),
+            message: err,
             onRetry: () => ref.invalidate(workspaceChatThreadProvider(widget.projectId)),
           );
         },
@@ -154,9 +154,7 @@ class _ProjectMessagesScreenState extends ConsumerState<ProjectMessagesScreen> {
               if (thread.isConfirmedAgreement)
                 AiChatComposeTools(
                   isEnabled: thread.isConfirmedAgreement,
-                  isPolishing: _isPolishingDraft,
                   onVoiceNoteTap: () => _openVoiceNoteSheet(),
-                  onFormalizeEnTap: () => _translateAndFormalizeDraft(),
                 ),
 
               // 6. Pending attachments strip
@@ -510,12 +508,6 @@ class _ProjectMessagesScreenState extends ConsumerState<ProjectMessagesScreen> {
         top: false,
         child: Row(
           children: [
-            // Attachment icon button
-            IconButton(
-              icon: const Icon(Icons.attach_file, color: AppTokens.navyPrimary),
-              onPressed: isLocked ? null : () => _showAttachmentPicker(),
-            ),
-
             // Message text input
             Expanded(
               child: TextField(
@@ -542,6 +534,7 @@ class _ProjectMessagesScreenState extends ConsumerState<ProjectMessagesScreen> {
 
             // Send icon button
             IconButton(
+              tooltip: 'Send message',
               onPressed: (isLocked || isSending) ? null : () => _onSendMessage(thread),
               icon: isSending
                   ? const SizedBox(
@@ -605,84 +598,4 @@ class _ProjectMessagesScreenState extends ConsumerState<ProjectMessagesScreen> {
     );
   }
 
-  Future<void> _translateAndFormalizeDraft() async {
-    final text = _messageController.text.trim();
-    if (text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please type draft notes first to translate/formalize.')),
-      );
-      return;
-    }
-
-    setState(() => _isPolishingDraft = true);
-    final formalized = await ref
-        .read(workspaceChatActionNotifierProvider.notifier)
-        .polishDraftForContractor(
-          projectId: widget.projectId,
-          draftText: text,
-          sourceLanguage: 'auto',
-        );
-
-    setState(() => _isPolishingDraft = false);
-
-    if (formalized != null && mounted) {
-      setState(() {
-        _messageController.text = formalized;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Polished English draft inserted into composer. Please review before sending.'),
-          backgroundColor: AppTokens.infoBlue,
-        ),
-      );
-    }
-  }
-
-  void _showAttachmentPicker() {
-    showModalBottomSheet(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: Wrap(
-          children: [
-            ListTile(
-              leading: const Icon(Icons.photo_library, color: AppTokens.navyPrimary),
-              title: const Text('Add Permitted Site Photo'),
-              onTap: () {
-                Navigator.pop(ctx);
-                setState(() {
-                  _pendingAttachments.add(
-                    MessageAttachment(
-                      id: 'att-${DateTime.now().millisecondsSinceEpoch}',
-                      name: 'site_photo_floor.jpg',
-                      fileType: 'image/jpeg',
-                      fileSizeBytes: 1200000,
-                      url: 'assets/images/tile_statuario.jpg',
-                    ),
-                  );
-                });
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.picture_as_pdf, color: AppTokens.navyPrimary),
-              title: const Text('Add Document Reference'),
-              onTap: () {
-                Navigator.pop(ctx);
-                setState(() {
-                  _pendingAttachments.add(
-                    MessageAttachment(
-                      id: 'att-${DateTime.now().millisecondsSinceEpoch}',
-                      name: 'spec_clarification.pdf',
-                      fileType: 'application/pdf',
-                      fileSizeBytes: 850000,
-                      url: 'https://storage.buildzync.lk/docs/clarification.pdf',
-                    ),
-                  );
-                });
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

@@ -68,6 +68,7 @@ class _FinishDecisionDetailScreenState
         showBackButton: true,
         actions: [
           IconButton(
+            tooltip: 'Refresh decision details',
             icon: const Icon(Icons.refresh),
             onPressed: () => ref.invalidate(workspaceDecisionDetailProvider(queryKey)),
           ),
@@ -81,13 +82,13 @@ class _FinishDecisionDetailScreenState
           if (err is ForbiddenException || err.toString().contains('Access denied')) {
             return AccessDeniedScreen(
               attemptedRoute: '/project/${widget.projectId}/actions/decisions/${widget.decisionId}',
-              denialReason: err.toString(),
+              denialReason: 'Access denied. You do not have permission to view this project or action.',
               currentProjectId: widget.projectId,
             );
           }
           return WorkspaceErrorView(
             title: 'Decision Unavailable',
-            message: err.toString(),
+            message: err,
             onRetry: () => ref.invalidate(workspaceDecisionDetailProvider(queryKey)),
           );
         },
