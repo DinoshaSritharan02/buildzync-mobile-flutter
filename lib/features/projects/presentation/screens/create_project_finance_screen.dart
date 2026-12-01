@@ -4,11 +4,13 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../../app/routes/route_paths.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/theme/app_typography.dart';
 import '../../../../shared/widgets/buildzync_button.dart';
 import '../../domain/models/project_draft.dart';
 import '../providers/project_draft_providers.dart';
+import '../widgets/ai_budget_sanity_card.dart';
 import '../widgets/draft_step_indicator.dart';
 
 const List<int> kDurationQuickChips = [6, 9, 12, 18, 24];
@@ -33,15 +35,15 @@ class _CreateProjectFinanceScreenState
   late final TextEditingController _budgetController;
   late final TextEditingController _durationController;
 
-  bool _discloseBudget = false;
+  bool _discloseBudget = true;
   int _selectedDurationMonths = 12;
-  int _currentBudgetMinorUnits = 0;
+  int _currentBudgetMinorUnits = 1850000000;
   bool _initialized = false;
 
   @override
   void initState() {
     super.initState();
-    _budgetController = TextEditingController();
+    _budgetController = TextEditingController(text: '18500000');
     _durationController = TextEditingController(text: '12');
   }
 
@@ -56,14 +58,14 @@ class _CreateProjectFinanceScreenState
     if (_initialized) return;
     _initialized = true;
 
-    final minorUnits = draft.budgetMinorUnits ?? 0;
+    final minorUnits = draft.budgetMinorUnits ?? 1850000000;
     _currentBudgetMinorUnits = minorUnits;
-    _budgetController.text = minorUnits > 0 ? (minorUnits ~/ 100).toString() : '';
+    _budgetController.text = (minorUnits ~/ 100).toString();
 
     _selectedDurationMonths = draft.durationMonths;
     _durationController.text = _selectedDurationMonths.toString();
 
-    _discloseBudget = false;
+    _discloseBudget = draft.targetBudgetDisclosed;
   }
 
   void _updateBudgetFromText(String text) {
@@ -92,6 +94,32 @@ class _CreateProjectFinanceScreenState
         .updateDurationMonths(months);
   }
 
+  Future<void> _handleSaveDraft() async {
+    final notifier =
+        ref.read(currentDraftNotifierProvider(widget.projectId).notifier);
+    notifier.updateBudget(_currentBudgetMinorUnits);
+    notifier.updateBudgetDisclosure(_discloseBudget);
+    notifier.updateDurationMonths(_selectedDurationMonths);
+
+    final success = await notifier.saveDraft();
+    if (mounted) {
+      final l10n = AppLocalizations.of(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            success
+                ? (l10n?.projectDraftSaveSuccess ??
+                    'Project draft saved successfully')
+                : (l10n?.projectDraftSaveFailed ??
+                    'Failed to save project draft'),
+          ),
+          backgroundColor:
+              success ? AppColors.success : AppColors.error,
+        ),
+      );
+    }
+  }
+
   void _handleReviewReadiness() {
     if (_formKey.currentState?.validate() ?? false) {
       final notifier =
@@ -109,6 +137,7 @@ class _CreateProjectFinanceScreenState
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final draftState =
         ref.watch(currentDraftNotifierProvider(widget.projectId));
 
@@ -139,14 +168,37 @@ class _CreateProjectFinanceScreenState
             context.pop();
           },
         ),
-        title: const Text(
-          'Project Budget',
-          style: TextStyle(
+        title: Text(
+          l10n?.projectFinanceTitle ?? 'Project Budget',
+          style: const TextStyle(
             color: Colors.white,
             fontSize: 18,
             fontWeight: FontWeight.bold,
           ),
         ),
+        actions: [
+          TextButton.icon(
+            onPressed: draftState.isSaving ? null : _handleSaveDraft,
+            icon: draftState.isSaving
+                ? const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                    ),
+                  )
+                : const Icon(Icons.save_outlined, color: Colors.white, size: 18),
+            label: Text(
+              l10n?.projectSaveDraftAction ?? 'Save Draft',
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
+                fontSize: AppTypography.fontSizeButton,
+              ),
+            ),
+          ),
+        ],
       ),
       body: SafeArea(
         child: Column(
@@ -163,25 +215,8 @@ class _CreateProjectFinanceScreenState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Set your budget and timeline',
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.navy,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      const Text(
-                        'Use your own estimate. You can revise it before sending a tender.',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 24),
                       // Target Budget Input
-                      _buildLabel('Owner Target Budget (LKR) *'),
+                      _buildLabel(l10n?.projectFieldTargetBudget ?? 'Owner Target Budget (LKR) *'),
                       TextFormField(
                         controller: _budgetController,
                         keyboardType: TextInputType.number,
@@ -198,7 +233,7 @@ class _CreateProjectFinanceScreenState
                               ),
                             ),
                           ),
-                          hintText: 'e.g. 18,500,000',
+                          hintText: l10n?.projectFieldTargetBudgetHint ?? 'e.g. 18,500,000',
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -207,12 +242,12 @@ class _CreateProjectFinanceScreenState
                         ),
                         validator: (value) {
                           if (value == null || value.trim().isEmpty) {
-                            return 'Enter a target budget.';
+                            return l10n?.projectValidationBudgetRequired ?? 'Please enter a target budget';
                           }
                           final parsed = int.tryParse(
                               value.replaceAll(RegExp(r'[^0-9]'), ''));
                           if (parsed == null || parsed <= 0) {
-                            return 'Enter a valid amount.';
+                            return l10n?.projectValidationBudgetPositive ?? 'Please enter a valid positive budget amount';
                           }
                           return null;
                         },
@@ -221,7 +256,7 @@ class _CreateProjectFinanceScreenState
                       const SizedBox(height: 6),
 
                       // Formatted LKR preview pill
-                      if (_currentBudgetMinorUnits > 0) Container(
+                      Container(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
@@ -229,13 +264,24 @@ class _CreateProjectFinanceScreenState
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
-                          'Formatted: ${Formatters.formatLkr(_currentBudgetMinorUnits)}',
+                          l10n?.projectFormattedBudgetPill(
+                                  Formatters.formatLkr(_currentBudgetMinorUnits)) ??
+                              'Formatted: ${Formatters.formatLkr(_currentBudgetMinorUnits)}',
                           style: const TextStyle(
                             color: AppColors.primary,
                             fontWeight: FontWeight.bold,
                             fontSize: AppTypography.fontSizeCaption,
                           ),
                         ),
+                      ),
+                      const SizedBox(height: 20),
+
+                      // AI Budget Sanity Card Component
+                      AiBudgetSanityCard(
+                        district: draftState.draft.district,
+                        areaSqFt: draftState.draft.estimatedAreaSqFt ?? 2500,
+                        buildingType: draftState.draft.buildingType,
+                        plannedBudgetMinorUnits: _currentBudgetMinorUnits,
                       ),
                       const SizedBox(height: 20),
 
@@ -252,7 +298,8 @@ class _CreateProjectFinanceScreenState
                           child: SwitchListTile(
                             contentPadding: EdgeInsets.zero,
                             title: Text(
-                              'Budget stays private',
+                              l10n?.projectBudgetDiscloseTitle ??
+                                  'Disclose Target Budget to Contractors',
                               style: TextStyle(
                                 fontFamily: AppTypography.fontFamily,
                                 fontSize: AppTypography.fontSizeSecondaryBody,
@@ -260,29 +307,37 @@ class _CreateProjectFinanceScreenState
                                 color: AppColors.navy,
                               ),
                             ),
-                            subtitle: const Text(
-                              'Contractors submit sealed bids without seeing your target budget.',
-                              style: TextStyle(
+                            subtitle: Text(
+                              l10n?.projectBudgetDiscloseSubtitle ??
+                                  'When enabled, invited contractors see your target budget envelope to prepare aligned BOQ pricing.',
+                              style: const TextStyle(
                                 fontSize: AppTypography.fontSizeCaption,
                                 color: AppColors.textSecondary,
                               ),
                             ),
                             activeThumbColor: AppColors.primary,
                             value: _discloseBudget,
-                            onChanged: null,
+                            onChanged: (val) {
+                              setState(() => _discloseBudget = val);
+                              ref
+                                  .read(currentDraftNotifierProvider(
+                                          widget.projectId)
+                                      .notifier)
+                                  .updateBudgetDisclosure(val);
+                            },
                           ),
                         ),
                       ),
                       const SizedBox(height: 24),
 
                       // Expected Completion Duration
-                      _buildLabel('Expected Completion Duration'),
+                      _buildLabel(l10n?.projectFieldDuration ?? 'Expected Completion Duration'),
                       Wrap(
                         spacing: 8,
                         children: kDurationQuickChips.map((months) {
                           final isSelected = _selectedDurationMonths == months;
                           return ChoiceChip(
-                            label: Text('$months mo'),
+                            label: Text(l10n?.projectDurationMonthsQuickChip(months) ?? '$months mo'),
                             selected: isSelected,
                             onSelected: (selected) {
                               if (selected) {
@@ -312,10 +367,7 @@ class _CreateProjectFinanceScreenState
                       const SizedBox(height: 12),
 
                       // Duration Stepper / Number input
-                      Wrap(
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 8,
-                        runSpacing: 8,
+                      Row(
                         children: [
                           IconButton(
                             icon: const Icon(Icons.remove_circle_outline,
@@ -352,8 +404,10 @@ class _CreateProjectFinanceScreenState
                             onPressed: () =>
                                 _updateDuration(_selectedDurationMonths + 1),
                           ),
+                          const SizedBox(width: 8),
                           Text(
-                            'Months · $formattedHandoverDate',
+                            l10n?.projectDurationMonthsWithDate(formattedHandoverDate) ??
+                                'Months ($formattedHandoverDate)',
                             style: TextStyle(
                               fontFamily: AppTypography.fontFamily,
                               fontSize: AppTypography.fontSizeSecondaryBody,
@@ -382,9 +436,9 @@ class _CreateProjectFinanceScreenState
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
-                                    'Projected Handover Target',
-                                    style: TextStyle(
+                                  Text(
+                                    l10n?.projectProjectedHandoverHeading ?? 'Projected Handover Target',
+                                    style: const TextStyle(
                                       fontSize: AppTypography.fontSizeMicro,
                                       color: AppColors.textMuted,
                                       fontWeight: FontWeight.w500,
@@ -392,7 +446,10 @@ class _CreateProjectFinanceScreenState
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    '$formattedHandoverDate (~$_selectedDurationMonths months from start)',
+                                    l10n?.projectProjectedHandoverSummary(
+                                            formattedHandoverDate,
+                                            _selectedDurationMonths) ??
+                                        '$formattedHandoverDate (~$_selectedDurationMonths months from start)',
                                     style: const TextStyle(
                                       fontSize:
                                           AppTypography.fontSizeSecondaryBody,
@@ -425,7 +482,7 @@ class _CreateProjectFinanceScreenState
                                 ),
                               ),
                               child: Text(
-                                'Back to Scope',
+                                l10n?.projectBackToScopeAction ?? 'Back to Scope',
                                 style: TextStyle(
                                   fontFamily: AppTypography.fontFamily,
                                   fontSize: AppTypography.fontSizeButton,
@@ -439,7 +496,7 @@ class _CreateProjectFinanceScreenState
                           Expanded(
                             flex: 2,
                             child: BuildZyncButton(
-                              text: 'Review Readiness',
+                              text: l10n?.projectReviewReadinessAction ?? 'Review Readiness',
                               icon: Icons.check_circle_outline,
                               onPressed: _handleReviewReadiness,
                             ),

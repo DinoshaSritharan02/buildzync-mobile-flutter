@@ -155,7 +155,7 @@ abstract final class ApiEndpoints {
   static String ownerChatMessages(String projectId) =>
       '$apiVersion/owner/projects/$projectId/chat/messages';
 
-  // Direct Object Storage (Cloudflare R2)
+  // Owner Tender Attachments & Direct Object Storage (Cloudflare R2)
   static const String fileStorageStatus = '$apiVersion/files/storage-status';
   static const String presignUpload = '$apiVersion/files/presign-upload';
   static String completeFileUpload(String fileAssetId) =>
