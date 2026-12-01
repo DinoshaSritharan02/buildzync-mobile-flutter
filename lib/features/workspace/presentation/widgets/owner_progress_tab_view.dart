@@ -161,28 +161,34 @@ class OwnerProgressTabView extends ConsumerWidget {
         border: Border.all(color: AppTokens.borderLight),
         boxShadow: AppTokens.shadowSm,
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: AppTokens.space8,
+        runSpacing: AppTokens.space6,
         children: [
           Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
               const Icon(Icons.trending_up, color: AppTokens.infoBlue, size: 16),
               const SizedBox(width: AppTokens.space6),
-              RichText(
-                text: TextSpan(
-                  style: const TextStyle(fontSize: 12, color: AppTokens.textSecondary),
-                  children: [
-                    const TextSpan(text: 'Contractor: '),
-                    TextSpan(
-                      text: '$reportedPct%',
-                      style: const TextStyle(fontWeight: FontWeight.bold, color: AppTokens.infoBlue),
-                    ),
-                    const TextSpan(text: ' · Accepted: '),
-                    TextSpan(
-                      text: '$acceptedPct%',
-                      style: const TextStyle(fontWeight: FontWeight.bold, color: AppTokens.emeraldDark),
-                    ),
-                  ],
+              Flexible(
+                child: RichText(
+                  text: TextSpan(
+                    style: const TextStyle(fontSize: 12, color: AppTokens.textSecondary),
+                    children: [
+                      const TextSpan(text: 'Contractor: '),
+                      TextSpan(
+                        text: '$reportedPct%',
+                        style: const TextStyle(fontWeight: FontWeight.bold, color: AppTokens.infoBlue),
+                      ),
+                      const TextSpan(text: ' · Accepted: '),
+                      TextSpan(
+                        text: '$acceptedPct%',
+                        style: const TextStyle(fontWeight: FontWeight.bold, color: AppTokens.emeraldDark),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
