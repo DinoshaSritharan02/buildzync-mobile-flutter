@@ -154,7 +154,7 @@ final aiQuotationComparatorProvider = FutureProvider.family<
   final quotesAsync = ref.watch(quotationInboxProvider(projectId));
   final quotes = quotesAsync.value ?? [];
 
-  if (quotes.isEmpty) {
+  if (quotes.length < 2) {
     return AiQuotationComparisonSummary.empty();
   }
 
@@ -176,14 +176,7 @@ final aiQuotationRiskProvider = FutureProvider.family<
   final quoteAsync = ref.watch(quotationDetailProvider(quoteId));
   final quote = quoteAsync.value;
 
-  if (quote == null) {
-    return const AiQuotationAnalysis(
-      quotationId: '',
-      riskLevel: AiRiskLevel.low,
-      completenessScore: 100,
-      summaryText: 'Quotation details unavailable.',
-    );
-  }
+  if (quote == null) throw StateError('Quotation details are unavailable.');
 
   final peerQuotes = ref
           .watch(quotationInboxProvider(quote.projectId))

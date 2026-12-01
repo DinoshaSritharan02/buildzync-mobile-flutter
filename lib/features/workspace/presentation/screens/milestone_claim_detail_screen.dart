@@ -830,8 +830,6 @@ class _MilestoneClaimDetailScreenState
       text: FinancialUtils.minorUnitsToDecimalString(claim.claimAmountCents),
     );
     String selectedMethod = 'Bank Transfer (Commercial Bank)';
-    String? attachedFileName;
-    String? attachedAssetPath;
     String? formError;
 
     showModalBottomSheet(
@@ -985,78 +983,6 @@ class _MilestoneClaimDetailScreenState
                 ),
                 const SizedBox(height: 12),
 
-                // Bank Slip Attachment Selection & Preview
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    side: BorderSide(
-                      color: attachedFileName != null
-                          ? AppColors.success
-                          : AppColors.cardBorder,
-                    ),
-                  ),
-                  onPressed: () {
-                    // Simulate picking bank slip receipt attachment
-                    final fakeSlipName =
-                        'Transfer-Slip-${refController.text.trim().replaceAll(" ", "-")}.pdf';
-                    setModalState(() {
-                      attachedFileName = fakeSlipName;
-                      attachedAssetPath = 'mock/receipts/$fakeSlipName';
-                    });
-                  },
-                  icon: Icon(
-                    attachedFileName != null
-                        ? Icons.verified_outlined
-                        : Icons.upload_file_outlined,
-                    size: 18,
-                    color: attachedFileName != null
-                        ? AppColors.success
-                        : AppColors.navy,
-                  ),
-                  label: Text(
-                    attachedFileName != null
-                        ? 'Attached: $attachedFileName'
-                        : 'Attach Bank Transfer Slip (PDF/Photo)',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: attachedFileName != null
-                          ? AppColors.success
-                          : AppColors.navy,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-
-                if (attachedFileName != null) ...[
-                  const SizedBox(height: 6),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      TextButton.icon(
-                        style: TextButton.styleFrom(
-                          foregroundColor: AppColors.error,
-                          padding: EdgeInsets.zero,
-                          minimumSize: const Size(50, 24),
-                        ),
-                        onPressed: () {
-                          setModalState(() {
-                            attachedFileName = null;
-                            attachedAssetPath = null;
-                          });
-                        },
-                        icon: const Icon(Icons.delete_outline, size: 14),
-                        label: const Text('Remove attachment',
-                            style: TextStyle(fontSize: 11)),
-                      ),
-                    ],
-                  ),
-                ],
-
                 const SizedBox(height: 18),
                 BuildZyncButton(
                   onPressed: () {
@@ -1096,8 +1022,6 @@ class _MilestoneClaimDetailScreenState
                           amountSentCents: amountCents,
                           paymentMethod: selectedMethod,
                           referenceNumber: cleanRef,
-                          receiptDocumentName: attachedFileName,
-                          receiptAssetPath: attachedAssetPath,
                         );
                   },
                   text: 'Confirm Payment Sent Record',

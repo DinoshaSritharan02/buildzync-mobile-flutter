@@ -7,6 +7,7 @@ void main() {
       final json = {
         'type': 'https://api.buildzync.com/errors/invalid-rfq',
         'title': 'Invalid Tender Request',
+        'code': 'invalid-metadata',
         'status': 422,
         'detail': 'A competitive tender must invite between 2 and 3 contractors.',
         'instance': '/v1/owner/projects/proj-01/tenders',
@@ -20,6 +21,7 @@ void main() {
 
       expect(problem.status, 422);
       expect(problem.title, 'Invalid Tender Request');
+      expect(problem.code, 'invalid-metadata');
       expect(problem.detail, 'A competitive tender must invite between 2 and 3 contractors.');
       expect(problem.instance, '/v1/owner/projects/proj-01/tenders');
       expect(problem.traceId, 'trace-98765');

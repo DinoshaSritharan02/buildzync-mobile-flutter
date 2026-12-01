@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dart:typed_data';
 import '../theme/app_colors.dart';
 
 /// Safe asset image widget with bounded sizing and graceful fallback placeholder.
@@ -7,6 +8,7 @@ class SafeAssetImage extends StatelessWidget {
   final double? width;
   final double? height;
   final BoxFit fit;
+  final AlignmentGeometry alignment;
   final double borderRadius;
   final IconData fallbackIcon;
   final Color fallbackColor;
@@ -17,6 +19,7 @@ class SafeAssetImage extends StatelessWidget {
     this.width,
     this.height,
     this.fit = BoxFit.cover,
+    this.alignment = Alignment.center,
     this.borderRadius = 0,
     this.fallbackIcon = Icons.apartment_rounded,
     this.fallbackColor = AppColors.primary,
@@ -42,21 +45,48 @@ class SafeAssetImage extends StatelessWidget {
       return _buildFallback();
     }
 
-    final imageWidget = Image.asset(
-      assetPath!,
-      width: width,
-      height: height,
-      fit: fit,
-      errorBuilder: (context, error, stackTrace) => _buildFallback(),
-    );
-
-    if (borderRadius > 0) {
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(borderRadius),
-        child: imageWidget,
-      );
+    final path = assetPath!.trim();
+    if (path.startsWith('data:image/')) {
+      try {
+        final bytes = UriData.fromUri(Uri.parse(path)).contentAsBytes();
+        return _clipIfNeeded(Image.memory(
+          Uint8List.fromList(bytes),
+          width: width,
+          height: height,
+          fit: fit,
+          alignment: alignment,
+          errorBuilder: (context, error, stackTrace) => _buildFallback(),
+        ));
+      } catch (_) {
+        return _buildFallback();
+      }
     }
 
-    return imageWidget;
+    final imageWidget = path.startsWith('http')
+        ? Image.network(
+            path,
+            width: width,
+            height: height,
+            fit: fit,
+            alignment: alignment,
+            errorBuilder: (context, error, stackTrace) => _buildFallback(),
+          )
+        : Image.asset(
+            path,
+            width: width,
+            height: height,
+            fit: fit,
+            alignment: alignment,
+            errorBuilder: (context, error, stackTrace) => _buildFallback(),
+          );
+
+    return _clipIfNeeded(imageWidget);
   }
+
+  Widget _clipIfNeeded(Widget imageWidget) => borderRadius > 0
+      ? ClipRRect(
+          borderRadius: BorderRadius.circular(borderRadius),
+          child: imageWidget,
+        )
+      : imageWidget;
 }

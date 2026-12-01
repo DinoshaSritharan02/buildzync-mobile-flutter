@@ -38,7 +38,7 @@ class OwnerProgressTabView extends ConsumerWidget {
       loading: () => const WorkspaceLoadingView(message: 'Loading construction milestones...'),
       error: (err, _) => WorkspaceErrorView(
         title: 'Unable to Load Progress',
-        message: err.toString(),
+        message: err,
         onRetry: () => ref.invalidate(workspaceProjectProvider(projectId)),
       ),
       data: (project) => _buildProgressBody(context, ref, project),
@@ -404,7 +404,7 @@ class OwnerProgressTabView extends ConsumerWidget {
               const SizedBox(height: AppTokens.space8),
 
               // AI Photo Check Badge
-              Container(
+              if (ms.aiCheck != null) Container(
                 padding: const EdgeInsets.symmetric(horizontal: AppTokens.space8, vertical: AppTokens.space4),
                 decoration: BoxDecoration(
                   color: AppTokens.infoBlueLight,
@@ -417,7 +417,7 @@ class OwnerProgressTabView extends ConsumerWidget {
                     const Icon(Icons.auto_awesome_rounded, size: 11, color: AppTokens.infoBlue),
                     const SizedBox(width: AppTokens.space4),
                     Text(
-                      'AI Photo Check: ${ms.aiCheck?.readinessScore ?? 88}% Readiness',
+                      'AI Photo Check: ${ms.aiCheck!.readinessScore}% Readiness',
                       style: const TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.bold,

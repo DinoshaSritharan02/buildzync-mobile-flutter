@@ -6,15 +6,15 @@ import '../../../../core/errors/exceptions.dart';
 import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/theme/app_tokens.dart';
 import '../../../../shared/theme/app_typography.dart';
+import '../../../../shared/widgets/safe_asset_image.dart';
 import '../../../../shared/widgets/bz_card.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../domain/models/contractor.dart';
 import '../providers/contractor_providers.dart';
-import '../widgets/ai_matchmaker_banner.dart';
 
 /// Contractor Directory Screen (OWN-SCR-006).
-/// Supports searching, filtering by specialty/saved, AI matchmaker recommendations,
-/// and bookmarking CIDA-registered contractors.
+/// Supports searching, filtering by specialty/saved, and bookmarking
+/// CIDA-registered contractors.
 class ContractorDirectoryScreen extends ConsumerStatefulWidget {
   const ContractorDirectoryScreen({super.key});
 
@@ -186,9 +186,6 @@ class _ContractorDirectoryScreenState
               },
             ),
             const SizedBox(height: 12),
-
-            // AI Matchmaker Collapsible Banner (AI 01 / OWN-UC-045)
-            const AiMatchmakerBanner(),
 
             // Filter Chips Row
             SingleChildScrollView(
@@ -450,17 +447,12 @@ class _ContractorDirectoryScreenState
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
-                  child: Image.asset(
-                    contractor.logoAsset,
+                  child: SafeAssetImage(
+                    assetPath: contractor.logoAsset,
                     width: 44,
                     height: 44,
                     fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) => Container(
-                      width: 44,
-                      height: 44,
-                      color: AppColors.primaryLight,
-                      child: const Icon(Icons.business, color: AppColors.primary),
-                    ),
+                    fallbackIcon: Icons.business,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -494,7 +486,9 @@ class _ContractorDirectoryScreenState
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${contractor.district} • ${contractor.yearsInBusiness} Years Exp',
+                        contractor.yearsInBusiness > 0
+                            ? '${contractor.district} • ${contractor.yearsInBusiness} Years Exp'
+                            : '${contractor.district} • Experience not listed',
                         style: const TextStyle(
                           fontSize: AppTokens.fontSizeCaption,
                           color: AppTokens.textSecondary,
@@ -555,22 +549,27 @@ class _ContractorDirectoryScreenState
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.star, size: 16, color: AppTokens.amber),
-                    const SizedBox(width: 4),
+                    if (contractor.reviewCount > 0) ...[
+                      const Icon(Icons.star, size: 16, color: AppTokens.amber),
+                      const SizedBox(width: 4),
+                    ],
                     Text(
-                      contractor.rating.toStringAsFixed(1),
+                      contractor.reviewCount > 0
+                          ? contractor.rating.toStringAsFixed(1)
+                          : 'New',
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: AppTokens.fontSizeSecondaryBody,
                       ),
                     ),
-                    Text(
-                      ' (${contractor.reviewCount})',
-                      style: const TextStyle(
-                        fontSize: AppTokens.fontSizeCaption,
-                        color: AppTokens.textMuted,
+                    if (contractor.reviewCount > 0)
+                      Text(
+                        ' (${contractor.reviewCount})',
+                        style: const TextStyle(
+                          fontSize: AppTokens.fontSizeCaption,
+                          color: AppTokens.textMuted,
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ],

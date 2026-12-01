@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/errors/exceptions.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/theme/app_colors.dart';
@@ -197,7 +198,10 @@ class _QuotationInboxScreenState extends ConsumerState<QuotationInboxScreen> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    error.toString(),
+                    formatBuildZyncErrorMessage(
+                      error,
+                      fallback: 'We could not load quotations. Check your connection and try again.',
+                    ),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: 12,
@@ -339,10 +343,16 @@ class _QuotationInboxScreenState extends ConsumerState<QuotationInboxScreen> {
                   ],
 
                   // AI Quotation Comparator Card
-                  if (quotes.isNotEmpty)
+                  if (quotes.length >= 2)
                     aiSummaryAsync.when(
                       loading: () => const SizedBox.shrink(),
-                      error: (err, stack) => const SizedBox.shrink(),
+                      error: (err, stack) => TextButton.icon(
+                        onPressed: () => ref.invalidate(
+                          aiQuotationComparatorProvider(widget.projectId),
+                        ),
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Bid comparison unavailable. Retry'),
+                      ),
                       data: (summary) => AiQuotationComparatorCard(
                         summary: summary,
                         bidsScannedCount: quotes.length,

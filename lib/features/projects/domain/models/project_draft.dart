@@ -4,19 +4,19 @@ import 'package:flutter/foundation.dart';
 @immutable
 class ProjectAttachment {
   final String id;
+  final String? fileAssetId;
   final String name;
   final String fileType; // PDF, DWG, PNG, etc.
   final int sizeBytes;
   final DateTime uploadedAt;
-  final String? fileAssetId;
 
   const ProjectAttachment({
     required this.id,
+    this.fileAssetId,
     required this.name,
     required this.fileType,
     required this.sizeBytes,
     required this.uploadedAt,
-    this.fileAssetId,
   });
 
   String get formattedSize {
@@ -27,20 +27,20 @@ class ProjectAttachment {
 
   Map<String, dynamic> toJson() => {
         'id': id,
+        if (fileAssetId != null) 'fileAssetId': fileAssetId,
         'name': name,
         'fileType': fileType,
         'sizeBytes': sizeBytes,
         'uploadedAt': uploadedAt.toIso8601String(),
-        if (fileAssetId != null) 'fileAssetId': fileAssetId,
       };
 
   factory ProjectAttachment.fromJson(Map<String, dynamic> json) => ProjectAttachment(
         id: json['id'] as String,
+        fileAssetId: json['fileAssetId'] as String?,
         name: json['name'] as String,
         fileType: json['fileType'] as String,
         sizeBytes: json['sizeBytes'] as int,
         uploadedAt: DateTime.parse(json['uploadedAt'] as String),
-        fileAssetId: json['fileAssetId'] as String?,
       );
 }
 
@@ -96,14 +96,14 @@ class ProjectDraft {
       title: '',
       district: 'Colombo',
       detailedLocation: '',
-      estimatedAreaSqFt: 2500,
+      estimatedAreaSqFt: null,
       buildingType: 'Residential (Two-Storey Villa)',
       finishTier: 'Semi-Luxury',
       scopeDescription: '',
-      budgetMinorUnits: 1850000000, // Default 18,500,000 LKR in minor units
-      targetBudgetDisclosed: true,
+      budgetMinorUnits: null,
+      targetBudgetDisclosed: false,
       durationMonths: 12,
-      coverPhotoAsset: 'assets/images/phase1/hero_villa.png',
+      coverPhotoAsset: null,
       attachments: const [],
       status: 'DRAFT',
       isDirect: false,

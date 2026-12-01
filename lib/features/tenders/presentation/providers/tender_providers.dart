@@ -1,6 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:dio/dio.dart';
+import '../../../../core/errors/exceptions.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../projects/domain/models/project_draft.dart';
+import '../../../projects/presentation/providers/project_draft_providers.dart';
+import '../../../projects/data/services/project_file_upload_service.dart';
 import '../../../contractors/presentation/providers/contractor_providers.dart';
 import '../../data/repositories/i_tender_repository.dart';
 import '../../data/repositories/tender_repository_impl.dart';
@@ -11,6 +15,10 @@ import '../../domain/models/tender_invitation.dart';
 final tenderRepositoryProvider = Provider<ITenderRepository>((ref) {
   final dio = ref.watch(dioProvider);
   return TenderRepositoryImpl(dio);
+});
+
+final projectFileUploadServiceProvider = Provider<ProjectFileUploadService>((ref) {
+  return ProjectFileUploadService(ref.watch(dioProvider));
 });
 
 /// Riverpod 3 Notifier managing Tender Tracking by projectId.
@@ -220,6 +228,15 @@ class TenderComposerNotifier extends Notifier<TenderComposerState> {
     final contractorRepo = ref.read(contractorRepositoryProvider);
 
     try {
+      if (draft.scopeDescription.trim().length < 10) {
+        throw StateError('Add at least 10 characters to the tender description.');
+      }
+      final descriptionAttachment = await ref
+          .read(projectFileUploadServiceProvider)
+          .uploadDescription(
+            projectId: draft.id,
+            description: draft.scopeDescription,
+          );
       final now = DateTime.now();
       final tenderId = 'tender_${now.millisecondsSinceEpoch}';
 
@@ -244,10 +261,8 @@ class TenderComposerNotifier extends Notifier<TenderComposerState> {
         );
       }
 
-      final sharedAttNames = draft.attachments
-          .where((a) => state.selectedAttachmentIds.contains(a.id))
-          .map((a) => a.name)
-          .toList();
+      final sharedAttachments = [...draft.attachments, descriptionAttachment];
+      final sharedAttNames = sharedAttachments.map((a) => a.name).toList();
 
       final newTender = ProjectTender(
         id: tenderId,
@@ -258,8 +273,8 @@ class TenderComposerNotifier extends Notifier<TenderComposerState> {
         roundReference: 'Round 1 — Private Competitive Tender',
         status: 'INVITATIONS_SENT',
         addendumVersion: 1,
-        targetBudgetDisclosed: draft.targetBudgetDisclosed,
-        sharedAttachmentIds: state.selectedAttachmentIds.toList(),
+        targetBudgetDisclosed: false,
+        sharedAttachmentIds: sharedAttachments.map((a) => a.id).toList(),
         sharedAttachmentNames: sharedAttNames,
         invitations: invitations,
         createdAt: now,
@@ -277,7 +292,9 @@ class TenderComposerNotifier extends Notifier<TenderComposerState> {
       if (!ref.mounted) return null;
       state = state.copyWith(
         isSubmitting: false,
-        errorMessage: 'Failed to dispatch tender invitations: $e',
+        errorMessage: e is StateError
+            ? e.message.toString()
+            : 'Could not send tender. Please try again.',
       );
       return null;
     }
@@ -357,41 +374,76 @@ class DirectIntakeNotifier extends Notifier<DirectIntakeState> {
     final contractorRepo = ref.read(contractorRepositoryProvider);
 
     try {
+      // 1. Ensure project draft exists on the backend server before issuing invitations
+      ProjectDraft activeDraft = draft;
+      final isUnsaved = activeDraft.id.isEmpty ||
+          activeDraft.id == 'new' ||
+          activeDraft.id.startsWith('draft_');
+      if (isUnsaved) {
+        final draftRepo = ref.read(projectDraftRepositoryProvider);
+        activeDraft = await draftRepo.saveDraft(activeDraft);
+      }
+
+      if (activeDraft.id.isEmpty || activeDraft.id == 'new' ||
+          activeDraft.id.startsWith('draft_')) {
+        throw StateError('The project could not be saved. Please try again.');
+      }
+      if (activeDraft.status != 'DRAFT') {
+        throw StateError('Select a draft project before requesting a quotation.');
+      }
+
+      if (activeDraft.scopeDescription.trim().length < 10) {
+        throw StateError('Enter a tender description of at least 10 characters.');
+      }
+      // The tender issue DTO has no inline scope field. A text attachment is
+      // shared with the invited contractor by the backend when the round opens.
+      final descriptionAttachment = await ref.read(projectFileUploadServiceProvider).uploadDescription(
+        projectId: activeDraft.id,
+        description: activeDraft.scopeDescription,
+      );
+
       final now = DateTime.now();
       final tenderId = 'direct_tender_${now.millisecondsSinceEpoch}';
       final contractor = await contractorRepo.getContractorById(contractorId);
+      if (contractor == null || contractor.id.trim().isEmpty ||
+          !contractor.isVerified) {
+        throw StateError('This contractor is not available for a direct quotation.');
+      }
 
       // Exactly ONE recipient contractor for direct RFQ
       final singleInvitation = TenderInvitation(
         id: 'direct_inv_${now.millisecondsSinceEpoch}',
         tenderId: tenderId,
-        projectId: draft.id,
-        contractorId: contractorId,
-        contractorName: contractor?.companyName ?? 'Direct Contractor',
-        contractorLogo: contractor?.logoAsset ??
-            'assets/images/phase1/contractor_logo.png',
-        contractorGrade: contractor?.cidaGrade ?? 'CIDA C1',
+        projectId: activeDraft.id,
+        contractorId: contractor.id.trim(),
+        contractorName: contractor.companyName,
+        contractorLogo: contractor.logoAsset,
+        contractorGrade: contractor.cidaGrade,
         status: TenderInvitationStatus.invited,
         invitedAt: now,
         addendumVersionAcknowledged: 1,
       );
 
-      final sharedAttNames = draft.attachments
+      final selectedAttachments = activeDraft.attachments
           .where((a) => state.selectedAttachmentIds.contains(a.id))
-          .map((a) => a.name)
           .toList();
+      final sharedAttachments = [
+        ...selectedAttachments,
+        if (descriptionAttachment != null) descriptionAttachment,
+      ];
+      final sharedAttNames = sharedAttachments.map((a) => a.name).toList();
 
       final directTender = ProjectTender(
         id: tenderId,
-        projectId: draft.id,
-        projectTitle: draft.title,
-        projectDistrict: draft.district,
+        projectId: activeDraft.id,
+        projectTitle: activeDraft.title,
+        projectDistrict: activeDraft.district,
         isDirect: true,
         roundReference: 'Direct Quotation Request',
         status: 'INVITATIONS_SENT',
         addendumVersion: 1,
-        targetBudgetDisclosed: draft.targetBudgetDisclosed,
-        sharedAttachmentIds: state.selectedAttachmentIds.toList(),
+        targetBudgetDisclosed: false,
+        sharedAttachmentIds: sharedAttachments.map((a) => a.id).toList(),
         sharedAttachmentNames: sharedAttNames,
         invitations: [singleInvitation],
         createdAt: now,
@@ -403,17 +455,44 @@ class DirectIntakeNotifier extends Notifier<DirectIntakeState> {
       state = state.copyWith(isSubmitting: false);
 
       // Refresh tender tracking provider
-      ref.read(tenderTrackingProvider(draft.id).notifier).refresh();
+      ref.read(tenderTrackingProvider(activeDraft.id).notifier).refresh();
       return result;
     } catch (e) {
       if (!ref.mounted) return null;
       state = state.copyWith(
         isSubmitting: false,
-        errorMessage: 'Failed to send direct quote request: $e',
+        errorMessage: _directRequestErrorMessage(e),
       );
       return null;
     }
   }
+}
+
+String _directRequestErrorMessage(Object error) {
+  String? code;
+  if (error is ApiException) {
+    code = error.problemDetails.code;
+  } else if (error is DioException && error.response?.data is Map) {
+    code = (error.response!.data as Map)['code']?.toString();
+  }
+  switch (code) {
+    case 'duplicate-firm':
+      return 'This contractor has already been invited to the project.';
+    case 'firm-ineligible':
+    case 'not-found':
+      return 'This contractor is no longer available. Choose another contractor.';
+    case 'not-draft':
+      return 'This project is no longer a draft. Select a draft project.';
+    case 'invalid-metadata':
+      return 'Check the project details and try again.';
+    case 'firm-count-rejected':
+      return 'A direct quotation request needs exactly one contractor.';
+  }
+  if (error is StateError) return error.message.toString();
+  return formatBuildZyncErrorMessage(
+    error,
+    fallback: 'Could not send the quotation request. Please try again.',
+  );
 }
 
 final directIntakeProvider =

@@ -22,6 +22,9 @@ abstract final class ApiEndpoints {
   // Owner Projects & Drafts (Dev1)
   static const String ownerProjects = '$apiVersion/owner/projects';
   static String ownerProject(String projectId) => '$apiVersion/owner/projects/$projectId';
+  static String ownerProjectAttachments(String projectId) =>
+      '$apiVersion/owner/projects/$projectId/attachments';
+  static const String presignFileUpload = '$apiVersion/files/presign-upload';
   static String ownerProjectTenders(String projectId) => '$apiVersion/owner/projects/$projectId/tenders';
   static String ownerProjectBids(String projectId, String tenderId) =>
       '$apiVersion/owner/projects/$projectId/tenders/$tenderId/bids-comparison';
@@ -71,6 +74,8 @@ abstract final class ApiEndpoints {
 
   // Active Workspace Endpoints (Owner)
   static String ownerWorkspace(String projectId) => '$apiVersion/owner/projects/$projectId/workspace';
+  static String workspaceOverview(String projectId) => '$apiVersion/owner/projects/$projectId/workspace/overview';
+  static String workspaceProgress(String projectId) => '$apiVersion/owner/projects/$projectId/workspace/progress';
   static String ownerHandover(String projectId) => '$apiVersion/owner/projects/$projectId/handover';
   static String ownerHandoverEvents(String projectId) => '$apiVersion/owner/projects/$projectId/handover/events';
   static String ownerHandoverReturn(String projectId) => '$apiVersion/owner/projects/$projectId/handover/return-rectification';
@@ -87,10 +92,24 @@ abstract final class ApiEndpoints {
       '$apiVersion/owner/projects/$projectId/milestones/$milestoneId/tasks/$taskId/flag-defect';
   static String acceptTask(String projectId, String milestoneId, String taskId) =>
       '$apiVersion/owner/projects/$projectId/milestones/$milestoneId/tasks/$taskId/accept';
+  static String ownerTaskAccept(String projectId, String taskId) =>
+      '$apiVersion/owner/projects/$projectId/tasks/$taskId/accept';
+  static String ownerTaskFlagIssue(String projectId, String taskId) =>
+      '$apiVersion/owner/projects/$projectId/tasks/$taskId/flag-issue';
+  static String ownerMilestoneAcceptQuality(String projectId, String milestoneId) =>
+      '$apiVersion/owner/projects/$projectId/milestones/$milestoneId/accept-quality';
+  static String ownerMilestoneRejectQuality(String projectId, String milestoneId) =>
+      '$apiVersion/owner/projects/$projectId/milestones/$milestoneId/reject-quality';
+  static String ownerTaskRectificationHistory(String projectId, String taskId) =>
+      '$apiVersion/owner/projects/$projectId/tasks/$taskId/rectification-history';
+  static String ownerTaskEvidenceRevisions(String projectId, String taskId) =>
+      '$apiVersion/owner/projects/$projectId/tasks/$taskId/evidence-revisions';
+  static String ownerRevisionNotifications(String projectId) =>
+      '$apiVersion/owner/projects/$projectId/notifications/revisions';
+  static String ownerRevisionNotificationRead(String projectId, String notificationId) =>
+      '$apiVersion/owner/projects/$projectId/notifications/revisions/$notificationId/read';
 
   // Owner Tender Attachments & Option 2 Direct Object Storage (Cloudflare R2)
-  static String ownerProjectAttachments(String projectId) =>
-      '$apiVersion/owner/projects/$projectId/attachments';
   static const String fileStorageStatus = '$apiVersion/files/storage-status';
   static const String presignUpload = '$apiVersion/files/presign-upload';
   static String completeFileUpload(String fileAssetId) =>

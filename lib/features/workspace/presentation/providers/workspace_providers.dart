@@ -17,15 +17,51 @@ import '../../domain/models/rectification_history_entry.dart';
 import '../../domain/models/app_notification_item.dart';
 import '../../domain/models/owner_decision_item.dart';
 import '../../domain/models/project_chat_message.dart';
+import '../../../../core/storage/secure_storage_service.dart';
+import '../../data/repositories/http_workspace_repository.dart';
 import '../../domain/models/project_chat_thread.dart';
 import '../../domain/models/digital_handover_package.dart';
 import '../../domain/repositories/i_workspace_repository.dart';
 
+/// Data source selector for the workspace repository.
+enum WorkspaceDataSource {
+  mock,
+  http,
+}
+
+/// Provider that determines which data source is active for the workspace.
+/// Defaults to [WorkspaceDataSource.mock] for test stability and local offline dev.
+/// Configurable via `--dart-define=WORKSPACE_DATA_SOURCE=http`.
+final workspaceDataSourceProvider = Provider<WorkspaceDataSource>((ref) {
+  const envSource = String.fromEnvironment('WORKSPACE_DATA_SOURCE', defaultValue: 'mock');
+  if (envSource.toLowerCase() == 'http') {
+    return WorkspaceDataSource.http;
+  }
+  return WorkspaceDataSource.mock;
+});
+
+/// Provider for the HTTP-backed workspace repository (Dev2 API integration M4-10).
+final httpWorkspaceRepositoryProvider = Provider<HttpWorkspaceRepository>((ref) {
+  final dio = ref.watch(dioProvider);
+  final storage = ref.watch(secureStorageProvider);
+  return HttpWorkspaceRepository(
+    dio: dio,
+    storageService: storage,
+    fallbackRepository: WorkspaceRepositoryImpl(dio),
+  );
+});
+
 /// Provider for the active workspace repository contract.
-/// Connects to BuildZync live backend endpoints via [WorkspaceRepositoryImpl].
+/// Connects to BuildZync live backend endpoints via [WorkspaceRepositoryImpl] or [HttpWorkspaceRepository].
 /// Overridable in unit and widget tests.
 final workspaceRepositoryProvider = Provider<IWorkspaceRepository>((ref) {
-  return WorkspaceRepositoryImpl(ref.watch(dioProvider));
+  final dataSource = ref.watch(workspaceDataSourceProvider);
+  switch (dataSource) {
+    case WorkspaceDataSource.http:
+      return ref.watch(httpWorkspaceRepositoryProvider);
+    case WorkspaceDataSource.mock:
+      return WorkspaceRepositoryImpl(ref.watch(dioProvider));
+  }
 });
 
 /// FutureProvider that fetches all projects belonging to the authenticated Owner.

@@ -16,7 +16,7 @@ class TenderRepositoryImpl implements ITenderRepository {
     final response = await _dio.post(
       ApiEndpoints.ownerProjectTenders(tender.projectId),
       data: {
-        'mode': tender.isDirect ? 'DirectQuotation' : 'PrivateTender',
+        'mode': tender.isDirect ? 'DirectQuotation' : 'Competitive',
         'contractorOrgIds': orgIds,
         // M2-07 backend contract explicitly prohibits target budget disclosure in tender invitations.
         'discloseBudget': false,

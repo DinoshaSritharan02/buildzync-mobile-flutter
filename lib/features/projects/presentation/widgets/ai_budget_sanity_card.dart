@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/errors/exceptions.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/theme/app_colors.dart';
@@ -61,7 +62,14 @@ class AiBudgetSanityCard extends ConsumerWidget {
           return _buildResultView(context, ref, sanity);
         },
         loading: () => _buildLoadingView(context),
-        error: (err, _) => _buildErrorView(context, ref, err.toString()),
+        error: (err, _) => _buildErrorView(
+          context,
+          ref,
+          formatBuildZyncErrorMessage(
+            err,
+            fallback: 'Budget guidance is temporarily unavailable. Try again shortly.',
+          ),
+        ),
       ),
     );
   }

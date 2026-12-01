@@ -1,0 +1,47 @@
+{
+  "projectId": "proj-active-001",
+  "milestones": [
+    {
+      "milestoneId": "ms-001",
+      "milestoneName": "Substructure & Foundation",
+      "sequence": 1,
+      "reported_progress": 100.0,
+      "accepted_progress": 100.0,
+      "status": "Accepted",
+      "target_amount_minor_units": 300000000,
+      "tasks": [
+        {
+          "task_id": "task-001",
+          "title": "Site Excavation & Shoring",
+          "status": "Accepted",
+          "is_reported_complete": true,
+          "is_accepted": true,
+          "has_defect": false,
+          "version": 1,
+          "published_to_owner": true
+        }
+      ]
+    },
+    {
+      "milestoneId": "ms-002",
+      "milestoneName": "Superstructure & Slab Casting",
+      "sequence": 2,
+      "reported_progress": 65.0,
+      "accepted_progress": 45.0,
+      "status": "InProgress",
+      "target_amount_minor_units": 450000000,
+      "tasks": [
+        {
+          "task_id": "task-002",
+          "title": "Ground Floor Column Casting",
+          "status": "ReportedComplete",
+          "is_reported_complete": true,
+          "is_accepted": false,
+          "has_defect": false,
+          "version": 1,
+          "published_to_owner": true
+        }
+      ]
+    }
+  ]
+}
