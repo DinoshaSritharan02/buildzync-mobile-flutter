@@ -199,21 +199,21 @@ class AppLocalizationsTa extends AppLocalizations {
   String get myProjectsContinueSetupAction => 'அமைப்பைத் தொடரவும்';
 
   @override
-  String get myProjectsDeleteDraftAction => 'Delete';
+  String get myProjectsDeleteDraftAction => 'நீக்கு';
 
   @override
-  String get myProjectsDeleteDraftTitle => 'Delete this draft?';
+  String get myProjectsDeleteDraftTitle => 'இந்த வரைவை நீக்கவா?';
 
   @override
   String get myProjectsDeleteDraftMessage =>
-      'This draft project will be permanently deleted. You can\'t undo this action.';
+      'இந்த வரைவு திட்டம் நிரந்தரமாக நீக்கப்படும். இதை மீட்டெடுக்க முடியாது.';
 
   @override
-  String get myProjectsDeleteDraftSuccess => 'Draft project deleted';
+  String get myProjectsDeleteDraftSuccess => 'வரைவு திட்டம் நீக்கப்பட்டது';
 
   @override
   String get myProjectsDeleteDraftFailed =>
-      'Could not delete this draft. Please try again.';
+      'வரைவை நீக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.';
 
   @override
   String get myProjectsStatusActive => 'செயலில்';

@@ -201,21 +201,21 @@ class AppLocalizationsSi extends AppLocalizations {
   String get myProjectsContinueSetupAction => 'සැකසුම ඉදිරියට';
 
   @override
-  String get myProjectsDeleteDraftAction => 'Delete';
+  String get myProjectsDeleteDraftAction => 'මකන්න';
 
   @override
-  String get myProjectsDeleteDraftTitle => 'Delete this draft?';
+  String get myProjectsDeleteDraftTitle => 'මෙම කෙටුම්පත මකන්නද?';
 
   @override
   String get myProjectsDeleteDraftMessage =>
-      'This draft project will be permanently deleted. You can\'t undo this action.';
+      'මෙම කෙටුම්පත් ව්‍යාපෘතිය ස්ථිරවම මැකේ. එය නැවත ලබා ගත නොහැක.';
 
   @override
-  String get myProjectsDeleteDraftSuccess => 'Draft project deleted';
+  String get myProjectsDeleteDraftSuccess => 'කෙටුම්පත් ව්‍යාපෘතිය මකා ඇත';
 
   @override
   String get myProjectsDeleteDraftFailed =>
-      'Could not delete this draft. Please try again.';
+      'කෙටුම්පත මැකීමට නොහැකි විය. නැවත උත්සාහ කරන්න.';
 
   @override
   String get myProjectsStatusActive => 'සක්‍රීය';
