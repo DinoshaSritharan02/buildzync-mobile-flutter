@@ -115,25 +115,18 @@ void main() {
 
         final apiDio = Dio(BaseOptions(baseUrl: 'https://api.buildzync.test'));
         apiDio.httpClientAdapter = _StubAdapter((options) async {
-          if (options.path.endsWith('/workspace')) {
+          if (options.path.endsWith('/revision-history')) {
             return ResponseBody.fromString(
               jsonEncode({
-                'project': {'id': 'prj_1', 'title': 'Villa'},
-                'documents': [
+                'items': [
                   {
                     'id': 'doc_1',
-                    'projectId': 'prj_1',
-                    'title': 'Structural Drawing',
-                    'category': 'Structural',
-                    'revisions': [
-                      {
-                        'id': 'rev_1',
-                        'revision': 'v1.0',
-                        'fileName': 'slab.pdf',
-                        'uploadedAt': '2026-11-29T00:00:00Z',
-                        'isPublishedToOwner': true,
-                      },
-                    ],
+                    'documentId': 'doc_1',
+                    'revisionNumber': 1,
+                    'versionLabel': 'v1.0',
+                    'publishedAt': '2026-11-29T00:00:00Z',
+                    'isCurrent': true,
+                    'publishedToOwner': true,
                   },
                 ],
               }),

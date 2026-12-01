@@ -887,5 +887,30 @@
   "workspaceActionAcknowledgeHandover": "Acknowledge Handover",
   "@workspaceActionAcknowledgeHandover": {
     "description": "Owner action to acknowledge an eligible published digital handover package"
-  }
+  },
+  "tenderRoundBadgeAwarded": "PROJECT ACTIVE · TENDER AWARDED",
+  "tenderRoundBadgeCancelled": "TENDER CANCELLED",
+  "tenderRoundBadgeClosed": "TENDER CLOSED",
+  "tenderRoundBadgeOpen": "TENDER OPEN",
+  "tenderRoundNoticeAwarded": "Project activated. This tender is closed; the awarded contractor is shown below.",
+  "tenderRoundNoticeCancelled": "This tender was cancelled. Contractors can no longer respond.",
+  "tenderRoundNoticeClosed": "This tender round is closed. Contractors can no longer respond.",
+  "tenderInvitationInvitedShort": "PENDING",
+  "tenderInvitationInvited": "Invited · Pending Response",
+  "tenderInvitationAcceptedShort": "ACCEPTED",
+  "tenderInvitationAccepted": "Accepted · Preparing Quotation",
+  "tenderInvitationSubmittedShort": "SUBMITTED",
+  "tenderInvitationSubmitted": "Quotation Submitted",
+  "tenderInvitationDeclinedShort": "DECLINED",
+  "tenderInvitationDeclined": "Declined",
+  "tenderInvitationCancelledShort": "CANCELLED",
+  "tenderInvitationCancelled": "Cancelled",
+  "tenderInvitationAwardedShort": "AWARDED",
+  "tenderInvitationAwarded": "Awarded · Project Active",
+  "tenderInvitationNotSelectedShort": "NOT SELECTED",
+  "tenderInvitationNotSelected": "Tender closed · Another contractor selected",
+  "tenderInvitationExpiredShort": "EXPIRED",
+  "tenderInvitationExpired": "Invitation expired · Response deadline passed",
+  "tenderInvitationUnknownShort": "UNKNOWN",
+  "tenderInvitationUnknown": "Status unavailable"
 }

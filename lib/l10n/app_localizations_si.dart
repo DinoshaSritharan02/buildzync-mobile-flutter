@@ -680,4 +680,87 @@ class AppLocalizationsSi extends AppLocalizations {
 
   @override
   String get workspaceActionAcknowledgeHandover => 'භාරදීම පිළිගන්න';
+
+  @override
+  String get tenderRoundBadgeAwarded =>
+      'ව්‍යාපෘතිය සක්‍රියයි · ටෙන්ඩරය ප්‍රදානය කර ඇත';
+
+  @override
+  String get tenderRoundBadgeCancelled => 'ටෙන්ඩරය අවලංගු කර ඇත';
+
+  @override
+  String get tenderRoundBadgeClosed => 'ටෙන්ඩරය අවසන්';
+
+  @override
+  String get tenderRoundBadgeOpen => 'ටෙන්ඩරය විවෘතයි';
+
+  @override
+  String get tenderRoundNoticeAwarded =>
+      'ව්‍යාපෘතිය සක්‍රිය කර ඇත. මෙම ටෙන්ඩරය අවසන්; තෝරාගත් කොන්ත්‍රාත්කරු පහතින් පෙන්වා ඇත.';
+
+  @override
+  String get tenderRoundNoticeCancelled =>
+      'මෙම ටෙන්ඩරය අවලංගු කර ඇත. කොන්ත්‍රාත්කරුවන්ට තවදුරටත් පිළිතුරු දිය නොහැක.';
+
+  @override
+  String get tenderRoundNoticeClosed =>
+      'මෙම ටෙන්ඩර් වටය අවසන්. කොන්ත්‍රාත්කරුවන්ට තවදුරටත් පිළිතුරු දිය නොහැක.';
+
+  @override
+  String get tenderInvitationInvitedShort => 'පිළිතුරු අපේක්ෂිතයි';
+
+  @override
+  String get tenderInvitationInvited =>
+      'ආරාධනා කර ඇත · පිළිතුරක් බලාපොරොත්තුවෙන්';
+
+  @override
+  String get tenderInvitationAcceptedShort => 'පිළිගෙන ඇත';
+
+  @override
+  String get tenderInvitationAccepted => 'පිළිගෙන ඇත · මිල ගණන් සකස් කරමින්';
+
+  @override
+  String get tenderInvitationSubmittedShort => 'ඉදිරිපත් කර ඇත';
+
+  @override
+  String get tenderInvitationSubmitted => 'මිල ගණන් ඉදිරිපත් කර ඇත';
+
+  @override
+  String get tenderInvitationDeclinedShort => 'ප්‍රතික්ෂේප කර ඇත';
+
+  @override
+  String get tenderInvitationDeclined => 'ආරාධනය ප්‍රතික්ෂේප කර ඇත';
+
+  @override
+  String get tenderInvitationCancelledShort => 'අවලංගුයි';
+
+  @override
+  String get tenderInvitationCancelled => 'ආරාධනය අවලංගු කර ඇත';
+
+  @override
+  String get tenderInvitationAwardedShort => 'ප්‍රදානය කර ඇත';
+
+  @override
+  String get tenderInvitationAwarded =>
+      'ටෙන්ඩරය ප්‍රදානය කර ඇත · ව්‍යාපෘතිය සක්‍රියයි';
+
+  @override
+  String get tenderInvitationNotSelectedShort => 'තෝරාගෙන නැත';
+
+  @override
+  String get tenderInvitationNotSelected =>
+      'වෙනත් කොන්ත්‍රාත්කරුවෙකු තෝරා ඇත · ටෙන්ඩරය අවසන්';
+
+  @override
+  String get tenderInvitationExpiredShort => 'කල් ඉකුත් වී ඇත';
+
+  @override
+  String get tenderInvitationExpired =>
+      'ආරාධනය කල් ඉකුත් වී ඇත · පිළිතුරු දීමේ කාලය අවසන්';
+
+  @override
+  String get tenderInvitationUnknownShort => 'නොදනී';
+
+  @override
+  String get tenderInvitationUnknown => 'තත්ත්වය ලබාගත නොහැක';
 }

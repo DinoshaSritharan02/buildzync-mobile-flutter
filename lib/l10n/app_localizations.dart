@@ -1272,6 +1272,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Acknowledge Handover'**
   String get workspaceActionAcknowledgeHandover;
+
+  /// No description provided for @tenderRoundBadgeAwarded.
+  ///
+  /// In en, this message translates to:
+  /// **'PROJECT ACTIVE · TENDER AWARDED'**
+  String get tenderRoundBadgeAwarded;
+
+  /// No description provided for @tenderRoundBadgeCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'TENDER CANCELLED'**
+  String get tenderRoundBadgeCancelled;
+
+  /// No description provided for @tenderRoundBadgeClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'TENDER CLOSED'**
+  String get tenderRoundBadgeClosed;
+
+  /// No description provided for @tenderRoundBadgeOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'TENDER OPEN'**
+  String get tenderRoundBadgeOpen;
+
+  /// No description provided for @tenderRoundNoticeAwarded.
+  ///
+  /// In en, this message translates to:
+  /// **'Project activated. This tender is closed; the awarded contractor is shown below.'**
+  String get tenderRoundNoticeAwarded;
+
+  /// No description provided for @tenderRoundNoticeCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'This tender was cancelled. Contractors can no longer respond.'**
+  String get tenderRoundNoticeCancelled;
+
+  /// No description provided for @tenderRoundNoticeClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'This tender round is closed. Contractors can no longer respond.'**
+  String get tenderRoundNoticeClosed;
+
+  /// No description provided for @tenderInvitationInvitedShort.
+  ///
+  /// In en, this message translates to:
+  /// **'PENDING'**
+  String get tenderInvitationInvitedShort;
+
+  /// No description provided for @tenderInvitationInvited.
+  ///
+  /// In en, this message translates to:
+  /// **'Invited · Pending Response'**
+  String get tenderInvitationInvited;
+
+  /// No description provided for @tenderInvitationAcceptedShort.
+  ///
+  /// In en, this message translates to:
+  /// **'ACCEPTED'**
+  String get tenderInvitationAcceptedShort;
+
+  /// No description provided for @tenderInvitationAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted · Preparing Quotation'**
+  String get tenderInvitationAccepted;
+
+  /// No description provided for @tenderInvitationSubmittedShort.
+  ///
+  /// In en, this message translates to:
+  /// **'SUBMITTED'**
+  String get tenderInvitationSubmittedShort;
+
+  /// No description provided for @tenderInvitationSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Quotation Submitted'**
+  String get tenderInvitationSubmitted;
+
+  /// No description provided for @tenderInvitationDeclinedShort.
+  ///
+  /// In en, this message translates to:
+  /// **'DECLINED'**
+  String get tenderInvitationDeclinedShort;
+
+  /// No description provided for @tenderInvitationDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined'**
+  String get tenderInvitationDeclined;
+
+  /// No description provided for @tenderInvitationCancelledShort.
+  ///
+  /// In en, this message translates to:
+  /// **'CANCELLED'**
+  String get tenderInvitationCancelledShort;
+
+  /// No description provided for @tenderInvitationCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get tenderInvitationCancelled;
+
+  /// No description provided for @tenderInvitationAwardedShort.
+  ///
+  /// In en, this message translates to:
+  /// **'AWARDED'**
+  String get tenderInvitationAwardedShort;
+
+  /// No description provided for @tenderInvitationAwarded.
+  ///
+  /// In en, this message translates to:
+  /// **'Awarded · Project Active'**
+  String get tenderInvitationAwarded;
+
+  /// No description provided for @tenderInvitationNotSelectedShort.
+  ///
+  /// In en, this message translates to:
+  /// **'NOT SELECTED'**
+  String get tenderInvitationNotSelectedShort;
+
+  /// No description provided for @tenderInvitationNotSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Tender closed · Another contractor selected'**
+  String get tenderInvitationNotSelected;
+
+  /// No description provided for @tenderInvitationExpiredShort.
+  ///
+  /// In en, this message translates to:
+  /// **'EXPIRED'**
+  String get tenderInvitationExpiredShort;
+
+  /// No description provided for @tenderInvitationExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Invitation expired · Response deadline passed'**
+  String get tenderInvitationExpired;
+
+  /// No description provided for @tenderInvitationUnknownShort.
+  ///
+  /// In en, this message translates to:
+  /// **'UNKNOWN'**
+  String get tenderInvitationUnknownShort;
+
+  /// No description provided for @tenderInvitationUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Status unavailable'**
+  String get tenderInvitationUnknown;
 }
 
 class _AppLocalizationsDelegate

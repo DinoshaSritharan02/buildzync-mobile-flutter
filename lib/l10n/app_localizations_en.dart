@@ -670,4 +670,84 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get workspaceActionAcknowledgeHandover => 'Acknowledge Handover';
+
+  @override
+  String get tenderRoundBadgeAwarded => 'PROJECT ACTIVE · TENDER AWARDED';
+
+  @override
+  String get tenderRoundBadgeCancelled => 'TENDER CANCELLED';
+
+  @override
+  String get tenderRoundBadgeClosed => 'TENDER CLOSED';
+
+  @override
+  String get tenderRoundBadgeOpen => 'TENDER OPEN';
+
+  @override
+  String get tenderRoundNoticeAwarded =>
+      'Project activated. This tender is closed; the awarded contractor is shown below.';
+
+  @override
+  String get tenderRoundNoticeCancelled =>
+      'This tender was cancelled. Contractors can no longer respond.';
+
+  @override
+  String get tenderRoundNoticeClosed =>
+      'This tender round is closed. Contractors can no longer respond.';
+
+  @override
+  String get tenderInvitationInvitedShort => 'PENDING';
+
+  @override
+  String get tenderInvitationInvited => 'Invited · Pending Response';
+
+  @override
+  String get tenderInvitationAcceptedShort => 'ACCEPTED';
+
+  @override
+  String get tenderInvitationAccepted => 'Accepted · Preparing Quotation';
+
+  @override
+  String get tenderInvitationSubmittedShort => 'SUBMITTED';
+
+  @override
+  String get tenderInvitationSubmitted => 'Quotation Submitted';
+
+  @override
+  String get tenderInvitationDeclinedShort => 'DECLINED';
+
+  @override
+  String get tenderInvitationDeclined => 'Declined';
+
+  @override
+  String get tenderInvitationCancelledShort => 'CANCELLED';
+
+  @override
+  String get tenderInvitationCancelled => 'Cancelled';
+
+  @override
+  String get tenderInvitationAwardedShort => 'AWARDED';
+
+  @override
+  String get tenderInvitationAwarded => 'Awarded · Project Active';
+
+  @override
+  String get tenderInvitationNotSelectedShort => 'NOT SELECTED';
+
+  @override
+  String get tenderInvitationNotSelected =>
+      'Tender closed · Another contractor selected';
+
+  @override
+  String get tenderInvitationExpiredShort => 'EXPIRED';
+
+  @override
+  String get tenderInvitationExpired =>
+      'Invitation expired · Response deadline passed';
+
+  @override
+  String get tenderInvitationUnknownShort => 'UNKNOWN';
+
+  @override
+  String get tenderInvitationUnknown => 'Status unavailable';
 }
