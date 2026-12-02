@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +9,7 @@ import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/theme/app_tokens.dart';
 import '../../../../shared/widgets/bz_app_bar.dart';
 import '../../../../shared/widgets/bz_card.dart';
+import '../../../quotations/presentation/providers/quotation_providers.dart';
 import '../../domain/models/project_tender.dart';
 import '../../domain/models/tender_invitation.dart';
 import '../providers/tender_providers.dart';
@@ -14,13 +17,54 @@ import '../providers/tender_providers.dart';
 /// Tender Tracking Screen (OWN-SCR-014).
 /// Real-time multi-firm invitation status tracking, addenda issuance,
 /// and selective invitation cancellation.
-class TenderTrackingScreen extends ConsumerWidget {
+class TenderTrackingScreen extends ConsumerStatefulWidget {
   final String projectId;
 
   const TenderTrackingScreen({
     super.key,
     required this.projectId,
   });
+
+  @override
+  ConsumerState<TenderTrackingScreen> createState() =>
+      _TenderTrackingScreenState();
+}
+
+class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
+    with WidgetsBindingObserver {
+  Timer? _livePollTimer;
+
+  String get projectId => widget.projectId;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    // Live polling every 10 seconds so contractor acceptance & Quotation v1 submissions appear in real time
+    _livePollTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+      _silentRefresh();
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _silentRefresh();
+    }
+  }
+
+  void _silentRefresh() {
+    if (!mounted) return;
+    ref.read(tenderTrackingProvider(projectId).notifier).refresh(silent: true);
+    ref.read(ownerTendersListProvider.notifier).refresh(silent: true);
+  }
+
+  @override
+  void dispose() {
+    _livePollTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
 
   void _showAddendumSheet(BuildContext context, WidgetRef ref, ProjectTender tender) {
     final notesController = TextEditingController();
@@ -205,7 +249,7 @@ class TenderTrackingScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final tenderAsync = ref.watch(tenderTrackingProvider(projectId));
 
     return Scaffold(
@@ -216,8 +260,11 @@ class TenderTrackingScreen extends ConsumerWidget {
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'Refresh Status',
-            onPressed: () =>
-                ref.read(tenderTrackingProvider(projectId).notifier).refresh(),
+            onPressed: () {
+              ref.invalidate(quotationInboxProvider(projectId));
+              ref.read(tenderTrackingProvider(projectId).notifier).refresh();
+              ref.read(ownerTendersListProvider.notifier).refresh(silent: true);
+            },
           ),
         ],
       ),
@@ -703,10 +750,17 @@ class TenderTrackingScreen extends ConsumerWidget {
                 if (inv.status == TenderInvitationStatus.quoteSubmitted)
                   ElevatedButton(
                     onPressed: () {
-                      final quoteId = inv.quotationId ?? 'quote_primebuild_v1';
-                      context.push(
-                        '/project/${tender.projectId}/tenders/quotes/$quoteId',
-                      );
+                      ref.invalidate(quotationInboxProvider(tender.projectId));
+                      final quoteId = inv.quotationId;
+                      if (quoteId != null && quoteId.isNotEmpty) {
+                        context.push(
+                          '/project/${tender.projectId}/tenders/quotes/$quoteId',
+                        );
+                      } else {
+                        context.push(
+                          '/project/${tender.projectId}/tenders/quotes',
+                        );
+                      }
                     },
                     style: ElevatedButton.styleFrom(
                       minimumSize: const Size(120, 36),

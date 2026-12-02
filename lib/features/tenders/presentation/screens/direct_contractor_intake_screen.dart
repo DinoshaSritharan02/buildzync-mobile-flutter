@@ -88,7 +88,7 @@ class _DirectContractorIntakeScreenState
         ),
       );
 
-      // Navigate straight to Tender Tracking (OWN-SCR-014)
+      // Navigate straight to Tender Tracking (OWN-SCR-014) using real server projectId
       context.go(
         RoutePaths.tenderTracking.replaceFirst(':projectId', result.projectId),
       );

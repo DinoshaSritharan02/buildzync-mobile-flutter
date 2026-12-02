@@ -6,6 +6,7 @@ class ProblemDetails {
   final int status;
   final String? detail;
   final String? instance;
+  final String? errorCode;
   final String? traceId;
   final Map<String, List<String>> errors;
 
@@ -16,9 +17,19 @@ class ProblemDetails {
     required this.status,
     this.detail,
     this.instance,
+    this.errorCode,
     this.traceId,
     this.errors = const {},
   });
+
+  bool get isSessionLimitReached {
+    if (errorCode == 'SESSION_ACTIVE_FAMILY_LIMIT_REACHED') {
+      return true;
+    }
+    final combined = '$title ${detail ?? ''}'.toLowerCase();
+    return combined.contains('active family limit reached') ||
+        combined.contains('session limit exceeded');
+  }
 
   factory ProblemDetails.fromJson(Map<String, dynamic> json, {int? fallbackStatusCode}) {
     final rawErrors = json['errors'];
@@ -41,6 +52,7 @@ class ProblemDetails {
       status: (json['status'] as num?)?.toInt() ?? fallbackStatusCode ?? 500,
       detail: json['detail'] as String?,
       instance: json['instance'] as String?,
+      errorCode: json['errorCode'] as String? ?? json['code'] as String?,
       traceId: json['traceId'] as String? ?? json['trace_id'] as String?,
       errors: parsedErrors,
     );

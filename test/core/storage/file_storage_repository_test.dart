@@ -143,6 +143,27 @@ void main() {
               },
             );
           }
+          if (options.path.endsWith('/revision-history')) {
+            return ResponseBody.fromString(
+              jsonEncode({
+                'items': [
+                  {
+                    'id': 'rev_1',
+                    'documentId': 'doc_1',
+                    'revisionNumber': 1,
+                    'versionLabel': 'v1.0',
+                    'publishedAt': '2026-11-29T00:00:00Z',
+                    'publishedToOwner': true,
+                    'isCurrent': true,
+                  },
+                ],
+              }),
+              200,
+              headers: {
+                Headers.contentTypeHeader: ['application/json'],
+              },
+            );
+          }
           if (options.path.endsWith('/download')) {
             return ResponseBody.fromString(
               jsonEncode({

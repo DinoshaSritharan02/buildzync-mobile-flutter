@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -32,11 +34,46 @@ class AgreementReviewScreen extends ConsumerStatefulWidget {
       _AgreementReviewScreenState();
 }
 
-class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen> {
+class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
+    with WidgetsBindingObserver {
+  Timer? _liveSyncTimer;
+
   AgreementDraftParams get _params => AgreementDraftParams(
         projectId: widget.projectId,
         quoteId: widget.quoteId,
       );
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    // Live polling every 8 seconds so Contractor counter-signature activates workspace in real time
+    _liveSyncTimer = Timer.periodic(const Duration(seconds: 8), (_) {
+      _silentSyncIfPending();
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _silentSyncIfPending();
+    }
+  }
+
+  void _silentSyncIfPending() {
+    if (!mounted) return;
+    final current = ref.read(agreementDraftProvider(_params)).value;
+    if (current == null || !current.isAuthoritativelyActive) {
+      ref.read(agreementDraftProvider(_params).notifier).refresh(silent: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _liveSyncTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
 
   void _showConfirmationDialog(
     BuildContext context,
@@ -291,9 +328,12 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen> {
               );
             }
 
-            return SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
-              padding: const EdgeInsets.all(16),
+            return RefreshIndicator(
+              color: AppColors.primary,
+              onRefresh: () => agreementNotifier.refresh(silent: true),
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -370,6 +410,7 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen> {
 
                   const SizedBox(height: 32),
                 ],
+              ),
               ),
             );
           },

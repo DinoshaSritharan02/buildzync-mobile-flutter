@@ -79,6 +79,7 @@ class _RecordingAuthRemoteDataSource extends AuthRemoteDataSource {
     required String state,
     required String clientPlatform,
     required Map<String, dynamic> proof,
+    bool replaceOldestSession = false,
   }) async {
     exchangeCalls++;
     return exchangeResult;

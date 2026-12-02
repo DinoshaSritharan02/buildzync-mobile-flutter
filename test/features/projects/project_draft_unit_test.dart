@@ -12,10 +12,10 @@ void main() {
       expect(draft.id, 'draft_test_123');
       expect(draft.status, 'DRAFT');
       expect(draft.district, 'Colombo');
-      expect(draft.targetBudgetDisclosed, isTrue);
+      expect(draft.targetBudgetDisclosed, isFalse);
       expect(draft.durationMonths, 12);
-      expect(draft.budgetMinorUnits, 1850000000);
-      expect(draft.budgetLkr, 18500000.0);
+      expect(draft.budgetMinorUnits, isNull);
+      expect(draft.budgetLkr, isNull);
       expect(draft.attachments, isEmpty);
     });
 
@@ -42,7 +42,10 @@ void main() {
     test('Step 2 validation enforces positive Budget and valid Duration (3..36)', () {
       var draft = ProjectDraft.createEmpty('draft_fin');
 
-      expect(draft.isValidStep2, isTrue); // Default is 18.5M LKR, 12 mo
+      expect(draft.isValidStep2, isFalse); // Empty draft has no budget yet
+
+      draft = draft.copyWith(budgetMinorUnits: 1850000000);
+      expect(draft.isValidStep2, isTrue); // 18.5M LKR, 12 mo
 
       draft = draft.copyWith(budgetMinorUnits: 0);
       expect(draft.isValidStep2, isFalse);

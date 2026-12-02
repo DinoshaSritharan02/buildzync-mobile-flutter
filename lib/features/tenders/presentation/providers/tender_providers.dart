@@ -6,6 +6,7 @@ import '../../../projects/domain/models/project_draft.dart';
 import '../../../projects/presentation/providers/project_draft_providers.dart';
 import '../../../projects/data/services/project_file_upload_service.dart';
 import '../../../contractors/presentation/providers/contractor_providers.dart';
+import '../../../workspace/presentation/providers/workspace_providers.dart';
 import '../../data/repositories/i_tender_repository.dart';
 import '../../data/repositories/tender_repository_impl.dart';
 import '../../domain/models/project_tender.dart';
@@ -21,6 +22,37 @@ final projectFileUploadServiceProvider = Provider<ProjectFileUploadService>((ref
   return ProjectFileUploadService(ref.watch(dioProvider));
 });
 
+/// Riverpod 3 AsyncNotifier listing all Owner Tenders (both Direct Requests & Competitive Tenders).
+class OwnerTendersNotifier extends AsyncNotifier<List<ProjectTender>> {
+  @override
+  Future<List<ProjectTender>> build() async {
+    final repository = ref.watch(tenderRepositoryProvider);
+    return repository.getTenders();
+  }
+
+  Future<void> refresh({bool silent = false}) async {
+    if (!silent) {
+      state = const AsyncValue.loading();
+    }
+    try {
+      final repository = ref.read(tenderRepositoryProvider);
+      final tenders = await repository.getTenders();
+      if (!ref.mounted) return;
+      state = AsyncValue.data(tenders);
+    } catch (e, st) {
+      if (!ref.mounted) return;
+      if (!silent || !state.hasValue) {
+        state = AsyncValue.error(e, st);
+      }
+    }
+  }
+}
+
+final ownerTendersListProvider =
+    AsyncNotifierProvider<OwnerTendersNotifier, List<ProjectTender>>(
+  OwnerTendersNotifier.new,
+);
+
 /// Riverpod 3 Notifier managing Tender Tracking by projectId.
 class TenderTrackingNotifier
     extends Notifier<AsyncValue<ProjectTender?>> {
@@ -34,7 +66,7 @@ class TenderTrackingNotifier
     return const AsyncValue.loading();
   }
 
-  Future<void> _loadTender() async {
+  Future<void> _loadTender({bool silent = false}) async {
     final repository = ref.read(tenderRepositoryProvider);
     try {
       final tender = await repository.getTenderByProjectId(projectId);
@@ -42,13 +74,17 @@ class TenderTrackingNotifier
       state = AsyncValue.data(tender);
     } catch (e, st) {
       if (!ref.mounted) return;
-      state = AsyncValue.error(e, st);
+      if (!silent || !state.hasValue) {
+        state = AsyncValue.error(e, st);
+      }
     }
   }
 
-  Future<void> refresh() async {
-    state = const AsyncValue.loading();
-    await _loadTender();
+  Future<void> refresh({bool silent = false}) async {
+    if (!silent) {
+      state = const AsyncValue.loading();
+    }
+    await _loadTender(silent: silent);
   }
 
   Future<bool> issueAddendum(String notes) async {
@@ -155,6 +191,7 @@ class TenderComposerState {
     String? errorMessage,
     String? validationWarning,
     bool clearError = false,
+    bool clearWarning = false,
   }) {
     return TenderComposerState(
       selectedContractorIds:
@@ -163,7 +200,9 @@ class TenderComposerState {
           selectedAttachmentIds ?? this.selectedAttachmentIds,
       isSubmitting: isSubmitting ?? this.isSubmitting,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
-      validationWarning: validationWarning ?? this.validationWarning,
+      validationWarning: clearWarning
+          ? null
+          : (validationWarning ?? this.validationWarning),
     );
   }
 }
@@ -179,6 +218,7 @@ class TenderComposerNotifier extends Notifier<TenderComposerState> {
     state = state.copyWith(
       selectedAttachmentIds: allAttIds,
       clearError: true,
+      clearWarning: state.selectedContractorIds.length >= 2,
     );
   }
 
@@ -208,6 +248,7 @@ class TenderComposerNotifier extends Notifier<TenderComposerState> {
     state = state.copyWith(
       selectedContractorIds: updated,
       validationWarning: warning,
+      clearWarning: warning == null,
       clearError: true,
     );
   }
@@ -235,9 +276,18 @@ class TenderComposerNotifier extends Notifier<TenderComposerState> {
     state = state.copyWith(isSubmitting: true, clearError: true);
     final repository = ref.read(tenderRepositoryProvider);
     final contractorRepo = ref.read(contractorRepositoryProvider);
+    final draftRepo = ref.read(projectDraftRepositoryProvider);
 
     try {
-      if (draft.scopeDescription.trim().length < 10) {
+      // Ensure the project draft is persisted on the backend before issuing invitations
+      ProjectDraft persistedDraft = draft;
+      if (draft.id.isEmpty ||
+          draft.id == 'new' ||
+          draft.id.startsWith('draft_')) {
+        persistedDraft = await draftRepo.saveDraft(draft);
+        ref.read(ownerDraftsListProvider.notifier).refresh();
+      }
+      if (persistedDraft.scopeDescription.trim().length < 10) {
         throw StateError('Add at least 10 characters to the tender description.');
       }
       // Persist the written scope description under category 'ScopeDescription'
@@ -247,8 +297,8 @@ class TenderComposerNotifier extends Notifier<TenderComposerState> {
         await ref
             .read(projectFileUploadServiceProvider)
             .uploadDescription(
-              projectId: draft.id,
-              description: draft.scopeDescription,
+              projectId: persistedDraft.id,
+              description: persistedDraft.scopeDescription,
             );
       } catch (_) {
         // Non-blocking fallback
@@ -263,7 +313,7 @@ class TenderComposerNotifier extends Notifier<TenderComposerState> {
           TenderInvitation(
             id: 'inv_${now.millisecondsSinceEpoch}_$cid',
             tenderId: tenderId,
-            projectId: draft.id,
+            projectId: persistedDraft.id,
             contractorId: cid,
             contractorName:
                 contractor?.companyName ?? 'CIDA Registered Contractor',
@@ -277,14 +327,18 @@ class TenderComposerNotifier extends Notifier<TenderComposerState> {
         );
       }
 
-      final sharedAttachments = draft.attachments;
+      final sharedAttachments = persistedDraft.attachments
+          .where((a) =>
+              state.selectedAttachmentIds.isEmpty ||
+              state.selectedAttachmentIds.contains(a.id))
+          .toList();
       final sharedAttNames = sharedAttachments.map((a) => a.name).toList();
 
       final newTender = ProjectTender(
         id: tenderId,
-        projectId: draft.id,
-        projectTitle: draft.title,
-        projectDistrict: draft.district,
+        projectId: persistedDraft.id,
+        projectTitle: persistedDraft.title,
+        projectDistrict: persistedDraft.district,
         isDirect: false,
         roundReference: 'Round 1 — Private Competitive Tender',
         status: 'INVITATIONS_SENT',
@@ -301,8 +355,11 @@ class TenderComposerNotifier extends Notifier<TenderComposerState> {
       if (!ref.mounted) return result;
       state = state.copyWith(isSubmitting: false);
 
-      // Refresh tender tracking provider
-      ref.read(tenderTrackingProvider(draft.id).notifier).refresh();
+      // Refresh tender tracking & My Projects lists immediately
+      ref.read(tenderTrackingProvider(result.projectId).notifier).refresh();
+      ref.read(ownerTendersListProvider.notifier).refresh(silent: true);
+      ref.read(ownerDraftsListProvider.notifier).refresh();
+      ref.invalidate(ownerProjectsProvider);
       return result;
     } catch (e) {
       if (!ref.mounted) return null;
@@ -391,6 +448,7 @@ class DirectIntakeNotifier extends Notifier<DirectIntakeState> {
     state = state.copyWith(isSubmitting: true, clearError: true);
     final repository = ref.read(tenderRepositoryProvider);
     final contractorRepo = ref.read(contractorRepositoryProvider);
+    final draftRepo = ref.read(projectDraftRepositoryProvider);
 
     try {
       // 1. Ensure project draft exists on the backend server before issuing invitations
@@ -399,8 +457,8 @@ class DirectIntakeNotifier extends Notifier<DirectIntakeState> {
           activeDraft.id == 'new' ||
           activeDraft.id.startsWith('draft_');
       if (isUnsaved) {
-        final draftRepo = ref.read(projectDraftRepositoryProvider);
         activeDraft = await draftRepo.saveDraft(activeDraft);
+        ref.read(ownerDraftsListProvider.notifier).refresh();
       }
 
       if (activeDraft.id.isEmpty || activeDraft.id == 'new' ||
@@ -473,8 +531,11 @@ class DirectIntakeNotifier extends Notifier<DirectIntakeState> {
       if (!ref.mounted) return result;
       state = state.copyWith(isSubmitting: false);
 
-      // Refresh tender tracking provider
-      ref.read(tenderTrackingProvider(activeDraft.id).notifier).refresh();
+      // Refresh tender tracking & My Projects lists immediately
+      ref.read(tenderTrackingProvider(result.projectId).notifier).refresh();
+      ref.read(ownerTendersListProvider.notifier).refresh(silent: true);
+      ref.read(ownerDraftsListProvider.notifier).refresh();
+      ref.invalidate(ownerProjectsProvider);
       return result;
     } catch (e) {
       if (!ref.mounted) return null;
