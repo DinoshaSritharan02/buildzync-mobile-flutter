@@ -182,7 +182,8 @@ class AgreementDraft {
             json['status'] as String? ??
             'draft')
         .toLowerCase();
-    final isActivated = json['isProjectActivated'] == true;
+    final isActivated =
+        json['isActivated'] == true || json['isProjectActivated'] == true;
     final contractorName =
         json['contractorName'] as String? ?? 'Verified Contractor';
 

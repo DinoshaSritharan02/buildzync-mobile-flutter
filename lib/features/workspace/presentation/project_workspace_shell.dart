@@ -42,17 +42,39 @@ class ProjectWorkspaceShell extends ConsumerStatefulWidget {
 }
 
 class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final TabController _tabController;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _tabController = TabController(
       length: 5,
       vsync: this,
       initialIndex: widget.initialTabIndex.clamp(0, 4),
     );
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _refreshWorkspace();
+    }
+  }
+
+  void _refreshWorkspace() {
+    final pid = widget.projectId;
+    ref.invalidate(workspaceProjectProvider(pid));
+    ref.invalidate(workspaceMilestonesProvider(pid));
+    ref.invalidate(workspaceNoticesProvider(pid));
+    ref.invalidate(workspaceFinanceSummaryProvider(pid));
+    ref.invalidate(workspaceClaimsProvider(pid));
+    ref.invalidate(workspacePaymentHistoryProvider(pid));
+    ref.invalidate(workspaceVariationsProvider(pid));
+    ref.invalidate(workspaceDecisionsProvider(pid));
+    ref.invalidate(workspaceHandoverProvider(pid));
+    ref.invalidate(workspaceHandoverHistoryProvider(pid));
   }
 
   @override
@@ -67,6 +89,7 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _tabController.dispose();
     super.dispose();
   }
@@ -152,6 +175,11 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
             ],
           ),
           actions: [
+            IconButton(
+              icon: const Icon(Icons.refresh_rounded),
+              tooltip: 'Sync latest updates',
+              onPressed: _refreshWorkspace,
+            ),
             IconButton(
               icon: const Icon(Icons.notifications_outlined),
               tooltip:

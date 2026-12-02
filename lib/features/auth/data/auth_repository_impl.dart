@@ -29,7 +29,10 @@ class AuthRepositoryImpl implements AuthRepository {
   }) : _googleSignInAdapter = googleSignInAdapter;
 
   @override
-  Future<AuthState> initiateGoogleAuth({String? returnRoute}) async {
+  Future<AuthState> initiateGoogleAuth({
+    String? returnRoute,
+    bool replaceOldestSession = false,
+  }) async {
     final adapter = _googleSignInAdapter;
     if (adapter == null) {
       // Fail closed in direct/test instantiations without an approved Google provider adapter.
@@ -89,6 +92,7 @@ class AuthRepositoryImpl implements AuthRepository {
         state: state,
         clientPlatform: 'FlutterOwner',
         proof: {'idToken': credential.idToken},
+        replaceOldestSession: replaceOldestSession,
       );
 
       final outcome = (exchange['outcome'] as String?)?.trim() ?? '';
@@ -170,11 +174,16 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<AuthState> signInWithEmail(String email, String password) async {
+  Future<AuthState> signInWithEmail(
+    String email,
+    String password, {
+    bool replaceOldestSession = false,
+  }) async {
     try {
       final result = await _remoteDataSource.signInWithCredentials(
         email: email,
         password: password,
+        replaceOldestSession: replaceOldestSession,
       );
 
       if (result['requiresOtp'] == true) {

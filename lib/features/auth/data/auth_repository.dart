@@ -8,10 +8,17 @@ abstract interface class AuthRepository {
   /// If existing user, resolves to [AuthAuthenticated].
   /// If new user, resolves to [AuthOnboardingRequired] with ticket.
   /// If cancelled or network failure, resolves to [AuthError].
-  Future<AuthState> initiateGoogleAuth({String? returnRoute});
+  Future<AuthState> initiateGoogleAuth({
+    String? returnRoute,
+    bool replaceOldestSession = false,
+  });
 
   /// Signs in using existing email & password credentials.
-  Future<AuthState> signInWithEmail(String email, String password);
+  Future<AuthState> signInWithEmail(
+    String email,
+    String password, {
+    bool replaceOldestSession = false,
+  });
 
   /// Registers a new Project Owner account with email & password and sends a 6-digit OTP.
   Future<AuthState> registerOwnerWithEmail({

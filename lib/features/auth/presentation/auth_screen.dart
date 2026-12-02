@@ -50,6 +50,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   bool _recoveryCodeSent = false;
   bool _actionBusy = false;
   bool _obscurePassword = true;
+  String _lastSignInMethod = 'email';
 
   @override
   void initState() {
@@ -89,12 +90,13 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     return null;
   }
 
-  void _onSignInWithEmail() {
+  void _onSignInWithEmail({bool replaceOldestSession = false}) {
     FocusScope.of(context).unfocus();
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() {
       _localError = null;
       _infoMessage = null;
+      _lastSignInMethod = 'email';
     });
     if (_currentMode == 'register') {
       ref
@@ -114,6 +116,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         .signInWithEmail(
           _emailController.text.trim(),
           _passwordController.text,
+          replaceOldestSession: replaceOldestSession,
         );
   }
 
@@ -220,7 +223,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     }
   }
 
-  void _onSignInWithGoogle() {
+  void _onSignInWithGoogle({bool replaceOldestSession = false}) {
+    _lastSignInMethod = 'google';
     String? intendedRoute;
     try {
       intendedRoute = GoRouterState.of(context)
@@ -229,9 +233,18 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     } catch (_) {
       // Safe fallback when not mounted under GoRouter (e.g. isolated widget tests)
     }
-    ref
-        .read(authNotifierProvider.notifier)
-        .signInWithGoogle(returnRoute: intendedRoute);
+    ref.read(authNotifierProvider.notifier).signInWithGoogle(
+          returnRoute: intendedRoute,
+          replaceOldestSession: replaceOldestSession,
+        );
+  }
+
+  void _onReplaceOldestSessionAndSignIn() {
+    if (_lastSignInMethod == 'google') {
+      _onSignInWithGoogle(replaceOldestSession: true);
+    } else {
+      _onSignInWithEmail(replaceOldestSession: true);
+    }
   }
 
   @override
@@ -1086,6 +1099,30 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                                       .fontSizeCaption,
                                                 ),
                                               ),
+                                            if (authState.error.isSessionLimitReached && isLogin) ...[
+                                              const SizedBox(height: 10),
+                                              ElevatedButton(
+                                                key: const Key('btn_replace_oldest_session'),
+                                                onPressed: isLoading
+                                                    ? null
+                                                    : _onReplaceOldestSessionAndSignIn,
+                                                style: ElevatedButton.styleFrom(
+                                                  backgroundColor: AppColors.navy,
+                                                  foregroundColor: Colors.white,
+                                                  padding: const EdgeInsets.symmetric(
+                                                    horizontal: 12,
+                                                    vertical: 8,
+                                                  ),
+                                                  textStyle: const TextStyle(
+                                                    fontSize: 12,
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                                ),
+                                                child: const Text(
+                                                  'Sign out oldest device & sign in',
+                                                ),
+                                              ),
+                                            ],
                                           ],
                                         ),
                                       ),

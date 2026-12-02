@@ -802,19 +802,29 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
   @override
   Future<List<ProjectChatMessage>> getChatMessages(String projectId, String threadId, {int limit = 50, String? beforeMessageId}) async {
     final snapshot = await _fetchWorkspaceSnapshot(projectId);
+    final ownerUserId = (snapshot['project'] as Map?)?['ownerUserId']?.toString();
     final msgs = (snapshot['chatMessages'] as List? ?? const []).whereType<Map<String, dynamic>>();
-    return msgs
-        .map((m) => ProjectChatMessage(
-              id: m['id']?.toString() ?? '',
-              threadId: m['threadId']?.toString() ?? threadId,
-              projectId: projectId,
-              senderId: m['senderUserId']?.toString() ?? '',
-              senderName: m['senderUserId']?.toString().contains('own') == true ? 'You' : 'Contractor PM',
-              senderRole: m['senderUserId']?.toString().contains('own') == true ? ChatSenderRole.owner : ChatSenderRole.contractorPm,
-              text: m['bodyText']?.toString() ?? '',
-              createdAt: DateTime.tryParse(m['sentAt']?.toString() ?? '') ?? DateTime.now(),
-            ))
-        .toList();
+    return msgs.map((m) {
+      final senderId = m['senderUserId']?.toString() ?? '';
+      final roleRaw = (m['senderRole']?.toString() ?? '').toLowerCase();
+      final isOwner = roleRaw == 'owner' ||
+          roleRaw == 'projectowner' ||
+          (ownerUserId != null && ownerUserId.isNotEmpty && senderId == ownerUserId) ||
+          (roleRaw.isEmpty && ownerUserId == null && senderId.contains('own'));
+      final senderName = (m['senderName']?.toString().trim().isNotEmpty ?? false)
+          ? m['senderName'].toString().trim()
+          : (isOwner ? 'You' : 'Contractor PM');
+      return ProjectChatMessage(
+        id: m['id']?.toString() ?? '',
+        threadId: m['threadId']?.toString() ?? threadId,
+        projectId: projectId,
+        senderId: senderId,
+        senderName: isOwner ? 'You' : senderName,
+        senderRole: isOwner ? ChatSenderRole.owner : ChatSenderRole.contractorPm,
+        text: m['bodyText']?.toString() ?? '',
+        createdAt: DateTime.tryParse(m['sentAt']?.toString() ?? '') ?? DateTime.now(),
+      );
+    }).toList();
   }
 
   @override
@@ -1082,7 +1092,7 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
       siteLocation: p['siteLocation']?.toString() ?? p['district']?.toString() ?? 'Sri Lanka',
       contractorName: p['contractorName']?.toString() ?? 'Verified Contractor',
       contractorGrade: p['contractorGrade']?.toString() ?? 'Verified',
-      status: (p['status']?.toString() ?? 'ACTIVE').toUpperCase(),
+      status: (p['status']?.toString() ?? 'ACTIVE').trim().toUpperCase(),
       isDirect: p['isDirect'] == true ||
           p['kind']?.toString() == 'DirectQuotation' ||
           p['status']?.toString().toUpperCase() == 'DIRECT_REQUEST',
@@ -1135,13 +1145,13 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
   }
 
   ProjectClaim _mapClaim(Map<String, dynamic> c) {
-    final statusStr = c['status']?.toString() ?? 'Submitted';
+    final statusStr = (c['status']?.toString() ?? 'Submitted').trim().toLowerCase();
     final status = switch (statusStr) {
-      'Approved' => ClaimStatus.approved,
-      'Paid' => ClaimStatus.paidAcknowledged,
-      'PaidSent' => ClaimStatus.paidSent,
-      'ClarificationRequested' => ClaimStatus.clarificationRequested,
-      'Rejected' => ClaimStatus.rejected,
+      'approved' => ClaimStatus.approved,
+      'paid' || 'paidacknowledged' || 'reconciled' => ClaimStatus.paidAcknowledged,
+      'paidsent' || 'paymentsent' || 'partiallypaid' => ClaimStatus.paidSent,
+      'clarificationrequested' || 'disputed' => ClaimStatus.clarificationRequested,
+      'rejected' => ClaimStatus.rejected,
       _ => ClaimStatus.submitted,
     };
     return ProjectClaim(

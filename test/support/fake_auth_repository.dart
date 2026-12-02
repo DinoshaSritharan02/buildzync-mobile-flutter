@@ -28,7 +28,10 @@ class FakeAuthRepository implements AuthRepository {
   });
 
   @override
-  Future<AuthState> initiateGoogleAuth({String? returnRoute}) async {
+  Future<AuthState> initiateGoogleAuth({
+    String? returnRoute,
+    bool replaceOldestSession = false,
+  }) async {
     if (pendingAuthCompleter != null) {
       return pendingAuthCompleter!.future;
     }
@@ -85,7 +88,11 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<AuthState> signInWithEmail(String email, String password) async {
+  Future<AuthState> signInWithEmail(
+    String email,
+    String password, {
+    bool replaceOldestSession = false,
+  }) async {
     await Future<void>.value();
 
     if (simulateInvalidCredentials) {
