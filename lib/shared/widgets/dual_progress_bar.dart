@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../theme/app_tokens.dart';
 
 /// Dual Progress Bar component displaying:
@@ -32,8 +33,10 @@ class DualProgressBar extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (showLabels) ...[
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            spacing: AppTokens.space12,
+            runSpacing: AppTokens.space6,
+            alignment: WrapAlignment.spaceBetween,
             children: [
               _buildProgressLabel(
                 title: 'Reported',
@@ -60,16 +63,12 @@ class DualProgressBar extends StatelessWidget {
                 // Reported Progress Bar (Light Blue)
                 FractionallySizedBox(
                   widthFactor: clampedReported,
-                  child: Container(
-                    color: AppTokens.infoBlue,
-                  ),
+                  child: Container(color: AppTokens.infoBlue),
                 ),
                 // Accepted Progress Bar (Emerald Green overlay)
                 FractionallySizedBox(
                   widthFactor: clampedAccepted,
-                  child: Container(
-                    color: AppTokens.emerald,
-                  ),
+                  child: Container(color: AppTokens.emerald),
                 ),
               ],
             ),

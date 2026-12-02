@@ -6,8 +6,11 @@ import '../../support/fake_project_draft_repository.dart';
 import 'package:buildzync_mobile_flutter/features/contractors/presentation/providers/contractor_providers.dart';
 import 'package:buildzync_mobile_flutter/features/projects/presentation/providers/project_draft_providers.dart';
 import 'package:buildzync_mobile_flutter/features/tenders/presentation/providers/tender_providers.dart';
+import 'package:buildzync_mobile_flutter/features/tenders/domain/models/project_tender.dart';
+import 'package:buildzync_mobile_flutter/features/tenders/data/repositories/i_tender_repository.dart';
 import 'package:buildzync_mobile_flutter/features/tenders/presentation/screens/tender_composer_screen.dart';
 import 'package:buildzync_mobile_flutter/features/tenders/presentation/screens/tender_tracking_screen.dart';
+import 'package:buildzync_mobile_flutter/l10n/app_localizations.dart';
 import 'package:buildzync_mobile_flutter/shared/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,17 +19,24 @@ import 'package:flutter_test/flutter_test.dart';
 Widget _buildTestableWidget({
   required Widget child,
   Size size = const Size(393, 2400),
+  ITenderRepository? tenderRepository,
+  Locale locale = const Locale('en'),
 }) {
   return ProviderScope(
     overrides: [
       contractorRepositoryProvider.overrideWith((_) => FakeContractorRepository()),
         aiMatchmakerServiceProvider.overrideWith((_) => FakeAiMatchmakerService()),
-      tenderRepositoryProvider.overrideWith((_) => FakeTenderRepository(seedInitialData: true)),
+      tenderRepositoryProvider.overrideWith(
+        (_) => tenderRepository ?? FakeTenderRepository(seedInitialData: true),
+      ),
       projectDraftRepositoryProvider.overrideWith((_) => FakeProjectDraftRepository(seedInitialData: true)),
         aiPreAwardServiceProvider.overrideWith((_) => FakeAiPreAwardService()),
     ],
     child: MaterialApp(
       theme: AppTheme.light,
+      locale: locale,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
       home: MediaQuery(
         data: MediaQueryData(size: size),
         child: child,
@@ -117,6 +127,101 @@ void main() {
   });
 
   group('TenderTrackingScreen Widget Tests (OWN-SCR-014 / M2-07)', () {
+    testWidgets('Shows awarded round as closed and prevents further addenda',
+        (tester) async {
+      tester.view.physicalSize = const Size(393, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final now = DateTime.now();
+      final tender = ProjectTender.fromJson({
+        'id': 'tender_awarded',
+        'projectId': 'project_awarded',
+        'projectTitle': 'Awarded Project',
+        'projectDistrict': 'Colombo',
+        'status': 'Awarded',
+        'roundReference': 'Round 1',
+        'createdAt': now.toIso8601String(),
+        'updatedAt': now.toIso8601String(),
+        'invitations': [
+          {
+            'id': 'inv_winner',
+            'tenderId': 'tender_awarded',
+            'projectId': 'project_awarded',
+            'contractorName': 'Winning Contractor',
+            'status': 'Awarded',
+            'quotationId': 'quote_winner',
+            'quotedAmountMinorUnits': 1250000,
+          },
+          {
+            'id': 'inv_loser',
+            'tenderId': 'tender_awarded',
+            'projectId': 'project_awarded',
+            'contractorName': 'Other Contractor',
+            'status': 'NotSelected',
+          },
+          {
+            'id': 'inv_expired',
+            'tenderId': 'tender_awarded',
+            'projectId': 'project_awarded',
+            'contractorName': 'Expired Contractor',
+            'status': 'Expired',
+          },
+        ],
+      });
+
+      await tester.pumpWidget(
+        _buildTestableWidget(
+          child: const TenderTrackingScreen(projectId: 'project_awarded'),
+          tenderRepository: FakeTenderRepository(
+            seedInitialData: false,
+            initialTenders: [tender],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('PROJECT ACTIVE · TENDER AWARDED'), findsOneWidget);
+      expect(find.text('AWARDED'), findsOneWidget);
+      expect(find.text('NOT SELECTED'), findsOneWidget);
+      expect(find.text('EXPIRED'), findsOneWidget);
+      expect(find.text('Invitation expired · Response deadline passed'), findsOneWidget);
+      expect(find.textContaining('Project activated. This tender is closed'), findsOneWidget);
+      expect(find.text('Issue Scope Addendum'), findsNothing);
+      expect(find.text('Cancel Invitation'), findsNothing);
+      expect(find.text('Inspect Quotation'), findsOneWidget);
+
+      final locales = <(Locale, String, String)>[
+        (
+          const Locale('ta'),
+          'திட்டம் செயலில் · டெண்டர் வழங்கப்பட்டது',
+          'திட்டம் செயலில் உள்ளது. இந்த டெண்டர் முடிந்தது; தேர்ந்தெடுக்கப்பட்ட ஒப்பந்ததாரர் கீழே காட்டப்பட்டுள்ளார்.',
+        ),
+        (
+          const Locale('si'),
+          'ව්‍යාපෘතිය සක්‍රියයි · ටෙන්ඩරය ප්‍රදානය කර ඇත',
+          'ව්‍යාපෘතිය සක්‍රිය කර ඇත. මෙම ටෙන්ඩරය අවසන්; තෝරාගත් කොන්ත්‍රාත්කරු පහතින් පෙන්වා ඇත.',
+        ),
+      ];
+      for (final (locale, expectedBadge, expectedNotice) in locales) {
+        await tester.pumpWidget(
+          _buildTestableWidget(
+            locale: locale,
+            child: const TenderTrackingScreen(projectId: 'project_awarded'),
+            tenderRepository: FakeTenderRepository(
+              seedInitialData: false,
+              initialTenders: [tender],
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(expectedBadge), findsOneWidget);
+        expect(find.text(expectedNotice), findsOneWidget);
+        expect(find.text('AWARDED'), findsNothing);
+      }
+    });
+
     testWidgets('Renders top summary, distinct invitation states and quotes badge',
         (tester) async {
       tester.view.physicalSize = const Size(393, 2400);

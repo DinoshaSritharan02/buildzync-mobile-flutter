@@ -105,12 +105,10 @@ void main() {
           scrollable: find.byType(Scrollable).first);
       expect(find.text('Tender description *'), findsOneWidget);
       expect(find.text('Voice / Language'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('Review & Customize Project Brief'), 250,
-          scrollable: find.byType(Scrollable).first);
-      expect(find.text('Review & Customize Project Brief'), findsOneWidget);
+      expect(find.text('Review & Customize Project Brief'), findsNothing);
     });
 
-    testWidgets('Expanding inline brief editor reveals AI scope and budget tools',
+    testWidgets('Selected draft pre-fills editable quotation description',
         (tester) async {
       await tester.pumpWidget(
         _buildTestableWidget(
@@ -121,17 +119,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Expand inline editor
-      await tester.scrollUntilVisible(find.text('Review & Customize Project Brief'), 250,
-          scrollable: find.byType(Scrollable).first);
-      await tester.tap(find.text('Review & Customize Project Brief'));
-      await tester.pumpAndSettle();
-
-      // Description input and project fields should be visible.
-      expect(find.text('Project Title *'), findsOneWidget);
-      expect(find.text('Owner Target Budget (LKR) *'), findsOneWidget);
-      expect(
-          find.text('Disclose Target Budget to Contractor'), findsOneWidget);
+      final description = tester.widget<TextFormField>(find.byType(TextFormField));
+      expect(description.controller!.text, contains('Complete construction'));
+      expect(find.text('Owner Target Budget (LKR) *'), findsNothing);
     });
 
     testWidgets('Tapping Request Direct Quotation dispatches single-recipient RFQ',

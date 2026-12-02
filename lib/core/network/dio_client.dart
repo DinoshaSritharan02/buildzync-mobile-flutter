@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../constants/api_endpoints.dart';
 import '../storage/secure_storage_service.dart';
@@ -9,12 +10,15 @@ import 'error_interceptor.dart';
 const String _configuredApiBaseUrl = String.fromEnvironment('API_BASE_URL');
 
 /// Base URL provider for BuildZync API.
-/// Defaults directly to the local dev backend in debug builds (`10.0.2.2:5090`
-/// on Android, `localhost:5090` elsewhere) and `https://api.buildzync.com`
-/// in release builds unless `--dart-define=API_BASE_URL=...` is passed.
+/// Use `--dart-define=API_BASE_URL=...` to point a device at a reachable API.
+/// Android emulators reach the host machine through 10.0.2.2; other platforms
+/// use localhost for local development.
 final apiBaseUrlProvider = Provider<String>((ref) {
   if (_configuredApiBaseUrl.trim().isNotEmpty) {
     return _configuredApiBaseUrl.trim();
+  }
+  if (kDebugMode && defaultTargetPlatform == TargetPlatform.android) {
+    return 'http://10.0.2.2:5090';
   }
   return ApiEndpoints.defaultBaseUrl;
 });

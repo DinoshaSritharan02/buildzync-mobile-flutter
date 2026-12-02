@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('ProjectDraft Domain Unit Tests (M2-06 / API v2.4)', () {
-    test('createEmpty initializes valid defaults with DRAFT status', () {
+    test('createEmpty initializes an unbudgeted DRAFT with neutral defaults', () {
       final draft = ProjectDraft.createEmpty('draft_test_123');
 
       expect(draft.id, 'draft_test_123');
@@ -42,7 +42,7 @@ void main() {
     test('Step 2 validation enforces positive Budget and valid Duration (3..36)', () {
       var draft = ProjectDraft.createEmpty('draft_fin');
 
-      expect(draft.isValidStep2, isFalse); // Empty draft has no budget yet
+      expect(draft.isValidStep2, isFalse); // Owner must enter a budget before proceeding.
 
       draft = draft.copyWith(budgetMinorUnits: 1850000000);
       expect(draft.isValidStep2, isTrue); // 18.5M LKR, 12 mo

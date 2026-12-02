@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:buildzync_mobile_flutter/core/constants/api_endpoints.dart';
@@ -16,12 +17,22 @@ void main() {
       addTearDown(container.dispose);
       final dio = container.read(dioProvider);
 
-      final expectedBaseUrl = ApiEndpoints.defaultBaseUrl;
+      final expectedBaseUrl = container.read(apiBaseUrlProvider);
       expect(dio.options.baseUrl, expectedBaseUrl);
       expect(dio.options.connectTimeout, const Duration(seconds: 15));
       expect(dio.options.headers['Accept'], 'application/json');
       expect(dio.options.headers['Content-Type'], 'application/json');
       expect(dio.interceptors.any((i) => i is ErrorInterceptor), isTrue);
+    });
+
+    test('Android debug builds target the host machine local API', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      expect(container.read(apiBaseUrlProvider), 'http://10.0.2.2:5090');
     });
 
     test('dioProvider honors explicit API base URL override', () {

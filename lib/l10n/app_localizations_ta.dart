@@ -199,6 +199,23 @@ class AppLocalizationsTa extends AppLocalizations {
   String get myProjectsContinueSetupAction => 'அமைப்பைத் தொடரவும்';
 
   @override
+  String get myProjectsDeleteDraftAction => 'நீக்கு';
+
+  @override
+  String get myProjectsDeleteDraftTitle => 'இந்த வரைவை நீக்கவா?';
+
+  @override
+  String get myProjectsDeleteDraftMessage =>
+      'இந்த வரைவு திட்டம் நிரந்தரமாக நீக்கப்படும். இதை மீட்டெடுக்க முடியாது.';
+
+  @override
+  String get myProjectsDeleteDraftSuccess => 'வரைவு திட்டம் நீக்கப்பட்டது';
+
+  @override
+  String get myProjectsDeleteDraftFailed =>
+      'வரைவை நீக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.';
+
+  @override
   String get myProjectsStatusActive => 'செயலில்';
 
   @override
@@ -503,8 +520,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get projectEditBudgetAction => 'பட்ஜெட்டைத் திருத்து';
 
   @override
-  String get projectSourcingGateHeading =>
-      'ஒப்பந்ததாரர் தேர்வு நுழைவாயில் (M2-07)';
+  String get projectSourcingGateHeading => 'ஒப்பந்ததாரர் தேர்வு';
 
   @override
   String get projectSourcingGateDescription =>
@@ -519,7 +535,7 @@ class AppLocalizationsTa extends AppLocalizations {
       'சேமித்து எனது திட்டங்களுக்கு வெளியேறு';
 
   @override
-  String get projectAiScopeModalTitle => 'AI பணி விவர உதவியாளர் (AI 02)';
+  String get projectAiScopeModalTitle => 'AI பணி விவர உதவியாளர்';
 
   @override
   String get projectAiScopeModalSubtitle =>
@@ -553,8 +569,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get projectAiScopeApplyAction => 'திட்டப் பணி விவரத்தில் சேர்க்கவும்';
 
   @override
-  String get projectAiBudgetSanityTitle =>
-      'AI பட்ஜெட் நம்பகத்தன்மை சரிபார்ப்பு (AI 03)';
+  String get projectAiBudgetSanityTitle => 'AI பட்ஜெட் சரிபார்ப்பு';
 
   @override
   String projectAiBudgetSanityDescription(String district, String sqFt) {
@@ -687,4 +702,88 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get workspaceActionAcknowledgeHandover => 'ஒப்படைப்பை உறுதிப்படுத்து';
+
+  @override
+  String get tenderRoundBadgeAwarded =>
+      'திட்டம் செயலில் · டெண்டர் வழங்கப்பட்டது';
+
+  @override
+  String get tenderRoundBadgeCancelled => 'டெண்டர் ரத்து செய்யப்பட்டது';
+
+  @override
+  String get tenderRoundBadgeClosed => 'டெண்டர் முடிந்தது';
+
+  @override
+  String get tenderRoundBadgeOpen => 'டெண்டர் திறந்துள்ளது';
+
+  @override
+  String get tenderRoundNoticeAwarded =>
+      'திட்டம் செயலில் உள்ளது. இந்த டெண்டர் முடிந்தது; தேர்ந்தெடுக்கப்பட்ட ஒப்பந்ததாரர் கீழே காட்டப்பட்டுள்ளார்.';
+
+  @override
+  String get tenderRoundNoticeCancelled =>
+      'இந்த டெண்டர் ரத்து செய்யப்பட்டது. ஒப்பந்ததாரர்கள் இனி பதிலளிக்க முடியாது.';
+
+  @override
+  String get tenderRoundNoticeClosed =>
+      'இந்த டெண்டர் சுற்று முடிந்தது. ஒப்பந்ததாரர்கள் இனி பதிலளிக்க முடியாது.';
+
+  @override
+  String get tenderInvitationInvitedShort => 'நிலுவை';
+
+  @override
+  String get tenderInvitationInvited =>
+      'அழைப்பு அனுப்பப்பட்டது · பதிலுக்காக காத்திருக்கிறது';
+
+  @override
+  String get tenderInvitationAcceptedShort => 'ஏற்றது';
+
+  @override
+  String get tenderInvitationAccepted =>
+      'ஏற்றுக்கொள்ளப்பட்டது · விலைப்புள்ளி தயாராகிறது';
+
+  @override
+  String get tenderInvitationSubmittedShort => 'சமர்ப்பித்தது';
+
+  @override
+  String get tenderInvitationSubmitted => 'விலைப்புள்ளி சமர்ப்பிக்கப்பட்டது';
+
+  @override
+  String get tenderInvitationDeclinedShort => 'நிராகரிப்பு';
+
+  @override
+  String get tenderInvitationDeclined => 'அழைப்பு நிராகரிக்கப்பட்டது';
+
+  @override
+  String get tenderInvitationCancelledShort => 'ரத்து';
+
+  @override
+  String get tenderInvitationCancelled => 'அழைப்பு ரத்து செய்யப்பட்டது';
+
+  @override
+  String get tenderInvitationAwardedShort => 'வழங்கப்பட்டது';
+
+  @override
+  String get tenderInvitationAwarded =>
+      'டெண்டர் வழங்கப்பட்டது · திட்டம் செயலில் உள்ளது';
+
+  @override
+  String get tenderInvitationNotSelectedShort => 'தேர்வாகவில்லை';
+
+  @override
+  String get tenderInvitationNotSelected =>
+      'வேறு ஒப்பந்ததாரர் தேர்ந்தெடுக்கப்பட்டார் · டெண்டர் முடிந்தது';
+
+  @override
+  String get tenderInvitationExpiredShort => 'காலாவதி';
+
+  @override
+  String get tenderInvitationExpired =>
+      'அழைப்பு காலாவதியானது · பதிலளிக்கும் காலக்கெடு முடிந்தது';
+
+  @override
+  String get tenderInvitationUnknownShort => 'தெரியவில்லை';
+
+  @override
+  String get tenderInvitationUnknown => 'நிலையை அறிய முடியவில்லை';
 }

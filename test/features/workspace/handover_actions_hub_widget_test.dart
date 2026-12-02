@@ -37,7 +37,7 @@ void main() {
 
       expect(find.text('Digital Handover Review'), findsOneWidget);
       expect(
-        find.text('Closeout checklist, as-built drawings & warranty (OWN-SCR-031)'),
+        find.text('Review drawings, warranties and closeout'),
         findsOneWidget,
       );
       expect(find.text('Ready for Review'), findsOneWidget);

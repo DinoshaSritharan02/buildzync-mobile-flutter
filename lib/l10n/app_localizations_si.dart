@@ -201,6 +201,23 @@ class AppLocalizationsSi extends AppLocalizations {
   String get myProjectsContinueSetupAction => 'සැකසුම ඉදිරියට';
 
   @override
+  String get myProjectsDeleteDraftAction => 'මකන්න';
+
+  @override
+  String get myProjectsDeleteDraftTitle => 'මෙම කෙටුම්පත මකන්නද?';
+
+  @override
+  String get myProjectsDeleteDraftMessage =>
+      'මෙම කෙටුම්පත් ව්‍යාපෘතිය ස්ථිරවම මැකේ. එය නැවත ලබා ගත නොහැක.';
+
+  @override
+  String get myProjectsDeleteDraftSuccess => 'කෙටුම්පත් ව්‍යාපෘතිය මකා ඇත';
+
+  @override
+  String get myProjectsDeleteDraftFailed =>
+      'කෙටුම්පත මැකීමට නොහැකි විය. නැවත උත්සාහ කරන්න.';
+
+  @override
   String get myProjectsStatusActive => 'සක්‍රීය';
 
   @override
@@ -500,8 +517,7 @@ class AppLocalizationsSi extends AppLocalizations {
   String get projectEditBudgetAction => 'අයවැය සංස්කරණය';
 
   @override
-  String get projectSourcingGateHeading =>
-      'කොන්ත්‍රාත්කරු තෝරා ගැනීමේ දොරටුව (M2-07)';
+  String get projectSourcingGateHeading => 'කොන්ත්‍රාත්කරු තෝරාගැනීම';
 
   @override
   String get projectSourcingGateDescription =>
@@ -516,7 +532,7 @@ class AppLocalizationsSi extends AppLocalizations {
       'සුරැක මගේ ව්‍යාපෘති වෙත ඉවත් වන්න';
 
   @override
-  String get projectAiScopeModalTitle => 'AI විෂය පථ සම්පාදක (AI 02)';
+  String get projectAiScopeModalTitle => 'AI විෂය පථ සම්පාදක';
 
   @override
   String get projectAiScopeModalSubtitle => 'ත්‍රෛභාෂික ඉදිකිරීම් විෂය පථ ජනකය';
@@ -548,8 +564,7 @@ class AppLocalizationsSi extends AppLocalizations {
   String get projectAiScopeApplyAction => 'ව්‍යාපෘති විෂය පථයට යොදන්න';
 
   @override
-  String get projectAiBudgetSanityTitle =>
-      'AI අයවැය නිරවද්‍යතා පරීක්ෂාව (AI 03)';
+  String get projectAiBudgetSanityTitle => 'AI අයවැය පරීක්ෂාව';
 
   @override
   String projectAiBudgetSanityDescription(String district, String sqFt) {
@@ -680,4 +695,87 @@ class AppLocalizationsSi extends AppLocalizations {
 
   @override
   String get workspaceActionAcknowledgeHandover => 'භාරදීම පිළිගන්න';
+
+  @override
+  String get tenderRoundBadgeAwarded =>
+      'ව්‍යාපෘතිය සක්‍රියයි · ටෙන්ඩරය ප්‍රදානය කර ඇත';
+
+  @override
+  String get tenderRoundBadgeCancelled => 'ටෙන්ඩරය අවලංගු කර ඇත';
+
+  @override
+  String get tenderRoundBadgeClosed => 'ටෙන්ඩරය අවසන්';
+
+  @override
+  String get tenderRoundBadgeOpen => 'ටෙන්ඩරය විවෘතයි';
+
+  @override
+  String get tenderRoundNoticeAwarded =>
+      'ව්‍යාපෘතිය සක්‍රිය කර ඇත. මෙම ටෙන්ඩරය අවසන්; තෝරාගත් කොන්ත්‍රාත්කරු පහතින් පෙන්වා ඇත.';
+
+  @override
+  String get tenderRoundNoticeCancelled =>
+      'මෙම ටෙන්ඩරය අවලංගු කර ඇත. කොන්ත්‍රාත්කරුවන්ට තවදුරටත් පිළිතුරු දිය නොහැක.';
+
+  @override
+  String get tenderRoundNoticeClosed =>
+      'මෙම ටෙන්ඩර් වටය අවසන්. කොන්ත්‍රාත්කරුවන්ට තවදුරටත් පිළිතුරු දිය නොහැක.';
+
+  @override
+  String get tenderInvitationInvitedShort => 'පිළිතුරු අපේක්ෂිතයි';
+
+  @override
+  String get tenderInvitationInvited =>
+      'ආරාධනා කර ඇත · පිළිතුරක් බලාපොරොත්තුවෙන්';
+
+  @override
+  String get tenderInvitationAcceptedShort => 'පිළිගෙන ඇත';
+
+  @override
+  String get tenderInvitationAccepted => 'පිළිගෙන ඇත · මිල ගණන් සකස් කරමින්';
+
+  @override
+  String get tenderInvitationSubmittedShort => 'ඉදිරිපත් කර ඇත';
+
+  @override
+  String get tenderInvitationSubmitted => 'මිල ගණන් ඉදිරිපත් කර ඇත';
+
+  @override
+  String get tenderInvitationDeclinedShort => 'ප්‍රතික්ෂේප කර ඇත';
+
+  @override
+  String get tenderInvitationDeclined => 'ආරාධනය ප්‍රතික්ෂේප කර ඇත';
+
+  @override
+  String get tenderInvitationCancelledShort => 'අවලංගුයි';
+
+  @override
+  String get tenderInvitationCancelled => 'ආරාධනය අවලංගු කර ඇත';
+
+  @override
+  String get tenderInvitationAwardedShort => 'ප්‍රදානය කර ඇත';
+
+  @override
+  String get tenderInvitationAwarded =>
+      'ටෙන්ඩරය ප්‍රදානය කර ඇත · ව්‍යාපෘතිය සක්‍රියයි';
+
+  @override
+  String get tenderInvitationNotSelectedShort => 'තෝරාගෙන නැත';
+
+  @override
+  String get tenderInvitationNotSelected =>
+      'වෙනත් කොන්ත්‍රාත්කරුවෙකු තෝරා ඇත · ටෙන්ඩරය අවසන්';
+
+  @override
+  String get tenderInvitationExpiredShort => 'කල් ඉකුත් වී ඇත';
+
+  @override
+  String get tenderInvitationExpired =>
+      'ආරාධනය කල් ඉකුත් වී ඇත · පිළිතුරු දීමේ කාලය අවසන්';
+
+  @override
+  String get tenderInvitationUnknownShort => 'නොදනී';
+
+  @override
+  String get tenderInvitationUnknown => 'තත්ත්වය ලබාගත නොහැක';
 }

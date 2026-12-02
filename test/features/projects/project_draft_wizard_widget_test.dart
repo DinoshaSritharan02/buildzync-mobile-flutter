@@ -45,9 +45,9 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify Step indicator
-      expect(find.text('1. Basic & Scope'), findsOneWidget);
-      expect(find.text('2. Budget & Time'), findsOneWidget);
-      expect(find.text('3. Readiness'), findsOneWidget);
+      expect(find.text('Basic & Scope'), findsOneWidget);
+      expect(find.text('Budget & Time'), findsOneWidget);
+      expect(find.text('Readiness'), findsOneWidget);
 
       // Verify Form Fields
       expect(find.text('Project Title *'), findsOneWidget);
@@ -100,7 +100,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Modal bottom sheet should be presented
-      expect(find.text('AI Scope Writer (AI 02)'), findsOneWidget);
+      expect(find.text('AI Scope Writer'), findsOneWidget);
       expect(find.text('English'), findsOneWidget);
       expect(find.text('தமிழ்'), findsOneWidget);
       expect(find.text('සිංහල'), findsOneWidget);
@@ -141,14 +141,14 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify Step 2 is active
-      expect(find.text('2. Budget & Time'), findsOneWidget);
+      expect(find.text('Budget & Time'), findsOneWidget);
 
       // Verify Budget input and formatting
       expect(find.text('Owner Target Budget (LKR) *'), findsOneWidget);
       expect(find.textContaining('Formatted: LKR'), findsOneWidget);
 
       // Verify AI Budget Sanity Card
-      expect(find.text('AI Budget Sanity Check (AI 03)'), findsOneWidget);
+      expect(find.text('AI Budget Check'), findsOneWidget);
 
       // Verify Budget disclosure switch
       expect(
@@ -173,7 +173,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify Step 3 is active
-      expect(find.text('3. Readiness'), findsOneWidget);
+      expect(find.text('Readiness'), findsOneWidget);
 
       // Verify Checklist items
       expect(find.text('Tender Readiness Checklist'), findsOneWidget);
@@ -182,7 +182,7 @@ void main() {
       expect(find.text('Target Budget & Disclosure'), findsOneWidget);
 
       // Verify Sourcing Gate
-      expect(find.text('Contractor Sourcing Gate (M2-07)'), findsOneWidget);
+      expect(find.text('Contractor sourcing'), findsOneWidget);
       expect(find.text('Invite 2–3 Contractors (Tender)'), findsOneWidget);
       expect(find.text('Edit Scope'), findsOneWidget);
       expect(find.text('Edit Budget'), findsOneWidget);

@@ -37,7 +37,8 @@ class ProjectWorkspaceShell extends ConsumerStatefulWidget {
   });
 
   @override
-  ConsumerState<ProjectWorkspaceShell> createState() => _ProjectWorkspaceShellState();
+  ConsumerState<ProjectWorkspaceShell> createState() =>
+      _ProjectWorkspaceShellState();
 }
 
 class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
@@ -100,7 +101,9 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
 
     return projectAsync.when(
       loading: () => Scaffold(
-        appBar: BzAppBar(title: l10n?.workspaceActiveTitle ?? 'Active Workspace'),
+        appBar: BzAppBar(
+          title: l10n?.workspaceActiveTitle ?? 'Active Workspace',
+        ),
         body: const WorkspaceLoadingView(),
       ),
       error: (err, stack) => Scaffold(
@@ -108,7 +111,8 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
         body: WorkspaceErrorView(
           title: l10n?.workspaceProjectNotAvailable ?? 'Project Not Available',
           message: err,
-          onRetry: () => ref.invalidate(workspaceProjectProvider(widget.projectId)),
+          onRetry: () =>
+              ref.invalidate(workspaceProjectProvider(widget.projectId)),
           onBack: () {
             if (context.canPop()) {
               context.pop();
@@ -122,131 +126,146 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
     );
   }
 
-  Widget _buildWorkspaceContent(BuildContext context, ActiveProjectModel project) {
+  Widget _buildWorkspaceContent(
+    BuildContext context,
+    ActiveProjectModel project,
+  ) {
     final l10n = AppLocalizations.of(context);
-    final textScale = MediaQuery.textScalerOf(context).scale(11.0) / 11.0;
-    final tabBarHeight = (56.0 * textScale.clamp(1.0, 1.35)).ceilToDouble();
+    final media = MediaQuery.of(context);
+    final currentTextScale = media.textScaler.scale(16) / 16;
+    final workspaceMedia = media.copyWith(
+      textScaler: TextScaler.linear(
+        currentTextScale < 1.2 ? 1.2 : currentTextScale,
+      ),
+    );
+    final tabBarHeight =
+        68.0 * (workspaceMedia.textScaler.scale(16) / 16).clamp(1.0, 1.35);
 
-    return Scaffold(
-      backgroundColor: AppTokens.backgroundLight,
-      appBar: BzAppBar(
-        title: project.title,
-        titleWidget: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              l10n?.workspaceTitle ?? 'Project Workspace',
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 16.5,
-                fontWeight: FontWeight.w700,
+    return MediaQuery(
+      data: workspaceMedia,
+      child: Scaffold(
+        backgroundColor: AppTokens.backgroundLight,
+        appBar: BzAppBar(
+          title: project.title,
+          titleWidget: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                l10n?.workspaceTitle ?? 'Project Workspace',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              const SizedBox(height: 1),
+              Text(
+                project.title,
+                style: const TextStyle(
+                  color: Color(0xFF94A3B8),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.refresh_rounded),
+              tooltip: 'Sync latest updates',
+              onPressed: _refreshWorkspace,
             ),
-            const SizedBox(height: 1),
-            Text(
-              project.title,
-              style: const TextStyle(
-                color: Color(0xFF94A3B8),
-                fontSize: 11.5,
-                fontWeight: FontWeight.w500,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            IconButton(
+              icon: const Icon(Icons.notifications_outlined),
+              tooltip:
+                  l10n?.workspaceNotificationCentreTooltip ??
+                  'Notification Centre',
+              onPressed: () {
+                context.push('/notifications');
+              },
+            ),
+            IconButton(
+              icon: const Icon(Icons.info_outline),
+              tooltip:
+                  l10n?.workspaceProjectInfoTooltip ?? 'Project Information',
+              onPressed: () {
+                _showProjectInfoDialog(context, project);
+              },
             ),
           ],
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded),
-            tooltip: 'Sync latest updates',
-            onPressed: _refreshWorkspace,
-          ),
-          IconButton(
-            icon: const Icon(Icons.notifications_outlined),
-            tooltip: l10n?.workspaceNotificationCentreTooltip ?? 'Notification Centre',
-            onPressed: () {
-              context.push('/notifications');
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.info_outline),
-            tooltip: l10n?.workspaceProjectInfoTooltip ?? 'Project Information',
-            onPressed: () {
-              _showProjectInfoDialog(context, project);
-            },
-          ),
-        ],
-      ),
-      body: NestedScrollView(
-        headerSliverBuilder: (BuildContext context, bool innerBoxIsScrolled) {
-          return [
-            // Project Hero Context Header (OWN-SCR-018)
-            SliverToBoxAdapter(
-              child: OverviewHeroHeader(project: project),
-            ),
+        body: NestedScrollView(
+          headerSliverBuilder: (BuildContext context, bool innerBoxIsScrolled) {
+            return [
+              // Project Hero Context Header (OWN-SCR-018)
+              SliverToBoxAdapter(child: OverviewHeroHeader(project: project)),
 
-            // Pinned 5-Tab Navigation Bar for Owner
-            SliverPersistentHeader(
-              pinned: true,
-              delegate: _SliverTabBarDelegate(
-                height: tabBarHeight,
-                child: TabBar(
-                  controller: _tabController,
-                  isScrollable: false,
-                  labelPadding: const EdgeInsets.symmetric(horizontal: 2),
-                  labelColor: AppTokens.navyPrimary,
-                  unselectedLabelColor: AppTokens.textSecondary,
-                  indicatorColor: AppTokens.constructionOrange,
-                  indicatorWeight: 3.0,
-                  indicatorSize: TabBarIndicatorSize.tab,
-                  indicator: const UnderlineTabIndicator(
-                    borderSide: BorderSide(
-                      color: AppTokens.constructionOrange,
-                      width: 3.0,
+              // Pinned 5-Tab Navigation Bar for Owner
+              SliverPersistentHeader(
+                pinned: true,
+                delegate: _SliverTabBarDelegate(
+                  height: tabBarHeight,
+                  child: TabBar(
+                    controller: _tabController,
+                    isScrollable: true,
+                    tabAlignment: TabAlignment.start,
+                    labelPadding: const EdgeInsets.symmetric(horizontal: 14),
+                    labelColor: AppTokens.navyPrimary,
+                    unselectedLabelColor: AppTokens.textSecondary,
+                    indicatorColor: AppTokens.constructionOrange,
+                    indicatorWeight: 3.0,
+                    indicatorSize: TabBarIndicatorSize.tab,
+                    indicator: const UnderlineTabIndicator(
+                      borderSide: BorderSide(
+                        color: AppTokens.constructionOrange,
+                        width: 3.0,
+                      ),
+                      borderRadius: BorderRadius.all(Radius.circular(3)),
+                      insets: EdgeInsets.symmetric(horizontal: 10),
                     ),
-                    borderRadius: BorderRadius.all(Radius.circular(3)),
-                    insets: EdgeInsets.symmetric(horizontal: 10),
+                    tabs: [
+                      _buildNavTab(
+                        icon: Icons.grid_view_rounded,
+                        label: l10n?.workspaceTabOverview ?? 'Overview',
+                      ),
+                      _buildNavTab(
+                        icon: Icons.trending_up_rounded,
+                        label: l10n?.workspaceTabProgress ?? 'Progress',
+                      ),
+                      _buildNavTab(
+                        icon: Icons.folder_open_rounded,
+                        label: l10n?.workspaceTabDocuments ?? 'Documents',
+                      ),
+                      _buildNavTab(
+                        icon: Icons.account_balance_wallet_outlined,
+                        label: l10n?.workspaceTabFinance ?? 'Finance',
+                      ),
+                      _buildNavTab(
+                        icon: Icons.check_circle_outline_rounded,
+                        label: l10n?.workspaceTabActions ?? 'Actions',
+                      ),
+                    ],
                   ),
-                  tabs: [
-                    _buildNavTab(
-                      icon: Icons.grid_view_rounded,
-                      label: l10n?.workspaceTabOverview ?? 'Overview',
-                    ),
-                    _buildNavTab(
-                      icon: Icons.trending_up_rounded,
-                      label: l10n?.workspaceTabProgress ?? 'Progress',
-                    ),
-                    _buildNavTab(
-                      icon: Icons.folder_open_rounded,
-                      label: l10n?.workspaceTabDocuments ?? 'Documents',
-                    ),
-                    _buildNavTab(
-                      icon: Icons.account_balance_wallet_outlined,
-                      label: l10n?.workspaceTabFinance ?? 'Finance',
-                    ),
-                    _buildNavTab(
-                      icon: Icons.check_circle_outline_rounded,
-                      label: l10n?.workspaceTabActions ?? 'Actions',
-                    ),
-                  ],
                 ),
               ),
-            ),
-          ];
-        },
-        body: TabBarView(
-          controller: _tabController,
-          physics: const ClampingScrollPhysics(),
-          children: [
-            _buildOverviewTab(project),
-            _buildProgressTab(project),
-            _buildDocumentsTab(project),
-            _buildFinanceTab(project),
-            ActionsTabView(project: project),
-          ],
+            ];
+          },
+          body: TabBarView(
+            controller: _tabController,
+            physics: const ClampingScrollPhysics(),
+            children: [
+              _buildOverviewTab(project),
+              _buildProgressTab(project),
+              _buildDocumentsTab(project),
+              _buildFinanceTab(project),
+              ActionsTabView(project: project),
+            ],
+          ),
         ),
       ),
     );
@@ -296,14 +315,13 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
           // 5. Work Breakdown Structure & Milestones Section
           WbsMilestonesSection(
             milestones: project.milestones,
-            onRefresh: () => ref.invalidate(workspaceProjectProvider(widget.projectId)),
+            onRefresh: () =>
+                ref.invalidate(workspaceProjectProvider(widget.projectId)),
           ),
           const SizedBox(height: AppTokens.space24),
 
           // 6. Project Notices & Activity Feed Section
-          ProjectNoticesSection(
-            notices: project.notices,
-          ),
+          ProjectNoticesSection(notices: project.notices),
           const SizedBox(height: AppTokens.space24),
         ],
       ),
@@ -337,7 +355,10 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
   // ==========================================
   // HELPER REUSABLE WIDGETS
   // ==========================================
-  void _showProjectInfoDialog(BuildContext context, ActiveProjectModel project) {
+  void _showProjectInfoDialog(
+    BuildContext context,
+    ActiveProjectModel project,
+  ) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -346,17 +367,25 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Contractor: ${project.contractorName} (${project.contractorGrade})'),
+            Text(
+              'Contractor: ${project.contractorName} (${project.contractorGrade})',
+            ),
             const SizedBox(height: AppTokens.space4),
             Text('Location: ${project.siteLocation}'),
             const SizedBox(height: AppTokens.space4),
             Text('Status: ${project.status}'),
             const SizedBox(height: AppTokens.space4),
-            Text('Contract Baseline: ${Formatters.formatLkr(project.contractAmountMinorUnits)}'),
+            Text(
+              'Contract Baseline: ${Formatters.formatLkr(project.contractAmountMinorUnits)}',
+            ),
             const SizedBox(height: AppTokens.space4),
-            Text('Start Date: ${Formatters.formatDateShort(project.startDate)}'),
+            Text(
+              'Start Date: ${Formatters.formatDateShort(project.startDate)}',
+            ),
             const SizedBox(height: AppTokens.space4),
-            Text('Target Completion: ${Formatters.formatDateShort(project.targetCompletionDate)}'),
+            Text(
+              'Target Completion: ${Formatters.formatDateShort(project.targetCompletionDate)}',
+            ),
           ],
         ),
         actions: [
@@ -371,24 +400,20 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
 
   Widget _buildNavTab({required IconData icon, required String label}) {
     return Tab(
-      height: 54,
+      height: 64,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 18),
-          const SizedBox(height: 3),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              label,
-              maxLines: 1,
-              style: const TextStyle(
-                fontSize: 11.0,
-                fontWeight: FontWeight.w600,
-                fontFamily: 'Inter',
-                letterSpacing: -0.2,
-              ),
+          Icon(icon, size: 21),
+          const SizedBox(height: 5),
+          Text(
+            label,
+            maxLines: 1,
+            style: const TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+              fontFamily: 'Inter',
             ),
           ),
         ],
@@ -405,19 +430,26 @@ class ActionsTabView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final pendingDecisionsAsync = ref.watch(workspacePendingDecisionsCountProvider(project.id));
+    final pendingDecisionsAsync = ref.watch(
+      workspacePendingDecisionsCountProvider(project.id),
+    );
     final chatThreadAsync = ref.watch(workspaceChatThreadProvider(project.id));
     final variationsAsync = ref.watch(workspaceVariationsProvider(project.id));
-    final handoverBadge = ref.watch(workspaceHandoverStatusBadgeProvider(project.id));
+    final handoverBadge = ref.watch(
+      workspaceHandoverStatusBadgeProvider(project.id),
+    );
 
     final pendingDecisionsCount = pendingDecisionsAsync.asData?.value ?? 0;
     final chatThread = chatThreadAsync.asData?.value;
     final variations = variationsAsync.asData?.value ?? [];
-    final pendingVariationsCount = variations.where((v) => v.status.isPendingDecision || v.status.isInReview).length;
+    final pendingVariationsCount = variations
+        .where((v) => v.status.isPendingDecision || v.status.isInReview)
+        .length;
     final Color handoverBadgeColor;
     if (handoverBadge == 'Review Required' || handoverBadge == 'Returned') {
       handoverBadgeColor = AppTokens.amberDark;
-    } else if (handoverBadge == 'Acknowledged' || handoverBadge == 'Project Completed') {
+    } else if (handoverBadge == 'Acknowledged' ||
+        handoverBadge == 'Project Completed') {
       handoverBadgeColor = AppTokens.successGreen;
     } else {
       handoverBadgeColor = AppTokens.textSecondary;
@@ -427,21 +459,21 @@ class ActionsTabView extends ConsumerWidget {
       padding: const EdgeInsets.all(AppTokens.space16),
       children: [
         _buildFutureMilestoneNotice(
-          milestoneId: 'Milestone 6 & Milestone 8',
           title: 'Owner Decision Centre & Project Actions',
-          description:
-              'Material selections, scope variations, direct communication, and digital handover closeouts.',
+          description: 'Material selections, scope variations, direct communication, and digital handover closeouts.',
         ),
         const SizedBox(height: AppTokens.space16),
         _buildActionMenuCard(
           context: context,
           title: 'Material & Finish Decisions',
-          subtitle: 'Tile, sanitaryware and paint packages (OWN-SCR-026)',
+          subtitle: 'Tile, sanitaryware and paint selections',
           icon: Icons.palette_outlined,
           badge: pendingDecisionsCount > 0
               ? '$pendingDecisionsCount Pending Review'
               : 'All Resolved',
-          badgeColor: pendingDecisionsCount > 0 ? AppTokens.amberDark : AppTokens.successGreen,
+          badgeColor: pendingDecisionsCount > 0
+              ? AppTokens.amberDark
+              : AppTokens.successGreen,
           onTap: () {
             context.push('/project/${project.id}/actions/decisions');
           },
@@ -449,12 +481,14 @@ class ActionsTabView extends ConsumerWidget {
         _buildActionMenuCard(
           context: context,
           title: 'Variation Requests',
-          subtitle: 'Scope change reviews and contract impact summaries (OWN-SCR-028)',
+          subtitle: 'Review scope changes and contract impact',
           icon: Icons.edit_note_outlined,
           badge: pendingVariationsCount > 0
               ? '$pendingVariationsCount Active Requests'
               : 'None Pending',
-          badgeColor: pendingVariationsCount > 0 ? AppTokens.infoBlue : AppTokens.textSecondary,
+          badgeColor: pendingVariationsCount > 0
+              ? AppTokens.infoBlue
+              : AppTokens.textSecondary,
           onTap: () {
             context.push('/project/${project.id}/actions/variations');
           },
@@ -462,7 +496,7 @@ class ActionsTabView extends ConsumerWidget {
         _buildActionMenuCard(
           context: context,
           title: 'Project Messaging',
-          subtitle: 'Trilingual communication with contractor team (OWN-SCR-030)',
+          subtitle: 'Message the contractor team',
           icon: Icons.chat_bubble_outline,
           badge: (chatThread != null && chatThread.unreadCount > 0)
               ? '${chatThread.unreadCount} New Messages'
@@ -477,7 +511,7 @@ class ActionsTabView extends ConsumerWidget {
         _buildActionMenuCard(
           context: context,
           title: 'Digital Handover Review',
-          subtitle: 'Closeout checklist, as-built drawings & warranty (OWN-SCR-031)',
+          subtitle: 'Review drawings, warranties and closeout',
           icon: Icons.verified_user_outlined,
           badge: handoverBadge,
           badgeColor: handoverBadgeColor,
@@ -490,7 +524,6 @@ class ActionsTabView extends ConsumerWidget {
   }
 
   Widget _buildFutureMilestoneNotice({
-    required String milestoneId,
     required String title,
     required String description,
   }) {
@@ -504,25 +537,10 @@ class ActionsTabView extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const Icon(Icons.info_outline, size: 14, color: AppTokens.amberDark),
-              const SizedBox(width: AppTokens.space6),
-              Text(
-                milestoneId.toUpperCase(),
-                style: const TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                  color: AppTokens.amberDark,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppTokens.space4),
           Text(
             title,
             style: const TextStyle(
-              fontSize: 13,
+              fontSize: 18,
               fontWeight: FontWeight.bold,
               color: AppTokens.navyPrimary,
             ),
@@ -530,7 +548,11 @@ class ActionsTabView extends ConsumerWidget {
           const SizedBox(height: AppTokens.space2),
           Text(
             description,
-            style: const TextStyle(fontSize: 11, color: AppTokens.textSecondary, height: 1.3),
+            style: const TextStyle(
+              fontSize: 14,
+              color: AppTokens.textSecondary,
+              height: 1.3,
+            ),
           ),
         ],
       ),
@@ -579,7 +601,7 @@ class ActionsTabView extends ConsumerWidget {
                       Text(
                         title,
                         style: const TextStyle(
-                          fontSize: 14,
+                          fontSize: 16,
                           fontWeight: FontWeight.bold,
                           color: AppTokens.navyPrimary,
                         ),
@@ -588,29 +610,35 @@ class ActionsTabView extends ConsumerWidget {
                       Text(
                         subtitle,
                         style: const TextStyle(
-                          fontSize: 12,
+                          fontSize: 13,
                           color: AppTokens.textSecondary,
                         ),
                       ),
+                      const SizedBox(height: AppTokens.space8),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppTokens.space8,
+                            vertical: AppTokens.space4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: badgeColor.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(
+                              AppTokens.radiusFull,
+                            ),
+                          ),
+                          child: Text(
+                            badge,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.bold,
+                              color: badgeColor,
+                            ),
+                          ),
+                        ),
+                      ),
                     ],
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppTokens.space8,
-                    vertical: AppTokens.space4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: badgeColor.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(AppTokens.radiusFull),
-                  ),
-                  child: Text(
-                    badge,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: badgeColor,
-                    ),
                   ),
                 ),
               ],
@@ -626,10 +654,7 @@ class _SliverTabBarDelegate extends SliverPersistentHeaderDelegate {
   final Widget child;
   final double height;
 
-  const _SliverTabBarDelegate({
-    required this.child,
-    this.height = 56.0,
-  });
+  const _SliverTabBarDelegate({required this.child, this.height = 56.0});
 
   @override
   double get minExtent => height;
@@ -638,7 +663,11 @@ class _SliverTabBarDelegate extends SliverPersistentHeaderDelegate {
   double get maxExtent => height;
 
   @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
     return Container(
       height: height,
       decoration: BoxDecoration(
@@ -654,15 +683,14 @@ class _SliverTabBarDelegate extends SliverPersistentHeaderDelegate {
             : null,
         border: Border(
           bottom: BorderSide(
-            color: overlapsContent ? AppTokens.borderMedium : AppTokens.borderLight,
+            color: overlapsContent
+                ? AppTokens.borderMedium
+                : AppTokens.borderLight,
             width: 1.0,
           ),
         ),
       ),
-      child: Material(
-        color: Colors.transparent,
-        child: child,
-      ),
+      child: Material(color: Colors.transparent, child: child),
     );
   }
 
@@ -671,4 +699,3 @@ class _SliverTabBarDelegate extends SliverPersistentHeaderDelegate {
     return oldDelegate.height != height || oldDelegate.child != child;
   }
 }
-

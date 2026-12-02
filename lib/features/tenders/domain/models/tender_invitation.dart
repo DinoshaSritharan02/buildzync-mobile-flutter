@@ -8,38 +8,10 @@ enum TenderInvitationStatus {
   quoteSubmitted, // Quotation Submitted
   declined, // Declined by Contractor
   cancelled, // Cancelled by Owner
-}
-
-extension TenderInvitationStatusX on TenderInvitationStatus {
-  String get displayLabel {
-    switch (this) {
-      case TenderInvitationStatus.invited:
-        return 'Invited · Pending Response';
-      case TenderInvitationStatus.accepted:
-        return 'Accepted · Preparing Quotation';
-      case TenderInvitationStatus.quoteSubmitted:
-        return 'Quotation Submitted';
-      case TenderInvitationStatus.declined:
-        return 'Declined';
-      case TenderInvitationStatus.cancelled:
-        return 'Cancelled';
-    }
-  }
-
-  String get shortLabel {
-    switch (this) {
-      case TenderInvitationStatus.invited:
-        return 'PENDING';
-      case TenderInvitationStatus.accepted:
-        return 'ACCEPTED';
-      case TenderInvitationStatus.quoteSubmitted:
-        return 'SUBMITTED';
-      case TenderInvitationStatus.declined:
-        return 'DECLINED';
-      case TenderInvitationStatus.cancelled:
-        return 'CANCELLED';
-    }
-  }
+  awarded, // Selected contractor; project activated
+  notSelected, // Round awarded to another contractor
+  expired, // Invitation deadline passed
+  unknown, // Unrecognized server state; do not expose pending actions
 }
 
 /// Represents an individual contractor's private invitation record.
@@ -148,12 +120,17 @@ class TenderInvitation {
 
   factory TenderInvitation.fromJson(Map<String, dynamic> json) {
     final rawStatus = (json['status'] as String? ?? 'invited').toLowerCase();
-    final parsedStatus = TenderInvitationStatus.values.firstWhere(
-      (s) =>
-          s.name.toLowerCase() == rawStatus ||
-          (rawStatus == 'pendingresponse' && s == TenderInvitationStatus.invited),
-      orElse: () => TenderInvitationStatus.invited,
-    );
+    final parsedStatus = switch (rawStatus.replaceAll(RegExp(r'[^a-z]'), '')) {
+      'invited' || 'pendingresponse' => TenderInvitationStatus.invited,
+      'accepted' => TenderInvitationStatus.accepted,
+      'quotesubmitted' => TenderInvitationStatus.quoteSubmitted,
+      'declined' => TenderInvitationStatus.declined,
+      'cancelled' || 'canceled' => TenderInvitationStatus.cancelled,
+      'awarded' => TenderInvitationStatus.awarded,
+      'notselected' => TenderInvitationStatus.notSelected,
+      'expired' => TenderInvitationStatus.expired,
+      _ => TenderInvitationStatus.unknown,
+    };
 
     return TenderInvitation(
       id: (json['id'] ?? json['invitationId'] ?? '').toString(),

@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+
 import '../../../core/constants/api_endpoints.dart';
 import '../../../core/errors/exceptions.dart';
 import '../../../core/errors/problem_details.dart';
@@ -106,6 +107,14 @@ class AuthRemoteDataSource {
       );
       return response.data as Map<String, dynamic>;
     } on DioException catch (e) {
+      if (e.response?.statusCode == 401) {
+        throw ApiException(
+          const ProblemDetails(
+            title: 'Email or password is incorrect.',
+            status: 401,
+          ),
+        );
+      }
       throw _mapDioError(e);
     }
   }
@@ -126,7 +135,8 @@ class AuthRemoteDataSource {
           'email': email,
           'password': password,
           if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
-          if (district != null && district.trim().isNotEmpty) 'district': district.trim(),
+          if (district != null && district.trim().isNotEmpty)
+            'district': district.trim(),
         },
       );
       return response.data as Map<String, dynamic>;
@@ -156,11 +166,7 @@ class AuthRemoteDataSource {
     try {
       final response = await _dio.post(
         ApiEndpoints.authMfaVerify,
-        data: {
-          'email': email,
-          'code': code,
-          'clientPlatform': 'FlutterOwner',
-        },
+        data: {'email': email, 'code': code, 'clientPlatform': 'FlutterOwner'},
       );
       return response.data as Map<String, dynamic>;
     } on DioException catch (e) {
@@ -192,11 +198,7 @@ class AuthRemoteDataSource {
     try {
       final response = await _dio.post(
         ApiEndpoints.authRecoveryComplete,
-        data: {
-          'email': email,
-          'code': code,
-          'newPassword': newPassword,
-        },
+        data: {'email': email, 'code': code, 'newPassword': newPassword},
       );
       return response.data as Map<String, dynamic>;
     } on DioException catch (e) {
@@ -211,9 +213,7 @@ class AuthRemoteDataSource {
     try {
       final response = await _dio.post(
         ApiEndpoints.authSessionRefresh,
-        data: {
-          'refreshToken': refreshToken,
-        },
+        data: {'refreshToken': refreshToken},
       );
       return response.data as Map<String, dynamic>;
     } on DioException catch (e) {
@@ -226,9 +226,7 @@ class AuthRemoteDataSource {
     try {
       await _dio.post(
         ApiEndpoints.authSignOut,
-        options: Options(
-          headers: {'Authorization': 'Bearer $accessToken'},
-        ),
+        options: Options(headers: {'Authorization': 'Bearer $accessToken'}),
       );
     } on DioException catch (e) {
       // Best-effort sign-out; log and allow local purge
@@ -240,12 +238,32 @@ class AuthRemoteDataSource {
     if (e.error is ApiException) {
       return e.error as ApiException;
     }
+    final status = e.response?.statusCode;
+    final data = e.response?.data;
+    if (data is Map<String, dynamic>) {
+      return ApiException(
+        ProblemDetails.fromJson(data, fallbackStatusCode: status),
+      );
+    }
+    if (status != null) {
+      return ApiException(
+        ProblemDetails(
+          title: status >= 500
+              ? 'Service unavailable'
+              : 'Request could not be completed',
+          status: status,
+          detail: status >= 500
+              ? 'Please try again shortly.'
+              : 'Please check your details and try again.',
+        ),
+      );
+    }
     return ApiException(
-      ProblemDetails(
+      const ProblemDetails(
         type: 'urn:buildzync:error:network',
-        title: 'Network Communication Error',
-        status: e.response?.statusCode ?? 503,
-        detail: e.message ?? 'Failed to reach BuildZync identity service.',
+        title: 'Connection problem',
+        status: 503,
+        detail: 'Check your connection and try again.',
       ),
     );
   }

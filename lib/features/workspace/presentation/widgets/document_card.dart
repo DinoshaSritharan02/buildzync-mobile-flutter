@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/theme/app_tokens.dart';
 import '../../domain/models/project_document.dart';
@@ -36,9 +37,12 @@ class DocumentCard extends StatelessWidget {
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(AppTokens.radiusXl),
-        onTap: onTap ??
+        onTap:
+            onTap ??
             () {
-              context.push('/project/${document.projectId}/documents/${document.id}');
+              context.push(
+                '/project/${document.projectId}/documents/${document.id}',
+              );
             },
         child: Padding(
           padding: const EdgeInsets.all(AppTokens.space16),
@@ -82,10 +86,15 @@ class DocumentCard extends StatelessWidget {
                           runSpacing: 4,
                           children: [
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
                               decoration: BoxDecoration(
                                 color: AppTokens.surfaceSecondary,
-                                borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                                borderRadius: BorderRadius.circular(
+                                  AppTokens.radiusSm,
+                                ),
                               ),
                               child: Text(
                                 document.currentVersionLabel,
@@ -116,10 +125,15 @@ class DocumentCard extends StatelessWidget {
                             ),
                             if (document.status == 'Withdrawn') ...[
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
                                 decoration: BoxDecoration(
                                   color: AppTokens.dangerRedLight,
-                                  borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                                  borderRadius: BorderRadius.circular(
+                                    AppTokens.radiusSm,
+                                  ),
                                 ),
                                 child: const Text(
                                   'Withdrawn',
@@ -132,15 +146,24 @@ class DocumentCard extends StatelessWidget {
                               ),
                             ] else if (document.isAcknowledged) ...[
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
                                 decoration: BoxDecoration(
                                   color: AppTokens.emeraldLight,
-                                  borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                                  borderRadius: BorderRadius.circular(
+                                    AppTokens.radiusSm,
+                                  ),
                                 ),
                                 child: const Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(Icons.check_circle, size: 10, color: AppTokens.emeraldDark),
+                                    Icon(
+                                      Icons.check_circle,
+                                      size: 10,
+                                      color: AppTokens.emeraldDark,
+                                    ),
                                     SizedBox(width: 3),
                                     Text(
                                       'Acknowledged',
@@ -171,15 +194,22 @@ class DocumentCard extends StatelessWidget {
               const SizedBox(height: AppTokens.space12),
 
               // Action Buttons Row: Preview & Download
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
+              Wrap(
+                alignment: WrapAlignment.end,
+                spacing: AppTokens.space8,
+                runSpacing: AppTokens.space8,
                 children: [
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 36),
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      minimumSize: const Size(0, 44),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
                       visualDensity: VisualDensity.compact,
-                      side: const BorderSide(color: AppTokens.constructionOrange),
+                      side: const BorderSide(
+                        color: AppTokens.constructionOrange,
+                      ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(AppTokens.radiusMd),
                       ),
@@ -204,23 +234,25 @@ class DocumentCard extends StatelessWidget {
                     },
                     icon: const Icon(
                       Icons.visibility_outlined,
-                      size: 15,
+                      size: 18,
                       color: AppTokens.constructionOrange,
                     ),
                     label: const Text(
                       'Preview',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 14,
                         fontWeight: FontWeight.bold,
                         color: AppTokens.constructionOrange,
                       ),
                     ),
                   ),
-                  const SizedBox(width: AppTokens.space8),
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      minimumSize: const Size(0, 36),
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      minimumSize: const Size(0, 44),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
                       visualDensity: VisualDensity.compact,
                       backgroundColor: AppTokens.navyPrimary,
                       foregroundColor: Colors.white,
@@ -247,11 +279,11 @@ class DocumentCard extends StatelessWidget {
                         onDownload: onDownload,
                       );
                     },
-                    icon: const Icon(Icons.download_rounded, size: 15),
+                    icon: const Icon(Icons.download_rounded, size: 18),
                     label: const Text(
                       'Download',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 14,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -260,10 +292,14 @@ class DocumentCard extends StatelessWidget {
               ),
 
               // Acknowledgment Requirement Banner
-              if (document.requiresAcknowledgment && !document.isAcknowledged) ...[
+              if (document.requiresAcknowledgment &&
+                  !document.isAcknowledged) ...[
                 const SizedBox(height: AppTokens.space12),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFFFFBEB),
                     borderRadius: BorderRadius.circular(AppTokens.radiusMd),

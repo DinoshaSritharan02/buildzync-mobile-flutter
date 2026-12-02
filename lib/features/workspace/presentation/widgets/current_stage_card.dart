@@ -34,8 +34,11 @@ class CurrentStageCard extends StatelessWidget {
     }
 
     final ms = currentMilestone!;
-    final phaseLabel = ms.phase ?? 'PHASE ${ms.order.toString().padLeft(2, '0')}';
-    final targetDateStr = ms.targetDate != null ? Formatters.formatDateShort(ms.targetDate!) : 'In Progress';
+    final phaseLabel =
+        ms.phase ?? 'PHASE ${ms.order.toString().padLeft(2, '0')}';
+    final targetDateStr = ms.targetDate != null
+        ? Formatters.formatDateShort(ms.targetDate!)
+        : 'In Progress';
     final flaggedCount = ms.flaggedTasksCount;
     final totalTasks = ms.tasks.length;
 
@@ -72,7 +75,7 @@ class CurrentStageCard extends StatelessWidget {
                       phaseLabel,
                       style: const TextStyle(
                         color: AppTokens.amber,
-                        fontSize: 10,
+                        fontSize: 12.5,
                         fontWeight: FontWeight.bold,
                         letterSpacing: 0.5,
                       ),
@@ -82,7 +85,7 @@ class CurrentStageCard extends StatelessWidget {
                   const Text(
                     'Active Stage',
                     style: TextStyle(
-                      fontSize: 15,
+                      fontSize: 18,
                       fontWeight: FontWeight.bold,
                       color: AppTokens.textPrimary,
                     ),
@@ -98,7 +101,7 @@ class CurrentStageCard extends StatelessWidget {
           Text(
             ms.title,
             style: const TextStyle(
-              fontSize: 16,
+              fontSize: 19,
               fontWeight: FontWeight.bold,
               color: AppTokens.navyDark,
             ),
@@ -108,7 +111,7 @@ class CurrentStageCard extends StatelessWidget {
             Text(
               ms.description!,
               style: const TextStyle(
-                fontSize: 12,
+                fontSize: 14,
                 color: AppTokens.textSecondary,
                 height: 1.3,
               ),
@@ -135,7 +138,7 @@ class CurrentStageCard extends StatelessWidget {
                   Text(
                     'Target: $targetDateStr',
                     style: const TextStyle(
-                      fontSize: 12,
+                      fontSize: 14,
                       color: AppTokens.textSecondary,
                       fontWeight: FontWeight.w500,
                     ),
@@ -145,7 +148,7 @@ class CurrentStageCard extends StatelessWidget {
               Text(
                 'Allocation: ${Formatters.formatLkrCompact(ms.targetAmountMinorUnits)}',
                 style: const TextStyle(
-                  fontSize: 12,
+                  fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: AppTokens.navyPrimary,
                 ),
@@ -186,7 +189,7 @@ class CurrentStageCard extends StatelessWidget {
                     child: Text(
                       '$totalTasks Tasks Tracked',
                       style: const TextStyle(
-                        fontSize: 11,
+                        fontSize: 13,
                         color: AppTokens.textSecondary,
                         fontWeight: FontWeight.w500,
                       ),
@@ -205,12 +208,16 @@ class CurrentStageCard extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.warning_amber_rounded, size: 12, color: AppTokens.dangerRed),
+                          const Icon(
+                            Icons.warning_amber_rounded,
+                            size: 12,
+                            color: AppTokens.dangerRed,
+                          ),
                           const SizedBox(width: AppTokens.space2),
                           Text(
                             '$flaggedCount Issue Flagged',
                             style: const TextStyle(
-                              fontSize: 11,
+                              fontSize: 13,
                               color: AppTokens.dangerRed,
                               fontWeight: FontWeight.w600,
                             ),
@@ -224,7 +231,9 @@ class CurrentStageCard extends StatelessWidget {
                 TextButton(
                   onPressed: onInspectStageTap,
                   style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: AppTokens.space8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppTokens.space8,
+                    ),
                     visualDensity: VisualDensity.compact,
                   ),
                   child: const Row(
@@ -233,12 +242,16 @@ class CurrentStageCard extends StatelessWidget {
                       Text(
                         'View Tasks',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 14,
                           fontWeight: FontWeight.bold,
                           color: AppTokens.navyPrimary,
                         ),
                       ),
-                      Icon(Icons.arrow_forward_ios, size: 10, color: AppTokens.navyPrimary),
+                      Icon(
+                        Icons.arrow_forward_ios,
+                        size: 10,
+                        color: AppTokens.navyPrimary,
+                      ),
                     ],
                   ),
                 ),

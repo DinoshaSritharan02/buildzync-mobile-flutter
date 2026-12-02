@@ -200,9 +200,8 @@ class TenderComposerState {
           selectedAttachmentIds ?? this.selectedAttachmentIds,
       isSubmitting: isSubmitting ?? this.isSubmitting,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
-      validationWarning: clearWarning
-          ? null
-          : (validationWarning ?? this.validationWarning),
+      validationWarning:
+          clearWarning ? null : (validationWarning ?? this.validationWarning),
     );
   }
 }
@@ -218,7 +217,7 @@ class TenderComposerNotifier extends Notifier<TenderComposerState> {
     state = state.copyWith(
       selectedAttachmentIds: allAttIds,
       clearError: true,
-      clearWarning: state.selectedContractorIds.length >= 2,
+      clearWarning: state.canSendTender,
     );
   }
 
@@ -236,6 +235,7 @@ class TenderComposerNotifier extends Notifier<TenderComposerState> {
         // Enforce maximum 3 contractors
         state = state.copyWith(
           errorMessage: 'Maximum 3 contractors allowed for private tender.',
+          clearWarning: true,
         );
         return;
       }
@@ -308,7 +308,12 @@ class TenderComposerNotifier extends Notifier<TenderComposerState> {
 
       final invitations = <TenderInvitation>[];
       for (final cid in state.selectedContractorIds) {
-        final contractor = await contractorRepo.getContractorById(cid);
+        dynamic contractor;
+        try {
+          contractor = await contractorRepo.getContractorById(cid);
+        } catch (_) {
+          // Non-blocking: backend createTender only requires contractorOrgIds.
+        }
         invitations.add(
           TenderInvitation(
             id: 'inv_${now.millisecondsSinceEpoch}_$cid',
@@ -363,16 +368,68 @@ class TenderComposerNotifier extends Notifier<TenderComposerState> {
       return result;
     } catch (e) {
       if (!ref.mounted) return null;
-      final errorText = e is StateError
-          ? e.message.toString()
-          : (e is DioException && e.response?.data is Map && (e.response!.data as Map).containsKey('detail')
-              ? (e.response!.data as Map)['detail'].toString()
-              : formatBuildZyncErrorMessage(e, fallback: 'Could not send tender. Please try again.'));
+      final errorText = _formatTenderSendError(e);
       state = state.copyWith(
         isSubmitting: false,
         errorMessage: errorText,
       );
       return null;
+    }
+  }
+
+  String _formatTenderSendError(Object e) {
+    if (e is StateError) {
+      return e.message.toString();
+    }
+    if (e is DioException && e.response?.data is Map) {
+      final map = e.response!.data as Map;
+      final detail = map['detail']?.toString().trim();
+      if (detail != null && detail.isNotEmpty) return detail;
+      final code = map['code']?.toString().trim().toLowerCase();
+      final mapped = _mapTenderProblemCode(code);
+      if (mapped != null) return mapped;
+    }
+    final unwrapped = unwrapBuildZyncError(e);
+    if (unwrapped is ApiException) {
+      final mapped = _mapTenderProblemCode(unwrapped.problemDetails.code?.toLowerCase());
+      if (mapped != null) return mapped;
+    }
+    if (unwrapped is UnauthorizedException) {
+      return 'Your session has expired. Please sign in as a Project Owner to send tender invitations.';
+    }
+    if (unwrapped is ForbiddenException) {
+      return 'Only a signed-in Project Owner can send tender invitations.';
+    }
+    if (unwrapped is ConflictException &&
+        unwrapped.message.trim().toLowerCase() == 'conflict') {
+      return 'This project is no longer a draft or one of the selected contractors was already invited.';
+    }
+    return formatBuildZyncErrorMessage(
+      e,
+      fallback: 'Could not send tender. Please try again.',
+    );
+  }
+
+  String? _mapTenderProblemCode(String? code) {
+    switch (code) {
+      case 'unauthenticated':
+        return 'Your session has expired. Please sign in as a Project Owner to send tender invitations.';
+      case 'wrong-role':
+        return 'Only a signed-in Project Owner can send tender invitations.';
+      case 'not-draft':
+        return 'Tender invitations can only be sent for a draft project.';
+      case 'duplicate-firm':
+        return 'One or more selected contractors already have an invitation for this project.';
+      case 'firm-ineligible':
+        return 'One or more selected contractors are not currently eligible for tendering.';
+      case 'firm-count-rejected':
+        return 'Select between 2 and 3 distinct contractors for a competitive tender.';
+      case 'not-found':
+      case 'not-owner':
+      case 'firm-not-found':
+        return 'The project or a selected contractor could not be found.';
+      default:
+        return null;
     }
   }
 }
@@ -474,14 +531,12 @@ class DirectIntakeNotifier extends Notifier<DirectIntakeState> {
       }
       // Persist the written scope description under category 'ScopeDescription'
       // so the backend renders it inline in the contractor's Project Brief panel.
-      try {
-        await ref.read(projectFileUploadServiceProvider).uploadDescription(
-          projectId: activeDraft.id,
-          description: activeDraft.scopeDescription,
-        );
-      } catch (_) {
-        // Non-blocking fallback
-      }
+      // A direct request must not be dispatched unless its brief has been
+      // persisted. Otherwise the contractor receives an incomplete request.
+      await ref.read(projectFileUploadServiceProvider).uploadDescription(
+        projectId: activeDraft.id,
+        description: activeDraft.scopeDescription,
+      );
       final now = DateTime.now();
       final tenderId = 'direct_tender_${now.millisecondsSinceEpoch}';
       final contractor = await contractorRepo.getContractorById(contractorId);

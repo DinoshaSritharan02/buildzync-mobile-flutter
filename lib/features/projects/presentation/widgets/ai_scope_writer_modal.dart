@@ -176,7 +176,7 @@ class _AiScopeWriterModalState extends ConsumerState<AiScopeWriterModal> {
                     children: [
                       Text(
                         l10n?.projectAiScopeModalTitle ??
-                            'AI Scope Writer (AI 02)',
+                            'AI Scope Writer',
                         style: TextStyle(
                           fontFamily: AppTypography.fontFamily,
                           fontSize: AppTypography.fontSizeCardTitle,

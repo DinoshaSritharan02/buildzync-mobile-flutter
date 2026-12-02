@@ -54,7 +54,7 @@ class DualProgressCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 15,
+                        fontSize: 18,
                         fontWeight: FontWeight.bold,
                         color: AppTokens.textPrimary,
                       ),
@@ -77,7 +77,7 @@ class DualProgressCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 11,
+                      fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: AppTokens.amberDark,
                     ),
@@ -95,16 +95,26 @@ class DualProgressCard extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.all(AppTokens.space12),
                   decoration: BoxDecoration(
-                    color: AppTokens.constructionOrangeLight.withValues(alpha: 0.3),
+                    color: AppTokens.constructionOrangeLight.withValues(
+                      alpha: 0.3,
+                    ),
                     borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-                    border: Border.all(color: AppTokens.constructionOrange.withValues(alpha: 0.3)),
+                    border: Border.all(
+                      color: AppTokens.constructionOrange.withValues(
+                        alpha: 0.3,
+                      ),
+                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Row(
                         children: [
-                          Icon(Icons.engineering_outlined, size: 14, color: AppTokens.constructionOrange),
+                          Icon(
+                            Icons.engineering_outlined,
+                            size: 14,
+                            color: AppTokens.constructionOrange,
+                          ),
                           SizedBox(width: AppTokens.space4),
                           Expanded(
                             child: Text(
@@ -112,7 +122,7 @@ class DualProgressCard extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 14,
                                 color: AppTokens.textSecondary,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -133,8 +143,8 @@ class DualProgressCard extends StatelessWidget {
                       const Text(
                         'Site execution logged',
                         style: TextStyle(
-                          fontSize: 10,
-                          color: AppTokens.textMuted,
+                          fontSize: 13,
+                          color: AppTokens.textSecondary,
                         ),
                       ),
                     ],
@@ -150,14 +160,20 @@ class DualProgressCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: AppTokens.emeraldLight.withValues(alpha: 0.3),
                     borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-                    border: Border.all(color: AppTokens.emerald.withValues(alpha: 0.3)),
+                    border: Border.all(
+                      color: AppTokens.emerald.withValues(alpha: 0.3),
+                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Row(
                         children: [
-                          Icon(Icons.verified_outlined, size: 14, color: AppTokens.emeraldDark),
+                          Icon(
+                            Icons.verified_outlined,
+                            size: 14,
+                            color: AppTokens.emeraldDark,
+                          ),
                           SizedBox(width: AppTokens.space4),
                           Expanded(
                             child: Text(
@@ -165,7 +181,7 @@ class DualProgressCard extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 14,
                                 color: AppTokens.textSecondary,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -186,8 +202,8 @@ class DualProgressCard extends StatelessWidget {
                       const Text(
                         'Inspected & sign-off',
                         style: TextStyle(
-                          fontSize: 10,
-                          color: AppTokens.textMuted,
+                          fontSize: 13,
+                          color: AppTokens.textSecondary,
                         ),
                       ),
                     ],
@@ -216,9 +232,9 @@ class DualProgressCard extends StatelessWidget {
                 SizedBox(width: AppTokens.space6),
                 Expanded(
                   child: Text(
-                    'Contractor reports on-site completion. Progress is formally accepted only after Owner milestone inspection.',
+                    'Contractor reports site progress. The owner accepts completed work after review.',
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 13,
                       color: AppTokens.textSecondary,
                       height: 1.3,
                     ),

@@ -24,10 +24,7 @@ import 'providers/auth_providers.dart';
 class AuthScreen extends ConsumerStatefulWidget {
   final String initialMode;
 
-  const AuthScreen({
-    super.key,
-    this.initialMode = 'login',
-  });
+  const AuthScreen({super.key, this.initialMode = 'login'});
 
   @override
   ConsumerState<AuthScreen> createState() => _AuthScreenState();
@@ -79,7 +76,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   static final RegExp _emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]{2,}$');
   static final RegExp _slPhoneRegex = RegExp(r'^(\+94|0)?7[0-9]{8}$');
 
-  String? _validateEmail(String? value, {String emptyMessage = 'Please enter your email'}) {
+  String? _validateEmail(
+    String? value, {
+    String emptyMessage = 'Please enter your email',
+  }) {
     final trimmed = value?.trim() ?? '';
     if (trimmed.isEmpty) {
       return emptyMessage;
@@ -99,7 +99,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       _lastSignInMethod = 'email';
     });
     if (_currentMode == 'register') {
-      ref.read(authNotifierProvider.notifier).registerOwnerWithEmail(
+      ref
+          .read(authNotifierProvider.notifier)
+          .registerOwnerWithEmail(
             fullName: _nameController.text.trim(),
             email: _emailController.text.trim(),
             password: _passwordController.text,
@@ -109,7 +111,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       return;
     }
 
-    ref.read(authNotifierProvider.notifier).signInWithEmail(
+    ref
+        .read(authNotifierProvider.notifier)
+        .signInWithEmail(
           _emailController.text.trim(),
           _passwordController.text,
           replaceOldestSession: replaceOldestSession,
@@ -122,7 +126,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       _localError = null;
       _infoMessage = null;
     });
-    await ref.read(authNotifierProvider.notifier).verifyOwnerOtp(
+    await ref
+        .read(authNotifierProvider.notifier)
+        .verifyOwnerOtp(
           email: _otpEmail.trim(),
           code: _otpController.text.trim(),
         );
@@ -143,7 +149,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       if (err != null) {
         setState(() => _localError = err.detail ?? err.title);
       } else {
-        setState(() => _infoMessage = 'Fresh 6-digit verification code sent to $_otpEmail.');
+        setState(
+          () => _infoMessage =
+              'Fresh 6-digit verification code sent to $_otpEmail.',
+        );
       }
     } finally {
       if (mounted) setState(() => _actionBusy = false);
@@ -171,7 +180,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           _recoveryCodeController.clear();
           _newPasswordController.clear();
           _confirmPasswordController.clear();
-          _infoMessage = '6-digit recovery verification code sent to $targetEmail.';
+          _infoMessage =
+              '6-digit recovery verification code sent to $targetEmail.';
         });
       }
     } finally {
@@ -204,7 +214,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           _emailController.text = targetEmail;
           _passwordController.clear();
           _recoveryCodeSent = false;
-          _infoMessage = 'Password updated successfully. Sign in with your new password.';
+          _infoMessage =
+              'Password updated successfully. Sign in with your new password.';
         });
       }
     } finally {
@@ -216,8 +227,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     _lastSignInMethod = 'google';
     String? intendedRoute;
     try {
-      intendedRoute =
-          GoRouterState.of(context).uri.queryParameters['intendedRoute'];
+      intendedRoute = GoRouterState.of(context)
+          .uri
+          .queryParameters['intendedRoute'];
     } catch (_) {
       // Safe fallback when not mounted under GoRouter (e.g. isolated widget tests)
     }
@@ -248,11 +260,13 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       if (next is AuthAuthenticated) {
         String? intendedRoute;
         try {
-          intendedRoute =
-              GoRouterState.of(context).uri.queryParameters['intendedRoute'];
+          intendedRoute = GoRouterState.of(context)
+              .uri
+              .queryParameters['intendedRoute'];
         } catch (_) {}
 
-        final destination = (intendedRoute != null &&
+        final destination =
+            (intendedRoute != null &&
                 intendedRoute.isNotEmpty &&
                 intendedRoute.startsWith('/'))
             ? intendedRoute
@@ -272,7 +286,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             _currentMode = 'otp';
             _otpController.clear();
             _localError = null;
-            _infoMessage = next.message ??
+            _infoMessage =
+                next.message ??
                 'Enter the 6-digit verification code sent to ${next.email}.';
           });
         }
@@ -333,8 +348,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           child: SafeArea(
             child: Center(
               child: SingleChildScrollView(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 20,
+                ),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 440),
                   child: Column(
@@ -385,10 +402,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                     isOtp
                                         ? 'EMAIL VERIFICATION'
                                         : isForgot
-                                            ? 'PASSWORD RECOVERY'
-                                            : isLogin
-                                                ? 'PROJECT OWNER PORTAL'
-                                                : 'NEW PROJECT OWNER',
+                                        ? 'PASSWORD RECOVERY'
+                                        : isLogin
+                                        ? 'PROJECT OWNER PORTAL'
+                                        : 'NEW PROJECT OWNER',
                                     style: const TextStyle(
                                       color: AppColors.primary,
                                       fontSize: AppTypography.fontSizeBadge,
@@ -405,8 +422,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                 isOtp
                                     ? 'Verify Your Email'
                                     : isForgot
-                                        ? 'Reset Password'
-                                        : 'Welcome to BuildZync',
+                                    ? 'Reset Password'
+                                    : 'Welcome to BuildZync',
                                 style: const TextStyle(
                                   fontSize: AppTypography.fontSizeMainHeading,
                                   fontWeight: FontWeight.w800,
@@ -419,10 +436,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                 isOtp
                                     ? 'Enter the 6-digit verification code dispatched to $_otpEmail.'
                                     : isForgot
-                                        ? 'We will email a 6-digit verification code so you can set a new password.'
-                                        : isLogin
-                                            ? 'Sign in to oversee your construction milestones, contracts, and financial payments.'
-                                            : 'Start managing your home building project with full transparency.',
+                                    ? 'We will email a 6-digit verification code so you can set a new password.'
+                                    : isLogin
+                                    ? 'Sign in to oversee your construction milestones, contracts, and financial payments.'
+                                    : 'Start managing your home building project with full transparency.',
                                 style: const TextStyle(
                                   color: AppColors.textSecondary,
                                   fontSize: AppTypography.fontSizeSecondaryBody,
@@ -438,7 +455,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                     color: AppColors.primaryLight,
                                     borderRadius: BorderRadius.circular(10),
                                     border: Border.all(
-                                      color: AppColors.primary.withValues(alpha: 0.35),
+                                      color: AppColors.primary.withValues(
+                                        alpha: 0.35,
+                                      ),
                                     ),
                                   ),
                                   child: Text(
@@ -477,12 +496,13 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                         child: Text(
                                           authState is AuthAuthenticating
                                               ? (authState.message ??
-                                                  'Processing request...')
+                                                    'Processing request...')
                                               : 'Processing request...',
                                           style: const TextStyle(
                                             color: AppColors.primaryDark,
                                             fontWeight: FontWeight.w600,
-                                            fontSize: AppTypography.fontSizeCaption,
+                                            fontSize:
+                                                AppTypography.fontSizeCaption,
                                           ),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
@@ -518,7 +538,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                       flex: 3,
                                       child: Padding(
                                         padding: EdgeInsets.symmetric(
-                                            horizontal: 8),
+                                          horizontal: 8,
+                                        ),
                                         child: Text(
                                           'or continue with email',
                                           style: TextStyle(
@@ -591,17 +612,18 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                   children: [
                                     TextButton(
                                       key: const Key('btn_resend_otp'),
-                                      onPressed:
-                                          isLoading ? null : _onResendOtp,
+                                      onPressed: isLoading
+                                          ? null
+                                          : _onResendOtp,
                                       child: const Text('Resend Code'),
                                     ),
                                     TextButton(
                                       onPressed: isLoading
                                           ? null
                                           : () => setState(() {
-                                                _currentMode = 'login';
-                                                _localError = null;
-                                              }),
+                                              _currentMode = 'login';
+                                              _localError = null;
+                                            }),
                                       child: const Text('Back to Sign In'),
                                     ),
                                   ],
@@ -661,7 +683,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                   const SizedBox(height: 12),
                                   TextFormField(
                                     key: const Key(
-                                        'input_recovery_new_password'),
+                                      'input_recovery_new_password',
+                                    ),
                                     controller: _newPasswordController,
                                     obscureText: _obscurePassword,
                                     decoration: InputDecoration(
@@ -690,7 +713,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                       ),
                                     ),
                                     validator: (val) {
-                                      if (val == null || val.trim().length < 8) {
+                                      if (val == null ||
+                                          val.trim().length < 8) {
                                         return 'Password must be at least 8 characters';
                                       }
                                       return null;
@@ -735,9 +759,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                 ],
                                 const SizedBox(height: 16),
                                 BuildZyncButton(
-                                  key: Key(_recoveryCodeSent
-                                      ? 'btn_complete_recovery'
-                                      : 'btn_send_recovery_code'),
+                                  key: Key(
+                                    _recoveryCodeSent
+                                        ? 'btn_complete_recovery'
+                                        : 'btn_send_recovery_code',
+                                  ),
                                   text: _recoveryCodeSent
                                       ? 'Reset Password'
                                       : 'Send Verification Code',
@@ -746,8 +772,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                   onPressed: isLoading
                                       ? null
                                       : (_recoveryCodeSent
-                                          ? _onCompleteRecovery
-                                          : _onSendRecoveryCode),
+                                            ? _onCompleteRecovery
+                                            : _onSendRecoveryCode),
                                 ),
                                 const SizedBox(height: 10),
                                 Wrap(
@@ -766,10 +792,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                       onPressed: isLoading
                                           ? null
                                           : () => setState(() {
-                                                _currentMode = 'login';
-                                                _recoveryCodeSent = false;
-                                                _localError = null;
-                                              }),
+                                              _currentMode = 'login';
+                                              _recoveryCodeSent = false;
+                                              _localError = null;
+                                            }),
                                       child: const Text('Back to Sign In'),
                                     ),
                                   ],
@@ -797,7 +823,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                       ),
                                     ),
                                     validator: (val) {
-                                      if (val == null || val.trim().length < 3) {
+                                      if (val == null ||
+                                          val.trim().length < 3) {
                                         return 'Please enter your full name (min 3 characters)';
                                       }
                                       return null;
@@ -825,8 +852,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                       ),
                                     ),
                                     validator: (val) {
-                                      final clean = (val ?? '')
-                                          .replaceAll(RegExp(r'[\s\-]'), '');
+                                      final clean = (val ?? '').replaceAll(
+                                        RegExp(r'[\s\-]'),
+                                        '',
+                                      );
                                       if (clean.isEmpty) return null;
                                       if (!_slPhoneRegex.hasMatch(clean)) {
                                         return 'Enter valid Sri Lankan number (e.g. 0771234567)';
@@ -983,8 +1012,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                         'Forgot password?',
                                         style: TextStyle(
                                           color: AppColors.primary,
-                                          fontSize:
-                                              AppTypography.fontSizeSecondaryBody,
+                                          fontSize: AppTypography
+                                              .fontSizeSecondaryBody,
                                           fontWeight: FontWeight.w600,
                                         ),
                                       ),
@@ -1001,8 +1030,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                     color: AppColors.errorLight,
                                     borderRadius: BorderRadius.circular(10),
                                     border: Border.all(
-                                      color:
-                                          AppColors.error.withValues(alpha: 0.4),
+                                      color: AppColors.error.withValues(
+                                        alpha: 0.4,
+                                      ),
                                     ),
                                   ),
                                   child: Text(
@@ -1025,8 +1055,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                     color: AppColors.errorLight,
                                     borderRadius: BorderRadius.circular(10),
                                     border: Border.all(
-                                      color:
-                                          AppColors.error.withValues(alpha: 0.4),
+                                      color: AppColors.error.withValues(
+                                        alpha: 0.4,
+                                      ),
                                     ),
                                   ),
                                   child: Row(
@@ -1043,19 +1074,29 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                               CrossAxisAlignment.start,
                                           children: [
                                             Text(
-                                              authState.error.title,
+                                              isLogin &&
+                                                      authState.error.status ==
+                                                          401
+                                                  ? 'Email or password is incorrect.'
+                                                  : authState.error.title,
                                               style: const TextStyle(
                                                 fontWeight: FontWeight.bold,
                                                 color: AppColors.error,
-                                                fontSize: AppTypography.fontSizeSecondaryBody,
+                                                fontSize: AppTypography
+                                                    .fontSizeSecondaryBody,
                                               ),
                                             ),
-                                            if (authState.error.detail != null)
+                                            if (authState.error.detail !=
+                                                    null &&
+                                                !(isLogin &&
+                                                    authState.error.status ==
+                                                        401))
                                               Text(
                                                 authState.error.detail!,
                                                 style: const TextStyle(
                                                   color: AppColors.error,
-                                                  fontSize: AppTypography.fontSizeCaption,
+                                                  fontSize: AppTypography
+                                                      .fontSizeCaption,
                                                 ),
                                               ),
                                             if (authState.error.isSessionLimitReached && isLogin) ...[
@@ -1112,7 +1153,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                   icon: Icons.login_rounded,
                                   isLoading: isLoading,
                                   isSecondary: true,
-                                  onPressed: isLoading ? null : _onSignInWithEmail,
+                                  onPressed: isLoading
+                                      ? null
+                                      : _onSignInWithEmail,
                                 ),
                             ],
                           ),

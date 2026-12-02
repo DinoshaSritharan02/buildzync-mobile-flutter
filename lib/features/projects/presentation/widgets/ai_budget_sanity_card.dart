@@ -97,7 +97,7 @@ class AiBudgetSanityCard extends ConsumerWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                l10n?.projectAiBudgetSanityTitle ?? 'AI Budget Sanity Check (AI 03)',
+                l10n?.projectAiBudgetSanityTitle ?? 'AI Budget Check',
                 style: TextStyle(
                   fontFamily: AppTypography.fontFamily,
                   fontSize: AppTypography.fontSizeSecondaryBody,
@@ -192,7 +192,7 @@ class AiBudgetSanityCard extends ConsumerWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                l10n?.projectAiBudgetSanityTitle ?? 'AI Budget Sanity Check (AI 03)',
+                l10n?.projectAiBudgetSanityTitle ?? 'AI Budget Check',
                 style: TextStyle(
                   fontFamily: AppTypography.fontFamily,
                   fontSize: AppTypography.fontSizeSecondaryBody,

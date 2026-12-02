@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/routes/route_paths.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/theme/app_tokens.dart';
 import '../../../../shared/widgets/bz_app_bar.dart';
@@ -250,6 +251,7 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final tenderAsync = ref.watch(tenderTrackingProvider(projectId));
 
     return Scaffold(
@@ -309,6 +311,11 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
                 _buildTopSummaryCard(context, ref, tender),
                 const SizedBox(height: 20),
 
+                if (tender.isAwarded || tender.isCancelled) ...[
+                  _buildClosedTenderNotice(tender, l10n),
+                  const SizedBox(height: 16),
+                ],
+
                 // Invitation Tracking Header
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -337,7 +344,7 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
 
                 // Recipient Invitation Cards
                 ...tender.invitations.map((inv) {
-                  return _buildInvitationCard(context, ref, tender, inv);
+                  return _buildInvitationCard(context, ref, tender, inv, l10n);
                 }),
 
                 const SizedBox(height: 20),
@@ -492,6 +499,9 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
           const Divider(height: 1),
           const SizedBox(height: 12),
 
+          _buildRoundStatusBadge(tender, AppLocalizations.of(context)!),
+          const SizedBox(height: 10),
+
           // Shared Specs & Addendum Version
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -536,7 +546,8 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
           const SizedBox(height: 14),
 
           // Action Button: Issue Addendum
-          SizedBox(
+          if (!tender.isClosed)
+            SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
               onPressed: () => _showAddendumSheet(context, ref, tender),
@@ -564,17 +575,94 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
     );
   }
 
+  Widget _buildRoundStatusBadge(ProjectTender tender, AppLocalizations l10n) {
+    final label = tender.isAwarded
+        ? l10n.tenderRoundBadgeAwarded
+        : tender.isCancelled
+            ? l10n.tenderRoundBadgeCancelled
+            : tender.isClosed
+                ? l10n.tenderRoundBadgeClosed
+                : l10n.tenderRoundBadgeOpen;
+    final color = tender.isAwarded
+        ? AppColors.success
+        : tender.isClosed
+            ? AppColors.textSecondary
+            : const Color(0xFF2563EB);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(7),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: color,
+          fontWeight: FontWeight.w800,
+          fontSize: 10,
+          letterSpacing: 0.2,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildClosedTenderNotice(ProjectTender tender, AppLocalizations l10n) {
+    final awarded = tender.isAwarded;
+    final cancelled = tender.isCancelled;
+    final color = awarded ? AppColors.success : AppColors.textSecondary;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: awarded ? const Color(0xFFECFDF5) : AppTokens.surfaceSecondary,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: awarded ? const Color(0xFFA7F3D0) : AppColors.cardBorder,
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            awarded ? Icons.check_circle_outline : Icons.info_outline,
+            color: color,
+            size: 20,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              awarded
+                  ? l10n.tenderRoundNoticeAwarded
+                  : cancelled
+                      ? l10n.tenderRoundNoticeCancelled
+                      : l10n.tenderRoundNoticeClosed,
+              style: TextStyle(
+                color: awarded ? const Color(0xFF065F46) : AppColors.textSecondary,
+                fontSize: 13,
+                height: 1.35,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildInvitationCard(
     BuildContext context,
     WidgetRef ref,
     ProjectTender tender,
     TenderInvitation inv,
+    AppLocalizations l10n,
   ) {
     Color statusColor;
     Color statusBgColor;
 
     switch (inv.status) {
       case TenderInvitationStatus.quoteSubmitted:
+      case TenderInvitationStatus.awarded:
         statusColor = AppColors.success;
         statusBgColor = const Color(0xFFDCFCE7);
         break;
@@ -590,6 +678,12 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
       case TenderInvitationStatus.cancelled:
         statusColor = AppColors.error;
         statusBgColor = const Color(0xFFFEE2E2);
+        break;
+      case TenderInvitationStatus.notSelected:
+      case TenderInvitationStatus.expired:
+      case TenderInvitationStatus.unknown:
+        statusColor = AppColors.textSecondary;
+        statusBgColor = AppTokens.surfaceSecondary;
         break;
     }
 
@@ -651,7 +745,7 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
-                    inv.status.shortLabel,
+                    _invitationShortLabel(l10n, inv.status),
                     style: TextStyle(
                       color: statusColor,
                       fontWeight: FontWeight.bold,
@@ -665,7 +759,7 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
 
             // Detailed Status Description
             Text(
-              inv.status.displayLabel,
+              _invitationDescription(l10n, inv.status),
               style: TextStyle(
                 fontSize: 12,
                 color: statusColor,
@@ -675,7 +769,9 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
             const SizedBox(height: 8),
 
             // Quoted Info if quoteSubmitted
-            if (inv.status == TenderInvitationStatus.quoteSubmitted &&
+            if ((inv.status == TenderInvitationStatus.quoteSubmitted ||
+                    inv.status == TenderInvitationStatus.awarded ||
+                    inv.status == TenderInvitationStatus.notSelected) &&
                 inv.quotedAmountMinorUnits != null) ...[
               Container(
                 padding: const EdgeInsets.all(10),
@@ -747,7 +843,10 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
                     ),
                     child: const Text('Cancel Invitation'),
                   ),
-                if (inv.status == TenderInvitationStatus.quoteSubmitted)
+                if ((inv.status == TenderInvitationStatus.quoteSubmitted ||
+                        inv.status == TenderInvitationStatus.awarded ||
+                        inv.status == TenderInvitationStatus.notSelected) &&
+                    inv.quotationId != null)
                   ElevatedButton(
                     onPressed: () {
                       ref.invalidate(quotationInboxProvider(tender.projectId));
@@ -782,4 +881,36 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
       ),
     );
   }
+
+  String _invitationShortLabel(
+    AppLocalizations l10n,
+    TenderInvitationStatus status,
+  ) => switch (status) {
+        TenderInvitationStatus.invited => l10n.tenderInvitationInvitedShort,
+        TenderInvitationStatus.accepted => l10n.tenderInvitationAcceptedShort,
+        TenderInvitationStatus.quoteSubmitted =>
+          l10n.tenderInvitationSubmittedShort,
+        TenderInvitationStatus.declined => l10n.tenderInvitationDeclinedShort,
+        TenderInvitationStatus.cancelled => l10n.tenderInvitationCancelledShort,
+        TenderInvitationStatus.awarded => l10n.tenderInvitationAwardedShort,
+        TenderInvitationStatus.notSelected =>
+          l10n.tenderInvitationNotSelectedShort,
+        TenderInvitationStatus.expired => l10n.tenderInvitationExpiredShort,
+        TenderInvitationStatus.unknown => l10n.tenderInvitationUnknownShort,
+      };
+
+  String _invitationDescription(
+    AppLocalizations l10n,
+    TenderInvitationStatus status,
+  ) => switch (status) {
+        TenderInvitationStatus.invited => l10n.tenderInvitationInvited,
+        TenderInvitationStatus.accepted => l10n.tenderInvitationAccepted,
+        TenderInvitationStatus.quoteSubmitted => l10n.tenderInvitationSubmitted,
+        TenderInvitationStatus.declined => l10n.tenderInvitationDeclined,
+        TenderInvitationStatus.cancelled => l10n.tenderInvitationCancelled,
+        TenderInvitationStatus.awarded => l10n.tenderInvitationAwarded,
+        TenderInvitationStatus.notSelected => l10n.tenderInvitationNotSelected,
+        TenderInvitationStatus.expired => l10n.tenderInvitationExpired,
+        TenderInvitationStatus.unknown => l10n.tenderInvitationUnknown,
+      };
 }

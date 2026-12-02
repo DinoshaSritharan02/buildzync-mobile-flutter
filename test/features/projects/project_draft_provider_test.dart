@@ -33,6 +33,19 @@ void main() {
       expect(drafts.any((d) => d.id == 'draft_kandy_retreat_02'), isTrue);
     });
 
+    test('successful delete removes the draft from the visible list', () async {
+      final drafts = await container.read(ownerDraftsListProvider.future);
+      final deletedId = drafts.first.id;
+
+      await container.read(ownerDraftsListProvider.notifier).deleteDraft(deletedId);
+
+      expect(
+        container.read(ownerDraftsListProvider).value!
+            .any((draft) => draft.id == deletedId),
+        isFalse,
+      );
+    });
+
     test('currentDraftNotifierProvider initializes empty draft for new ID',
         () async {
       const newDraftId = 'draft_fresh_999';

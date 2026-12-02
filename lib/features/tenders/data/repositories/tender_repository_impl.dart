@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:dio/dio.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/errors/exceptions.dart';
@@ -34,13 +35,21 @@ class TenderRepositoryImpl implements ITenderRepository {
               .first,
         },
       );
-      return _mapTenderRound(
-        response.data as Map<String, dynamic>,
-        fallback: tender,
-      );
+      final payload = _asJsonMap(response.data);
+      return _mapTenderRound(payload, fallback: tender);
     } on DioException catch (e) {
       throw unwrapBuildZyncError(e);
     }
+  }
+
+  Map<String, dynamic> _asJsonMap(dynamic data) {
+    if (data is Map<String, dynamic>) return data;
+    if (data is Map) return Map<String, dynamic>.from(data);
+    if (data is String && data.trim().isNotEmpty) {
+      final decoded = jsonDecode(data);
+      if (decoded is Map) return Map<String, dynamic>.from(decoded);
+    }
+    return const <String, dynamic>{};
   }
 
   @override

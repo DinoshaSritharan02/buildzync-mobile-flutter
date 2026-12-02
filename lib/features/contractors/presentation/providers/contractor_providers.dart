@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../../core/network/dio_client.dart';
+import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../data/repositories/contractor_repository_impl.dart';
 import '../../data/repositories/i_contractor_repository.dart';
 import '../../data/services/ai_matchmaker_service_impl.dart';
@@ -49,7 +51,11 @@ class ContractorFilterState {
 
 class ContractorFilterNotifier extends Notifier<ContractorFilterState> {
   @override
-  ContractorFilterState build() => const ContractorFilterState();
+  ContractorFilterState build() {
+    // Filters belong to the current owner; clear Saved Only on sign-out.
+    ref.watch(authNotifierProvider);
+    return const ContractorFilterState();
+  }
 
   void setSearchQuery(String q) {
     state = state.copyWith(searchQuery: q);
@@ -74,34 +80,67 @@ class ContractorFilterNotifier extends Notifier<ContractorFilterState> {
 
 final contractorFilterProvider =
     NotifierProvider<ContractorFilterNotifier, ContractorFilterState>(
-  ContractorFilterNotifier.new,
-);
+      ContractorFilterNotifier.new,
+    );
 
 /// Riverpod 3 Notifier for listing Contractors (fails fast without indefinite retries).
 class ContractorListNotifier extends Notifier<AsyncValue<List<Contractor>>> {
+  int _loadVersion = 0;
+
   @override
   AsyncValue<List<Contractor>> build() {
+    final isGuest = ref.watch(authNotifierProvider).isGuest;
     final filter = ref.watch(contractorFilterProvider);
     final repository = ref.watch(contractorRepositoryProvider);
-    _loadContractors(filter, repository);
+    _loadContractors(
+      filter,
+      repository,
+      isGuest: isGuest,
+      loadVersion: ++_loadVersion,
+    );
     return const AsyncValue.loading();
   }
 
   Future<void> _loadContractors(
     ContractorFilterState filter,
-    IContractorRepository repository,
-  ) async {
+    IContractorRepository repository, {
+    required bool isGuest,
+    required int loadVersion,
+  }) async {
     try {
-      final list = await repository.getContractors(
+      var list = await repository.getContractors(
         searchQuery: filter.searchQuery,
         district: filter.district,
         specialization: filter.specialization,
-        savedOnly: filter.savedOnly,
+        savedOnly: !isGuest && filter.savedOnly,
       );
-      if (!ref.mounted) return;
-      state = AsyncValue.data(list);
+      if (!isGuest && !filter.savedOnly) {
+        try {
+          final savedIds = await repository.getSavedContractorIds();
+          list = list
+              .map(
+                (contractor) => contractor.copyWith(
+                  isSaved: savedIds.contains(contractor.id),
+                ),
+              )
+              .toList();
+        } catch (_) {
+          // Public directory remains usable if saved items cannot be loaded.
+          list = list
+              .map((contractor) => contractor.copyWith(isSaved: false))
+              .toList();
+        }
+      }
+      if (!ref.mounted || loadVersion != _loadVersion) return;
+      state = AsyncValue.data(
+        isGuest
+            ? list
+                  .map((contractor) => contractor.copyWith(isSaved: false))
+                  .toList()
+            : list,
+      );
     } catch (e, st) {
-      if (!ref.mounted) return;
+      if (!ref.mounted || loadVersion != _loadVersion) return;
       state = AsyncValue.error(e, st);
     }
   }
@@ -111,14 +150,18 @@ class ContractorListNotifier extends Notifier<AsyncValue<List<Contractor>>> {
     await _loadContractors(
       ref.read(contractorFilterProvider),
       ref.read(contractorRepositoryProvider),
+      isGuest: ref.read(authNotifierProvider).isGuest,
+      loadVersion: ++_loadVersion,
     );
   }
 
   Future<bool> toggleSave(String contractorId) async {
+    if (ref.read(authNotifierProvider).isGuest) return false;
     final repository = ref.read(contractorRepositoryProvider);
     try {
-      final newSavedStatus =
-          await repository.toggleSaveContractor(contractorId);
+      final newSavedStatus = await repository.toggleSaveContractor(
+        contractorId,
+      );
 
       if (!ref.mounted) return true;
       // Update local state without full reload
@@ -139,12 +182,11 @@ class ContractorListNotifier extends Notifier<AsyncValue<List<Contractor>>> {
 
 final contractorListProvider =
     NotifierProvider<ContractorListNotifier, AsyncValue<List<Contractor>>>(
-  ContractorListNotifier.new,
-);
+      ContractorListNotifier.new,
+    );
 
 /// Riverpod 3 Notifier for fetching Contractor Profile by ID.
-class ContractorDetailNotifier
-    extends Notifier<AsyncValue<Contractor?>> {
+class ContractorDetailNotifier extends Notifier<AsyncValue<Contractor?>> {
   final String contractorId;
 
   ContractorDetailNotifier(this.contractorId);
@@ -191,10 +233,12 @@ class ContractorDetailNotifier
   }
 }
 
-final contractorDetailProvider = NotifierProvider.family<
-    ContractorDetailNotifier, AsyncValue<Contractor?>, String>(
-  (contractorId) => ContractorDetailNotifier(contractorId),
-);
+final contractorDetailProvider =
+    NotifierProvider.family<
+      ContractorDetailNotifier,
+      AsyncValue<Contractor?>,
+      String
+    >((contractorId) => ContractorDetailNotifier(contractorId));
 
 /// Riverpod 3 Notifier for AI 01 Contractor Matchmaker Recommendations.
 class AiMatchmakerNotifier
@@ -228,7 +272,7 @@ class AiMatchmakerNotifier
   }
 }
 
-final aiMatchmakerProvider = NotifierProvider<AiMatchmakerNotifier,
-    AsyncValue<List<ContractorAiMatch>>>(
-  AiMatchmakerNotifier.new,
-);
+final aiMatchmakerProvider =
+    NotifierProvider<AiMatchmakerNotifier, AsyncValue<List<ContractorAiMatch>>>(
+      AiMatchmakerNotifier.new,
+    );
