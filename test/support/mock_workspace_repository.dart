@@ -4070,6 +4070,44 @@ class MockWorkspaceRepository implements IWorkspaceRepository {
   }
 
   @override
+  Future<AiPhotoCheckModel> runMilestoneVisualPrecheck({
+    required String projectId,
+    required String milestoneId,
+    String? stageHint,
+    List<String>? photoAssetIds,
+  }) async {
+    await _wait();
+    _checkProjectAuthorization(projectId);
+    final resolvedId = _resolveProjectId(projectId);
+    final project = _projects[resolvedId];
+    if (project == null) {
+      throw NotFoundException('Project "$projectId" not found.');
+    }
+    final ms = project.milestones.firstWhere(
+      (m) => m.id == milestoneId,
+      orElse: () => throw NotFoundException('Milestone "$milestoneId" not found.'),
+    );
+    return ms.aiCheck ??
+        AiPhotoCheckModel(
+          readinessScore: ms.totalPhotosCount > 0 ? 88 : 40,
+          summary:
+              'Automated photographic readiness pre-check based on ${ms.totalPhotosCount} uploaded site photos for stage "${ms.title}".',
+          checkItems: [
+            AiInspectionItem(
+              category: 'Photographic Clarity & Illumination',
+              observation: 'Evidence photos demonstrate clear lighting and framing for milestone review.',
+              passed: ms.totalPhotosCount > 0,
+            ),
+            const AiInspectionItem(
+              category: 'Structural Element Alignment',
+              observation: 'Visible structural work matches construction stage.',
+              passed: true,
+            ),
+          ],
+        );
+  }
+
+  @override
   Future<void> simulateBackendCompleteProject({
     required String projectId,
     required String packageId,

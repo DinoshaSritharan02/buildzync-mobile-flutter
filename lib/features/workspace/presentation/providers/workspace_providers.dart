@@ -422,6 +422,36 @@ class WorkspaceInspectionNotifier extends Notifier<InspectionActionState> {
     }
   }
 
+  Future<bool> runVisualPrecheck({
+    required String projectId,
+    required String milestoneId,
+    String? stageHint,
+    List<String>? photoAssetIds,
+  }) async {
+    state = const InspectionActionLoading('Running AI Visual Pre-Check...');
+    try {
+      final repo = ref.read(workspaceRepositoryProvider);
+      await repo.runMilestoneVisualPrecheck(
+        projectId: projectId,
+        milestoneId: milestoneId,
+        stageHint: stageHint,
+        photoAssetIds: photoAssetIds,
+      );
+      ref.invalidate(
+        workspaceMilestoneDetailProvider(
+          MilestoneQueryKey(projectId: projectId, milestoneId: milestoneId),
+        ),
+      );
+      ref.invalidate(workspaceMilestonesProvider(projectId));
+      ref.invalidate(workspaceProjectProvider(projectId));
+      state = const InspectionActionSuccess('AI Visual Pre-Check completed.');
+      return true;
+    } catch (e) {
+      state = InspectionActionError(e.toString());
+      return false;
+    }
+  }
+
   void _invalidateAfterTaskMutation(
     String projectId,
     String milestoneId,

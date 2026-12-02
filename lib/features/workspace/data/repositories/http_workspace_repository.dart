@@ -1394,6 +1394,70 @@ class HttpWorkspaceRepository implements IWorkspaceRepository {
   }
 
   @override
+  Future<AiPhotoCheckModel> runMilestoneVisualPrecheck({
+    required String projectId,
+    required String milestoneId,
+    String? stageHint,
+    List<String>? photoAssetIds,
+  }) async {
+    try {
+      final headers = await _getAuthHeaders();
+      final response = await dio.post(
+        ApiEndpoints.ownerMilestoneVisualPrecheck(projectId, milestoneId),
+        data: {
+          'stageHint': ?stageHint,
+          'photoAssetIds': ?photoAssetIds,
+        },
+        options: Options(headers: headers),
+      );
+      if (response.statusCode == 200 && response.data != null) {
+        final raw = response.data is Map<String, dynamic>
+            ? response.data as Map<String, dynamic>
+            : jsonDecode(response.data.toString()) as Map<String, dynamic>;
+        final items = (raw['checkItems'] as List? ?? const [])
+            .whereType<Map>()
+            .map((c) {
+              final m = Map<String, dynamic>.from(c);
+              return AiInspectionItem(
+                category: (m['category'] ?? 'Visual Check').toString(),
+                observation: (m['observation'] ?? '').toString(),
+                passed: m['passed'] == true,
+              );
+            })
+            .toList();
+        return AiPhotoCheckModel(
+          readinessScore: (raw['readinessScore'] as num?)?.toInt() ?? 75,
+          summary: raw['summary']?.toString() ?? 'Visual readiness pre-check complete.',
+          checkItems: items,
+          disclaimer: raw['disclaimer']?.toString() ??
+              'Visual photo aid only — not structural certification. Final acceptance remains with Project Owner.',
+        );
+      }
+    } on DioException catch (e) {
+      final fallback = fallbackRepository;
+      if (fallback != null) {
+        return fallback.runMilestoneVisualPrecheck(
+          projectId: projectId,
+          milestoneId: milestoneId,
+          stageHint: stageHint,
+          photoAssetIds: photoAssetIds,
+        );
+      }
+      _handleDioError(e);
+    }
+    final fallback = fallbackRepository;
+    if (fallback != null) {
+      return fallback.runMilestoneVisualPrecheck(
+        projectId: projectId,
+        milestoneId: milestoneId,
+        stageHint: stageHint,
+        photoAssetIds: photoAssetIds,
+      );
+    }
+    throw NetworkException('AI visual pre-check unavailable');
+  }
+
+  @override
   Future<void> simulateBackendCompleteProject({
     required String projectId,
     required String packageId,

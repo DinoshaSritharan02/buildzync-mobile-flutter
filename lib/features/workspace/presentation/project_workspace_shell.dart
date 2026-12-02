@@ -289,6 +289,8 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
             milestones: project.milestones,
             onRefresh: () =>
                 ref.invalidate(workspaceProjectProvider(widget.projectId)),
+            onInspectMilestone: (ms) =>
+                context.push('/workspace/${widget.projectId}/progress/${ms.id}'),
           ),
           const SizedBox(height: AppTokens.space24),
 

@@ -101,6 +101,8 @@ abstract final class ApiEndpoints {
       '$apiVersion/owner/projects/$projectId/milestones/$milestoneId/accept-quality';
   static String ownerMilestoneRejectQuality(String projectId, String milestoneId) =>
       '$apiVersion/owner/projects/$projectId/milestones/$milestoneId/reject-quality';
+  static String ownerMilestoneVisualPrecheck(String projectId, String milestoneId) =>
+      '$apiVersion/owner/projects/$projectId/milestones/$milestoneId/ai/visual-precheck';
   static String ownerTaskRectificationHistory(String projectId, String taskId) =>
       '$apiVersion/owner/projects/$projectId/tasks/$taskId/rectification-history';
   static String ownerTaskEvidenceRevisions(String projectId, String taskId) =>

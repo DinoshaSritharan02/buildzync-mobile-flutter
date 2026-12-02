@@ -12,6 +12,7 @@ import 'widgets/modern_photo_viewer_modal.dart';
 import 'widgets/rectification_timeline_widget.dart';
 import 'widgets/reinspection_action_panel.dart';
 import 'widgets/returned_correction_card.dart';
+import 'widgets/site_photo_image.dart';
 import 'widgets/workspace_error_view.dart';
 import 'widgets/workspace_loading_view.dart';
 
@@ -646,12 +647,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
           const SizedBox(height: AppTokens.space16),
 
           // 3. AI Visual Milestone Pre-Check Card
-          if (ms.aiCheck != null) AiVisualMilestoneCard(
-            milestone: ms,
-            photoCount: ms.totalPhotosCount,
-            approvedTasksCount: acceptedCount,
-            totalTasksCount: ms.tasks.length,
-          ),
+          _buildAiVisualCheckSection(ms, acceptedCount),
           const SizedBox(height: AppTokens.space20),
 
           // 4. Milestone Quality Acceptance Action Section
@@ -853,8 +849,130 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
     );
   }
 
+  Widget _buildAiVisualCheckSection(ActiveMilestoneModel ms, int acceptedCount) {
+    final actionState = ref.watch(workspaceInspectionNotifierProvider);
+    final isRunningAi = actionState is InspectionActionLoading &&
+        actionState.actionType.contains('AI Visual');
+
+    Future<void> triggerAiCheck() async {
+      final photoIds = ms.tasks
+          .where((t) => t.publishedToOwner)
+          .expand((t) => t.verificationPhotos)
+          .toList();
+      final ok = await ref
+          .read(workspaceInspectionNotifierProvider.notifier)
+          .runVisualPrecheck(
+            projectId: widget.projectId,
+            milestoneId: ms.id,
+            stageHint: ms.phase ?? ms.title,
+            photoAssetIds: photoIds.isEmpty ? null : photoIds,
+          );
+      if (mounted && !ok) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('AI Visual Pre-Check is currently unavailable. You can still inspect photos manually.'),
+            backgroundColor: AppTokens.amberDark,
+          ),
+        );
+      }
+    }
+
+    if (ms.aiCheck != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AiVisualMilestoneCard(
+            milestone: ms,
+            photoCount: ms.totalPhotosCount,
+            approvedTasksCount: acceptedCount,
+            totalTasksCount: ms.tasks.length,
+          ),
+          const SizedBox(height: AppTokens.space8),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: isRunningAi ? null : triggerAiCheck,
+              icon: isRunningAi
+                  ? const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.auto_awesome_rounded, size: 15),
+              label: Text(
+                isRunningAi ? 'Analyzing Site Photos...' : 'Re-run AI Visual Check',
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    if (ms.totalPhotosCount == 0) {
+      return const SizedBox.shrink();
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(AppTokens.space16),
+      decoration: BoxDecoration(
+        color: AppTokens.surfaceWhite,
+        borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+        border: Border.all(color: AppTokens.infoBlueLight),
+        boxShadow: AppTokens.shadowSm,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.auto_awesome_rounded, size: 18, color: AppTokens.infoBlue),
+              SizedBox(width: AppTokens.space8),
+              Text(
+                'AI Visual Photo Pre-Check',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                  color: AppTokens.navyPrimary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppTokens.space8),
+          Text(
+            'Run an advisory visual analysis across ${ms.totalPhotosCount} published site photos before making your final acceptance decision.',
+            style: const TextStyle(fontSize: 12, color: AppTokens.textSecondary, height: 1.35),
+          ),
+          const SizedBox(height: AppTokens.space12),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTokens.infoBlue,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+              ),
+            ),
+            onPressed: isRunningAi ? null : triggerAiCheck,
+            icon: isRunningAi
+                ? const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  )
+                : const Icon(Icons.auto_awesome_rounded, size: 16),
+            label: Text(
+              isRunningAi ? 'Analyzing Site Photos...' : 'Run AI Visual Photo Check',
+              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildTaskCard(ActiveTaskModel task, ActiveMilestoneModel ms) {
-    final hasOpenIssue = task.ownerIssueStatus == 'Open';
+    final hasOpenIssue = task.hasOpenIssue;
 
     Color cardBorder = AppTokens.borderLight;
     if (task.ownerAccepted) {
@@ -977,10 +1095,10 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
                         child: Stack(
                           fit: StackFit.expand,
                           children: [
-                            Image.asset(
-                              photoPath,
+                            SitePhotoImage(
+                              source: photoPath,
                               fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => Container(
+                              errorFallback: Container(
                                 color: AppTokens.surfaceSecondary,
                                 child: const Icon(
                                   Icons.image_not_supported_outlined,

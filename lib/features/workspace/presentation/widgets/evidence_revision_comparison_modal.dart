@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../shared/theme/app_tokens.dart';
 import '../../domain/models/published_evidence_revision.dart';
 import 'modern_photo_viewer_modal.dart';
+import 'site_photo_image.dart';
 
 /// Modal bottom sheet allowing the Project Owner to compare Previous (flagged)
 /// evidence photos with Current (rectified) PM-published verification photos.
@@ -336,10 +337,10 @@ class EvidenceRevisionComparisonModal extends StatelessWidget {
                         child: Stack(
                           fit: StackFit.expand,
                           children: [
-                            Image.network(
-                              photos[idx],
+                            SitePhotoImage(
+                              source: photos[idx],
                               fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) => const Center(
+                              errorFallback: const Center(
                                 child: Icon(
                                   Icons.broken_image,
                                   size: 24,
