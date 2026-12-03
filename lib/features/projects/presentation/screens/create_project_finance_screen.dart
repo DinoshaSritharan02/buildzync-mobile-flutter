@@ -167,7 +167,7 @@ class _CreateProjectFinanceScreenState
                             const Text(
                               'Define your overall financial ceiling and targeted site mobilization date.',
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 12,
                                 color: AppColors.textSecondary,
                               ),
                             ),
@@ -175,7 +175,7 @@ class _CreateProjectFinanceScreenState
                             const Text(
                               'Owner Target Budget (LKR) *',
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 12,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -197,7 +197,7 @@ class _CreateProjectFinanceScreenState
                             Text(
                               'Formatted: ${Formatters.formatLkr(_budgetMinorUnits)}',
                               style: const TextStyle(
-                                fontSize: 10,
+                                fontSize: 12,
                                 color: AppColors.primary,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -206,7 +206,7 @@ class _CreateProjectFinanceScreenState
                             const Text(
                               'Target Ground-Breaking Date *',
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 12,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -238,7 +238,7 @@ class _CreateProjectFinanceScreenState
                             const Text(
                               'Requested Handover Duration (Months) *',
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 12,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -246,7 +246,7 @@ class _CreateProjectFinanceScreenState
                             const Text(
                               'Specify how many months from start you expect project handover.',
                               style: TextStyle(
-                                fontSize: 10,
+                                fontSize: 12,
                                 color: AppColors.textSecondary,
                               ),
                             ),
@@ -262,7 +262,7 @@ class _CreateProjectFinanceScreenState
                                     showCheckmark: false,
                                     selectedColor: const Color(0xFFFFE9D2),
                                     labelStyle: TextStyle(
-                                      fontSize: 10,
+                                      fontSize: 12,
                                       fontWeight: FontWeight.w700,
                                       color: _durationMonths == months
                                           ? AppColors.primary
@@ -299,7 +299,7 @@ class _CreateProjectFinanceScreenState
                               child: Text(
                                 'Target Handover: ${DateFormat('dd MMM yyyy').format(targetHandover)} ($_durationMonths months)',
                                 style: const TextStyle(
-                                  fontSize: 10,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.primary,
                                 ),
@@ -323,14 +323,14 @@ class _CreateProjectFinanceScreenState
                                       Text(
                                         'Disclose budget to bidders?',
                                         style: TextStyle(
-                                          fontSize: 11,
+                                          fontSize: 12,
                                           fontWeight: FontWeight.w700,
                                         ),
                                       ),
                                       Text(
                                         'Blind tender: Contractors submit independent quotations without seeing your budget.',
                                         style: TextStyle(
-                                          fontSize: 10,
+                                          fontSize: 12,
                                           color: AppColors.textSecondary,
                                         ),
                                       ),

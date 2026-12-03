@@ -82,7 +82,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
             const SizedBox(height: AppTokens.space8),
             const Text(
               'This certifies that you have reviewed the uploaded site verification photos and accept the completed quality for this task.',
-              style: TextStyle(fontSize: 11.5, color: AppTokens.textSecondary),
+              style: TextStyle(fontSize: 12, color: AppTokens.textSecondary),
             ),
           ],
         ),
@@ -182,7 +182,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
                 const SizedBox(height: AppTokens.space6),
                 const Text(
                   'Contractor PM will see this defect on the task card and dispatch a rectification instruction to the site team.',
-                  style: TextStyle(fontSize: 11.5, color: AppTokens.textSecondary),
+                  style: TextStyle(fontSize: 12, color: AppTokens.textSecondary),
                 ),
                 const SizedBox(height: AppTokens.space16),
                 TextFormField(
@@ -296,7 +296,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
             const SizedBox(height: AppTokens.space8),
             const Text(
               'This certifies that you have reinspected the newly PM-published verification photos and confirm that the flagged defect has been successfully rectified.',
-              style: TextStyle(fontSize: 11.5, color: AppTokens.textSecondary),
+              style: TextStyle(fontSize: 12, color: AppTokens.textSecondary),
             ),
           ],
         ),
@@ -504,7 +504,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
             const SizedBox(height: AppTokens.space8),
             const Text(
               'All published tasks in this milestone have been verified and accepted. This records owner quality certification for this construction stage.',
-              style: TextStyle(fontSize: 11.5, color: AppTokens.textSecondary),
+              style: TextStyle(fontSize: 12, color: AppTokens.textSecondary),
             ),
           ],
         ),
@@ -718,7 +718,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
               Text(
                 'Milestone Stage: $phaseLabel',
                 style: const TextStyle(
-                  fontSize: 11.5,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: AppTokens.textSecondary,
                 ),
@@ -740,7 +740,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
                     Text(
                       statusTitle,
                       style: TextStyle(
-                        fontSize: 10.5,
+                        fontSize: 12,
                         fontWeight: FontWeight.bold,
                         color: badgeColor,
                       ),
@@ -816,7 +816,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
           child: Text(
             '$acceptedCount / $publishedCount Accepted',
             style: const TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.bold,
               color: AppTokens.navyPrimary,
             ),
@@ -1015,7 +1015,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
                     Text(
                       task.assigneeName,
                       style: const TextStyle(
-                        fontSize: 11.5,
+                        fontSize: 12,
                         color: AppTokens.textSecondary,
                       ),
                     ),
@@ -1040,7 +1040,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
               ),
               child: Text(
                 task.completionNote!,
-                style: const TextStyle(fontSize: 11.5, color: AppTokens.textPrimary, height: 1.3),
+                style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary, height: 1.3),
               ),
             ),
           ],
@@ -1062,7 +1062,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
                 const Text(
                   'Tap photo to inspect 🔍',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: AppTokens.constructionOrange,
                   ),
@@ -1122,7 +1122,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
                                   'Photo #${idx + 1} 🔍',
                                   style: const TextStyle(
                                     color: Colors.white,
-                                    fontSize: 9.5,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
@@ -1160,7 +1160,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
                         const Text(
                           'DEFECT FLAGGED TO CONTRACTOR PM',
                           style: TextStyle(
-                            fontSize: 10,
+                            fontSize: 12,
                             fontWeight: FontWeight.bold,
                             color: AppTokens.dangerRed,
                           ),
@@ -1168,7 +1168,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
                         const SizedBox(height: AppTokens.space2),
                         Text(
                           task.ownerIssueNote!,
-                          style: const TextStyle(fontSize: 11.5, color: AppTokens.textPrimary),
+                          style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
                         ),
                       ],
                     ),
@@ -1272,7 +1272,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
                           ? 'Site photos verified & task accepted on ${Formatters.formatDateShort(task.ownerAcceptedAt!)}'
                           : 'Site photos verified & task accepted by Owner',
                       style: const TextStyle(
-                        fontSize: 11.5,
+                        fontSize: 12,
                         fontWeight: FontWeight.bold,
                         color: AppTokens.emeraldDark,
                       ),
@@ -1321,7 +1321,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
         ),
         child: const Text(
           'Accepted by Owner',
-          style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTokens.emeraldDark),
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTokens.emeraldDark),
         ),
       );
     }
@@ -1334,7 +1334,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
         ),
         child: Text(
           'Reinspection (v${task.version})',
-          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTokens.constructionOrange),
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTokens.constructionOrange),
         ),
       );
     }
@@ -1347,7 +1347,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
         ),
         child: const Text(
           'Returned for Rework',
-          style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTokens.amberDark),
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTokens.amberDark),
         ),
       );
     }
@@ -1360,7 +1360,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
         ),
         child: const Text(
           'Issue Raised',
-          style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTokens.dangerRed),
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTokens.dangerRed),
         ),
       );
     }
@@ -1372,7 +1372,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
       ),
       child: const Text(
         'Inspect Photos',
-        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTokens.infoBlue),
+        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTokens.infoBlue),
       ),
     );
   }
@@ -1430,7 +1430,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
                 Expanded(
                   child: Text(
                     'All published tasks in this milestone must be inspected and accepted ($acceptedCount/$totalCount completed) before formal stage quality sign-off.',
-                    style: const TextStyle(fontSize: 11.5, color: AppTokens.textPrimary),
+                    style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
                   ),
                 ),
               ],

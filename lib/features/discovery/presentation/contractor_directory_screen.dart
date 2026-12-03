@@ -332,7 +332,7 @@ class _ContractorDirectoryScreenState
                         child: const Text(
                           'PROJECT OWNER · DIRECTORY',
                           style: TextStyle(
-                            fontSize: 10.5,
+                            fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: AppColors.primary,
                             letterSpacing: 0.8,
@@ -624,7 +624,7 @@ class _ContractorDirectoryScreenState
                         child: Text(
                           contractor.cidaGrade,
                           style: const TextStyle(
-                            fontSize: 10.5,
+                            fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: Color(0xFF1D4ED8),
                             fontFamily: 'Inter',
@@ -680,7 +680,7 @@ class _ContractorDirectoryScreenState
                 Text(
                   ' (${contractor.reviewCount})',
                   style: const TextStyle(
-                    fontSize: 11.5,
+                    fontSize: 12,
                     color: AppColors.textMuted,
                     fontFamily: 'Inter',
                   ),
@@ -705,7 +705,7 @@ class _ContractorDirectoryScreenState
                 Text(
                   contractor.experienceYears,
                   style: const TextStyle(
-                    fontSize: 11.5,
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: AppColors.textMuted,
                     fontFamily: 'Inter',

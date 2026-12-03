@@ -80,7 +80,7 @@ class AiQuotationRiskCard extends StatelessWidget {
                       Text(
                         'AI Bid Audit',
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: _kAiAccent,
                         ),
@@ -100,7 +100,7 @@ class AiQuotationRiskCard extends StatelessWidget {
                   child: Text(
                     '$riskLabel · ${analysis.completenessScore}%',
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: riskColor,
                     ),
@@ -137,7 +137,7 @@ class AiQuotationRiskCard extends StatelessWidget {
                       child: Text(
                         alert,
                         style: const TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 12,
                           color: AppColors.textSecondary,
                           height: 1.35,
                         ),
@@ -166,7 +166,7 @@ class AiQuotationRiskCard extends StatelessWidget {
                       child: Text(
                         positive,
                         style: const TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 12,
                           color: AppColors.textSecondary,
                           height: 1.35,
                         ),
@@ -190,7 +190,7 @@ class AiQuotationRiskCard extends StatelessWidget {
               child: Text(
                 analysis.attachmentNotes!,
                 style: const TextStyle(
-                  fontSize: 11,
+                  fontSize: 12,
                   color: AppColors.textMuted,
                 ),
               ),

@@ -82,7 +82,7 @@ class ProjectDraftReadinessScreen extends ConsumerWidget {
                                     ? 'Scope v1 baseline validated · Ready for contractor invite'
                                     : 'Complete the basic and financial details before inviting contractors',
                                 style: const TextStyle(
-                                  fontSize: 10,
+                                  fontSize: 12,
                                   color: AppColors.textSecondary,
                                 ),
                               ),
@@ -167,7 +167,7 @@ class ProjectDraftReadinessScreen extends ConsumerWidget {
                   const Text(
                     'Scope Summary:',
                     style: TextStyle(
-                      fontSize: 10,
+                      fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: AppColors.navy,
                     ),
@@ -178,7 +178,7 @@ class ProjectDraftReadinessScreen extends ConsumerWidget {
                         ? 'No scope entered'
                         : draft.scopeDescription,
                     style: const TextStyle(
-                      fontSize: 10,
+                      fontSize: 12,
                       color: AppColors.textSecondary,
                     ),
                   ),
@@ -201,7 +201,7 @@ class ProjectDraftReadinessScreen extends ConsumerWidget {
                         ? 'No attachments uploaded yet. You can still invite contractors using the scope specifications.'
                         : '${draft.attachments.length} private document${draft.attachments.length == 1 ? '' : 's'} attached for tender review.',
                     style: const TextStyle(
-                      fontSize: 10,
+                      fontSize: 12,
                       height: 1.4,
                       color: AppColors.textSecondary,
                     ),
@@ -222,7 +222,7 @@ class ProjectDraftReadinessScreen extends ConsumerWidget {
                               attachment.name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 10),
+                              style: const TextStyle(fontSize: 12),
                             ),
                           ),
                         ],
@@ -305,7 +305,7 @@ class ProjectDraftReadinessScreen extends ConsumerWidget {
           child: Text(
             label,
             style: const TextStyle(
-              fontSize: 10,
+              fontSize: 12,
               color: AppColors.textSecondary,
             ),
           ),
@@ -317,7 +317,7 @@ class ProjectDraftReadinessScreen extends ConsumerWidget {
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.right,
             style: const TextStyle(
-              fontSize: 10,
+              fontSize: 12,
               fontWeight: FontWeight.w700,
               color: AppColors.navy,
             ),

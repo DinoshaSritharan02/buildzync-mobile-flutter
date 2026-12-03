@@ -55,7 +55,7 @@ class ReturnedCorrectionCard extends StatelessWidget {
           const Text(
             'Contractor PM returned supervisor evidence for further site rectification. Awaiting new published revision.',
             style: TextStyle(
-              fontSize: 11.5,
+              fontSize: 12,
               color: AppTokens.textSecondary,
               height: 1.3,
             ),
@@ -73,7 +73,7 @@ class ReturnedCorrectionCard extends StatelessWidget {
               child: Text(
                 'PM Guidance: $returnReason',
                 style: const TextStyle(
-                  fontSize: 11.5,
+                  fontSize: 12,
                   fontStyle: FontStyle.italic,
                   color: AppTokens.textPrimary,
                 ),

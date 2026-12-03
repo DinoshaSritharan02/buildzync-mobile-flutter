@@ -280,7 +280,7 @@ class _ContractorProfileScreenState
                                   'CIDA REGISTERED',
                                   style: TextStyle(
                                     color: Colors.white,
-                                    fontSize: 10.5,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: 0.5,
                                   ),
@@ -305,7 +305,7 @@ class _ContractorProfileScreenState
                             cidaLabel,
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 11.5,
+                              fontSize: 12,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -435,7 +435,7 @@ class _ContractorProfileScreenState
                                 Text(
                                   'Verified Scope',
                                   style: TextStyle(
-                                    fontSize: 11.5,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w700,
                                     color: Color(0xFF059669),
                                   ),
@@ -455,7 +455,7 @@ class _ContractorProfileScreenState
                           child: Text(
                             '$cidaLabel · ${contractor.reviewCount} reviews',
                             style: const TextStyle(
-                              fontSize: 11.5,
+                              fontSize: 12,
                               fontWeight: FontWeight.w600,
                               color: AppColors.navy,
                             ),
@@ -656,7 +656,7 @@ class _ContractorProfileScreenState
             label,
             textAlign: TextAlign.center,
             style: const TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               color: AppColors.textSecondary,
               fontWeight: FontWeight.w500,
             ),
@@ -804,7 +804,7 @@ class _ContractorProfileScreenState
                           child: Text(
                             '${project.sizeSqFt.toStringAsFixed(0)} sq.ft',
                             style: const TextStyle(
-                              fontSize: 11,
+                              fontSize: 12,
                               fontWeight: FontWeight.w700,
                               color: AppColors.navy,
                             ),
@@ -967,7 +967,7 @@ class _ContractorProfileScreenState
                               child: const Text(
                                 'Verified Owner',
                                 style: TextStyle(
-                                  fontSize: 10,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.w700,
                                   color: Color(0xFF059669),
                                 ),
@@ -980,7 +980,7 @@ class _ContractorProfileScreenState
                       Text(
                         rev.reviewDate,
                         style: const TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 12,
                           color: AppColors.textMuted,
                         ),
                       ),

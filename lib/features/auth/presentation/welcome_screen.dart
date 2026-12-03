@@ -201,7 +201,7 @@ class WelcomeScreen extends ConsumerWidget {
                           (l10n?.welcomeWorkspaceSubtitle ?? 'PROJECT OWNER APP')
                               .toUpperCase(),
                           style: const TextStyle(
-                            fontSize: 11.5,
+                            fontSize: 12,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 1.4,
                             color: AppColors.primary,

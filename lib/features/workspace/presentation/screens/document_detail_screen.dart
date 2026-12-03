@@ -456,7 +456,7 @@ class _DocumentDetailScreenState extends ConsumerState<DocumentDetailScreen> {
                                 Text(
                                   'Formally acknowledged on ${Formatters.formatDateTime(doc.acknowledgedAt ?? DateTime.now())}',
                                   style: const TextStyle(
-                                    fontSize: 11,
+                                    fontSize: 12,
                                     color: AppTokens.emeraldDark,
                                   ),
                                 ),
@@ -573,7 +573,7 @@ class _DocumentDetailScreenState extends ConsumerState<DocumentDetailScreen> {
                                         child: Text(
                                           rev.revisionNotes,
                                           style: const TextStyle(
-                                            fontSize: 11,
+                                            fontSize: 12,
                                             color: AppTokens.textSecondary,
                                           ),
                                         ),
@@ -630,7 +630,7 @@ class _DocumentDetailScreenState extends ConsumerState<DocumentDetailScreen> {
                                   '${comments.length} Entries',
                                   style: const TextStyle(
                                     color: AppTokens.textSecondary,
-                                    fontSize: 11,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -704,14 +704,14 @@ class _DocumentDetailScreenState extends ConsumerState<DocumentDetailScreen> {
                                             '${c.authorName} (${c.authorRole})',
                                             style: const TextStyle(
                                               fontWeight: FontWeight.bold,
-                                              fontSize: 11,
+                                              fontSize: 12,
                                               color: AppTokens.navyPrimary,
                                             ),
                                           ),
                                           Text(
                                             Formatters.formatDateTime(c.createdAt),
                                             style: const TextStyle(
-                                              fontSize: 10,
+                                              fontSize: 12,
                                               color: AppTokens.textMuted,
                                             ),
                                           ),

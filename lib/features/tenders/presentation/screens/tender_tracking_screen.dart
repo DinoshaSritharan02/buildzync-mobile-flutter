@@ -509,7 +509,7 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
                 child: Text(
                   tender.isDirect ? 'DIRECT RFQ' : 'COMPETITIVE TENDER',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.bold,
                     color:
                         tender.isDirect ? AppColors.primary : AppColors.navy,
@@ -600,7 +600,7 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
                   style: const TextStyle(
                     color: AppColors.primary,
                     fontWeight: FontWeight.bold,
-                    fontSize: 11,
+                    fontSize: 12,
                   ),
                 ),
               ),
@@ -690,7 +690,7 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
         style: TextStyle(
           color: color,
           fontWeight: FontWeight.w800,
-          fontSize: 10,
+          fontSize: 12,
           letterSpacing: 0.2,
         ),
       ),
@@ -820,7 +820,7 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
                       Text(
                         inv.contractorGrade,
                         style: const TextStyle(
-                          fontSize: 11,
+                          fontSize: 12,
                           color: AppColors.textSecondary,
                         ),
                       ),
@@ -839,7 +839,7 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
                     style: TextStyle(
                       color: statusColor,
                       fontWeight: FontWeight.bold,
-                      fontSize: 11,
+                      fontSize: 12,
                     ),
                   ),
                 ),
@@ -878,7 +878,7 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
                         children: [
                           const Text('Quoted Total',
                               style: TextStyle(
-                                  fontSize: 10, color: AppColors.textMuted)),
+                                  fontSize: 12, color: AppColors.textMuted)),
                           Text(
                             Formatters.formatLkr(inv.quotedAmountMinorUnits!),
                             style: const TextStyle(
@@ -907,7 +907,7 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
               Text(
                 'Cancel Reason: ${inv.cancelReason}',
                 style: const TextStyle(
-                  fontSize: 11,
+                  fontSize: 12,
                   color: AppColors.error,
                   fontStyle: FontStyle.italic,
                 ),

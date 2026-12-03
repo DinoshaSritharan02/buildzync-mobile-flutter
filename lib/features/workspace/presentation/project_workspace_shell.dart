@@ -133,19 +133,11 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
     final l10n = AppLocalizations.of(context);
     final media = MediaQuery.of(context);
     final currentTextScale = media.textScaler.scale(16) / 16;
-    final workspaceMedia = media.copyWith(
-      textScaler: TextScaler.linear(
-        currentTextScale < 1.2 ? 1.2 : currentTextScale,
-      ),
-    );
-    final tabBarHeight =
-        68.0 * (workspaceMedia.textScaler.scale(16) / 16).clamp(1.0, 1.35);
+    final tabBarHeight = 64.0 * currentTextScale.clamp(1.0, 1.35);
 
-    return MediaQuery(
-      data: workspaceMedia,
-      child: Scaffold(
-        backgroundColor: AppTokens.backgroundLight,
-        appBar: BzAppBar(
+    return Scaffold(
+      backgroundColor: AppTokens.backgroundLight,
+      appBar: BzAppBar(
           title: project.title,
           titleWidget: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -267,7 +259,6 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
             ],
           ),
         ),
-      ),
     );
   }
 

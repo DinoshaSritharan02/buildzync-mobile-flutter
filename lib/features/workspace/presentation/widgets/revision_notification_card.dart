@@ -98,7 +98,7 @@ class RevisionNotificationCard extends StatelessWidget {
                         Text(
                           '${notification.milestoneTitle} • ${notification.taskTitle ?? ""}',
                           style: const TextStyle(
-                            fontSize: 11.5,
+                            fontSize: 12,
                             fontWeight: FontWeight.w500,
                             color: AppTokens.infoBlue,
                           ),
@@ -120,7 +120,7 @@ class RevisionNotificationCard extends StatelessWidget {
                       Text(
                         _formatTimestamp(notification.createdAt),
                         style: const TextStyle(
-                          fontSize: 10.5,
+                          fontSize: 12,
                           color: AppTokens.textMuted,
                         ),
                       ),

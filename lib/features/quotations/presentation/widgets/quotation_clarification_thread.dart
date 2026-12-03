@@ -93,7 +93,7 @@ class _QuotationClarificationThreadState
                   'Optional · BOQ Q&A',
                   style: TextStyle(
                     color: AppColors.blue,
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -105,7 +105,7 @@ class _QuotationClarificationThreadState
             'All questions and contractor responses are logged in the contract audit trail.',
             style: TextStyle(
               color: AppColors.textSecondary,
-              fontSize: 11,
+              fontSize: 12,
             ),
           ),
           const SizedBox(height: 14),
@@ -174,7 +174,7 @@ class _QuotationClarificationThreadState
                                 child: Text(
                                   msg.authorName,
                                   style: const TextStyle(
-                                    fontSize: 11,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w700,
                                     color: AppColors.navy,
                                   ),
@@ -185,7 +185,7 @@ class _QuotationClarificationThreadState
                               Text(
                                 Formatters.formatDateShort(msg.sentAt),
                                 style: const TextStyle(
-                                  fontSize: 9.5,
+                                  fontSize: 12,
                                   color: AppColors.textMuted,
                                 ),
                               ),

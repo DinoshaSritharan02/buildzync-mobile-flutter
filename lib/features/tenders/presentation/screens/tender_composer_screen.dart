@@ -85,7 +85,7 @@ class _TenderComposerScreenState extends ConsumerState<TenderComposerScreen> {
                   child: const Text(
                     'SCOPE BASELINE V1',
                     style: TextStyle(
-                      fontSize: 9,
+                      fontSize: 12,
                       fontWeight: FontWeight.w800,
                       color: AppColors.primary,
                     ),
@@ -104,7 +104,7 @@ class _TenderComposerScreenState extends ConsumerState<TenderComposerScreen> {
                 Text(
                   '${draft.district} & Suburbs · Category: ${_category(draft.buildingType)}',
                   style: const TextStyle(
-                    fontSize: 10,
+                    fontSize: 12,
                     color: AppColors.textSecondary,
                   ),
                 ),
@@ -122,7 +122,7 @@ class _TenderComposerScreenState extends ConsumerState<TenderComposerScreen> {
                       const Text(
                         'Tender Response & Acceptance Deadlines',
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 12,
                           fontWeight: FontWeight.w800,
                           color: AppColors.navy,
                         ),
@@ -131,7 +131,7 @@ class _TenderComposerScreenState extends ConsumerState<TenderComposerScreen> {
                       const Text(
                         'Quotation Submission Deadline:',
                         style: TextStyle(
-                          fontSize: 10,
+                          fontSize: 12,
                           color: AppColors.textSecondary,
                         ),
                       ),
@@ -154,7 +154,7 @@ class _TenderComposerScreenState extends ConsumerState<TenderComposerScreen> {
                       const Text(
                         'Owner Award / Acceptance Closing Window:',
                         style: TextStyle(
-                          fontSize: 10,
+                          fontSize: 12,
                           color: AppColors.textSecondary,
                         ),
                       ),
@@ -177,7 +177,7 @@ class _TenderComposerScreenState extends ConsumerState<TenderComposerScreen> {
                       Text(
                         'Contractors must quote within ${composer.submissionDeadlineDays} days. Acceptance window expires in ${composer.awardWindowDays} days after dispatch.',
                         style: const TextStyle(
-                          fontSize: 10,
+                          fontSize: 12,
                           color: AppColors.warning,
                           height: 1.3,
                         ),
@@ -205,7 +205,7 @@ class _TenderComposerScreenState extends ConsumerState<TenderComposerScreen> {
                     Text(
                       '${composer.selectedContractorsCount} of 3 Selected',
                       style: const TextStyle(
-                        fontSize: 10,
+                        fontSize: 12,
                         color: AppColors.textSecondary,
                       ),
                     ),
@@ -215,7 +215,7 @@ class _TenderComposerScreenState extends ConsumerState<TenderComposerScreen> {
                 const Text(
                   'Invite 2 or 3 verified contractors for comparative bidding (Min 2 required). For a single contractor, use Direct Quote Request on their profile.',
                   style: TextStyle(
-                    fontSize: 10,
+                    fontSize: 12,
                     height: 1.35,
                     color: AppColors.textSecondary,
                   ),
@@ -314,7 +314,7 @@ class _TenderComposerScreenState extends ConsumerState<TenderComposerScreen> {
                               attachment.name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 10),
+                              style: const TextStyle(fontSize: 12),
                             ),
                           ),
                         ],
@@ -328,7 +328,7 @@ class _TenderComposerScreenState extends ConsumerState<TenderComposerScreen> {
                 padding: const EdgeInsets.only(top: 10),
                 child: Text(
                   composer.errorMessage!,
-                  style: const TextStyle(color: AppColors.error, fontSize: 11),
+                  style: const TextStyle(color: AppColors.error, fontSize: 12),
                 ),
               ),
             if (composer.validationWarning != null)
@@ -338,7 +338,7 @@ class _TenderComposerScreenState extends ConsumerState<TenderComposerScreen> {
                   composer.validationWarning!,
                   style: const TextStyle(
                     color: AppColors.warning,
-                    fontSize: 11,
+                    fontSize: 12,
                   ),
                 ),
               ),
@@ -374,7 +374,7 @@ class _TenderComposerScreenState extends ConsumerState<TenderComposerScreen> {
       selectedColor: AppColors.primary,
       backgroundColor: const Color(0xFFF3F5F7),
       labelStyle: TextStyle(
-        fontSize: 10,
+        fontSize: 12,
         color: _contractorTab == index ? Colors.white : AppColors.textPrimary,
         fontWeight: FontWeight.w700,
       ),
@@ -397,7 +397,7 @@ class _TenderComposerScreenState extends ConsumerState<TenderComposerScreen> {
       child: Text(
         label,
         style: TextStyle(
-          fontSize: 9,
+          fontSize: 12,
           fontWeight: FontWeight.w700,
           color: selected ? Colors.white : AppColors.textSecondary,
         ),
@@ -448,7 +448,7 @@ class _TenderComposerScreenState extends ConsumerState<TenderComposerScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -457,14 +457,14 @@ class _TenderComposerScreenState extends ConsumerState<TenderComposerScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 9,
+                    fontSize: 12,
                     color: AppColors.textSecondary,
                   ),
                 ),
                 const Text(
                   'Location Match',
                   style: TextStyle(
-                    fontSize: 9,
+                    fontSize: 12,
                     color: AppColors.success,
                     fontWeight: FontWeight.w700,
                   ),
@@ -475,7 +475,7 @@ class _TenderComposerScreenState extends ConsumerState<TenderComposerScreen> {
           const Icon(Icons.star, size: 12, color: AppColors.warning),
           Text(
             contractor.rating.toStringAsFixed(1),
-            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700),
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
           ),
         ],
       ),

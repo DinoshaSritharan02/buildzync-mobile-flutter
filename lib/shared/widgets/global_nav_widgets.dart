@@ -145,7 +145,7 @@ class GlobalBottomBar extends StatelessWidget {
                   maxLines: 1,
                   style: TextStyle(
                     color: isSelected ? Colors.white : const Color(0xFF94A3B8),
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                     fontFamily: 'Inter',
                   ),

@@ -19,7 +19,7 @@ void main() {
 
       final expectedBaseUrl = container.read(apiBaseUrlProvider);
       expect(dio.options.baseUrl, expectedBaseUrl);
-      expect(dio.options.connectTimeout, const Duration(seconds: 15));
+      expect(dio.options.connectTimeout, const Duration(seconds: 30));
       expect(dio.options.headers['Accept'], 'application/json');
       expect(dio.options.headers['Content-Type'], 'application/json');
       expect(dio.interceptors.any((i) => i is ErrorInterceptor), isTrue);

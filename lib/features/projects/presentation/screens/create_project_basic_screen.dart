@@ -365,7 +365,7 @@ class _CreateProjectBasicScreenState
                                       Text(
                                         'Private Site Address (Confidential)',
                                         style: TextStyle(
-                                          fontSize: 11,
+                                          fontSize: 12,
                                           fontWeight: FontWeight.w700,
                                         ),
                                       ),
@@ -411,7 +411,7 @@ class _CreateProjectBasicScreenState
                                   ),
                                   label: const Text(
                                     'AI Brief Writer',
-                                    style: TextStyle(fontSize: 11),
+                                    style: TextStyle(fontSize: 12),
                                   ),
                                 ),
                               ],
@@ -466,7 +466,7 @@ class _CreateProjectBasicScreenState
                                       SizedBox(height: 6),
                                       Text(
                                         'Tap to attach photo or architectural rendering',
-                                        style: TextStyle(fontSize: 11),
+                                        style: TextStyle(fontSize: 12),
                                       ),
                                     ],
                                   ),
@@ -611,7 +611,7 @@ class _CreateProjectBasicScreenState
         backgroundColor: const Color(0xFFF1F5F9),
         labelStyle: TextStyle(
           color: selected ? Colors.white : AppColors.textSecondary,
-          fontSize: 11,
+          fontSize: 12,
           fontWeight: FontWeight.w600,
         ),
         onSelected: (_) => setState(() => _type = value),
@@ -650,7 +650,7 @@ class _CreateProjectBasicScreenState
   Widget _hint(String text) => Text(
     text,
     style: const TextStyle(
-      fontSize: 11,
+      fontSize: 12,
       height: 1.35,
       color: AppColors.textSecondary,
     ),
@@ -661,7 +661,7 @@ class _CreateProjectBasicScreenState
     child: Text(
       text,
       style: const TextStyle(
-        fontSize: 9,
+        fontSize: 12,
         fontWeight: FontWeight.w700,
         color: AppColors.textMuted,
       ),

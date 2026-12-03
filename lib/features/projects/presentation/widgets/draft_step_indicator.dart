@@ -53,7 +53,7 @@ class DraftStepIndicator extends StatelessWidget {
               : Text(
                   '$step',
                   style: TextStyle(
-                    fontSize: 10,
+                    fontSize: 12,
                     fontWeight: FontWeight.w800,
                     color: active ? Colors.white : AppColors.textMuted,
                   ),
@@ -63,7 +63,7 @@ class DraftStepIndicator extends StatelessWidget {
         Text(
           label,
           style: TextStyle(
-            fontSize: 10,
+            fontSize: 12,
             fontWeight: active ? FontWeight.w700 : FontWeight.w600,
             color: active ? AppColors.navy : AppColors.textMuted,
           ),

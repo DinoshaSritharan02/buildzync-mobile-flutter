@@ -76,7 +76,7 @@ class QuotationComparisonTable extends StatelessWidget {
                 child: Text(
                   '${quotes.length} Bids',
                   style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: AppColors.blue,
                   ),
@@ -119,7 +119,7 @@ class QuotationComparisonTable extends StatelessWidget {
                         Text(
                           q.contractorGrade,
                           style: const TextStyle(
-                            fontSize: 10,
+                            fontSize: 12,
                             color: AppColors.textMuted,
                             fontWeight: FontWeight.w600,
                           ),
@@ -166,7 +166,7 @@ class QuotationComparisonTable extends StatelessWidget {
                                 child: const Text(
                                   'Lowest',
                                   style: TextStyle(
-                                    fontSize: 9,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w700,
                                     color: AppColors.success,
                                   ),
@@ -245,7 +245,7 @@ class QuotationComparisonTable extends StatelessWidget {
                             'v${q.version}',
                             style: const TextStyle(
                               fontWeight: FontWeight.w700,
-                              fontSize: 11,
+                              fontSize: 12,
                               color: AppColors.navy,
                             ),
                           ),
@@ -350,7 +350,7 @@ class QuotationComparisonTable extends StatelessWidget {
                               onPressed: () => onInspectQuote(q.id),
                               child: const Text(
                                 'Inspect',
-                                style: TextStyle(fontSize: 11),
+                                style: TextStyle(fontSize: 12),
                               ),
                             ),
                             const SizedBox(width: 6),
@@ -371,7 +371,7 @@ class QuotationComparisonTable extends StatelessWidget {
                               child: const Text(
                                 'Select',
                                 style: TextStyle(
-                                  fontSize: 11,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),

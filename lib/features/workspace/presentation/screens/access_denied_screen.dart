@@ -73,7 +73,7 @@ class AccessDeniedScreen extends StatelessWidget {
                 ),
                 child: Text(
                   'Blocked: $attemptedRoute',
-                  style: const TextStyle(fontSize: 11, fontFamily: 'monospace'),
+                  style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
                 ),
               ),
               const SizedBox(height: AppTokens.space24),

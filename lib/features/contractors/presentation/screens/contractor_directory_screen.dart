@@ -119,7 +119,7 @@ class _ContractorDirectoryScreenState
                     child: const Text(
                       'PROJECT OWNER · DIRECTORY',
                       style: TextStyle(
-                        fontSize: 9,
+                        fontSize: 12,
                         fontWeight: FontWeight.w800,
                         color: AppColors.primary,
                       ),
@@ -129,7 +129,7 @@ class _ContractorDirectoryScreenState
                   Text(
                     '${contractorsAsync.value?.length ?? 0} Verified Firms',
                     style: const TextStyle(
-                      fontSize: 10,
+                      fontSize: 12,
                       color: AppColors.textMuted,
                     ),
                   ),
@@ -286,7 +286,7 @@ class _ContractorDirectoryScreenState
                           Text(
                             'AI Smart Contractor Match',
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: 12,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -295,7 +295,7 @@ class _ContractorDirectoryScreenState
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 9,
+                              fontSize: 12,
                               color: AppColors.textMuted,
                             ),
                           ),
@@ -556,7 +556,7 @@ class _ContractorDirectoryScreenState
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 10,
+                            fontSize: 12,
                             color: AppColors.textSecondary,
                           ),
                         ),
@@ -574,7 +574,7 @@ class _ContractorDirectoryScreenState
                                   ? '${contractor.rating.toStringAsFixed(1)} (${contractor.reviewCount} reviews)'
                                   : 'New contractor',
                               style: const TextStyle(
-                                fontSize: 10,
+                                fontSize: 12,
                                 color: AppColors.textSecondary,
                               ),
                             ),
@@ -586,7 +586,7 @@ class _ContractorDirectoryScreenState
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 9,
+                            fontSize: 12,
                             color: AppColors.textMuted,
                           ),
                         ),
@@ -608,7 +608,7 @@ class _ContractorDirectoryScreenState
                     const Text(
                       'Verified Scope',
                       style: TextStyle(
-                        fontSize: 10,
+                        fontSize: 12,
                         color: AppColors.success,
                         fontWeight: FontWeight.w700,
                       ),
@@ -617,7 +617,7 @@ class _ContractorDirectoryScreenState
                     const Text(
                       'Declared Details',
                       style: TextStyle(
-                        fontSize: 10,
+                        fontSize: 12,
                         color: AppColors.textMuted,
                       ),
                     ),
@@ -625,7 +625,7 @@ class _ContractorDirectoryScreenState
                   const Text(
                     'View Profile',
                     style: TextStyle(
-                      fontSize: 10,
+                      fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: AppColors.primary,
                     ),

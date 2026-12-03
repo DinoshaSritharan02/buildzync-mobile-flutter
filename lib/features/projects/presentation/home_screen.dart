@@ -104,7 +104,7 @@ class HomeScreen extends ConsumerWidget {
                           child: Text(
                             'ACTIVE OWNER SESSION',
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: 12,
                               color: AppColors.primary,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.8,
@@ -240,7 +240,7 @@ class HomeScreen extends ConsumerWidget {
                         const Text(
                           'Start a new construction project',
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 12,
                             color: Colors.white,
                             height: 1.25,
                           ),
@@ -319,7 +319,7 @@ class HomeScreen extends ConsumerWidget {
                         const Text(
                           'Find & compare verified builders',
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 12,
                             color: AppColors.textSecondary,
                             height: 1.25,
                           ),
@@ -695,7 +695,7 @@ class HomeScreen extends ConsumerWidget {
                       child: const Text(
                         'GUEST EXPLORER',
                         style: TextStyle(
-                          fontSize: 10,
+                          fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: AppColors.primaryDark,
                           letterSpacing: 0.8,
@@ -801,7 +801,7 @@ class HomeScreen extends ConsumerWidget {
                             Text(
                               'Sign in to draft & tender',
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 12,
                                 color: Colors.white70,
                               ),
                             ),
@@ -857,7 +857,7 @@ class HomeScreen extends ConsumerWidget {
                             Text(
                               'Verified profiles & ratings',
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 12,
                                 color: AppColors.textSecondary,
                               ),
                             ),
@@ -1061,7 +1061,7 @@ class HomeScreen extends ConsumerWidget {
           Text(
             label,
             style: const TextStyle(
-              fontSize: 10.5,
+              fontSize: 12,
               color: AppColors.textSecondary,
               fontWeight: FontWeight.w500,
             ),
@@ -1189,7 +1189,7 @@ class HomeScreen extends ConsumerWidget {
                             Text(
                               isVerified ? 'Verified Scope' : 'Declared Details',
                               style: const TextStyle(
-                                fontSize: 11,
+                                fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 color: Color(0xFF059669),
                               ),
@@ -1272,7 +1272,7 @@ class HomeScreen extends ConsumerWidget {
                       Text(
                         subtitle,
                         style: const TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 12,
                           color: AppColors.textSecondary,
                         ),
                         maxLines: 1,

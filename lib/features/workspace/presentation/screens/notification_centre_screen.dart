@@ -176,7 +176,7 @@ class NotificationCentreScreen extends ConsumerWidget {
                 selected: isSelected,
                 label: Text(opt.label),
                 labelStyle: TextStyle(
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                   color: isSelected ? AppTokens.surfaceWhite : AppTokens.navyPrimary,
                 ),
@@ -284,7 +284,7 @@ class NotificationCentreScreen extends ConsumerWidget {
                     Text(
                       _formatDate(item.createdAt),
                       style: const TextStyle(
-                        fontSize: 11.5,
+                        fontSize: 12,
                         color: AppTokens.textSecondary,
                         fontWeight: FontWeight.w500,
                       ),

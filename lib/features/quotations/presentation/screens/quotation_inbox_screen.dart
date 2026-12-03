@@ -88,7 +88,7 @@ class _QuotationInboxScreenState extends ConsumerState<QuotationInboxScreen> {
               child: const Text(
                 'Selecting a quotation starts the agreement review. The project becomes active after the agreement is completed by both parties.',
                 style: TextStyle(
-                  fontSize: 11.5,
+                  fontSize: 12,
                   color: AppColors.navy,
                   height: 1.35,
                 ),

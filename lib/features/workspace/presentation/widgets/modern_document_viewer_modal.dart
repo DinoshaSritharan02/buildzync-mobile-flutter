@@ -131,7 +131,7 @@ class _ModernDocumentViewerModalState extends State<ModernDocumentViewerModal> {
                       'Saved to: $savedPath',
                       style: const TextStyle(
                         color: Colors.white70,
-                        fontSize: 11,
+                        fontSize: 12,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -229,7 +229,7 @@ class _ModernDocumentViewerModalState extends State<ModernDocumentViewerModal> {
                             widget.documentType,
                             style: const TextStyle(
                               color: AppTokens.constructionOrange,
-                              fontSize: 11,
+                              fontSize: 12,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -238,7 +238,7 @@ class _ModernDocumentViewerModalState extends State<ModernDocumentViewerModal> {
                             widget.fileSize,
                             style: const TextStyle(
                               color: Colors.white60,
-                              fontSize: 11,
+                              fontSize: 12,
                             ),
                           ),
                         ],

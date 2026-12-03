@@ -301,7 +301,7 @@ class _ContractorProfileScreenState
                   contractor.verificationBadge,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
                     fontFamily: 'Inter',
                   ),
@@ -334,7 +334,7 @@ class _ContractorProfileScreenState
                   contractor.cidaGrade,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.w800,
                     fontFamily: 'Inter',
                   ),
@@ -358,7 +358,7 @@ class _ContractorProfileScreenState
                       '${contractor.rating} (${contractor.reviewCount})',
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 11.5,
+                        fontSize: 12,
                         fontWeight: FontWeight.w700,
                         fontFamily: 'Inter',
                       ),
@@ -447,7 +447,7 @@ class _ContractorProfileScreenState
                     child: Text(
                       s,
                       style: const TextStyle(
-                        fontSize: 11.5,
+                        fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: AppColors.navy,
                         fontFamily: 'Inter',
@@ -533,7 +533,7 @@ class _ContractorProfileScreenState
             label,
             textAlign: TextAlign.center,
             style: const TextStyle(
-              fontSize: 10.5,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
               color: AppColors.textMuted,
               fontFamily: 'Inter',
@@ -770,7 +770,7 @@ class _ContractorProfileScreenState
                   Text(
                     r.date,
                     style: const TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       color: AppColors.textMuted,
                       fontFamily: 'Inter',
                     ),
@@ -781,7 +781,7 @@ class _ContractorProfileScreenState
               Text(
                 r.project,
                 style: const TextStyle(
-                  fontSize: 11.5,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: AppColors.primary,
                   fontFamily: 'Inter',

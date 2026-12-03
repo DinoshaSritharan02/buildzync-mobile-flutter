@@ -240,7 +240,7 @@ class EvidenceRevisionComparisonModal extends StatelessWidget {
                     Text(
                       subtitle,
                       style: const TextStyle(
-                        fontSize: 11.5,
+                        fontSize: 12,
                         color: AppTokens.textSecondary,
                       ),
                     ),
@@ -256,7 +256,7 @@ class EvidenceRevisionComparisonModal extends StatelessWidget {
                 child: Text(
                   badgeLabel,
                   style: TextStyle(
-                    fontSize: 10.5,
+                    fontSize: 12,
                     fontWeight: FontWeight.bold,
                     color: badgeTextColor,
                   ),
@@ -282,7 +282,7 @@ class EvidenceRevisionComparisonModal extends StatelessWidget {
                     Text(
                       notePrefix,
                       style: const TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.bold,
                         color: AppTokens.navyDark,
                       ),
