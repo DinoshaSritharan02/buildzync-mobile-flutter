@@ -11,11 +11,11 @@ class DraftStepIndicator extends StatelessWidget {
   Widget build(BuildContext context) {
     if (currentStep > 2) return const SizedBox.shrink();
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
         color: Colors.white,
         border: Border.all(color: AppColors.cardBorder),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         children: [
@@ -23,9 +23,8 @@ class DraftStepIndicator extends StatelessWidget {
           Expanded(
             child: Container(
               height: 2,
-              color: currentStep == 2
-                  ? AppColors.primary
-                  : const Color(0xFFE5E7EB),
+              margin: const EdgeInsets.symmetric(horizontal: 10),
+              color: AppColors.primary,
             ),
           ),
           _step(2, 'Financials'),
@@ -41,34 +40,33 @@ class DraftStepIndicator extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 20,
-          height: 20,
+          width: 26,
+          height: 26,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: active || done ? AppColors.primary : const Color(0xFFE9EDF2),
+            color: active || done ? AppColors.primary : const Color(0xFFE2E8F0),
             shape: BoxShape.circle,
           ),
           child: done
-              ? const Icon(Icons.check, size: 13, color: Colors.white)
+              ? const Icon(Icons.check, size: 15, color: Colors.white)
               : Text(
                   '$step',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 13,
                     fontWeight: FontWeight.w800,
-                    color: active ? Colors.white : AppColors.textMuted,
+                    color: active ? Colors.white : AppColors.textSecondary,
                   ),
                 ),
         ),
-        const SizedBox(width: 5),
+        const SizedBox(width: 8),
         Text(
           label,
           style: TextStyle(
-            fontSize: 12,
-            fontWeight: active ? FontWeight.w700 : FontWeight.w600,
-            color: active ? AppColors.navy : AppColors.textMuted,
+            fontSize: 14,
+            fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+            color: active ? AppColors.navy : AppColors.textSecondary,
           ),
         ),
-        const SizedBox(width: 5),
       ],
     );
   }

@@ -312,21 +312,29 @@ class _CreateProjectBasicScreenState
                                 ],
                               ),
                             ),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: 16),
                             _input(
                               _title,
                               'Project Title *',
                               Icons.home_work_outlined,
+                              iconColor: AppColors.primary,
                               validator: (s) => (s?.trim().length ?? 0) < 5
                                   ? 'Enter a project title of at least 5 characters'
                                   : null,
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 14),
                             DropdownButtonFormField<String>(
                               initialValue: _district,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                color: AppColors.navy,
+                                fontWeight: FontWeight.w500,
+                              ),
                               decoration: _decoration(
                                 'District / General Region *',
                                 Icons.location_on_outlined,
+                                labelText: 'District / General Region *',
+                                iconColor: AppColors.textSecondary,
                               ),
                               isExpanded: true,
                               items: kSriLankanDistricts
@@ -343,13 +351,13 @@ class _CreateProjectBasicScreenState
                                 }
                               },
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 14),
                             Container(
-                              padding: const EdgeInsets.all(10),
+                              padding: const EdgeInsets.all(14),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF8FAFC),
+                                color: const Color(0xFFFAFAFA),
                                 border: Border.all(color: AppColors.cardBorder),
-                                borderRadius: BorderRadius.circular(10),
+                                borderRadius: BorderRadius.circular(14),
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -357,69 +365,100 @@ class _CreateProjectBasicScreenState
                                   const Row(
                                     children: [
                                       Icon(
-                                        Icons.lock_outline,
-                                        size: 15,
+                                        Icons.lock_outline_rounded,
+                                        size: 17,
                                         color: AppColors.primary,
                                       ),
-                                      SizedBox(width: 5),
-                                      Text(
-                                        'Private Site Address (Confidential)',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w700,
+                                      SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          'Private Site Address (Confidential)',
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.navy,
+                                          ),
                                         ),
                                       ),
                                     ],
                                   ),
-                                  const SizedBox(height: 3),
+                                  const SizedBox(height: 6),
                                   _hint(
                                     'Your exact plot address is never published publicly or visible to untendered contractors.',
                                   ),
-                                  const SizedBox(height: 7),
+                                  const SizedBox(height: 10),
                                   _input(
                                     _address,
                                     'e.g. No. 18, Richmond Hill, Kandy',
                                     null,
+                                    fillColor: Colors.white,
                                   ),
                                 ],
                               ),
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 14),
                             _input(
                               _size,
-                              'Estimated Size / Scale (sq.ft)',
-                              Icons.square_foot,
+                              'Estimated Size / Scale',
+                              Icons.square_foot_rounded,
+                              iconColor: AppColors.textSecondary,
                               number: true,
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 16),
                             Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
                                 const Expanded(
                                   child: Text(
-                                    'Work Scope & Requirements',
+                                    'Work Scope &\nRequirements',
                                     style: TextStyle(
-                                      fontSize: 12,
+                                      fontSize: 14.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.navy,
+                                      height: 1.25,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                OutlinedButton.icon(
+                                  onPressed: _openAiScope,
+                                  style: OutlinedButton.styleFrom(
+                                    backgroundColor: const Color(0xFFEEF2FF),
+                                    foregroundColor: const Color(0xFF4F46E5),
+                                    side: const BorderSide(
+                                      color: Color(0xFFC7D2FE),
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 10,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                  icon: const Icon(
+                                    Icons.auto_awesome,
+                                    size: 16,
+                                  ),
+                                  label: const Text(
+                                    'AI Brief Writer',
+                                    style: TextStyle(
+                                      fontSize: 13.5,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                 ),
-                                TextButton.icon(
-                                  onPressed: _openAiScope,
-                                  icon: const Icon(
-                                    Icons.auto_awesome,
-                                    size: 13,
-                                  ),
-                                  label: const Text(
-                                    'AI Brief Writer',
-                                    style: TextStyle(fontSize: 12),
-                                  ),
-                                ),
                               ],
                             ),
+                            const SizedBox(height: 10),
                             TextFormField(
                               controller: _scope,
-                              minLines: 3,
-                              maxLines: 5,
+                              minLines: 4,
+                              maxLines: 6,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                color: AppColors.navy,
+                              ),
                               decoration: _decoration(
                                 'Scope of Work / Key Requirements',
                                 null,
@@ -430,7 +469,7 @@ class _CreateProjectBasicScreenState
                             ),
                           ],
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 16),
                         _card(
                           children: [
                             Row(
@@ -440,21 +479,24 @@ class _CreateProjectBasicScreenState
                                 _badge('OPTIONAL'),
                               ],
                             ),
+                            const SizedBox(height: 6),
                             _hint(
                               'Helps invited contractors visualize your plot and architectural design.',
                             ),
-                            const SizedBox(height: 11),
+                            const SizedBox(height: 14),
                             if (_cover.isEmpty)
                               InkWell(
+                                borderRadius: BorderRadius.circular(14),
                                 onTap: _choosePhoto,
                                 child: Container(
-                                  height: 128,
+                                  height: 140,
+                                  width: double.infinity,
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFF8FAFC),
+                                    color: const Color(0xFFFAFAFA),
                                     border: Border.all(
-                                      color: AppColors.cardBorder,
+                                      color: const Color(0xFFCBD5E1),
                                     ),
-                                    borderRadius: BorderRadius.circular(10),
+                                    borderRadius: BorderRadius.circular(14),
                                   ),
                                   child: const Column(
                                     mainAxisAlignment: MainAxisAlignment.center,
@@ -462,11 +504,22 @@ class _CreateProjectBasicScreenState
                                       Icon(
                                         Icons.add_photo_alternate_outlined,
                                         color: AppColors.primary,
+                                        size: 32,
                                       ),
-                                      SizedBox(height: 6),
-                                      Text(
-                                        'Tap to attach photo or architectural rendering',
-                                        style: TextStyle(fontSize: 12),
+                                      SizedBox(height: 10),
+                                      Padding(
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: 16,
+                                        ),
+                                        child: Text(
+                                          'Tap to attach plot or architectural rendering',
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            fontSize: 13.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppColors.navy,
+                                          ),
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -474,23 +527,23 @@ class _CreateProjectBasicScreenState
                               )
                             else ...[
                               ClipRRect(
-                                borderRadius: BorderRadius.circular(10),
+                                borderRadius: BorderRadius.circular(12),
                                 child: SafeAssetImage(
                                   assetPath: _cover,
-                                  height: 145,
+                                  height: 156,
                                   width: double.infinity,
                                   fit: BoxFit.cover,
                                 ),
                               ),
                               TextButton.icon(
                                 onPressed: _choosePhoto,
-                                icon: const Icon(Icons.refresh, size: 15),
+                                icon: const Icon(Icons.refresh, size: 16),
                                 label: const Text('Change Sample Photo'),
                               ),
                             ],
                           ],
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 16),
                         _card(
                           children: [
                             Row(
@@ -500,12 +553,26 @@ class _CreateProjectBasicScreenState
                                 _badge('PRIVATE'),
                               ],
                             ),
+                            const SizedBox(height: 6),
                             _hint(
                               'Attach concept plans, survey maps or BOQ drafts. Documents remain confidential until tender authorization.',
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 14),
                             OutlinedButton.icon(
                               onPressed: _uploading ? null : _addDocument,
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppColors.navy,
+                                side: const BorderSide(
+                                  color: Color(0xFFCBD5E1),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 18,
+                                  vertical: 14,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
                               icon: _uploading
                                   ? const SizedBox(
                                       width: 16,
@@ -514,8 +581,17 @@ class _CreateProjectBasicScreenState
                                         strokeWidth: 2,
                                       ),
                                     )
-                                  : const Icon(Icons.upload_file, size: 16),
-                              label: const Text('Add Document (PDF / DWG)'),
+                                  : const Icon(
+                                      Icons.upload_file_rounded,
+                                      size: 19,
+                                    ),
+                              label: const Text(
+                                'Add Document (PDF / DWG)',
+                                style: TextStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                             ),
                             for (final attachment in state.draft.attachments)
                               ListTile(
@@ -602,16 +678,24 @@ class _CreateProjectBasicScreenState
   Widget _category(String label, String value) {
     final selected = _type == value;
     return Padding(
-      padding: const EdgeInsets.only(right: 7),
+      padding: const EdgeInsets.only(right: 10),
       child: ChoiceChip(
         label: Text(label),
         selected: selected,
         showCheckmark: selected,
+        checkmarkColor: Colors.white,
         selectedColor: AppColors.primary,
         backgroundColor: const Color(0xFFF1F5F9),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(
+            color: selected ? AppColors.primary : const Color(0xFFE2E8F0),
+          ),
+        ),
         labelStyle: TextStyle(
-          color: selected ? Colors.white : AppColors.textSecondary,
-          fontSize: 12,
+          color: selected ? Colors.white : AppColors.navy,
+          fontSize: 14,
           fontWeight: FontWeight.w600,
         ),
         onSelected: (_) => setState(() => _type = value),
@@ -620,10 +704,10 @@ class _CreateProjectBasicScreenState
   }
 
   Widget _card({required List<Widget> children}) => Container(
-    padding: const EdgeInsets.all(15),
+    padding: const EdgeInsets.all(18),
     decoration: BoxDecoration(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(18),
       border: Border.all(color: AppColors.cardBorder),
       boxShadow: const [
         BoxShadow(
@@ -642,42 +726,68 @@ class _CreateProjectBasicScreenState
   Widget _heading(String text) => Text(
     text,
     style: const TextStyle(
-      fontSize: 15,
+      fontSize: 18,
       fontWeight: FontWeight.w800,
       color: AppColors.navy,
+      letterSpacing: -0.2,
     ),
   );
   Widget _hint(String text) => Text(
     text,
     style: const TextStyle(
-      fontSize: 12,
-      height: 1.35,
+      fontSize: 13.5,
+      height: 1.4,
       color: AppColors.textSecondary,
     ),
   );
   Widget _badge(String text) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-    color: const Color(0xFFF1F5F9),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    decoration: BoxDecoration(
+      color: const Color(0xFFF1F5F9),
+      borderRadius: BorderRadius.circular(8),
+    ),
     child: Text(
       text,
       style: const TextStyle(
         fontSize: 12,
         fontWeight: FontWeight.w700,
-        color: AppColors.textMuted,
+        color: AppColors.textSecondary,
+        letterSpacing: 0.4,
       ),
     ),
   );
 
-  InputDecoration _decoration(String hint, IconData? icon) => InputDecoration(
+  InputDecoration _decoration(
+    String hint,
+    IconData? icon, {
+    String? labelText,
+    Color? iconColor,
+    Color fillColor = const Color(0xFFFAFAFA),
+  }) => InputDecoration(
     hintText: hint,
+    labelText: labelText,
+    hintStyle: const TextStyle(fontSize: 15, color: AppColors.textMuted),
+    labelStyle: const TextStyle(
+      fontSize: 13,
+      color: AppColors.textSecondary,
+      fontWeight: FontWeight.w500,
+    ),
     prefixIcon: icon == null
         ? null
-        : Icon(icon, size: 18, color: AppColors.primary),
+        : Icon(icon, size: 21, color: iconColor ?? AppColors.primary),
     filled: true,
-    fillColor: const Color(0xFFFAFAFA),
-    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+    fillColor: fillColor,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: const BorderSide(color: AppColors.cardBorder),
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+    ),
     border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(14),
       borderSide: const BorderSide(color: AppColors.cardBorder),
     ),
   );
@@ -687,11 +797,19 @@ class _CreateProjectBasicScreenState
     String hint,
     IconData? icon, {
     bool number = false,
+    Color? iconColor,
+    Color fillColor = const Color(0xFFFAFAFA),
     FormFieldValidator<String>? validator,
   }) => TextFormField(
     controller: controller,
+    style: const TextStyle(fontSize: 15, color: AppColors.navy),
     keyboardType: number ? TextInputType.number : TextInputType.text,
-    decoration: _decoration(hint, icon),
+    decoration: _decoration(
+      hint,
+      icon,
+      iconColor: iconColor,
+      fillColor: fillColor,
+    ),
     validator: validator,
   );
 }
