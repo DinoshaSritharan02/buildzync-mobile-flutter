@@ -18,6 +18,7 @@ abstract final class ApiEndpoints {
   static const String authSessionRefresh = '$apiVersion/auth/session/refresh';
   static const String authSignOut = '$apiVersion/auth/sign-out';
   static const String me = '$apiVersion/me';
+  static const String meSessions = '$apiVersion/me/sessions';
 
   // Owner Projects & Drafts (Dev1)
   static const String ownerProjects = '$apiVersion/owner/projects';

@@ -1,6 +1,7 @@
 /// Centralized route paths for BuildZync Project Owner App
 abstract final class RoutePaths {
   // Pre-Active & Onboarding Routes (Dev5)
+  static const String splash = '/splash';
   static const String start = '/start';
   static const String welcome = '/';
   static const String welcomeAlias = '/welcome';

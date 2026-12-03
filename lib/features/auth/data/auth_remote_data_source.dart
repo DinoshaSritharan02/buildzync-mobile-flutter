@@ -221,6 +221,29 @@ class AuthRemoteDataSource {
     }
   }
 
+  /// GET /v1/me/sessions — lightweight server check confirming the stored
+  /// Bearer token is still accepted by the active backend instance.
+  Future<bool> verifyActiveSession({required String accessToken}) async {
+    try {
+      final response = await _dio.get(
+        ApiEndpoints.meSessions,
+        options: Options(
+          headers: {'Authorization': 'Bearer $accessToken'},
+          sendTimeout: const Duration(seconds: 5),
+          receiveTimeout: const Duration(seconds: 5),
+          extra: const {'__bz_retried_401': true},
+        ),
+      );
+      return (response.statusCode ?? 200) < 400;
+    } on DioException catch (e) {
+      final code = e.response?.statusCode;
+      if (code == 401 || code == 403 || e.error is UnauthorizedException) {
+        return false;
+      }
+      throw _mapDioError(e);
+    }
+  }
+
   /// POST /v1/auth/sign-out
   Future<void> signOut({required String accessToken}) async {
     try {

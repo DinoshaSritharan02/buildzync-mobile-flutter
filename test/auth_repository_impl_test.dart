@@ -52,6 +52,8 @@ class _RecordingAuthRemoteDataSource extends AuthRemoteDataSource {
   Map<String, dynamic> refreshResult = {};
   int refreshCalls = 0;
   Duration refreshDelay = Duration.zero;
+  bool verifyActiveSessionResult = true;
+  int verifyActiveSessionCalls = 0;
 
   @override
   Future<Map<String, dynamic>> fetchGoogleClientConfig() async {
@@ -102,6 +104,12 @@ class _RecordingAuthRemoteDataSource extends AuthRemoteDataSource {
       await Future<void>.delayed(refreshDelay);
     }
     return refreshResult;
+  }
+
+  @override
+  Future<bool> verifyActiveSession({required String accessToken}) async {
+    verifyActiveSessionCalls++;
+    return verifyActiveSessionResult;
   }
 }
 
@@ -585,6 +593,35 @@ void main() {
           await storage.read('buildzync_owner_session'),
           contains('google-session-access'),
         );
+      },
+    );
+
+    test(
+      'restoreSession purges locally unexpired session and falls back to Guest (AuthUnauthenticated) when server rejects token and refresh fails',
+      () async {
+        await storage.write(
+          'buildzync_owner_session',
+          jsonEncode({
+            'userId': 'usr_stale',
+            'email': 'stale@example.test',
+            'fullName': 'Stale Cached Owner',
+            'accessToken': 'stale-key-rotated-token',
+            'refreshToken': 'revoked-refresh-token',
+            'expiresAt': DateTime.now()
+                .add(const Duration(hours: 2))
+                .toUtc()
+                .toIso8601String(),
+          }),
+        );
+        remote.verifyActiveSessionResult = false;
+        remote.refreshResult = {}; // Refresh fails
+
+        final result = await repository.restoreSession();
+
+        expect(remote.verifyActiveSessionCalls, 1);
+        expect(remote.refreshCalls, 1);
+        expect(result, isA<AuthUnauthenticated>());
+        expect(await storage.read('buildzync_owner_session'), isNull);
       },
     );
   });

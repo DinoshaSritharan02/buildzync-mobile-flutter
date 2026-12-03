@@ -424,6 +424,23 @@ class AuthRepositoryImpl implements AuthRepository {
         return await _executeRefresh(session, expectedGeneration: generation);
       }
 
+      // Verify with the backend that this stored token is actually accepted
+      // (protects against backend signing-key rotation, revoked sessions, or DB resets).
+      final bool isAcceptedByServer;
+      try {
+        isAcceptedByServer = await _remoteDataSource.verifyActiveSession(
+          accessToken: session.accessToken,
+        );
+      } catch (_) {
+        // Backend unreachable: fail closed to Guest mode instead of showing an
+        // "ACTIVE OWNER SESSION" screen that cannot load any protected data.
+        return const AuthUnauthenticated();
+      }
+
+      if (!isAcceptedByServer) {
+        return await _executeRefresh(session, expectedGeneration: generation);
+      }
+
       if (generation != _sessionGeneration) {
         return const AuthUnauthenticated();
       }
@@ -506,6 +523,21 @@ class AuthRepositoryImpl implements AuthRepository {
       // drop the late result and ensure the session is not resurrected.
       if (expectedGeneration != _sessionGeneration) {
         return const AuthUnauthenticated();
+      }
+
+      // Require the refresh endpoint itself to return a fresh accessToken and expiresAt
+      // so an empty/invalid refresh payload never falls back to stale session fields.
+      final freshToken = (refreshed['accessToken'] as String?)?.trim() ?? '';
+      final freshExpiryRaw = refreshed['expiresAt'];
+      final freshExpiry = freshExpiryRaw is String
+          ? DateTime.tryParse(freshExpiryRaw)
+          : null;
+      if (freshToken.isEmpty ||
+          freshExpiry == null ||
+          !freshExpiry.isAfter(DateTime.now())) {
+        throw const FormatException(
+          'Refresh response did not contain a valid rotated BuildZync access token.',
+        );
       }
 
       final merged = <String, dynamic>{
