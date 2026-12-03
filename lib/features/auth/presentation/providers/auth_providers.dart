@@ -173,9 +173,9 @@ class AuthNotifier extends Notifier<AuthState> {
   Future<void> signOut() async {
     state = const AuthAuthenticating(message: 'Signing out...');
     try {
-      await _repository.signOut();
+      await _repository.signOut().timeout(const Duration(seconds: 5));
     } catch (_) {
-      // Always leave the authenticated UI, even if remote/session cleanup fails.
+      // Always leave the authenticated UI, even if remote/session cleanup fails or times out.
     } finally {
       ref.invalidate(profileNotifierProvider);
       state = const AuthUnauthenticated();

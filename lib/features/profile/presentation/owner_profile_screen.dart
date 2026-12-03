@@ -161,8 +161,9 @@ class OwnerProfileScreen extends ConsumerWidget {
               foregroundColor: AppColors.error,
             ),
             onPressed: () async {
+              final authNotifier = ref.read(authNotifierProvider.notifier);
               Navigator.of(dialogCtx).pop();
-              await ref.read(authNotifierProvider.notifier).signOut();
+              await authNotifier.signOut();
             },
             child: const Text('Sign Out'),
           ),

@@ -582,7 +582,10 @@ class AuthRepositoryImpl implements AuthRepository {
     }
 
     try {
-      await _googleSignInAdapter?.signOut();
+      final googleAdapter = _googleSignInAdapter;
+      if (googleAdapter != null) {
+        await googleAdapter.signOut().timeout(const Duration(seconds: 2));
+      }
     } catch (_) {
       // Best-effort Google SDK session reset
     }
