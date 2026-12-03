@@ -32,9 +32,9 @@ class _ContractorDirectoryScreenState
   final TextEditingController _searchController = TextEditingController();
   String _selectedFilter = 'All';
   String _searchQuery = '';
-  bool _aiMatchEnabled = false;
-  String _aiTargetDistrict = 'Colombo';
-  int _aiTargetBudgetM = 25;
+  final bool _aiMatchEnabled = false;
+  final String _aiTargetDistrict = 'Colombo';
+  final int _aiTargetBudgetM = 25;
 
   final List<String> _categories = const [
     'All',
@@ -472,16 +472,6 @@ class _ContractorDirectoryScreenState
                         );
                       }).toList(),
                     ),
-                  ),
-
-                  // AI Matchmaker Banner
-                  AiMatchmakerBanner(
-                    isEnabled: _aiMatchEnabled,
-                    district: _aiTargetDistrict,
-                    budgetMillions: _aiTargetBudgetM,
-                    onToggle: () =>
-                        setState(() => _aiMatchEnabled = !_aiMatchEnabled),
-                    onConfigure: _openAiTuneSheet,
                   ),
                 ],
               ),
