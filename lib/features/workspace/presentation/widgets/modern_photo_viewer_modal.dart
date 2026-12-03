@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../shared/theme/app_tokens.dart';
+import 'site_photo_image.dart';
 
 /// Full-screen modal photo viewer with zoom (0.9x–4.0x), pan gestures, and metadata (M5-09).
 /// Matches prototype `ModernPhotoViewerModal`.
@@ -155,10 +156,10 @@ class _ModernPhotoViewerModalState extends State<ModernPhotoViewerModal> {
                     boundaryMargin: const EdgeInsets.all(AppTokens.space24),
                     child: Center(
                       child: currentPhoto.isNotEmpty
-                          ? Image.asset(
-                              currentPhoto,
+                          ? SitePhotoImage(
+                              source: currentPhoto,
                               fit: BoxFit.contain,
-                              errorBuilder: (context, error, stackTrace) => Container(
+                              errorFallback: Container(
                                 padding: const EdgeInsets.all(AppTokens.space24),
                                 decoration: BoxDecoration(
                                   color: AppTokens.surfaceSecondary,

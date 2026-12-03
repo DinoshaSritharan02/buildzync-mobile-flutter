@@ -174,6 +174,33 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
   }
 
   @override
+  Future<AiPhotoCheckModel> runMilestoneVisualPrecheck({
+    required String projectId,
+    required String milestoneId,
+    String? stageHint,
+    List<String>? photoAssetIds,
+  }) async {
+    try {
+      final res = await _dio.post(
+        ApiEndpoints.ownerMilestoneVisualPrecheck(projectId, milestoneId),
+        data: {
+          'stageHint': ?stageHint,
+          'photoAssetIds': ?photoAssetIds,
+        },
+      );
+      final data = Map<String, dynamic>.from(res.data as Map);
+      return _mapAiCheck(data) ??
+          const AiPhotoCheckModel(
+            readinessScore: 0,
+            summary: 'AI visual check did not return any inspection items.',
+            checkItems: [],
+          );
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
+
+  @override
   Future<List<RectificationHistoryEntry>> getTaskRectificationHistory({
     required String projectId,
     required String milestoneId,
@@ -493,9 +520,14 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
         .where((r) => r['pmVerificationStatus'] != 'Verified')
         .fold<int>(0, (sum, r) => sum + ((r['amountPaidMinorUnits'] as num?)?.toInt() ?? 0));
 
+    final contractMinor = (p['contractAmountMinorUnits'] as num?)?.toInt() ?? 0;
+    final explicitBaseline = (p['baselineBudgetMinorUnits'] as num?)?.toInt();
+    final baselineMinor = explicitBaseline ??
+        (contractMinor >= approvedVarCents ? contractMinor - approvedVarCents : contractMinor);
+
     return OwnerFinanceSummary(
       projectId: projectId,
-      baselineContractCents: (p['contractAmountMinorUnits'] as num?)?.toInt() ?? 0,
+      baselineContractCents: baselineMinor,
       approvedVariationsCents: approvedVarCents,
       verifiedPaidTotalCents: (p['paidAmountMinorUnits'] as num?)?.toInt() ?? 0,
       paymentSentPendingCents: pendingPayCents,
@@ -1114,22 +1146,42 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
           final photos = _decodeStringList(t['evidencePhotosJson']?.toString());
           final pct = ((t['completionPct'] as num?)?.toDouble() ?? 0.0) / 100.0;
           final accepted = t['ownerAccepted'] == true;
+          final issueStatus = t['ownerIssueStatus']?.toString();
+          final rawStatus = t['status']?.toString();
+          final resolvedStatus = accepted
+              ? 'Accepted'
+              : (issueStatus == 'Flagged' || issueStatus == 'Open' || rawStatus == 'FlaggedIssue')
+                  ? 'FlaggedIssue'
+                  : (issueStatus == 'Rectified' || rawStatus == 'ReinspectionRequired')
+                      ? 'ReinspectionRequired'
+                      : 'Reported';
           return ActiveTaskModel(
             id: t['id']?.toString() ?? '',
             title: t['title']?.toString() ?? '',
             reportedProgress: pct,
             acceptedProgress: accepted ? 1.0 : 0.0,
-            status: accepted ? 'Accepted' : (t['ownerIssueStatus'] == 'Flagged' ? 'FlaggedIssue' : 'Reported'),
+            status: resolvedStatus,
             description: t['description']?.toString(),
-            publishedToOwner: true,
+            assigneeName: t['assigneeName']?.toString() ?? 'Site Supervisor',
+            isCompletedOnSite: t['isCompletedOnSite'] != false,
+            publishedToOwner: t['publishedToOwner'] != false,
             ownerAccepted: accepted,
-            ownerIssueStatus: t['ownerIssueStatus']?.toString(),
+            ownerAcceptedAt: DateTime.tryParse(t['ownerAcceptedAt']?.toString() ?? ''),
+            ownerIssueStatus: issueStatus,
             ownerIssueNote: t['ownerIssueNote']?.toString(),
+            flaggedIssueReason: t['ownerIssueNote']?.toString(),
+            completionNote: t['completionNote']?.toString(),
+            completedAt: DateTime.tryParse(t['completedAt']?.toString() ?? ''),
             verificationPhotos: photos,
             version: (t['version'] as num?)?.toInt() ?? 1,
           );
         })
         .toList();
+
+    final aiRaw = m['aiCheck'] ?? m['ai_check'] ?? m['aiPhotoCheck'];
+    final aiCheck = aiRaw is Map<String, dynamic>
+        ? _mapAiCheck(aiRaw)
+        : (aiRaw is Map ? _mapAiCheck(Map<String, dynamic>.from(aiRaw)) : null);
 
     return ActiveMilestoneModel(
       id: m['id']?.toString() ?? '',
@@ -1140,26 +1192,57 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
       status: m['status']?.toString() ?? 'InProgress',
       targetAmountMinorUnits: (m['plannedAmountMinorUnits'] as num?)?.toInt() ?? 0,
       targetDate: DateTime.tryParse(m['targetDate']?.toString() ?? ''),
+      acceptedDate: DateTime.tryParse(m['acceptedDate']?.toString() ?? ''),
+      aiCheck: aiCheck,
       tasks: tasks,
+    );
+  }
+
+  AiPhotoCheckModel? _mapAiCheck(Map<String, dynamic> raw) {
+    final score = (raw['readinessScore'] as num?)?.toInt();
+    final summary = raw['summary']?.toString() ?? raw['summaryText']?.toString();
+    if (score == null && summary == null) return null;
+    final items = (raw['checkItems'] as List? ?? const [])
+        .whereType<Map>()
+        .map((c) {
+          final m = Map<String, dynamic>.from(c);
+          return AiInspectionItem(
+            category: (m['category'] ?? m['Category'] ?? 'Visual Check').toString(),
+            observation: (m['observation'] ?? m['Observation'] ?? '').toString(),
+            passed: m['passed'] == true || m['Passed'] == true,
+          );
+        })
+        .toList();
+    return AiPhotoCheckModel(
+      readinessScore: score ?? 75,
+      summary: summary ?? 'Visual readiness pre-check complete.',
+      checkItems: items,
+      disclaimer: raw['disclaimer']?.toString() ??
+          'Visual photo aid only — not structural certification. Final acceptance remains with Project Owner.',
     );
   }
 
   ProjectClaim _mapClaim(Map<String, dynamic> c) {
     final statusStr = (c['status']?.toString() ?? 'Submitted').trim().toLowerCase();
     final status = switch (statusStr) {
-      'approved' => ClaimStatus.approved,
-      'paid' || 'paidacknowledged' || 'reconciled' => ClaimStatus.paidAcknowledged,
+      'approved' || 'approvedbyowner' => ClaimStatus.approved,
+      'paid' || 'paidacknowledged' || 'paymentverified' || 'reconciled' =>
+        ClaimStatus.paidAcknowledged,
       'paidsent' || 'paymentsent' || 'partiallypaid' => ClaimStatus.paidSent,
-      'clarificationrequested' || 'disputed' => ClaimStatus.clarificationRequested,
+      'clarificationrequested' => ClaimStatus.clarificationRequested,
+      'disputed' => ClaimStatus.disputed,
       'rejected' => ClaimStatus.rejected,
       _ => ClaimStatus.submitted,
     };
+    final rawMsTitle = c['milestoneTitle']?.toString();
     return ProjectClaim(
       id: c['id']?.toString() ?? '',
       projectId: c['projectId']?.toString() ?? '',
       claimNumber: c['claimNumber']?.toString() ?? '',
       milestoneId: c['milestoneId']?.toString() ?? '',
-      milestoneTitle: 'Interim Claim ${c['claimNumber'] ?? ''}',
+      milestoneTitle: (rawMsTitle != null && rawMsTitle.isNotEmpty)
+          ? rawMsTitle
+          : 'Interim Claim ${c['claimNumber'] ?? ''}',
       claimAmountCents: (c['totalClaimedMinorUnits'] as num?)?.toInt() ?? 0,
       status: status,
       version: (c['rowVersion'] as num?)?.toInt() ?? 1,
@@ -1168,12 +1251,14 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
       rejectionReason: c['rejectionReason']?.toString(),
       plannedBaseCostCents: (c['baseAmountMinorUnits'] as num?)?.toInt(),
       variationExtraCostCents: (c['variationAmountMinorUnits'] as num?)?.toInt(),
+      unforeseenExtraCostCents: (c['unforeseenAmountMinorUnits'] as num?)?.toInt(),
       isOwnerEligibleToDecide: status == ClaimStatus.submitted,
       contractorName: 'Awarded Contractor',
     );
   }
 
   ExternalPaymentRecord _mapPayment(Map<String, dynamic> p) {
+    final pmVerStatus = p['pmVerificationStatus']?.toString() ?? '';
     return ExternalPaymentRecord(
       id: p['id']?.toString() ?? '',
       projectId: p['projectId']?.toString() ?? '',
@@ -1184,8 +1269,11 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
       dateSent: DateTime.tryParse(p['paymentDate']?.toString() ?? '') ?? DateTime.now(),
       paymentMethod: p['paymentMethod']?.toString() ?? 'BankTransfer',
       referenceNumber: p['paymentRef']?.toString() ?? '',
-      contractorAcknowledged: p['pmVerificationStatus'] == 'Verified',
+      contractorAcknowledged: pmVerStatus == 'Verified',
       acknowledgedAt: DateTime.tryParse(p['verifiedAt']?.toString() ?? ''),
+      officialReceiptNumber:
+          p['officialReceiptNumber']?.toString() ?? p['receiptNumber']?.toString(),
+      isDiscrepancy: pmVerStatus == 'Disputed',
       pmNotes: p['notes']?.toString(),
     );
   }

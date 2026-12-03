@@ -130,7 +130,7 @@ class ActiveMilestoneModel {
   });
 
   int get flaggedTasksCount =>
-      tasks.where((t) => t.status == 'FlaggedIssue' || t.ownerIssueStatus == 'Open').length;
+      tasks.where((t) => t.hasOpenIssue).length;
 
   int get acceptedTasksCount =>
       tasks.where((t) => t.status == 'Accepted' || t.ownerAccepted).length;
@@ -139,7 +139,7 @@ class ActiveMilestoneModel {
       tasks.where((t) => t.publishedToOwner).length;
 
   int get pendingOwnerReviewCount =>
-      tasks.where((t) => t.publishedToOwner && t.isCompletedOnSite && !t.ownerAccepted && t.ownerIssueStatus != 'Open').length;
+      tasks.where((t) => t.publishedToOwner && t.isCompletedOnSite && !t.ownerAccepted && !t.hasOpenIssue).length;
 
   int get totalPhotosCount =>
       tasks.fold<int>(0, (sum, t) => sum + (t.publishedToOwner ? t.verificationPhotos.length : 0)) +
@@ -148,7 +148,7 @@ class ActiveMilestoneModel {
   bool get isEligibleForQualitySignOff {
     final published = tasks.where((t) => t.publishedToOwner).toList();
     if (published.isEmpty) return false;
-    return published.every((t) => t.isCompletedOnSite && t.ownerAccepted && t.ownerIssueStatus != 'Open');
+    return published.every((t) => t.isCompletedOnSite && t.ownerAccepted && !t.hasOpenIssue);
   }
 
   ActiveMilestoneModel copyWith({
@@ -232,6 +232,11 @@ class ActiveTaskModel {
     this.parentTaskId,
     this.isEligibleForDecision = true,
   });
+
+  bool get hasOpenIssue =>
+      status == 'FlaggedIssue' ||
+      ownerIssueStatus == 'Open' ||
+      ownerIssueStatus == 'Flagged';
 
   ActiveTaskModel copyWith({
     String? id,
