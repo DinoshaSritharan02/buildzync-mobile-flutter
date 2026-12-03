@@ -205,7 +205,7 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
               // Project Hero Context Header (OWN-SCR-018)
               SliverToBoxAdapter(child: OverviewHeroHeader(project: project)),
 
-              // Pinned 5-Tab Navigation Bar for Owner
+              // Pinned 5-Tab Navigation Bar for Owner (Dark Navy matching prototype 103638–103744)
               SliverPersistentHeader(
                 pinned: true,
                 delegate: _SliverTabBarDelegate(
@@ -215,8 +215,8 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
                     isScrollable: true,
                     tabAlignment: TabAlignment.start,
                     labelPadding: const EdgeInsets.symmetric(horizontal: 14),
-                    labelColor: AppTokens.navyPrimary,
-                    unselectedLabelColor: AppTokens.textSecondary,
+                    labelColor: Colors.white,
+                    unselectedLabelColor: const Color(0xFF94A3B8),
                     indicatorColor: AppTokens.constructionOrange,
                     indicatorWeight: 3.0,
                     indicatorSize: TabBarIndicatorSize.tab,
@@ -673,24 +673,17 @@ class _SliverTabBarDelegate extends SliverPersistentHeaderDelegate {
     return Container(
       height: height,
       decoration: BoxDecoration(
-        color: AppTokens.surfaceWhite,
+        color: AppTokens.navyPrimary,
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(18)),
         boxShadow: overlapsContent
             ? [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.06),
-                  blurRadius: 4,
-                  offset: const Offset(0, 2),
+                  color: Colors.black.withValues(alpha: 0.14),
+                  blurRadius: 6,
+                  offset: const Offset(0, 3),
                 ),
               ]
             : null,
-        border: Border(
-          bottom: BorderSide(
-            color: overlapsContent
-                ? AppTokens.borderMedium
-                : AppTokens.borderLight,
-            width: 1.0,
-          ),
-        ),
       ),
       child: Material(color: Colors.transparent, child: child),
     );

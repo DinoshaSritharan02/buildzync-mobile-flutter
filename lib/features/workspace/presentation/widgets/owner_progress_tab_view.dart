@@ -7,6 +7,7 @@ import '../../domain/models/active_project_models.dart';
 import '../../../../shared/theme/app_tokens.dart';
 import '../milestone_detail_screen.dart';
 import '../providers/workspace_providers.dart';
+import '../screens/project_messages_screen.dart';
 import 'workspace_error_view.dart';
 import 'workspace_loading_view.dart';
 
@@ -127,14 +128,16 @@ class OwnerProgressTabView extends ConsumerWidget {
               ),
             ),
             onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text(
-                    'Opening Contractor Clarification Channel for Active Stage...',
+              final router = GoRouter.maybeOf(context);
+              if (router != null) {
+                router.push('/workspace/$projectId/actions/messages');
+              } else {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => ProjectMessagesScreen(projectId: projectId),
                   ),
-                  backgroundColor: AppTokens.navyPrimary,
-                ),
-              );
+                );
+              }
             },
             icon: const Icon(
               Icons.chat_bubble_outline_rounded,
