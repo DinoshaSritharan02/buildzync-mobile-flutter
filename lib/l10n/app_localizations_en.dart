@@ -617,7 +617,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get projectAiBudgetSanityRetryAction => 'Retry Analysis';
 
   @override
-  String get workspaceTitle => 'Project Workspace';
+  String get workspaceTitle => 'Project Overview';
 
   @override
   String get workspaceActiveTitle => 'Active Workspace';
@@ -638,7 +638,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get workspaceTabProgress => 'Progress';
 
   @override
-  String get workspaceTabDocuments => 'Documents';
+  String get workspaceTabDocuments => 'Docs';
 
   @override
   String get workspaceTabFinance => 'Finance';

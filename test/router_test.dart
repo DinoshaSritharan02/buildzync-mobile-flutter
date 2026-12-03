@@ -228,11 +228,11 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify Dev6 Project Workspace Shell loaded
+      expect(find.text('Project Overview'), findsOneWidget);
       expect(find.text('Modern 3-Story Luxury Residence'), findsOneWidget);
-      expect(find.text('PrimeBuild Construction Ltd'), findsOneWidget);
       expect(find.text('Overview'), findsOneWidget);
       expect(find.text('Progress'), findsOneWidget);
-      expect(find.text('Documents'), findsOneWidget);
+      expect(find.text('Docs'), findsOneWidget);
       expect(find.text('Finance'), findsOneWidget);
       expect(find.text('Actions'), findsOneWidget);
     });
