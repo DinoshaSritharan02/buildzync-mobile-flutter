@@ -41,7 +41,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get welcomeHeroImageLabel => 'Construction team collaborating on site';
 
   @override
-  String get welcomeWorkspaceSubtitle => 'Project Owner Mobile Workspace';
+  String get welcomeWorkspaceSubtitle => 'Project Owner App';
 
   @override
   String get welcomeHeroHeadingPrimary => 'Plan. Build.';
@@ -57,7 +57,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get welcomeExploreContractorsButton => 'Explore Contractors';
 
   @override
-  String get welcomeGetStartedButton => 'Get Started (Sign In / Register)';
+  String get welcomeGetStartedButton => 'Sign In';
 
   @override
   String get welcomeContinueAsGuestButton => 'Continue as Guest';

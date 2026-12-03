@@ -48,9 +48,9 @@ void main() {
       await tester.tap(find.byKey(const Key('btn_language_continue')));
       await tester.pumpAndSettle();
 
-      expect(find.text('PROJECT OWNER MOBILE WORKSPACE'), findsOneWidget);
+      expect(find.text('PROJECT OWNER APP'), findsOneWidget);
 
-      final getStartedBtn = find.text('Get Started (Sign In / Register)');
+      final getStartedBtn = find.text('Sign In');
       expect(getStartedBtn, findsOneWidget);
       await tester.tap(getStartedBtn);
       await tester.pumpAndSettle();

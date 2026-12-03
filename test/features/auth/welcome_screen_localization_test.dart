@@ -76,7 +76,7 @@ void main() {
       expect(find.byTooltip('Change language'), findsOneWidget);
       expect(find.bySemanticsLabel('Construction team collaborating on site'), findsOneWidget);
       expect(find.text('Owner Portal'), findsOneWidget);
-      expect(find.text('PROJECT OWNER MOBILE WORKSPACE'), findsOneWidget);
+      expect(find.text('PROJECT OWNER APP'), findsOneWidget);
       expect(find.textContaining('Plan. Build.', findRichText: true), findsOneWidget);
       expect(find.textContaining('Stay in control.', findRichText: true), findsOneWidget);
       expect(
@@ -84,7 +84,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Explore Contractors'), findsOneWidget);
-      expect(find.text('Get Started (Sign In / Register)'), findsOneWidget);
+      expect(find.text('Sign In'), findsOneWidget);
       expect(find.text('New to BuildZync? '), findsOneWidget);
       expect(find.text('Create an account'), findsOneWidget);
 
@@ -175,11 +175,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('ROUTE:CONTRACTORS'), findsOneWidget);
 
-      // Get Started -> /auth
+      // Sign In -> /auth
       final r3 = createTestRouter();
       addTearDown(r3.dispose);
       await pumpWelcome(tester, r3);
-      await tester.tap(find.text('Get Started (Sign In / Register)'));
+      await tester.tap(find.text('Sign In'));
       await tester.pumpAndSettle();
       expect(find.text('ROUTE:AUTH:signin'), findsOneWidget);
 

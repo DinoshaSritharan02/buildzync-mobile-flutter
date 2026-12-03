@@ -185,7 +185,7 @@ class WelcomeScreen extends ConsumerWidget {
                               borderRadius: BorderRadius.circular(20),
                               child: const SafeAssetImage(
                                 assetPath: 'assets/images/landing_construction_v2.png',
-                                height: 228,
+                                height: 256,
                                 fit: BoxFit.cover,
                                 alignment: Alignment.bottomCenter,
                                 borderRadius: 20,
@@ -194,16 +194,16 @@ class WelcomeScreen extends ConsumerWidget {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 22),
+                        const SizedBox(height: 26),
 
-                        // Eyebrow & Main Heading (matches prototype 103508)
+                        // Eyebrow & Main Heading (exact match to prototype 103508)
                         Text(
                           (l10n?.welcomeWorkspaceSubtitle ?? 'PROJECT OWNER APP')
                               .toUpperCase(),
                           style: const TextStyle(
-                            fontSize: 12,
+                            fontSize: 12.5,
                             fontWeight: FontWeight.w800,
-                            letterSpacing: 1.4,
+                            letterSpacing: 1.3,
                             color: AppColors.primary,
                           ),
                         ),
@@ -211,10 +211,11 @@ class WelcomeScreen extends ConsumerWidget {
                         RichText(
                           text: TextSpan(
                             style: const TextStyle(
-                              fontSize: AppTypography.fontSizeDisplay,
+                              fontSize: 34,
                               fontWeight: FontWeight.w800,
                               color: AppColors.navy,
                               height: 1.15,
+                              letterSpacing: -0.5,
                               fontFamily: 'Inter',
                             ),
                             children: [
@@ -228,22 +229,23 @@ class WelcomeScreen extends ConsumerWidget {
                             ],
                           ),
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 12),
                         Text(
                           l10n?.welcomeDescription ??
                               'Find contractors and manage your construction journey in one place.',
                           style: const TextStyle(
-                            fontSize: AppTypography.fontSizePrimaryBody,
+                            fontSize: 15,
                             color: AppColors.textSecondary,
-                            height: 1.4,
+                            height: 1.45,
                           ),
                         ),
-                        const SizedBox(height: 24),
+                        const SizedBox(height: 28),
 
                         // CTA 1: Explore Contractors (Guest Browse)
                         BuildZyncButton(
                           text: l10n?.welcomeExploreContractorsButton ?? 'Explore Contractors',
                           icon: Icons.search,
+                          height: 52,
                           onPressed: () {
                             context.go(RoutePaths.contractorDirectory);
                           },
@@ -253,13 +255,14 @@ class WelcomeScreen extends ConsumerWidget {
                         // CTA 2: Sign In
                         BuildZyncButton(
                           text: l10n?.welcomeGetStartedButton ?? 'Sign In',
-                          icon: Icons.login_rounded,
+                          icon: Icons.person_outline_rounded,
+                          height: 52,
                           isOutlined: true,
                           onPressed: () {
                             context.push(RoutePaths.auth);
                           },
                         ),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 24),
 
                         // Create Account Link
                         Center(
