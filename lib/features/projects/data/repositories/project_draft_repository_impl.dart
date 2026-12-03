@@ -1,4 +1,8 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/errors/exceptions.dart';
 import '../../domain/models/project_draft.dart';
@@ -8,8 +12,16 @@ import 'i_project_draft_repository.dart';
 class ProjectDraftRepositoryImpl implements IProjectDraftRepository {
   final Dio _dio;
   final Map<String, ProjectDraft> _clientDetailsById = {};
+  final FlutterSecureStorage _storage;
+  final String ownerId;
 
-  ProjectDraftRepositoryImpl(this._dio);
+  ProjectDraftRepositoryImpl(
+    this._dio, {
+    FlutterSecureStorage? storage,
+    this.ownerId = 'current',
+  }) : _storage = storage ?? const FlutterSecureStorage();
+
+  String _detailsKey(String projectId) => 'owner-draft:$ownerId:$projectId';
 
   @override
   Future<List<ProjectDraft>> getDrafts() async {
@@ -20,16 +32,22 @@ class ProjectDraftRepositoryImpl implements IProjectDraftRepository {
       );
       final data = response.data;
       if (data is Map<String, dynamic> && data['items'] is List) {
-        return (data['items'] as List)
-            .map((item) => _restoreClientDetails(
-                ProjectDraft.fromJson(item as Map<String, dynamic>)))
-            .toList();
+        return await Future.wait(
+          (data['items'] as List).map(
+            (item) => _restoreClientDetails(
+              ProjectDraft.fromJson(item as Map<String, dynamic>),
+            ),
+          ),
+        );
       }
       if (data is List) {
-        return data
-            .map((item) => _restoreClientDetails(
-                ProjectDraft.fromJson(item as Map<String, dynamic>)))
-            .toList();
+        return await Future.wait(
+          data.map(
+            (item) => _restoreClientDetails(
+              ProjectDraft.fromJson(item as Map<String, dynamic>),
+            ),
+          ),
+        );
       }
       return [];
     } on DioException catch (e) {
@@ -48,12 +66,15 @@ class ProjectDraftRepositoryImpl implements IProjectDraftRepository {
         final attachmentsResponse = await _dio.get(
           ApiEndpoints.ownerProjectAttachments(id),
         );
-        final rawItems = (attachmentsResponse.data as Map<String, dynamic>)['items']
-            as List<dynamic>? ?? const [];
+        final rawItems =
+            (attachmentsResponse.data as Map<String, dynamic>)['items']
+                as List<dynamic>? ??
+            const [];
         String? coverPhotoUrl;
         for (final raw in rawItems) {
           final item = raw as Map<String, dynamic>;
-          if (item['category'] == 'CoverPhoto' && item['fileAssetId'] is String) {
+          if (item['category'] == 'CoverPhoto' &&
+              item['fileAssetId'] is String) {
             final grant = await _dio.get<Map<String, dynamic>>(
               '/v1/files/${item['fileAssetId']}/download-url',
             );
@@ -63,33 +84,38 @@ class ProjectDraftRepositoryImpl implements IProjectDraftRepository {
             break;
           }
         }
-        final attachments = rawItems.where((raw) {
-          final item = raw as Map<String, dynamic>;
-          final category = item['category']?.toString();
-          final fileName = item['fileName']?.toString();
-          return category != 'CoverPhoto' &&
-              category != 'ScopeDescription' &&
-              fileName != 'tender-description.txt';
-        }).map((raw) {
-          final item = raw as Map<String, dynamic>;
-          final name = item['fileName'] as String;
-          return ProjectAttachment(
-            id: item['id'] as String,
-            fileAssetId: item['fileAssetId'] as String?,
-            name: name,
-            fileType: name.split('.').last.toUpperCase(),
-            sizeBytes: (item['fileSizeBytes'] as num).toInt(),
-            uploadedAt: DateTime.parse(item['createdAt'] as String),
-          );
-        }).toList();
-        return _restoreClientDetails(_mergeDraftMetadata(
-          ProjectDraft.fromJson(response.data as Map<String, dynamic>)
-              .copyWith(
-                attachments: attachments,
-                coverPhotoAsset: coverPhotoUrl,
-              ),
-          response,
-        ));
+        final attachments = rawItems
+            .where((raw) {
+              final item = raw as Map<String, dynamic>;
+              final category = item['category']?.toString();
+              final fileName = item['fileName']?.toString();
+              return category != 'CoverPhoto' &&
+                  category != 'ScopeDescription' &&
+                  fileName != 'tender-description.txt';
+            })
+            .map((raw) {
+              final item = raw as Map<String, dynamic>;
+              final name = item['fileName'] as String;
+              return ProjectAttachment(
+                id: item['id'] as String,
+                fileAssetId: item['fileAssetId'] as String?,
+                name: name,
+                fileType: name.split('.').last.toUpperCase(),
+                sizeBytes: (item['fileSizeBytes'] as num).toInt(),
+                uploadedAt: DateTime.parse(item['createdAt'] as String),
+              );
+            })
+            .toList();
+        return await _restoreClientDetails(
+          _mergeDraftMetadata(
+            ProjectDraft.fromJson(response.data as Map<String, dynamic>)
+                .copyWith(
+                  attachments: attachments,
+                  coverPhotoAsset: coverPhotoUrl,
+                ),
+            response,
+          ),
+        );
       }
       return null;
     } on DioException catch (e) {
@@ -109,24 +135,17 @@ class ProjectDraftRepositoryImpl implements IProjectDraftRepository {
           ? draft.detailedLocation.trim()
           : draft.district.trim(),
       'projectType': _serverProjectType(draft.buildingType),
-      'budgetMinorUnits': draft.budgetMinorUnits.toString(),
-      'requestedHandoverMonths': draft.durationMonths,
-      'scopeDescription': draft.scopeDescription.trim(),
-      'estimatedAreaSqFt': draft.estimatedAreaSqFt,
-      'finishTier': draft.finishTier,
-      // Only server-issued asset IDs belong in the API payload. Local paths
-      // and UI attachment IDs are not valid backend file references.
-      'attachments': draft.attachments
-          .map((attachment) => attachment.fileAssetId)
-          .whereType<String>()
-          .where((fileAssetId) => fileAssetId.isNotEmpty)
-          .toList(),
+      // The approved draft write endpoint rejects budget, duration, scope,
+      // media and attachment fields with `field-not-persisted`. Documents and
+      // the scope brief use the dedicated private upload endpoints instead.
     };
 
     try {
       Response response;
       final isUnsavedLocal =
-          draft.id.isEmpty || draft.id == 'new' || draft.id.startsWith('draft_');
+          draft.id.isEmpty ||
+          draft.id == 'new' ||
+          draft.id.startsWith('draft_');
       if (isUnsavedLocal) {
         response = await _dio.post(ApiEndpoints.ownerProjects, data: payload);
       } else {
@@ -140,7 +159,10 @@ class ProjectDraftRepositoryImpl implements IProjectDraftRepository {
           );
         } on DioException catch (e) {
           if (e.response?.statusCode == 404) {
-            response = await _dio.post(ApiEndpoints.ownerProjects, data: payload);
+            response = await _dio.post(
+              ApiEndpoints.ownerProjects,
+              data: payload,
+            );
           } else {
             rethrow;
           }
@@ -148,7 +170,9 @@ class ProjectDraftRepositoryImpl implements IProjectDraftRepository {
       }
 
       if (response.data is Map<String, dynamic>) {
-        final serverDraft = ProjectDraft.fromJson(response.data as Map<String, dynamic>);
+        final serverDraft = ProjectDraft.fromJson(
+          response.data as Map<String, dynamic>,
+        );
         final saved = _mergeDraftMetadata(
           serverDraft.copyWith(
             estimatedAreaSqFt: draft.estimatedAreaSqFt,
@@ -163,6 +187,14 @@ class ProjectDraftRepositoryImpl implements IProjectDraftRepository {
           response,
         );
         _clientDetailsById[saved.id] = saved;
+        try {
+          await _storage.write(
+            key: _detailsKey(saved.id),
+            value: jsonEncode(saved.toJson()),
+          );
+        } catch (_) {
+          // Backend metadata remains available when secure storage is absent.
+        }
         return saved;
       }
       return draft;
@@ -171,8 +203,21 @@ class ProjectDraftRepositoryImpl implements IProjectDraftRepository {
     }
   }
 
-  ProjectDraft _restoreClientDetails(ProjectDraft serverDraft) {
-    final cached = _clientDetailsById[serverDraft.id];
+  Future<ProjectDraft> _restoreClientDetails(ProjectDraft serverDraft) async {
+    var cached = _clientDetailsById[serverDraft.id];
+    if (cached == null) {
+      try {
+        final encoded = await _storage.read(key: _detailsKey(serverDraft.id));
+        if (encoded != null) {
+          cached = ProjectDraft.fromJson(
+            jsonDecode(encoded) as Map<String, dynamic>,
+          );
+          _clientDetailsById[serverDraft.id] = cached;
+        }
+      } catch (_) {
+        // The server draft is still usable on devices without local storage.
+      }
+    }
     if (cached == null) return serverDraft;
     return serverDraft.copyWith(
       estimatedAreaSqFt: cached.estimatedAreaSqFt,
@@ -192,8 +237,11 @@ class ProjectDraftRepositoryImpl implements IProjectDraftRepository {
   // stores one of five broad project types.
   String _serverProjectType(String buildingType) {
     final value = buildingType.trim();
-    if (value == 'Residential' || value == 'Commercial' ||
-        value == 'Industrial' || value == 'Villa' || value == 'Renovation') {
+    if (value == 'Residential' ||
+        value == 'Commercial' ||
+        value == 'Industrial' ||
+        value == 'Villa' ||
+        value == 'Renovation') {
       return value;
     }
     if (value.startsWith('Renovation')) return 'Renovation';
@@ -218,6 +266,9 @@ class ProjectDraftRepositoryImpl implements IProjectDraftRepository {
     try {
       await _dio.delete(ApiEndpoints.ownerProject(id));
       _clientDetailsById.remove(id);
+      try {
+        await _storage.delete(key: _detailsKey(id));
+      } catch (_) {}
     } on DioException catch (e) {
       throw unwrapBuildZyncError(e);
     }

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dio/dio.dart';
+
 import '../../../../core/errors/exceptions.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../projects/domain/models/project_draft.dart';
@@ -18,7 +19,9 @@ final tenderRepositoryProvider = Provider<ITenderRepository>((ref) {
   return TenderRepositoryImpl(dio);
 });
 
-final projectFileUploadServiceProvider = Provider<ProjectFileUploadService>((ref) {
+final projectFileUploadServiceProvider = Provider<ProjectFileUploadService>((
+  ref,
+) {
   return ProjectFileUploadService(ref.watch(dioProvider));
 });
 
@@ -50,12 +53,11 @@ class OwnerTendersNotifier extends AsyncNotifier<List<ProjectTender>> {
 
 final ownerTendersListProvider =
     AsyncNotifierProvider<OwnerTendersNotifier, List<ProjectTender>>(
-  OwnerTendersNotifier.new,
-);
+      OwnerTendersNotifier.new,
+    );
 
 /// Riverpod 3 Notifier managing Tender Tracking by projectId.
-class TenderTrackingNotifier
-    extends Notifier<AsyncValue<ProjectTender?>> {
+class TenderTrackingNotifier extends Notifier<AsyncValue<ProjectTender?>> {
   final String projectId;
 
   TenderTrackingNotifier(this.projectId);
@@ -93,10 +95,7 @@ class TenderTrackingNotifier
 
     final repository = ref.read(tenderRepositoryProvider);
     try {
-      await repository.issueAddendum(
-        tenderId: currentTender.id,
-        notes: notes,
-      );
+      await repository.issueAddendum(tenderId: currentTender.id, notes: notes);
       final refreshed = await repository.getTenderByProjectId(projectId);
       if (!ref.mounted) return true;
       if (refreshed != null) {
@@ -140,10 +139,7 @@ class TenderTrackingNotifier
 
     final repository = ref.read(tenderRepositoryProvider);
     try {
-      await repository.cancelTender(
-        tenderId: currentTender.id,
-        reason: reason,
-      );
+      await repository.cancelTender(tenderId: currentTender.id, reason: reason);
       final refreshed = await repository.getTenderByProjectId(projectId);
       if (!ref.mounted) return true;
       if (refreshed != null) {
@@ -158,10 +154,12 @@ class TenderTrackingNotifier
   }
 }
 
-final tenderTrackingProvider = NotifierProvider.family<
-    TenderTrackingNotifier, AsyncValue<ProjectTender?>, String>(
-  (projectId) => TenderTrackingNotifier(projectId),
-);
+final tenderTrackingProvider =
+    NotifierProvider.family<
+      TenderTrackingNotifier,
+      AsyncValue<ProjectTender?>,
+      String
+    >((projectId) => TenderTrackingNotifier(projectId));
 
 /// State model for OWN-SCR-013 Tender Composer.
 class TenderComposerState {
@@ -200,8 +198,9 @@ class TenderComposerState {
           selectedAttachmentIds ?? this.selectedAttachmentIds,
       isSubmitting: isSubmitting ?? this.isSubmitting,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
-      validationWarning:
-          clearWarning ? null : (validationWarning ?? this.validationWarning),
+      validationWarning: clearWarning
+          ? null
+          : (validationWarning ?? this.validationWarning),
     );
   }
 }
@@ -228,7 +227,8 @@ class TenderComposerNotifier extends Notifier<TenderComposerState> {
     if (updated.contains(contractorId)) {
       updated.remove(contractorId);
       if (updated.length < 2) {
-        warning = 'Competitive tender requires at least 2 distinct contractors.';
+        warning =
+            'Competitive tender requires at least 2 distinct contractors.';
       }
     } else {
       if (updated.length >= 3) {
@@ -280,29 +280,22 @@ class TenderComposerNotifier extends Notifier<TenderComposerState> {
 
     try {
       // Ensure the project draft is persisted on the backend before issuing invitations
-      ProjectDraft persistedDraft = draft;
-      if (draft.id.isEmpty ||
-          draft.id == 'new' ||
-          draft.id.startsWith('draft_')) {
-        persistedDraft = await draftRepo.saveDraft(draft);
-        ref.read(ownerDraftsListProvider.notifier).refresh();
-      }
+      final persistedDraft = await draftRepo.saveDraft(draft);
+      ref.read(ownerDraftsListProvider.notifier).refresh();
       if (persistedDraft.scopeDescription.trim().length < 10) {
-        throw StateError('Add at least 10 characters to the tender description.');
+        throw StateError(
+          'Add at least 10 characters to the tender description.',
+        );
       }
       // Persist the written scope description under category 'ScopeDescription'
       // so the backend renders it inline in the contractor's Project Brief panel
       // without cluttering the Shared Drawings & Documents list.
-      try {
-        await ref
-            .read(projectFileUploadServiceProvider)
-            .uploadDescription(
-              projectId: persistedDraft.id,
-              description: persistedDraft.scopeDescription,
-            );
-      } catch (_) {
-        // Non-blocking fallback
-      }
+      await ref
+          .read(projectFileUploadServiceProvider)
+          .uploadDescription(
+            projectId: persistedDraft.id,
+            description: persistedDraft.scopeDescription,
+          );
       final now = DateTime.now();
       final tenderId = 'tender_${now.millisecondsSinceEpoch}';
 
@@ -322,7 +315,8 @@ class TenderComposerNotifier extends Notifier<TenderComposerState> {
             contractorId: cid,
             contractorName:
                 contractor?.companyName ?? 'CIDA Registered Contractor',
-            contractorLogo: contractor?.logoAsset ??
+            contractorLogo:
+                contractor?.logoAsset ??
                 'assets/images/phase1/contractor_logo.png',
             contractorGrade: contractor?.cidaGrade ?? 'CIDA C2',
             status: TenderInvitationStatus.invited,
@@ -333,9 +327,11 @@ class TenderComposerNotifier extends Notifier<TenderComposerState> {
       }
 
       final sharedAttachments = persistedDraft.attachments
-          .where((a) =>
-              state.selectedAttachmentIds.isEmpty ||
-              state.selectedAttachmentIds.contains(a.id))
+          .where(
+            (a) =>
+                state.selectedAttachmentIds.isEmpty ||
+                state.selectedAttachmentIds.contains(a.id),
+          )
           .toList();
       final sharedAttNames = sharedAttachments.map((a) => a.name).toList();
 
@@ -369,10 +365,7 @@ class TenderComposerNotifier extends Notifier<TenderComposerState> {
     } catch (e) {
       if (!ref.mounted) return null;
       final errorText = _formatTenderSendError(e);
-      state = state.copyWith(
-        isSubmitting: false,
-        errorMessage: errorText,
-      );
+      state = state.copyWith(isSubmitting: false, errorMessage: errorText);
       return null;
     }
   }
@@ -391,7 +384,9 @@ class TenderComposerNotifier extends Notifier<TenderComposerState> {
     }
     final unwrapped = unwrapBuildZyncError(e);
     if (unwrapped is ApiException) {
-      final mapped = _mapTenderProblemCode(unwrapped.problemDetails.code?.toLowerCase());
+      final mapped = _mapTenderProblemCode(
+        unwrapped.problemDetails.code?.toLowerCase(),
+      );
       if (mapped != null) return mapped;
     }
     if (unwrapped is UnauthorizedException) {
@@ -436,8 +431,8 @@ class TenderComposerNotifier extends Notifier<TenderComposerState> {
 
 final tenderComposerProvider =
     NotifierProvider<TenderComposerNotifier, TenderComposerState>(
-  TenderComposerNotifier.new,
-);
+      TenderComposerNotifier.new,
+    );
 
 /// Riverpod 3 Notifier for Direct Contractor Intake (OWN-SCR-008).
 class DirectIntakeState {
@@ -462,8 +457,9 @@ class DirectIntakeState {
     bool clearError = false,
   }) {
     return DirectIntakeState(
-      selectedDraftId:
-          clearDraft ? null : (selectedDraftId ?? this.selectedDraftId),
+      selectedDraftId: clearDraft
+          ? null
+          : (selectedDraftId ?? this.selectedDraftId),
       selectedAttachmentIds:
           selectedAttachmentIds ?? this.selectedAttachmentIds,
       isSubmitting: isSubmitting ?? this.isSubmitting,
@@ -510,7 +506,8 @@ class DirectIntakeNotifier extends Notifier<DirectIntakeState> {
     try {
       // 1. Ensure project draft exists on the backend server before issuing invitations
       ProjectDraft activeDraft = draft;
-      final isUnsaved = activeDraft.id.isEmpty ||
+      final isUnsaved =
+          activeDraft.id.isEmpty ||
           activeDraft.id == 'new' ||
           activeDraft.id.startsWith('draft_');
       if (isUnsaved) {
@@ -518,31 +515,41 @@ class DirectIntakeNotifier extends Notifier<DirectIntakeState> {
         ref.read(ownerDraftsListProvider.notifier).refresh();
       }
 
-      if (activeDraft.id.isEmpty || activeDraft.id == 'new' ||
+      if (activeDraft.id.isEmpty ||
+          activeDraft.id == 'new' ||
           activeDraft.id.startsWith('draft_')) {
         throw StateError('The project could not be saved. Please try again.');
       }
       if (activeDraft.status.toUpperCase() != 'DRAFT') {
-        throw StateError('Select a draft project before requesting a quotation.');
+        throw StateError(
+          'Select a draft project before requesting a quotation.',
+        );
       }
 
       if (activeDraft.scopeDescription.trim().length < 10) {
-        throw StateError('Enter a tender description of at least 10 characters.');
+        throw StateError(
+          'Enter a tender description of at least 10 characters.',
+        );
       }
       // Persist the written scope description under category 'ScopeDescription'
       // so the backend renders it inline in the contractor's Project Brief panel.
       // A direct request must not be dispatched unless its brief has been
       // persisted. Otherwise the contractor receives an incomplete request.
-      await ref.read(projectFileUploadServiceProvider).uploadDescription(
-        projectId: activeDraft.id,
-        description: activeDraft.scopeDescription,
-      );
+      await ref
+          .read(projectFileUploadServiceProvider)
+          .uploadDescription(
+            projectId: activeDraft.id,
+            description: activeDraft.scopeDescription,
+          );
       final now = DateTime.now();
       final tenderId = 'direct_tender_${now.millisecondsSinceEpoch}';
       final contractor = await contractorRepo.getContractorById(contractorId);
-      if (contractor == null || contractor.id.trim().isEmpty ||
+      if (contractor == null ||
+          contractor.id.trim().isEmpty ||
           !contractor.isVerified) {
-        throw StateError('This contractor is not available for a direct quotation.');
+        throw StateError(
+          'This contractor is not available for a direct quotation.',
+        );
       }
 
       // Exactly ONE recipient contractor for direct RFQ
@@ -632,5 +639,5 @@ String _directRequestErrorMessage(Object error) {
 
 final directIntakeProvider =
     NotifierProvider<DirectIntakeNotifier, DirectIntakeState>(
-  DirectIntakeNotifier.new,
-);
+      DirectIntakeNotifier.new,
+    );
