@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../app/routes/route_paths.dart';
 import '../theme/app_tokens.dart';
 
@@ -27,9 +28,10 @@ class BzAppBar extends StatelessWidget implements PreferredSizeWidget {
     Widget? backButton;
     if (showBackButton) {
       backButton = IconButton(
-        icon: const Icon(Icons.arrow_back_ios_new, size: 20),
+        icon: const Icon(Icons.arrow_back, size: 20),
         tooltip: 'Back',
-        onPressed: onBackPressed ??
+        onPressed:
+            onBackPressed ??
             () {
               if (Navigator.of(context).canPop()) {
                 Navigator.of(context).pop();
@@ -41,10 +43,12 @@ class BzAppBar extends StatelessWidget implements PreferredSizeWidget {
     }
 
     return AppBar(
-      title: titleWidget ??
+      title:
+          titleWidget ??
           Text(
             title,
-            style: Theme.of(context).appBarTheme.titleTextStyle ??
+            style:
+                Theme.of(context).appBarTheme.titleTextStyle ??
                 const TextStyle(
                   color: AppTokens.textOnNavy,
                   fontSize: AppTokens.fontSizeSectionHeading,
@@ -54,6 +58,9 @@ class BzAppBar extends StatelessWidget implements PreferredSizeWidget {
       backgroundColor: AppTokens.navyPrimary,
       foregroundColor: AppTokens.textOnNavy,
       elevation: 0,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(16)),
+      ),
       centerTitle: false,
       leading: leading ?? backButton,
       actions: actions,
