@@ -107,89 +107,74 @@ class _ContractorDirectoryScreenState
               104,
             ),
             children: [
-              // Directory heading from the approved mobile prototype.
+              // Directory heading matching prototype screenshot exactly
               Row(
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 3,
+                      horizontal: 9,
+                      vertical: 4,
                     ),
-                    color: AppColors.primaryLight,
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryLight,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
                     child: const Text(
                       'PROJECT OWNER · DIRECTORY',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
+                        letterSpacing: 0.6,
                         color: AppColors.primary,
                       ),
                     ),
                   ),
                   const Spacer(),
-                  Text(
-                    '${contractorsAsync.value?.length ?? 0} Verified Firms',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textMuted,
+                  Flexible(
+                    child: Text(
+                      '${contractorsAsync.value?.length ?? 0} Verified Firms',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.textSecondary,
+                      ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 7),
-              Row(
-                children: [
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Explore Contractors',
-                          style: TextStyle(
-                            fontFamily: AppTypography.fontFamily,
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.navy,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    icon: Icon(
-                      filterState.savedOnly
-                          ? Icons.bookmark
-                          : Icons.bookmark_border,
-                      color: filterState.savedOnly
-                          ? AppColors.primary
-                          : AppColors.navy,
-                    ),
-                    tooltip: 'Saved Contractors Only',
-                    onPressed: () {
-                      if (isGuest && !filterState.savedOnly) {
-                        _promptSignInToSave(context);
-                        return;
-                      }
-                      ref
-                          .read(contractorFilterProvider.notifier)
-                          .toggleSavedOnly();
-                    },
-                  ),
-                ],
+              const SizedBox(height: 8),
+              const Text(
+                'Explore Contractors',
+                style: TextStyle(
+                  fontFamily: AppTypography.fontFamily,
+                  fontSize: 25,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.navy,
+                  letterSpacing: -0.3,
+                ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
 
               // Search Input Field
               TextField(
                 controller: _searchController,
+                style: const TextStyle(fontSize: 14.5, color: AppColors.navy),
                 decoration: InputDecoration(
                   hintText: 'Search by contractor, location or specialty...',
+                  hintStyle: const TextStyle(
+                    fontSize: 14,
+                    color: AppColors.textMuted,
+                  ),
                   prefixIcon: const Icon(
-                    Icons.search,
+                    Icons.search_rounded,
                     color: AppColors.primary,
+                    size: 22,
                   ),
                   suffixIcon: _searchController.text.isNotEmpty
                       ? IconButton(
-                          icon: const Icon(Icons.clear),
+                          icon: const Icon(Icons.clear, size: 18),
                           onPressed: () {
                             _searchController.clear();
                             ref
@@ -204,9 +189,16 @@ class _ContractorDirectoryScreenState
                     horizontal: 16,
                     vertical: 14,
                   ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
                     borderSide: const BorderSide(color: AppColors.cardBorder),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(
+                      color: AppColors.primary,
+                      width: 1.5,
+                    ),
                   ),
                 ),
                 onChanged: (val) {
@@ -217,39 +209,43 @@ class _ContractorDirectoryScreenState
               ),
               const SizedBox(height: 12),
 
-              // Filter Chips Row
+              // Filter Chips Row (matches prototype pill style)
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
-                    // Category Chips
                     ..._categories.map((cat) {
                       final isSelected = filterState.specialization == cat;
                       return Padding(
                         padding: const EdgeInsets.only(right: 8),
-                        child: FilterChip(
+                        child: ChoiceChip(
                           label: Text(cat),
                           selected: isSelected,
+                          showCheckmark: false,
                           onSelected: (_) {
                             ref
                                 .read(contractorFilterProvider.notifier)
                                 .setSpecialization(cat);
                           },
                           selectedColor: AppColors.primary,
+                          backgroundColor: const Color(0xFFF1F5F9),
+                          labelPadding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 1,
+                          ),
                           labelStyle: TextStyle(
                             color: isSelected
                                 ? Colors.white
-                                : AppColors.textPrimary,
+                                : AppColors.navy,
                             fontWeight: FontWeight.w600,
-                            fontSize: 12,
+                            fontSize: 13,
                           ),
-                          backgroundColor: const Color(0xFFF1F3F5),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(22),
                             side: BorderSide(
                               color: isSelected
                                   ? AppColors.primary
-                                  : AppColors.cardBorder,
+                                  : Colors.transparent,
                             ),
                           ),
                         ),
@@ -258,27 +254,28 @@ class _ContractorDirectoryScreenState
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
 
+              // AI Smart Contractor Match toggle card (matches prototype)
               Container(
-                margin: const EdgeInsets.only(bottom: 13),
+                margin: const EdgeInsets.only(bottom: 16),
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 11,
-                  vertical: 8,
+                  horizontal: 14,
+                  vertical: 11,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF3F5F7),
+                  color: Colors.white,
                   border: Border.all(color: AppColors.cardBorder),
-                  borderRadius: BorderRadius.circular(11),
+                  borderRadius: BorderRadius.circular(16),
                 ),
                 child: Row(
                   children: [
                     const Icon(
                       Icons.auto_awesome,
-                      size: 17,
-                      color: AppColors.textMuted,
+                      size: 20,
+                      color: AppColors.textSecondary,
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 10),
                     const Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -286,24 +283,28 @@ class _ContractorDirectoryScreenState
                           Text(
                             'AI Smart Contractor Match',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 14,
                               fontWeight: FontWeight.w700,
+                              color: AppColors.navy,
                             ),
                           ),
+                          SizedBox(height: 2),
                           Text(
                             'Rank firms by CIDA fit, location & on-time record',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 12,
-                              color: AppColors.textMuted,
+                              fontSize: 12.5,
+                              color: AppColors.textSecondary,
                             ),
                           ),
                         ],
                       ),
                     ),
+                    const SizedBox(width: 8),
                     Switch.adaptive(
                       value: _matchEnabled,
+                      activeTrackColor: AppColors.primary,
                       onChanged: (value) =>
                           setState(() => _matchEnabled = value),
                     ),
@@ -472,172 +473,277 @@ class _ContractorDirectoryScreenState
       RoutePaths.contractorProfile.replaceFirst(':contractorId', contractor.id),
     );
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
         color: Colors.white,
         border: Border.all(color: AppColors.cardBorder),
-        borderRadius: BorderRadius.circular(13),
+        borderRadius: BorderRadius.circular(18),
         boxShadow: const [
           BoxShadow(
             color: Color(0x08000000),
-            blurRadius: 8,
-            offset: Offset(0, 2),
+            blurRadius: 10,
+            offset: Offset(0, 3),
           ),
         ],
       ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(13),
-        onTap: openProfile,
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: Column(
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(9),
-                    child: SafeAssetImage(
-                      assetPath: contractor.coverAsset.isNotEmpty
-                          ? contractor.coverAsset
-                          : contractor.logoAsset,
-                      width: 78,
-                      height: 91,
-                      fit: BoxFit.cover,
-                      fallbackIcon: Icons.business,
-                    ),
-                  ),
-                  const SizedBox(width: 9),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: openProfile,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: SizedBox(
+                        width: 96,
+                        height: 104,
+                        child: Stack(
+                          fit: StackFit.expand,
                           children: [
-                            Expanded(
-                              child: Text(
-                                contractor.companyName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColors.navy,
+                            SafeAssetImage(
+                              assetPath: contractor.coverAsset.isNotEmpty
+                                  ? contractor.coverAsset
+                                  : contractor.logoAsset,
+                              width: 96,
+                              height: 104,
+                              fit: BoxFit.cover,
+                              fallbackIcon: Icons.business,
+                            ),
+                            Positioned(
+                              left: 0,
+                              right: 0,
+                              bottom: 0,
+                              child: Container(
+                                padding: const EdgeInsets.fromLTRB(6, 12, 6, 6),
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      Colors.transparent,
+                                      Colors.black.withValues(alpha: 0.82),
+                                    ],
+                                  ),
+                                ),
+                                child: Text(
+                                  contractor.cidaGrade,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    height: 1.15,
+                                  ),
                                 ),
                               ),
                             ),
-                            IconButton(
-                              visualDensity: VisualDensity.compact,
-                              constraints: const BoxConstraints(
-                                minWidth: 28,
-                                minHeight: 28,
-                              ),
-                              padding: EdgeInsets.zero,
-                              icon: Icon(
-                                contractor.isSaved
-                                    ? Icons.bookmark
-                                    : Icons.bookmark_border,
-                                size: 18,
-                                color: AppColors.primary,
-                              ),
-                              tooltip: contractor.isSaved
-                                  ? 'Remove bookmark'
-                                  : 'Save contractor',
-                              onPressed: () => _handleBookmarkTap(
-                                context,
-                                contractor.id,
-                                isGuest,
-                              ),
-                            ),
                           ],
                         ),
-                        Text(
-                          '${contractor.district} & ${contractor.province}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.star,
-                              size: 12,
-                              color: AppColors.warning,
-                            ),
-                            const SizedBox(width: 2),
-                            Text(
-                              contractor.reviewCount > 0
-                                  ? '${contractor.rating.toStringAsFixed(1)} (${contractor.reviewCount} reviews)'
-                                  : 'New contractor',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  contractor.companyName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 16.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.navy,
+                                    letterSpacing: -0.2,
+                                  ),
+                                ),
                               ),
+                              IconButton(
+                                visualDensity: VisualDensity.compact,
+                                constraints: const BoxConstraints(
+                                  minWidth: 32,
+                                  minHeight: 32,
+                                ),
+                                padding: EdgeInsets.zero,
+                                icon: Icon(
+                                  contractor.isSaved
+                                      ? Icons.bookmark_rounded
+                                      : Icons.bookmark_border_rounded,
+                                  size: 22,
+                                  color: AppColors.primary,
+                                ),
+                                tooltip: contractor.isSaved
+                                    ? 'Remove bookmark'
+                                    : 'Save contractor',
+                                onPressed: () => _handleBookmarkTap(
+                                  context,
+                                  contractor.id,
+                                  isGuest,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.location_on_outlined,
+                                size: 14,
+                                color: AppColors.textMuted,
+                              ),
+                              const SizedBox(width: 3),
+                              Expanded(
+                                child: Text(
+                                  '${contractor.district}, ${contractor.province}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.star_rounded,
+                                size: 16,
+                                color: Color(0xFFF59E0B),
+                              ),
+                              const SizedBox(width: 3),
+                              Expanded(
+                                child: Text.rich(
+                                  TextSpan(
+                                    children: contractor.reviewCount > 0
+                                        ? [
+                                            TextSpan(
+                                              text: contractor.rating
+                                                  .toStringAsFixed(1),
+                                              style: const TextStyle(
+                                                fontSize: 13.5,
+                                                fontWeight: FontWeight.w800,
+                                                color: AppColors.navy,
+                                              ),
+                                            ),
+                                            TextSpan(
+                                              text:
+                                                  ' (${contractor.reviewCount} reviews)',
+                                              style: const TextStyle(
+                                                fontSize: 12.5,
+                                                color: AppColors.textSecondary,
+                                              ),
+                                            ),
+                                          ]
+                                        : const [
+                                            TextSpan(
+                                              text: 'New contractor',
+                                              style: TextStyle(
+                                                fontSize: 12.5,
+                                                color: AppColors.textSecondary,
+                                              ),
+                                            ),
+                                          ],
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            contractor.specializations.join(' • '),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              color: AppColors.textSecondary,
                             ),
-                          ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 9,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Row(
+                    children: [
+                      if (contractor.isVerified) ...[
+                        const Icon(
+                          Icons.verified_rounded,
+                          size: 16,
+                          color: Color(0xFF059669),
                         ),
-                        const SizedBox(height: 5),
-                        Text(
-                          contractor.specializations.join(' ? '),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textMuted,
+                        const SizedBox(width: 6),
+                        const Expanded(
+                          child: Text(
+                            'Verified Scope',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: AppColors.navy,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const Divider(height: 13),
-              Row(
-                children: [
-                  if (contractor.isVerified) ...[
-                    const Icon(
-                      Icons.verified,
-                      size: 13,
-                      color: AppColors.success,
-                    ),
-                    const SizedBox(width: 3),
-                    const Text(
-                      'Verified Scope',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppColors.success,
-                        fontWeight: FontWeight.w700,
+                      ] else
+                        const Expanded(
+                          child: Text(
+                            'Declared Details',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: AppColors.textSecondary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      const SizedBox(width: 8),
+                      const Text(
+                        'View Profile',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primary,
+                        ),
                       ),
-                    ),
-                  ] else
-                    const Text(
-                      'Declared Details',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textMuted,
+                      const SizedBox(width: 2),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        size: 16,
+                        color: AppColors.primary,
                       ),
-                    ),
-                  const Spacer(),
-                  const Text(
-                    'View Profile',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primary,
-                    ),
+                    ],
                   ),
-                  const Icon(
-                    Icons.chevron_right,
-                    size: 15,
-                    color: AppColors.primary,
-                  ),
-                ],
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
