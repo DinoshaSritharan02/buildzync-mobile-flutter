@@ -266,6 +266,9 @@ class _QuotationDetailScreenState
       appBar: AppBar(
         backgroundColor: AppColors.navy,
         elevation: 0,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(22)),
+        ),
         title: Text(
           quoteAsync.value != null
               ? '${quoteAsync.value!.contractorName} Bid'
