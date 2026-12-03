@@ -12,6 +12,7 @@ class BzAppBar extends StatelessWidget implements PreferredSizeWidget {
   final Widget? leading;
   final bool showBackButton;
   final VoidCallback? onBackPressed;
+  final bool flatBottom;
 
   const BzAppBar({
     super.key,
@@ -21,6 +22,7 @@ class BzAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.leading,
     this.showBackButton = true,
     this.onBackPressed,
+    this.flatBottom = false,
   });
 
   @override
@@ -58,9 +60,11 @@ class BzAppBar extends StatelessWidget implements PreferredSizeWidget {
       backgroundColor: AppTokens.navyPrimary,
       foregroundColor: AppTokens.textOnNavy,
       elevation: 0,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(16)),
-      ),
+      shape: flatBottom
+          ? const RoundedRectangleBorder()
+          : const RoundedRectangleBorder(
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(22)),
+            ),
       centerTitle: false,
       leading: leading ?? backButton,
       actions: actions,

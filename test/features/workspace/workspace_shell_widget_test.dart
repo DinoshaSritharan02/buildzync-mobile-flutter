@@ -211,7 +211,7 @@ void main() {
       await tester.tap(find.text('Finish Decisions'));
       await tester.pumpAndSettle();
       expect(
-        find.text('Owner Decision Centre & Project Actions'),
+        find.text('Project Action Centre'),
         findsOneWidget,
       );
     });

@@ -51,6 +51,9 @@ abstract final class AppTheme {
         foregroundColor: AppTokens.textOnNavy,
         elevation: 0,
         centerTitle: false,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(22)),
+        ),
         systemOverlayStyle: const SystemUiOverlayStyle(
           statusBarColor: Colors.transparent,
           statusBarIconBrightness: Brightness.light,
@@ -65,7 +68,7 @@ abstract final class AppTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+          borderRadius: BorderRadius.circular(AppTokens.radiusXl),
           side: const BorderSide(color: AppTokens.borderLight, width: 1),
         ),
       ),

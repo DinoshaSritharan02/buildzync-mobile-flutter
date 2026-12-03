@@ -139,6 +139,7 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
       backgroundColor: AppTokens.backgroundLight,
       appBar: BzAppBar(
           title: project.title,
+          flatBottom: true,
           titleWidget: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.center,
@@ -451,16 +452,45 @@ class ActionsTabView extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(AppTokens.space16),
       children: [
-        _buildFutureMilestoneNotice(
-          title: 'Owner Decision Centre & Project Actions',
-          description: 'Material selections, scope variations, direct communication, and digital handover closeouts.',
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Expanded(
+              child: Text(
+                'Project Action Centre',
+                style: TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w800,
+                  color: AppTokens.navyPrimary,
+                  letterSpacing: -0.2,
+                ),
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF1F5F9),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Text(
+                'Owner Hub',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: AppTokens.textSecondary,
+                ),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: AppTokens.space16),
+        const SizedBox(height: AppTokens.space12),
         _buildActionMenuCard(
           context: context,
           title: 'Material & Finish Decisions',
           subtitle: 'Tile, sanitaryware and paint selections',
           icon: Icons.palette_outlined,
+          iconColor: AppTokens.amberDark,
+          iconBg: const Color(0xFFFEF3C7),
           badge: pendingDecisionsCount > 0
               ? '$pendingDecisionsCount Pending Review'
               : 'All Resolved',
@@ -476,6 +506,8 @@ class ActionsTabView extends ConsumerWidget {
           title: 'Variation Requests',
           subtitle: 'Review scope changes and contract impact',
           icon: Icons.edit_note_outlined,
+          iconColor: AppTokens.infoBlue,
+          iconBg: const Color(0xFFDBEAFE),
           badge: pendingVariationsCount > 0
               ? '$pendingVariationsCount Active Requests'
               : 'None Pending',
@@ -491,6 +523,8 @@ class ActionsTabView extends ConsumerWidget {
           title: 'Project Messaging',
           subtitle: 'Message the contractor team',
           icon: Icons.chat_bubble_outline,
+          iconColor: AppTokens.constructionOrange,
+          iconBg: const Color(0xFFFFEDD5),
           badge: (chatThread != null && chatThread.unreadCount > 0)
               ? '${chatThread.unreadCount} New Messages'
               : 'Authorized PM Channel',
@@ -506,6 +540,8 @@ class ActionsTabView extends ConsumerWidget {
           title: 'Digital Handover Review',
           subtitle: 'Review drawings, warranties and closeout',
           icon: Icons.verified_user_outlined,
+          iconColor: AppTokens.successGreen,
+          iconBg: const Color(0xFFD1FAE5),
           badge: handoverBadge,
           badgeColor: handoverBadgeColor,
           onTap: () {
@@ -516,77 +552,50 @@ class ActionsTabView extends ConsumerWidget {
     );
   }
 
-  Widget _buildFutureMilestoneNotice({
-    required String title,
-    required String description,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(AppTokens.space12),
-      decoration: BoxDecoration(
-        color: AppTokens.surfaceWhite,
-        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-        border: Border.all(color: AppTokens.amber.withValues(alpha: 0.35)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: AppTokens.navyPrimary,
-            ),
-          ),
-          const SizedBox(height: AppTokens.space2),
-          Text(
-            description,
-            style: const TextStyle(
-              fontSize: 14,
-              color: AppTokens.textSecondary,
-              height: 1.3,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildActionMenuCard({
     required BuildContext context,
     required String title,
     required String subtitle,
     required IconData icon,
+    required Color iconColor,
+    required Color iconBg,
     required String badge,
     required Color badgeColor,
     VoidCallback? onTap,
   }) {
     return Container(
-      margin: const EdgeInsets.only(bottom: AppTokens.space8),
+      margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: AppTokens.surfaceWhite,
-        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppTokens.borderLight),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x06000000),
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+          borderRadius: BorderRadius.circular(18),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(AppTokens.space16),
             child: Row(
               children: [
                 Container(
-                  width: 44,
-                  height: 44,
+                  width: 48,
+                  height: 48,
                   decoration: BoxDecoration(
-                    color: AppTokens.navyPrimary.withValues(alpha: 0.05),
-                    borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                    color: iconBg,
+                    borderRadius: BorderRadius.circular(14),
                   ),
-                  child: Icon(icon, color: AppTokens.navyPrimary, size: 22),
+                  child: Icon(icon, color: iconColor, size: 24),
                 ),
-                const SizedBox(width: AppTokens.space12),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -594,12 +603,12 @@ class ActionsTabView extends ConsumerWidget {
                       Text(
                         title,
                         style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w800,
                           color: AppTokens.navyPrimary,
                         ),
                       ),
-                      const SizedBox(height: AppTokens.space2),
+                      const SizedBox(height: 3),
                       Text(
                         subtitle,
                         style: const TextStyle(
@@ -607,13 +616,13 @@ class ActionsTabView extends ConsumerWidget {
                           color: AppTokens.textSecondary,
                         ),
                       ),
-                      const SizedBox(height: AppTokens.space8),
+                      const SizedBox(height: 8),
                       Align(
                         alignment: Alignment.centerLeft,
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: AppTokens.space8,
-                            vertical: AppTokens.space4,
+                            horizontal: 10,
+                            vertical: 4,
                           ),
                           decoration: BoxDecoration(
                             color: badgeColor.withValues(alpha: 0.12),
@@ -624,8 +633,8 @@ class ActionsTabView extends ConsumerWidget {
                           child: Text(
                             badge,
                             style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
                               color: badgeColor,
                             ),
                           ),
@@ -633,6 +642,12 @@ class ActionsTabView extends ConsumerWidget {
                       ),
                     ],
                   ),
+                ),
+                const SizedBox(width: 8),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  color: AppTokens.textSecondary,
+                  size: 20,
                 ),
               ],
             ),
