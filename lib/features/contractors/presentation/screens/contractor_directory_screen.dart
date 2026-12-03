@@ -11,7 +11,6 @@ import '../../../../shared/widgets/safe_asset_image.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../domain/models/contractor.dart';
 import '../providers/contractor_providers.dart';
-import '../widgets/ai_matchmaker_banner.dart';
 
 /// Contractor Directory Screen (OWN-SCR-006).
 /// Supports searching, filtering by specialty/saved, and bookmarking
@@ -27,7 +26,6 @@ class ContractorDirectoryScreen extends ConsumerStatefulWidget {
 class _ContractorDirectoryScreenState
     extends ConsumerState<ContractorDirectoryScreen> {
   late final TextEditingController _searchController;
-  bool _matchEnabled = false;
 
   final List<String> _categories = const [
     'All',
@@ -254,64 +252,7 @@ class _ContractorDirectoryScreenState
                   ],
                 ),
               ),
-              const SizedBox(height: 12),
-
-              // AI Smart Contractor Match toggle card (matches prototype)
-              Container(
-                margin: const EdgeInsets.only(bottom: 16),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 11,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  border: Border.all(color: AppColors.cardBorder),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.auto_awesome,
-                      size: 20,
-                      color: AppColors.textSecondary,
-                    ),
-                    const SizedBox(width: 10),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'AI Smart Contractor Match',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.navy,
-                            ),
-                          ),
-                          SizedBox(height: 2),
-                          Text(
-                            'Rank firms by CIDA fit, location & on-time record',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Switch.adaptive(
-                      value: _matchEnabled,
-                      activeTrackColor: AppColors.primary,
-                      onChanged: (value) =>
-                          setState(() => _matchEnabled = value),
-                    ),
-                  ],
-                ),
-              ),
-              if (_matchEnabled) const AiMatchmakerBanner(),
+              const SizedBox(height: 16),
 
               // Contractors List / Async States
               contractorsAsync.when(
