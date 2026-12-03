@@ -257,7 +257,7 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: BzAppBar(
-        title: 'Tender Tracking',
+        title: 'Tender Tracking & Responses',
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -309,35 +309,98 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
               children: [
                 // Top Summary Card
                 _buildTopSummaryCard(context, ref, tender),
-                const SizedBox(height: 20),
+                const SizedBox(height: 12),
+
+                // 3-Metric Summary Strip: Invited | Accepted | Pending (matches prototype 104159)
+                _buildResponseStatsCard(tender),
+                const SizedBox(height: 12),
+
+                // Legal Intent Disclaimer (matches prototype 104159 & 104203)
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFFBEB),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFFDE68A)),
+                  ),
+                  child: const Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.info_outline_rounded,
+                        color: Color(0xFFD97706),
+                        size: 20,
+                      ),
+                      SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Invitation ACCEPTANCE indicates intent to quote. It is NOT an award. Formal selection and mutual contract signing are required before site mobilization.',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: AppColors.navy,
+                            height: 1.4,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
 
                 if (tender.isAwarded || tender.isCancelled) ...[
                   _buildClosedTenderNotice(tender, l10n),
                   const SizedBox(height: 16),
                 ],
 
-                // Invitation Tracking Header
+                // Contractor Responses Header + Issue Addendum (matches prototype 104159 & 104203)
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Expanded(
                       child: Text(
-                        'Contractor Invitations',
+                        'Contractor Responses',
                         style: TextStyle(
                           fontSize: AppTokens.fontSizeSectionHeading,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w800,
                           color: AppColors.navy,
                         ),
                       ),
                     ),
-                    Text(
-                      '${tender.invitations.length} Recipients',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondary,
+                    if (!tender.isClosed)
+                      TextButton.icon(
+                        onPressed: () =>
+                            _showAddendumSheet(context, ref, tender),
+                        icon: const Icon(
+                          Icons.note_add_outlined,
+                          size: 16,
+                          color: AppColors.primary,
+                        ),
+                        label: const Text(
+                          'Issue Addendum',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                      )
+                    else
+                      Text(
+                        '${tender.invitations.length} Recipients',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textSecondary,
+                        ),
                       ),
-                    ),
                   ],
                 ),
                 const SizedBox(height: 10),
@@ -347,72 +410,40 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
                   return _buildInvitationCard(context, ref, tender, inv, l10n);
                 }),
 
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
 
-                // Quotes Ready Banner (if quote submitted)
+                // Primary Orange CTA: View & Compare Submitted Quotations (matches prototype 104203)
                 if (tender.hasSubmittedQuotes) ...[
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFECFDF5),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFFA7F3D0)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(Icons.check_circle,
-                                color: AppColors.success, size: 20),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                '${tender.quoteSubmittedCount} Quotation(s) Received',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF065F46),
-                                  fontSize: 14,
-                                ),
-                              ),
-                            ),
-                          ],
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        context.push(
+                          '/project/${tender.projectId}/tenders/quotes',
+                        );
+                      },
+                      icon: const Icon(
+                        Icons.receipt_long_rounded,
+                        color: Colors.white,
+                        size: 19,
+                      ),
+                      label: const Text(
+                        'View & Compare Submitted Quotations',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14.5,
+                          color: Colors.white,
                         ),
-                        const SizedBox(height: 6),
-                        const Text(
-                          'You can inspect line-item BOQs and compare contractor pricing spreads.',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Color(0xFF047857),
-                          ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 15),
+                        elevation: 2,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
                         ),
-                        const SizedBox(height: 12),
-                        SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton.icon(
-                            onPressed: () {
-                              context.push(
-                                '/project/${tender.projectId}/tenders/quotes',
-                              );
-                            },
-                            icon: const Icon(Icons.compare_arrows,
-                                color: Colors.white, size: 18),
-                            label: const Text(
-                              'Compare Bids (M2-08)',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
-                            ),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.navy,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ],
@@ -502,6 +533,38 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
           _buildRoundStatusBadge(tender, AppLocalizations.of(context)!),
           const SizedBox(height: 10),
 
+          // Response Deadline row (matches prototype 104159)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Response Deadline:',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: AppColors.textSecondary,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  Formatters.formatDateShort(
+                    tender.createdAt.add(
+                      Duration(days: tender.submissionDeadlineDays),
+                    ),
+                  ),
+                  textAlign: TextAlign.right,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+
           // Shared Specs & Addendum Version
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -543,35 +606,62 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
               ),
             ],
           ),
-          const SizedBox(height: 14),
+        ],
+      ),
+    );
+  }
 
-          // Action Button: Issue Addendum
-          if (!tender.isClosed)
-            SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: () => _showAddendumSheet(context, ref, tender),
-              icon: const Icon(Icons.note_add_outlined,
-                  size: 16, color: AppColors.navy),
-              label: const Text(
-                'Issue Scope Addendum',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
-                  color: AppColors.navy,
-                ),
-              ),
-              style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: AppColors.cardBorder),
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-            ),
+  Widget _buildResponseStatsCard(ProjectTender tender) {
+    final invited = tender.invitations.length;
+    final accepted = tender.acceptedCount + tender.quoteSubmittedCount;
+    final pending = tender.pendingCount;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _buildStatColumn('$invited', 'Invited'),
+          ),
+          Container(width: 1, height: 32, color: const Color(0xFFE2E8F0)),
+          Expanded(
+            child: _buildStatColumn('$accepted', 'Accepted'),
+          ),
+          Container(width: 1, height: 32, color: const Color(0xFFE2E8F0)),
+          Expanded(
+            child: _buildStatColumn('$pending', 'Pending'),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildStatColumn(String count, String label) {
+    return Column(
+      children: [
+        Text(
+          count,
+          style: const TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
+            color: AppColors.navy,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 12,
+            color: AppColors.textSecondary,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
     );
   }
 

@@ -215,7 +215,7 @@ void main() {
         find.textContaining('Project activated. This tender is closed'),
         findsOneWidget,
       );
-      expect(find.text('Issue Scope Addendum'), findsNothing);
+      expect(find.text('Issue Addendum'), findsNothing);
       expect(find.text('Cancel Invitation'), findsNothing);
       expect(find.text('Inspect Quotation'), findsOneWidget);
 
@@ -267,7 +267,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Verify Header Summary
-        expect(find.text('Tender Tracking'), findsOneWidget);
+        expect(find.text('Tender Tracking & Responses'), findsOneWidget);
         expect(
           find.text('Modern Two-Storey Residence Colombo 07'),
           findsOneWidget,
@@ -288,9 +288,11 @@ void main() {
         expect(find.text('Quoted Total'), findsOneWidget);
         expect(find.text('Inspect Quotation'), findsOneWidget);
 
-        // Verify Quotes Received Bottom Banner
-        expect(find.text('1 Quotation(s) Received'), findsOneWidget);
-        expect(find.text('Compare Bids (M2-08)'), findsOneWidget);
+        // Verify Primary Quotes CTA
+        expect(
+          find.text('View & Compare Submitted Quotations'),
+          findsOneWidget,
+        );
       },
     );
 
@@ -313,8 +315,8 @@ void main() {
 
         expect(find.text('Addendum v1'), findsOneWidget);
 
-        // Tap Issue Scope Addendum
-        await tester.tap(find.text('Issue Scope Addendum'));
+        // Tap Issue Addendum
+        await tester.tap(find.text('Issue Addendum'));
         await tester.pumpAndSettle();
 
         // Modal bottom sheet appears
