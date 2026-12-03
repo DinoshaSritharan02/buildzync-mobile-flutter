@@ -196,38 +196,16 @@ class WelcomeScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 22),
 
-                        // Subhead and Main Heading
-                        Wrap(
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 8,
-                          runSpacing: 4,
-                          children: [
-                            Text(
-                              (l10n?.appTitle ?? 'BuildZync').toUpperCase(),
-                              style: const TextStyle(
-                                fontSize: AppTypography.fontSizeNavigation,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 1.4,
-                                color: AppColors.primary,
-                              ),
-                            ),
-                            Container(
-                              width: 4,
-                              height: 4,
-                              decoration: const BoxDecoration(
-                                color: AppColors.textMuted,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            Text(
-                              l10n?.welcomeWorkspaceSubtitle ?? 'Project Owner Mobile Workspace',
-                              style: const TextStyle(
-                                fontSize: AppTypography.fontSizeNavigation,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ],
+                        // Eyebrow & Main Heading (matches prototype 103508)
+                        Text(
+                          (l10n?.welcomeWorkspaceSubtitle ?? 'PROJECT OWNER APP')
+                              .toUpperCase(),
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.4,
+                            color: AppColors.primary,
+                          ),
                         ),
                         const SizedBox(height: 8),
                         RichText(
@@ -272,39 +250,16 @@ class WelcomeScreen extends ConsumerWidget {
                         ),
                         const SizedBox(height: 12),
 
-                        // CTA 2: Get Started / Sign In
+                        // CTA 2: Sign In
                         BuildZyncButton(
-                          text: l10n?.welcomeGetStartedButton ?? 'Get Started (Sign In / Register)',
+                          text: l10n?.welcomeGetStartedButton ?? 'Sign In',
                           icon: Icons.login_rounded,
                           isOutlined: true,
                           onPressed: () {
                             context.push(RoutePaths.auth);
                           },
                         ),
-                        const SizedBox(height: 12),
-
-                        // CTA 3: Continue as Guest (Home Dashboard)
-                        Center(
-                          child: TextButton.icon(
-                            onPressed: () {
-                              context.go(RoutePaths.home);
-                            },
-                            icon: const Icon(
-                              Icons.arrow_forward_rounded,
-                              size: 16,
-                              color: AppColors.primary,
-                            ),
-                            label: Text(
-                              l10n?.welcomeContinueAsGuestButton ?? 'Continue as Guest',
-                              style: const TextStyle(
-                                color: AppColors.primary,
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 20),
 
                         // Create Account Link
                         Center(

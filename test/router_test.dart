@@ -48,7 +48,7 @@ void main() {
       await tester.tap(find.byKey(const Key('btn_language_continue')));
       await tester.pumpAndSettle();
 
-      expect(find.text('BUILDZYNC'), findsOneWidget);
+      expect(find.text('PROJECT OWNER MOBILE WORKSPACE'), findsOneWidget);
 
       final getStartedBtn = find.text('Get Started (Sign In / Register)');
       expect(getStartedBtn, findsOneWidget);

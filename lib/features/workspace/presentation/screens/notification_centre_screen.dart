@@ -40,7 +40,7 @@ class NotificationCentreScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppTokens.backgroundLight,
       appBar: BzAppBar(
-        title: 'Notification Centre',
+        title: 'Notifications',
         showBackButton: true,
         actions: [
           if (unreadCount > 0)
@@ -50,13 +50,13 @@ class NotificationCentreScreen extends ConsumerWidget {
                     .read(workspaceNotificationActionNotifierProvider.notifier)
                     .markAllRead();
               },
-              icon: const Icon(Icons.done_all, size: 16, color: AppTokens.infoBlue),
+              icon: const Icon(Icons.done_all, size: 16, color: Colors.white),
               label: const Text(
                 'Mark All Read',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
-                  color: AppTokens.infoBlue,
+                  color: Colors.white,
                 ),
               ),
             ),
@@ -204,61 +204,63 @@ class NotificationCentreScreen extends ConsumerWidget {
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppTokens.radius12),
+        borderRadius: BorderRadius.circular(18),
         side: BorderSide(
-          color: item.isRead ? AppTokens.borderLight : AppTokens.constructionOrange.withValues(alpha: 0.5),
-          width: item.isRead ? 1 : 1.5,
+          color: item.isRead
+              ? AppTokens.borderLight
+              : const Color(0xFFFDBA74),
+          width: item.isRead ? 1 : 1.25,
         ),
       ),
-      color: item.isRead ? AppTokens.surfaceWhite : const Color(0xFFFFF9F5),
+      color: item.isRead ? AppTokens.surfaceWhite : const Color(0xFFFFF8F1),
       child: InkWell(
-        borderRadius: BorderRadius.circular(AppTokens.radius12),
+        borderRadius: BorderRadius.circular(18),
         onTap: () => _handleNotificationTap(context, ref, item),
         child: Padding(
-          padding: const EdgeInsets.all(AppTokens.space12),
+          padding: const EdgeInsets.all(16),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Category Icon
               Container(
-                padding: const EdgeInsets.all(AppTokens.space8),
+                width: 42,
+                height: 42,
                 decoration: BoxDecoration(
-                  color: _getCategoryColor(item.category).withValues(alpha: 0.1),
+                  color: _getCategoryColor(item.category).withValues(alpha: 0.14),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
                   _getCategoryIcon(item.category),
-                  size: 18,
+                  size: 20,
                   color: _getCategoryColor(item.category),
                 ),
               ),
-              const SizedBox(width: AppTokens.space12),
+              const SizedBox(width: 14),
 
-              // Title, preview, timestamp
+              // Title, preview, timestamp (matches prototype 103939)
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: _getCategoryColor(item.category).withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
+                        Expanded(
                           child: Text(
-                            item.category.displayName.toUpperCase(),
+                            item.title,
                             style: TextStyle(
-                              fontSize: 9,
-                              fontWeight: FontWeight.bold,
-                              color: _getCategoryColor(item.category),
+                              fontSize: 15,
+                              fontWeight: item.isRead
+                                  ? FontWeight.w700
+                                  : FontWeight.w800,
+                              color: AppTokens.navyPrimary,
                             ),
                           ),
                         ),
-                        if (!item.isRead)
+                        if (!item.isRead) ...[
+                          const SizedBox(width: 8),
                           Container(
+                            margin: const EdgeInsets.only(top: 5),
                             width: 8,
                             height: 8,
                             decoration: const BoxDecoration(
@@ -266,26 +268,26 @@ class NotificationCentreScreen extends ConsumerWidget {
                               shape: BoxShape.circle,
                             ),
                           ),
+                        ],
                       ],
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      item.title,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: item.isRead ? FontWeight.w600 : FontWeight.bold,
-                        color: AppTokens.navyPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 5),
                     Text(
                       item.message,
-                      style: const TextStyle(fontSize: 12, color: AppTokens.textSecondary, height: 1.3),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppTokens.textSecondary,
+                        height: 1.4,
+                      ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     Text(
                       _formatDate(item.createdAt),
-                      style: const TextStyle(fontSize: 10, color: AppTokens.textSecondary),
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: AppTokens.textSecondary,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ],
                 ),
@@ -367,14 +369,12 @@ class NotificationCentreScreen extends ConsumerWidget {
   }
 
   String _formatDate(DateTime dt) {
-    final diff = DateTime.now().difference(dt);
-    if (diff.inMinutes < 60) {
-      return '${diff.inMinutes}m ago';
-    } else if (diff.inHours < 24) {
-      return '${diff.inHours}h ago';
-    } else {
-      return '${diff.inDays}d ago';
-    }
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    final day = dt.day.toString().padLeft(2, '0');
+    return '$day ${months[dt.month - 1]} ${dt.year}';
   }
 
   Widget _buildEmptyState(NotificationFilterOption filter) {

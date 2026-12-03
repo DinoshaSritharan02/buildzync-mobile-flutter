@@ -38,8 +38,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(WelcomeScreen), findsOneWidget);
-      expect(find.text('BUILDZYNC'), findsOneWidget);
-      expect(find.text('Project Owner Mobile Workspace'), findsOneWidget);
+      expect(find.text('PROJECT OWNER MOBILE WORKSPACE'), findsOneWidget);
+      expect(find.text('Explore Contractors'), findsOneWidget);
       expect(find.text('Get Started (Sign In / Register)'), findsOneWidget);
     },
   );

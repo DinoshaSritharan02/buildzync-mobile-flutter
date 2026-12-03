@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
-import '../../../../shared/widgets/safe_asset_image.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../../app/routes/route_paths.dart';
 import '../../../../core/errors/exceptions.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/theme/app_tokens.dart';
 import '../../../../shared/theme/app_typography.dart';
+import '../../../../shared/widgets/app_background.dart';
+import '../../../../shared/widgets/buildzync_button.dart';
+import '../../../../shared/widgets/safe_asset_image.dart';
 import '../../../auth/domain/auth_state.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../domain/models/contractor.dart';
@@ -15,9 +19,14 @@ import '../providers/contractor_providers.dart';
 import '../widgets/photo_viewer_modal.dart';
 
 /// Contractor Public Profile Screen (OWN-SCR-007).
-/// Displays CIDA credentials, portfolio gallery with zoom modal, client reviews,
-/// and an authentication-gated "Request Direct Quotation" CTA.
-class ContractorProfileScreen extends ConsumerWidget {
+/// Matches Owner Prototype screenshots 103526–103544:
+/// - Curved dark navy header with bookmark action
+/// - Hero cover card with CIDA Registered & CIDA grade badges
+/// - Identity card with Verified Scope badge, bio, and specialization chips
+/// - 3-card KPI strip (Experience, Completed Builds, Rating)
+/// - Segmented Portfolio / Reviews tabs
+/// - Direct 1-on-1 Engagement CTA card with real direct quote & save actions
+class ContractorProfileScreen extends ConsumerStatefulWidget {
   final String contractorId;
 
   const ContractorProfileScreen({
@@ -25,163 +34,207 @@ class ContractorProfileScreen extends ConsumerWidget {
     required this.contractorId,
   });
 
+  @override
+  ConsumerState<ContractorProfileScreen> createState() =>
+      _ContractorProfileScreenState();
+}
+
+class _ContractorProfileScreenState
+    extends ConsumerState<ContractorProfileScreen> {
+  int _selectedTabIndex = 0; // 0 = Portfolio, 1 = Reviews
+
   void _handleRequestDirectQuotation(
-      BuildContext context, WidgetRef ref, Contractor contractor) {
+    BuildContext context,
+    Contractor contractor,
+  ) {
     final authState = ref.read(authNotifierProvider);
     final directRoute = RoutePaths.directContractorIntake
         .replaceFirst(':contractorId', contractor.id);
 
     if (authState is AuthAuthenticated) {
-      // Authenticated Owner -> navigate directly to Direct Contractor Intake
       context.push(directRoute);
     } else {
-      // Guest -> redirect to Auth with intended destination preserved
       context.push(
         '${RoutePaths.auth}?mode=login&intendedRoute=${Uri.encodeComponent(directRoute)}',
       );
     }
   }
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final contractorAsync = ref.watch(contractorDetailProvider(contractorId));
-
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: contractorAsync.when(
-        data: (contractor) {
-          if (contractor == null) {
-            return Scaffold(
-              appBar: AppBar(title: const Text('Contractor Profile')),
-              body: const Center(child: Text('Contractor not found')),
-            );
-          }
-          return _buildProfileContent(context, ref, contractor);
-        },
-        loading: () => const Center(
-          child: CircularProgressIndicator(
-            valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
-          ),
-        ),
-        error: (err, _) => Column(
-          children: [
-            AppBar(
-              title: const Text('Contractor Profile'),
-              backgroundColor: AppColors.navy,
-              foregroundColor: Colors.white,
+  Future<void> _handleToggleSave(
+    BuildContext context,
+    Contractor contractor,
+  ) async {
+    final authState = ref.read(authNotifierProvider);
+    if (authState is! AuthAuthenticated) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: const Text(
+              'Sign in as a Project Owner to save contractors.',
             ),
-            Expanded(
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.error_outline,
-                          size: 48, color: AppColors.error),
-                      const SizedBox(height: 12),
-                      Text(
-                        formatBuildZyncErrorMessage(
-                          err,
-                          fallback: 'Could not load contractor profile.',
-                        ),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: AppColors.textSecondary),
+            action: SnackBarAction(
+              label: 'Sign In',
+              textColor: AppColors.primary,
+              onPressed: () => context.push(RoutePaths.auth),
+            ),
+          ),
+        );
+      return;
+    }
+
+    final ok = await ref
+        .read(contractorDetailProvider(contractor.id).notifier)
+        .toggleSave();
+    if (!ok && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not update saved contractor right now.'),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final contractorAsync =
+        ref.watch(contractorDetailProvider(widget.contractorId));
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: contractorAsync.when(
+          data: (contractor) {
+            if (contractor == null) {
+              return Scaffold(
+                appBar: _buildCurvedAppBar(context, title: 'Contractor Profile'),
+                body: const Center(child: Text('Contractor not found')),
+              );
+            }
+            return _buildProfileContent(context, contractor);
+          },
+          loading: () => Scaffold(
+            backgroundColor: AppColors.background,
+            appBar: _buildCurvedAppBar(context, title: 'Contractor Profile'),
+            body: const Center(
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+              ),
+            ),
+          ),
+          error: (err, _) => Scaffold(
+            backgroundColor: AppColors.background,
+            appBar: _buildCurvedAppBar(context, title: 'Contractor Profile'),
+            body: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.error_outline,
+                      size: 48,
+                      color: AppColors.error,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      formatBuildZyncErrorMessage(
+                        err,
+                        fallback: 'Could not load contractor profile.',
                       ),
-                      const SizedBox(height: 16),
-                      ElevatedButton.icon(
-                        onPressed: () => ref
-                            .read(contractorDetailProvider(contractorId).notifier)
-                            .refresh(),
-                        icon: const Icon(Icons.refresh, size: 16),
-                        label: const Text('Retry'),
-                      ),
-                    ],
-                  ),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: AppColors.textSecondary),
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton.icon(
+                      onPressed: () => ref
+                          .read(contractorDetailProvider(widget.contractorId)
+                              .notifier)
+                          .refresh(),
+                      icon: const Icon(Icons.refresh, size: 16),
+                      label: const Text('Retry'),
+                    ),
+                  ],
                 ),
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildProfileContent(
-      BuildContext context, WidgetRef ref, Contractor contractor) {
-    return Column(
-      children: [
-        Expanded(
-          child: CustomScrollView(
-            slivers: [
-              // Hero Sliver AppBar with Cover Photo
-              SliverAppBar(
-                expandedHeight: 220,
-                pinned: true,
-                backgroundColor: AppColors.navy,
-                leading: IconButton(
-                  icon: const CircleAvatar(
-                    backgroundColor: Colors.black45,
-                    child: Icon(Icons.arrow_back, color: Colors.white, size: 20),
-                  ),
-                  onPressed: () {
-                    if (context.canPop()) {
-                      context.pop();
-                    } else {
-                      context.go(RoutePaths.contractorDirectory);
-                    }
-                  },
-                ),
-                actions: [
-                  IconButton(
-                    icon: CircleAvatar(
-                      backgroundColor: Colors.black45,
-                      child: Icon(
-                        contractor.isSaved
-                            ? Icons.bookmark
-                            : Icons.bookmark_border,
-                        color: contractor.isSaved
-                            ? AppColors.primary
-                            : Colors.white,
-                        size: 20,
-                      ),
-                    ),
-                    onPressed: () async {
-                      final authState = ref.read(authNotifierProvider);
-                      if (authState is! AuthAuthenticated) {
-                        ScaffoldMessenger.of(context)
-                          ..hideCurrentSnackBar()
-                          ..showSnackBar(
-                            SnackBar(
-                              content: const Text(
-                                'Sign in as a Project Owner to save contractors.',
-                              ),
-                              action: SnackBarAction(
-                                label: 'Sign In',
-                                textColor: AppColors.primary,
-                                onPressed: () => context.push(RoutePaths.auth),
-                              ),
-                            ),
-                          );
-                        return;
-                      }
-                      final ok = await ref
-                          .read(contractorDetailProvider(contractor.id).notifier)
-                          .toggleSave();
-                      if (!ok && context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Could not update saved contractor right now.',
-                            ),
-                          ),
-                        );
-                      }
-                    },
-                  ),
-                ],
-                flexibleSpace: FlexibleSpaceBar(
-                  background: Stack(
+  PreferredSizeWidget _buildCurvedAppBar(
+    BuildContext context, {
+    required String title,
+    Contractor? contractor,
+  }) {
+    return AppBar(
+      backgroundColor: AppColors.navy,
+      elevation: 0,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(22)),
+      ),
+      leading: IconButton(
+        icon: const Icon(Icons.arrow_back, color: Colors.white),
+        onPressed: () {
+          if (context.canPop()) {
+            context.pop();
+          } else {
+            context.go(RoutePaths.contractorDirectory);
+          }
+        },
+      ),
+      title: Text(
+        title,
+        style: const TextStyle(
+          fontSize: AppTypography.fontSizeSectionHeading,
+          fontWeight: FontWeight.w700,
+          color: Colors.white,
+        ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      actions: [
+        if (contractor != null)
+          IconButton(
+            tooltip: contractor.isSaved ? 'Remove bookmark' : 'Save contractor',
+            icon: Icon(
+              contractor.isSaved ? Icons.bookmark : Icons.bookmark_border,
+              color: contractor.isSaved ? AppColors.primary : Colors.white,
+            ),
+            onPressed: () => _handleToggleSave(context, contractor),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildProfileContent(BuildContext context, Contractor contractor) {
+    final cidaLabel = contractor.cidaGrade.toUpperCase().startsWith('CIDA')
+        ? contractor.cidaGrade
+        : 'CIDA ${contractor.cidaGrade}';
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: _buildCurvedAppBar(
+        context,
+        title: contractor.companyName,
+        contractor: contractor,
+      ),
+      body: AppBackground(
+        blueprintOpacity: 0.05,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // 1. Hero Cover Card with CIDA badges (matches prototype 103526)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: SizedBox(
+                  height: 196,
+                  child: Stack(
                     fit: StackFit.expand,
                     children: [
                       SafeAssetImage(
@@ -195,9 +248,66 @@ class ContractorProfileScreen extends ConsumerWidget {
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
                             colors: [
-                              Colors.black.withValues(alpha: 0.3),
-                              Colors.black.withValues(alpha: 0.7),
+                              Colors.black.withValues(alpha: 0.12),
+                              Colors.black.withValues(alpha: 0.58),
                             ],
+                          ),
+                        ),
+                      ),
+                      if (contractor.isVerified)
+                        Positioned(
+                          top: 12,
+                          right: 12,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF059669),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.verified_rounded,
+                                  color: Colors.white,
+                                  size: 13,
+                                ),
+                                SizedBox(width: 4),
+                                Text(
+                                  'CIDA REGISTERED',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.5,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      Positioned(
+                        bottom: 12,
+                        left: 12,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.navy.withValues(alpha: 0.88),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            cidaLabel,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ),
@@ -205,129 +315,176 @@ class ContractorProfileScreen extends ConsumerWidget {
                   ),
                 ),
               ),
+              const SizedBox(height: 14),
 
-              // Profile Content Body
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Header Card: Logo, Company Name, CIDA Grade & Rating
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(12),
-                            child: SafeAssetImage(
-                              assetPath: contractor.logoAsset,
-                              width: 60,
-                              height: 60,
-                              fit: BoxFit.cover,
-                              fallbackIcon: Icons.business,
-                            ),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        contractor.companyName,
-                                        style: const TextStyle(
-                                          fontSize: 20,
-                                          fontWeight: FontWeight.bold,
-                                          color: AppColors.navy,
-                                        ),
+              // 2. Contractor Identity Card
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: AppColors.cardBorder),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x06000000),
+                      blurRadius: 8,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                contractor.companyName,
+                                style: const TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.navy,
+                                  letterSpacing: -0.2,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Row(
+                                children: [
+                                  const Icon(
+                                    Icons.location_on_outlined,
+                                    size: 14,
+                                    color: AppColors.textMuted,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Expanded(
+                                    child: Text(
+                                      '${contractor.district}, ${contractor.province}',
+                                      style: const TextStyle(
+                                        fontSize: 12.5,
+                                        color: AppColors.textSecondary,
+                                        fontWeight: FontWeight.w500,
                                       ),
                                     ),
-                                    if (contractor.isVerified) ...[
-                                      const SizedBox(width: 4),
-                                      const Icon(Icons.verified,
-                                          size: 18, color: AppColors.primary),
-                                    ],
-                                  ],
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFFBEB),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: const Color(0xFFFDE68A)),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.star_rounded,
+                                color: Color(0xFFF59E0B),
+                                size: 16,
+                              ),
+                              const SizedBox(width: 3),
+                              Text(
+                                contractor.rating.toStringAsFixed(1),
+                                style: const TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.navy,
                                 ),
-                                const SizedBox(height: 4),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        if (contractor.isVerified)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFECFDF5),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.verified_rounded,
+                                  size: 13,
+                                  color: Color(0xFF059669),
+                                ),
+                                SizedBox(width: 4),
                                 Text(
-                                  '${contractor.district}, ${contractor.province}',
-                                  style: const TextStyle(
-                                    fontSize: AppTypography.fontSizeSecondaryBody,
-                                    color: AppColors.textSecondary,
+                                  'Verified Scope',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF059669),
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Metric Stats Row (CIDA Grade, Years, Completed Builds, Star Rating)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 12),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: AppColors.cardBorder),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF1F5F9),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            '$cidaLabel · ${contractor.reviewCount} reviews',
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.navy,
+                            ),
+                          ),
                         ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: _buildStatItem('GRADE', contractor.cidaGrade),
-                            ),
-                            _buildDivider(),
-                            Expanded(
-                              child: _buildStatItem(
-                                  'EXPERIENCE', '${contractor.yearsInBusiness} Yrs'),
-                            ),
-                            _buildDivider(),
-                            Expanded(
-                              child: _buildStatItem(
-                                  'PROJECTS', '${contractor.completedProjectsCount}'),
-                            ),
-                            _buildDivider(),
-                            Expanded(
-                              child: _buildStatItem('RATING',
-                                  '${contractor.rating.toStringAsFixed(1)} ★'),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-
-                      // About Company & Specializations
-                      const Text(
-                        'About Company',
-                        style: TextStyle(
-                          fontSize: AppTokens.fontSizeSectionHeading,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.navy,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
+                      ],
+                    ),
+                    if (contractor.bio.trim().isNotEmpty) ...[
+                      const SizedBox(height: 12),
                       Text(
                         contractor.bio,
                         style: const TextStyle(
-                          fontSize: AppTypography.fontSizeSecondaryBody,
-                          color: AppColors.textPrimary,
+                          fontSize: 13,
+                          color: AppColors.textSecondary,
                           height: 1.45,
                         ),
                       ),
-                      const SizedBox(height: 14),
-
-                      // Specialization Chips
+                    ],
+                    if (contractor.specializations.isNotEmpty) ...[
+                      const SizedBox(height: 12),
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
                         children: contractor.specializations.map((spec) {
                           return Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 5),
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
                             decoration: BoxDecoration(
                               color: AppColors.primaryLight,
                               borderRadius: BorderRadius.circular(8),
@@ -335,7 +492,7 @@ class ContractorProfileScreen extends ConsumerWidget {
                             child: Text(
                               spec,
                               style: const TextStyle(
-                                color: AppColors.primary,
+                                color: AppColors.primaryDark,
                                 fontWeight: FontWeight.w600,
                                 fontSize: 12,
                               ),
@@ -343,287 +500,352 @@ class ContractorProfileScreen extends ConsumerWidget {
                           );
                         }).toList(),
                       ),
-                      const SizedBox(height: 24),
-
-                      // Completed Portfolio Showcase
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Expanded(
-                            child: Text(
-                              'Completed Portfolio',
-                              style: TextStyle(
-                                fontSize: AppTokens.fontSizeSectionHeading,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.navy,
-                              ),
-                            ),
-                          ),
-                          Text(
-                            '${contractor.portfolio.length} Projects',
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-
-                      // Horizontal Portfolio List
-                      SizedBox(
-                        height: 230,
-                        child: ListView.builder(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: contractor.portfolio.length,
-                          itemBuilder: (ctx, index) {
-                            final project = contractor.portfolio[index];
-                            return _buildPortfolioCard(context, project);
-                          },
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-
-                      // Verified Client Reviews
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Expanded(
-                            child: Text(
-                              'Verified Client Reviews',
-                              style: TextStyle(
-                                fontSize: AppTokens.fontSizeSectionHeading,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.navy,
-                              ),
-                            ),
-                          ),
-                          Row(
-                            children: [
-                              const Icon(Icons.star,
-                                  color: AppTokens.amber, size: 18),
-                              const SizedBox(width: 4),
-                              Text(
-                                '${contractor.rating.toStringAsFixed(1)} (${contractor.reviewCount})',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.navy,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-
-                      // Reviews List
-                      Column(
-                        children: contractor.reviews.map((rev) {
-                          return Container(
-                            margin: const EdgeInsets.only(bottom: 12),
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: AppColors.cardBorder),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        rev.reviewerName,
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 14,
-                                          color: AppColors.navy,
-                                        ),
-                                      ),
-                                    ),
-                                    Text(
-                                      rev.reviewDate,
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        color: AppColors.textMuted,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  rev.projectTitle,
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: AppColors.primary,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  rev.reviewText,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    color: AppColors.textPrimary,
-                                    height: 1.35,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                      const SizedBox(height: 80), // Padding for sticky bottom bar
                     ],
-                  ),
+                  ],
                 ),
               ),
-            ],
-          ),
-        ),
+              const SizedBox(height: 12),
 
-        // Sticky Bottom CTA Bar
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.08),
-                blurRadius: 10,
-                offset: const Offset(0, -4),
+              // 3. Three KPI Cards Row (matches prototype 103526)
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildKpiCard(
+                      value: '${contractor.yearsInBusiness}+ Yrs',
+                      label: 'Experience',
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _buildKpiCard(
+                      value: '${contractor.completedProjectsCount}',
+                      label: 'Completed Builds',
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _buildKpiCard(
+                      value: '${contractor.rating.toStringAsFixed(1)} ★',
+                      label: 'Client Rating',
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+
+              // 4. Segmented Tabs: Portfolio (N) | Reviews (N) (matches prototype 103530 & 103540)
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _buildSegmentButton(
+                        label: 'Portfolio (${contractor.portfolio.length})',
+                        isSelected: _selectedTabIndex == 0,
+                        onTap: () => setState(() => _selectedTabIndex = 0),
+                      ),
+                    ),
+                    Expanded(
+                      child: _buildSegmentButton(
+                        label: 'Reviews (${contractor.reviews.length})',
+                        isSelected: _selectedTabIndex == 1,
+                        onTap: () => setState(() => _selectedTabIndex = 1),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+
+              // 5. Active Tab Content
+              if (_selectedTabIndex == 0)
+                _buildPortfolioSection(context, contractor)
+              else
+                _buildReviewsSection(contractor),
+              const SizedBox(height: 18),
+
+              // 6. Direct 1-on-1 Engagement CTA Card (matches prototype 103530 & 103544)
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: AppColors.primary.withValues(alpha: 0.35),
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x08000000),
+                      blurRadius: 10,
+                      offset: Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      'Direct 1-on-1 Engagement',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.navy,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Invite ${contractor.companyName} directly to submit a private itemized quotation for your build.',
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.textSecondary,
+                        height: 1.35,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    BuildZyncButton(
+                      text: 'Request Direct Quotation',
+                      icon: Icons.request_quote_outlined,
+                      onPressed: () =>
+                          _handleRequestDirectQuotation(context, contractor),
+                    ),
+                    const SizedBox(height: 10),
+                    BuildZyncButton(
+                      text: contractor.isSaved ? 'Saved' : 'Save Contractor',
+                      icon: contractor.isSaved
+                          ? Icons.bookmark_rounded
+                          : Icons.bookmark_border_rounded,
+                      isOutlined: true,
+                      onPressed: () => _handleToggleSave(context, contractor),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
-          child: SafeArea(
-            top: false,
-            child: Row(
-              children: [
-                OutlinedButton(
-                  onPressed: () {
-                    ref
-                        .read(contractorDetailProvider(contractor.id).notifier)
-                        .toggleSave();
-                  },
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(50, 50),
-                    padding: const EdgeInsets.all(14),
-                    side: const BorderSide(color: AppColors.cardBorder),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: Icon(
-                    contractor.isSaved ? Icons.bookmark : Icons.bookmark_border,
-                    color:
-                        contractor.isSaved ? AppColors.primary : AppColors.navy,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: () => _handleRequestDirectQuotation(
-                        context, ref, contractor),
-                    icon: const Icon(Icons.request_quote_outlined,
-                        color: Colors.white),
-                    label: const Text(
-                      'Request Direct Quotation',
-                      style: TextStyle(
-                        fontFamily: AppTypography.fontFamily,
-                        fontSize: AppTypography.fontSizeButton,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.navy,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
         ),
-      ],
+      ),
     );
   }
 
-  Widget _buildPortfolioCard(BuildContext context, ContractorProject project) {
+  Widget _buildKpiCard({required String value, required String label}) {
     return Container(
-      width: 220,
-      margin: const EdgeInsets.only(right: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.cardBorder),
       ),
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: AppColors.navy,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 3),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 11,
+              color: AppColors.textSecondary,
+              fontWeight: FontWeight.w500,
+            ),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSegmentButton({
+    required String label,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: isSelected ? Colors.white : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+          boxShadow: isSelected
+              ? const [
+                  BoxShadow(
+                    color: Color(0x12000000),
+                    blurRadius: 4,
+                    offset: Offset(0, 1),
+                  ),
+                ]
+              : null,
+        ),
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+            color: isSelected ? AppColors.navy : AppColors.textSecondary,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPortfolioSection(BuildContext context, Contractor contractor) {
+    if (contractor.portfolio.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.cardBorder),
+        ),
+        child: const Column(
+          children: [
+            Icon(
+              Icons.photo_library_outlined,
+              size: 36,
+              color: AppColors.textMuted,
+            ),
+            SizedBox(height: 8),
+            Text(
+              'No portfolio projects published yet',
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: AppColors.navy,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      children: contractor.portfolio
+          .map((project) => _buildPortfolioCard(context, project))
+          .toList(),
+    );
+  }
+
+  Widget _buildPortfolioCard(BuildContext context, ContractorProject project) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
       child: InkWell(
+        borderRadius: BorderRadius.circular(16),
         onTap: () {
           PhotoViewerModal.show(
             context,
             imageAsset: project.photoAsset,
             title: project.title,
-            subtitle: '${project.location} • ${project.completionYear}',
+            subtitle: '${project.location} · ${project.completionYear}',
           );
         },
-        borderRadius: BorderRadius.circular(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ClipRRect(
               borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(13)),
+                  const BorderRadius.vertical(top: Radius.circular(15)),
               child: SafeAssetImage(
                 assetPath: project.photoAsset,
-                height: 120,
-                width: 220,
+                height: 168,
+                width: double.infinity,
                 fit: BoxFit.cover,
                 fallbackIcon: Icons.photo_outlined,
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(10.0),
+              padding: const EdgeInsets.all(14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    project.title,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
-                      color: AppColors.navy,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          project.title,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15.5,
+                            color: AppColors.navy,
+                          ),
+                        ),
+                      ),
+                      if (project.sizeSqFt > 0) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF1F5F9),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            '${project.sizeSqFt.toStringAsFixed(0)} sq.ft',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.navy,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 4),
                   Text(
-                    project.location,
+                    '${project.completionYear} · ${project.location}',
                     style: const TextStyle(
-                      fontSize: 11,
+                      fontSize: 12.5,
                       color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w500,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 6),
-                  if (project.costMinorUnits != null)
+                  if (project.description.trim().isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      project.description,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.textSecondary,
+                        height: 1.35,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                  if (project.costMinorUnits != null) ...[
+                    const SizedBox(height: 8),
                     Text(
                       Formatters.formatLkr(project.costMinorUnits!),
                       style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
                         color: AppColors.primary,
                       ),
                     ),
+                  ],
                 ],
               ),
             ),
@@ -633,35 +855,178 @@ class ContractorProfileScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildStatItem(String label, String value) {
+  Widget _buildReviewsSection(Contractor contractor) {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 10,
-            color: AppColors.textMuted,
-            fontWeight: FontWeight.w600,
+        // Reviews Summary Card (matches prototype 103540)
+        Container(
+          padding: const EdgeInsets.all(16),
+          margin: const EdgeInsets.only(bottom: 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.cardBorder),
+          ),
+          child: Row(
+            children: [
+              Text(
+                contractor.rating.toStringAsFixed(1),
+                style: const TextStyle(
+                  fontSize: 34,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.navy,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: List.generate(5, (index) {
+                        final filled = index < contractor.rating.round();
+                        return Icon(
+                          filled ? Icons.star_rounded : Icons.star_border_rounded,
+                          color: AppTokens.amber,
+                          size: 18,
+                        );
+                      }),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Based on ${contractor.reviewCount} client reviews',
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.textSecondary,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 2),
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.bold,
-            color: AppColors.navy,
-          ),
-        ),
+        if (contractor.reviews.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.cardBorder),
+            ),
+            child: const Center(
+              child: Text(
+                'No verified client reviews yet.',
+                style: TextStyle(color: AppColors.textSecondary),
+              ),
+            ),
+          )
+        else
+          ...contractor.reviews.map((rev) {
+            return Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.cardBorder),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                rev.reviewerName,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 14.5,
+                                  color: AppColors.navy,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFECFDF5),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: const Text(
+                                'Verified Owner',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF059669),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        rev.reviewDate,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      ...List.generate(5, (i) {
+                        return Icon(
+                          i < rev.rating.round()
+                              ? Icons.star_rounded
+                              : Icons.star_border_rounded,
+                          size: 14,
+                          color: AppTokens.amber,
+                        );
+                      }),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          rev.projectTitle,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    rev.reviewText,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: AppColors.textPrimary,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
       ],
-    );
-  }
-
-  Widget _buildDivider() {
-    return Container(
-      width: 1,
-      height: 24,
-      color: AppColors.cardBorder,
     );
   }
 }

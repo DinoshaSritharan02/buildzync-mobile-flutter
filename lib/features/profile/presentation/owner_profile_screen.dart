@@ -38,6 +38,9 @@ class OwnerProfileScreen extends ConsumerWidget {
         appBar: AppBar(
           backgroundColor: AppColors.navy,
           elevation: 0,
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(bottom: Radius.circular(22)),
+          ),
           leading: IconButton(
             icon: const Icon(Icons.arrow_back, color: Colors.white),
             onPressed: isSigningOut
@@ -51,7 +54,7 @@ class OwnerProfileScreen extends ConsumerWidget {
                   },
           ),
           title: const Text(
-            'Account & Profile',
+            'Account & Settings',
             style: TextStyle(
               fontSize: AppTypography.fontSizeSectionHeading,
               fontWeight: FontWeight.w700,
@@ -471,7 +474,7 @@ class _AuthenticatedProfileContent extends ConsumerWidget {
                   children: [
                     const Expanded(
                       child: Text(
-                        'Profile Information',
+                        'Profile Details',
                         style: TextStyle(
                           fontSize: AppTypography.fontSizeCardTitle,
                           fontWeight: FontWeight.w800,
@@ -495,7 +498,8 @@ class _AuthenticatedProfileContent extends ConsumerWidget {
                   ],
                 ),
                 const Divider(height: 20, color: AppColors.cardBorder),
-                _buildInfoTile('Email', profile.email, Icons.mail_outline),
+                _buildInfoTile('Full Name', profile.name, Icons.person_outline),
+                const Divider(height: 12, color: Color(0xFFF1F5F9)),
                 _buildInfoTile(
                   'Phone Number',
                   (profile.phone?.trim().isNotEmpty ?? false)
@@ -503,20 +507,26 @@ class _AuthenticatedProfileContent extends ConsumerWidget {
                       : 'Not provided',
                   Icons.phone_outlined,
                 ),
+                const Divider(height: 12, color: Color(0xFFF1F5F9)),
                 _buildInfoTile(
-                  'Primary District',
+                  'Email Address',
+                  profile.email,
+                  Icons.mail_outline,
+                ),
+                const Divider(height: 12, color: Color(0xFFF1F5F9)),
+                _buildInfoTile(
+                  'Residential Address',
                   (profile.district?.trim().isNotEmpty ?? false)
                       ? profile.district!.trim()
-                      : 'Colombo',
+                      : 'Not provided',
                   Icons.location_on_outlined,
                 ),
-                _buildInfoTile('Account Role', 'Project Owner', Icons.badge_outlined),
               ],
             ),
           ),
           const SizedBox(height: 14),
 
-          // 3. Language Selection Card
+          // 3. Language Selection Card (matches prototype 103932 & 103935)
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
@@ -534,57 +544,127 @@ class _AuthenticatedProfileContent extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
-                  children: [
-                    Icon(
-                      Icons.translate_rounded,
-                      color: AppColors.primary,
-                      size: 20,
-                    ),
-                    SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Language Settings',
-                        style: TextStyle(
-                          fontSize: AppTypography.fontSizeCardTitle,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.navy,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
+                const Text(
+                  'Language',
+                  style: TextStyle(
+                    fontSize: AppTypography.fontSizeCardTitle,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.navy,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Switch language for critical owner journeys and labels.',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: AppColors.textSecondary,
+                    height: 1.35,
+                  ),
                 ),
                 const SizedBox(height: 14),
-                _buildLanguageOption(
-                  ref: ref,
-                  code: 'en',
-                  title: 'English',
-                  subtitle: 'International & Technical Terms',
-                  isSelected: currentLocale == 'en',
-                ),
-                const SizedBox(height: 8),
-                _buildLanguageOption(
-                  ref: ref,
-                  code: 'ta',
-                  title: 'தமிழ்',
-                  subtitle: 'Tamil · தமிழ் இடைமுகம்',
-                  isSelected: currentLocale == 'ta',
-                ),
-                const SizedBox(height: 8),
-                _buildLanguageOption(
-                  ref: ref,
-                  code: 'si',
-                  title: 'සිංහල',
-                  subtitle: 'Sinhala · සිංහල අතුරුමුහුණත',
-                  isSelected: currentLocale == 'si',
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _buildLanguagePill(
+                      ref: ref,
+                      code: 'en',
+                      title: 'English',
+                      isSelected: currentLocale == 'en',
+                    ),
+                    _buildLanguagePill(
+                      ref: ref,
+                      code: 'ta',
+                      title: 'தமிழ்',
+                      isSelected: currentLocale == 'ta',
+                    ),
+                    _buildLanguagePill(
+                      ref: ref,
+                      code: 'si',
+                      title: 'සිංහල',
+                      isSelected: currentLocale == 'si',
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 14),
 
-          // 4. Sign Out Button
+          // 4. Help & Customer Support Card (matches prototype 103932 & 103935)
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AppColors.cardBorder, width: 1.2),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x06000000),
+                  blurRadius: 10,
+                  offset: Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: () => _showSupportSheet(context),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        decoration: const BoxDecoration(
+                          color: AppColors.infoLight,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.help_outline_rounded,
+                          color: AppColors.info,
+                          size: 22,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Help & Customer Support',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.navy,
+                              ),
+                            ),
+                            SizedBox(height: 2),
+                            Text(
+                              'Contact BuildZync client dispute & support desk',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: AppColors.textSecondary,
+                                height: 1.3,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        color: AppColors.textMuted,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+
+          // 5. Sign Out Button
           BuildZyncButton(
             key: const Key('btn_profile_signout'),
             text: 'Sign Out',
@@ -595,6 +675,113 @@ class _AuthenticatedProfileContent extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
         ],
+      ),
+    );
+  }
+
+  void _showSupportSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Help & Customer Support',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.navy,
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close, size: 20),
+                  onPressed: () => Navigator.of(ctx).pop(),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Reach the BuildZync Project Owner Support & Dispute Resolution Desk for tender, agreement, or milestone claim assistance.',
+              style: TextStyle(
+                fontSize: 13,
+                color: AppColors.textSecondary,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 16),
+            _buildInfoTile(
+              'Support Email',
+              'support@buildzync.lk',
+              Icons.mail_outline_rounded,
+            ),
+            _buildInfoTile(
+              'Owner Hotline',
+              '+94 11 268 4500',
+              Icons.phone_in_talk_outlined,
+            ),
+            _buildInfoTile(
+              'Operating Hours',
+              'Mon – Sat · 8:30 AM – 6:00 PM (IST)',
+              Icons.schedule_rounded,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLanguagePill({
+    required WidgetRef ref,
+    required String code,
+    required String title,
+    required bool isSelected,
+  }) {
+    return InkWell(
+      onTap: () {
+        ref.read(localeNotifierProvider.notifier).setLocale(code);
+      },
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: isSelected ? const Color(0xFFFFF4E6) : Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isSelected ? AppColors.primary : AppColors.cardBorder,
+            width: isSelected ? 1.5 : 1,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (isSelected) ...[
+              const Icon(
+                Icons.check_rounded,
+                size: 15,
+                color: AppColors.primaryDark,
+              ),
+              const SizedBox(width: 6),
+            ],
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+                color: isSelected ? AppColors.primaryDark : AppColors.navy,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -636,62 +823,5 @@ class _AuthenticatedProfileContent extends ConsumerWidget {
     );
   }
 
-  Widget _buildLanguageOption({
-    required WidgetRef ref,
-    required String code,
-    required String title,
-    required String subtitle,
-    required bool isSelected,
-  }) {
-    return InkWell(
-      onTap: () {
-        ref.read(localeNotifierProvider.notifier).setLocale(code);
-      },
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFFFF7ED) : const Color(0xFFFAFAFA),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isSelected ? AppColors.primary : AppColors.cardBorder,
-            width: isSelected ? 1.5 : 1,
-          ),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: AppTypography.fontSizeButton,
-                      fontWeight: FontWeight.w700,
-                      color: isSelected ? AppColors.navy : AppColors.textPrimary,
-                    ),
-                  ),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(
-                      fontSize: AppTypography.fontSizeCaption,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Icon(
-              isSelected
-                  ? Icons.radio_button_checked
-                  : Icons.radio_button_off,
-              color: isSelected ? AppColors.primary : AppColors.textMuted,
-              size: 20,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+
 }
