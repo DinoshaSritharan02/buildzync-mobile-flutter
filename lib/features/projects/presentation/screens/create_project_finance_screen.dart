@@ -15,8 +15,13 @@ import '../widgets/draft_step_indicator.dart';
 const kDurationQuickChips = [6, 9, 12, 18, 24];
 
 class CreateProjectFinanceScreen extends ConsumerStatefulWidget {
-  const CreateProjectFinanceScreen({super.key, required this.projectId});
+  const CreateProjectFinanceScreen({
+    super.key,
+    required this.projectId,
+    this.directContractorId,
+  });
   final String projectId;
+  final String? directContractorId;
 
   @override
   ConsumerState<CreateProjectFinanceScreen> createState() =>
@@ -89,7 +94,14 @@ class _CreateProjectFinanceScreenState
         .saveDraft();
     if (!mounted) return;
     if (saved) {
-      context.go(RoutePaths.myProjects);
+      final directId = widget.directContractorId;
+      if (directId != null && directId.isNotEmpty) {
+        final nav = Navigator.of(context);
+        if (nav.canPop()) nav.pop();
+        if (nav.canPop()) nav.pop();
+      } else {
+        context.go(RoutePaths.myProjects);
+      }
     } else {
       _message('Could not save this draft. Please try again.');
     }
@@ -98,12 +110,15 @@ class _CreateProjectFinanceScreenState
   void _review() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     _sync();
-    context.push(
-      RoutePaths.projectDraftReadiness.replaceFirst(
-        ':projectId',
-        widget.projectId,
-      ),
+    final readinessPath = RoutePaths.projectDraftReadiness.replaceFirst(
+      ':projectId',
+      widget.projectId,
     );
+    final directId = widget.directContractorId;
+    final target = (directId != null && directId.isNotEmpty)
+        ? '$readinessPath?contractorId=${Uri.encodeComponent(directId)}'
+        : readinessPath;
+    context.push(target);
   }
 
   void _message(String value) =>
@@ -341,7 +356,10 @@ class _CreateProjectFinanceScreenState
                       ),
                       const SizedBox(height: 15),
                       BuildZyncButton(
-                        text: 'Review & Tender Readiness',
+                        text: (widget.directContractorId != null &&
+                                widget.directContractorId!.isNotEmpty)
+                            ? 'Review & Direct Request'
+                            : 'Review & Tender Readiness',
                         icon: Icons.checklist_outlined,
                         onPressed: _review,
                       ),

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -52,17 +54,15 @@ const kBuildingTypes = [
   'Eco Villa',
 ];
 
-const kCoverPhotoOptions = [
-  'assets/images/site_survey.jpg',
-  'assets/images/phase1/hero_villa.png',
-  'assets/images/phase1/interior_thumb.png',
-  'assets/images/phase1/primebuild_thumb.png',
-];
-
 /// Project intake, visually matched to the owner's two-step prototype.
 class CreateProjectBasicScreen extends ConsumerStatefulWidget {
-  const CreateProjectBasicScreen({super.key, required this.projectId});
+  const CreateProjectBasicScreen({
+    super.key,
+    required this.projectId,
+    this.directContractorId,
+  });
   final String projectId;
+  final String? directContractorId;
 
   @override
   ConsumerState<CreateProjectBasicScreen> createState() =>
@@ -80,8 +80,11 @@ class _CreateProjectBasicScreenState
   String _type = kBuildingTypes.first;
   String _finishTier = 'Semi-Luxury';
   String _cover = '';
+  Uint8List? _coverBytes;
+  String? _coverAttachmentId;
   bool _initialized = false;
   bool _uploading = false;
+  bool _uploadingCover = false;
 
   @override
   void dispose() {
@@ -120,9 +123,7 @@ class _CreateProjectBasicScreenState
     notifier.updateBuildingType(_type);
     notifier.updateFinishTier(_finishTier);
     notifier.updateScope(_scope.text.trim());
-    if (_cover.isNotEmpty) {
-      notifier.updateCoverPhoto(_cover);
-    }
+    notifier.updateCoverPhoto(_cover);
   }
 
   Future<bool> _save() async {
@@ -132,11 +133,27 @@ class _CreateProjectBasicScreenState
         .saveDraft();
   }
 
+  void _exitWizard() {
+    final directId = widget.directContractorId;
+    if (directId != null && directId.isNotEmpty) {
+      if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go(
+          RoutePaths.directContractorIntake
+              .replaceFirst(':contractorId', directId),
+        );
+      }
+      return;
+    }
+    context.go(RoutePaths.myProjects);
+  }
+
   Future<void> _saveAndExit() async {
     final ok = await _save();
     if (!mounted) return;
     if (ok) {
-      context.go(RoutePaths.myProjects);
+      _exitWizard();
     } else {
       _message('Could not save this draft. Please try again.');
     }
@@ -147,12 +164,15 @@ class _CreateProjectBasicScreenState
     // Keep the same draft in memory for the finance step. It is persisted when
     // the owner saves or dispatches the tender.
     _sync();
-    context.push(
-      RoutePaths.projectIntakeFinance.replaceFirst(
-        ':projectId',
-        widget.projectId,
-      ),
+    final financePath = RoutePaths.projectIntakeFinance.replaceFirst(
+      ':projectId',
+      widget.projectId,
     );
+    final directId = widget.directContractorId;
+    final target = (directId != null && directId.isNotEmpty)
+        ? '$financePath?contractorId=${Uri.encodeComponent(directId)}'
+        : financePath;
+    context.push(target);
   }
 
   Future<void> _leave() async {
@@ -191,7 +211,7 @@ class _CreateProjectBasicScreenState
       }
     }
     if (!mounted) return;
-    context.go(RoutePaths.myProjects);
+    _exitWizard();
   }
 
   void _message(String text) =>
@@ -484,10 +504,37 @@ class _CreateProjectBasicScreenState
                               'Helps invited contractors visualize your plot and architectural design.',
                             ),
                             const SizedBox(height: 14),
-                            if (_cover.isEmpty)
+                            if (_uploadingCover)
+                              Container(
+                                height: 140,
+                                width: double.infinity,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFAFAFA),
+                                  border: Border.all(
+                                    color: const Color(0xFFCBD5E1),
+                                  ),
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: const Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    CircularProgressIndicator(strokeWidth: 2.5),
+                                    SizedBox(height: 12),
+                                    Text(
+                                      'Uploading cover photo...',
+                                      style: TextStyle(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.navy,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            else if (_coverBytes == null && _cover.isEmpty)
                               InkWell(
                                 borderRadius: BorderRadius.circular(14),
-                                onTap: _choosePhoto,
+                                onTap: _pickAndUploadCoverPhoto,
                                 child: Container(
                                   height: 140,
                                   width: double.infinity,
@@ -528,17 +575,42 @@ class _CreateProjectBasicScreenState
                             else ...[
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(12),
-                                child: SafeAssetImage(
-                                  assetPath: _cover,
-                                  height: 156,
-                                  width: double.infinity,
-                                  fit: BoxFit.cover,
-                                ),
+                                child: _coverBytes != null
+                                    ? Image.memory(
+                                        _coverBytes!,
+                                        height: 156,
+                                        width: double.infinity,
+                                        fit: BoxFit.cover,
+                                      )
+                                    : SafeAssetImage(
+                                        assetPath: _cover,
+                                        height: 156,
+                                        width: double.infinity,
+                                        fit: BoxFit.cover,
+                                      ),
                               ),
-                              TextButton.icon(
-                                onPressed: _choosePhoto,
-                                icon: const Icon(Icons.refresh, size: 16),
-                                label: const Text('Change Sample Photo'),
+                              const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  TextButton.icon(
+                                    onPressed: _pickAndUploadCoverPhoto,
+                                    icon: const Icon(Icons.photo_library_outlined, size: 16),
+                                    label: const Text('Change Photo'),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  TextButton.icon(
+                                    onPressed: _removeCoverPhoto,
+                                    icon: const Icon(
+                                      Icons.delete_outline,
+                                      size: 16,
+                                      color: AppColors.error,
+                                    ),
+                                    label: const Text(
+                                      'Remove',
+                                      style: TextStyle(color: AppColors.error),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ],
@@ -638,41 +710,95 @@ class _CreateProjectBasicScreenState
     );
   }
 
-  void _choosePhoto() {
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Padding(
-              padding: EdgeInsets.all(16),
-              child: Text(
-                'Choose a project cover photo',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
-            ),
-            for (final path in kCoverPhotoOptions)
-              ListTile(
-                leading: ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: SafeAssetImage(
-                    assetPath: path,
-                    width: 46,
-                    height: 40,
-                    fit: BoxFit.cover,
-                  ),
-                ),
-                title: Text(path.split('/').last.replaceAll('_', ' ')),
-                onTap: () {
-                  setState(() => _cover = path);
-                  Navigator.pop(ctx);
-                },
-              ),
-          ],
-        ),
-      ),
+  Future<void> _pickAndUploadCoverPhoto() async {
+    final result = await FilePicker.pickFile(
+      type: FileType.custom,
+      allowedExtensions: const ['png', 'jpg', 'jpeg', 'webp'],
     );
+    if (result == null || !mounted) return;
+
+    setState(() => _uploadingCover = true);
+    try {
+      final bytes = await result.readAsBytes();
+      if (bytes.isEmpty) {
+        throw ArgumentError('The selected image file is empty.');
+      }
+      if (!await _save()) {
+        throw StateError('Save the project before uploading a cover photo.');
+      }
+      final draft = ref
+          .read(currentDraftNotifierProvider(widget.projectId))
+          .draft;
+      final uploadService = ProjectFileUploadService(ref.read(dioProvider));
+
+      if (_coverAttachmentId != null) {
+        try {
+          await uploadService.delete(
+            projectId: draft.id,
+            attachmentId: _coverAttachmentId!,
+          );
+        } catch (_) {
+          // Best-effort cleanup of previous cover attachment
+        }
+      }
+
+      final extension = result.name.split('.').last.toLowerCase();
+      final mimeType = switch (extension) {
+        'png' => 'image/png',
+        'webp' => 'image/webp',
+        _ => 'image/jpeg',
+      };
+      final uploaded = await uploadService.uploadBytes(
+        projectId: draft.id,
+        fileName: result.name,
+        mimeType: mimeType,
+        bytes: bytes,
+        category: 'CoverPhoto',
+      );
+      final coverUrl = uploaded.fileAssetId != null
+          ? await uploadService.downloadUrl(uploaded.fileAssetId!)
+          : '';
+      if (!mounted) return;
+      setState(() {
+        _coverBytes = bytes;
+        _cover = coverUrl;
+        _coverAttachmentId = uploaded.id;
+      });
+      ref
+          .read(currentDraftNotifierProvider(widget.projectId).notifier)
+          .updateCoverPhoto(coverUrl);
+      _message('Cover photo uploaded');
+    } catch (error) {
+      if (mounted) _message('Cover photo upload failed: $error');
+    } finally {
+      if (mounted) setState(() => _uploadingCover = false);
+    }
+  }
+
+  Future<void> _removeCoverPhoto() async {
+    final draft = ref
+        .read(currentDraftNotifierProvider(widget.projectId))
+        .draft;
+    if (_coverAttachmentId != null &&
+        draft.id.isNotEmpty &&
+        !draft.id.startsWith('draft_') &&
+        !draft.id.startsWith('direct_')) {
+      try {
+        await ProjectFileUploadService(ref.read(dioProvider))
+            .delete(projectId: draft.id, attachmentId: _coverAttachmentId!);
+      } catch (_) {
+        // Proceed clearing local state cleanly
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      _coverBytes = null;
+      _cover = '';
+      _coverAttachmentId = null;
+    });
+    ref
+        .read(currentDraftNotifierProvider(widget.projectId).notifier)
+        .updateCoverPhoto('');
   }
 
   Widget _category(String label, String value) {

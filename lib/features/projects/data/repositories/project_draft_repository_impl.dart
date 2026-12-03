@@ -57,7 +57,10 @@ class ProjectDraftRepositoryImpl implements IProjectDraftRepository {
 
   @override
   Future<ProjectDraft?> getDraftById(String id) async {
-    if (id.isEmpty || id == 'new' || id.startsWith('draft_')) {
+    if (id.isEmpty ||
+        id == 'new' ||
+        id.startsWith('draft_') ||
+        id.startsWith('direct_')) {
       return null;
     }
     try {
@@ -71,7 +74,7 @@ class ProjectDraftRepositoryImpl implements IProjectDraftRepository {
                 as List<dynamic>? ??
             const [];
         String? coverPhotoUrl;
-        for (final raw in rawItems) {
+        for (final raw in rawItems.reversed) {
           final item = raw as Map<String, dynamic>;
           if (item['category'] == 'CoverPhoto' &&
               item['fileAssetId'] is String) {
@@ -145,7 +148,8 @@ class ProjectDraftRepositoryImpl implements IProjectDraftRepository {
       final isUnsavedLocal =
           draft.id.isEmpty ||
           draft.id == 'new' ||
-          draft.id.startsWith('draft_');
+          draft.id.startsWith('draft_') ||
+          draft.id.startsWith('direct_');
       if (isUnsavedLocal) {
         response = await _dio.post(ApiEndpoints.ownerProjects, data: payload);
       } else {

@@ -584,9 +584,11 @@ class DirectIntakeNotifier extends Notifier<DirectIntakeState> {
         addendumVersionAcknowledged: 1,
       );
 
-      final selectedAttachments = activeDraft.attachments
-          .where((a) => state.selectedAttachmentIds.contains(a.id))
-          .toList();
+      final selectedAttachments = state.selectedDraftId == activeDraft.id
+          ? activeDraft.attachments
+              .where((a) => state.selectedAttachmentIds.contains(a.id))
+              .toList()
+          : activeDraft.attachments;
       final sharedAttachments = selectedAttachments;
       final sharedAttNames = sharedAttachments.map((a) => a.name).toList();
 

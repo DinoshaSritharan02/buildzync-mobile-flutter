@@ -5,6 +5,7 @@ import '../../support/fake_ai_preaward_service.dart';
 import '../../support/fake_project_draft_repository.dart';
 import 'package:buildzync_mobile_flutter/features/contractors/presentation/providers/contractor_providers.dart';
 import 'package:buildzync_mobile_flutter/features/projects/presentation/providers/project_draft_providers.dart';
+import 'package:buildzync_mobile_flutter/features/projects/presentation/screens/project_draft_readiness_screen.dart';
 import 'package:buildzync_mobile_flutter/features/projects/domain/models/project_draft.dart';
 import 'package:buildzync_mobile_flutter/features/projects/data/services/project_file_upload_service.dart';
 import 'package:dio/dio.dart';
@@ -153,6 +154,34 @@ void main() {
       await tester.pumpAndSettle();
 
       // Tap executed cleanly and routed to tracking
+      expect(tester.takeException(), isNull);
+      expect(find.text('Tender Tracking Screen'), findsOneWidget);
+    });
+
+    testWidgets(
+        'ProjectDraftReadinessScreen with directContractorId sends direct RFQ instead of multi-contractor tender composer',
+        (tester) async {
+      await tester.pumpWidget(
+        _buildTestableWidget(
+          child: const ProjectDraftReadinessScreen(
+            projectId: 'draft_colombo_villa_01',
+            directContractorId: 'contractor_primebuild_01',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Direct Request Summary'), findsOneWidget);
+      expect(find.text('PrimeBuild Construction Ltd'), findsOneWidget);
+      expect(find.text('Direct RFQ'), findsOneWidget);
+      expect(find.text('Invite Contractors to Tender'), findsNothing);
+
+      final sendBtn = find.text('Send Direct Quotation Request');
+      expect(sendBtn, findsOneWidget);
+      await tester.ensureVisible(sendBtn);
+      await tester.tap(sendBtn);
+      await tester.pumpAndSettle();
+
       expect(tester.takeException(), isNull);
       expect(find.text('Tender Tracking Screen'), findsOneWidget);
     });

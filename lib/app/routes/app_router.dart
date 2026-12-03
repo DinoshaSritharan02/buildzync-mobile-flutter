@@ -41,6 +41,16 @@ final authRouterListenableProvider = Provider<AuthRouterListenable>((ref) {
   return AuthRouterListenable(ref);
 });
 
+String? extractDirectContractorId(GoRouterState state, String projectId) {
+  final fromQuery = state.uri.queryParameters['contractorId']?.trim();
+  if (fromQuery != null && fromQuery.isNotEmpty) return fromQuery;
+  if (projectId.startsWith('direct_')) {
+    final extracted = projectId.substring('direct_'.length).trim();
+    if (extracted.isNotEmpty) return extracted;
+  }
+  return null;
+}
+
 /// Riverpod provider for GoRouter configuration with protected navigation guards (M1-06).
 final routerProvider = Provider<GoRouter>((ref) {
   final listenable = ref.watch(authRouterListenableProvider);
@@ -225,25 +235,35 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
 
       // Project Intake & Draft Wizard Routes (Dev5 - M2-06 / OWN-SCR-010 to 012)
+      // Also supports direct contractor flow via ?contractorId=<id> or direct_<id>.
       GoRoute(
         path: RoutePaths.projectIntakeBasic,
         builder: (context, state) {
           final projectId = state.pathParameters['projectId'] ?? 'draft_new';
-          return CreateProjectBasicScreen(projectId: projectId);
+          return CreateProjectBasicScreen(
+            projectId: projectId,
+            directContractorId: extractDirectContractorId(state, projectId),
+          );
         },
       ),
       GoRoute(
         path: RoutePaths.projectIntakeFinance,
         builder: (context, state) {
           final projectId = state.pathParameters['projectId'] ?? 'draft_new';
-          return CreateProjectFinanceScreen(projectId: projectId);
+          return CreateProjectFinanceScreen(
+            projectId: projectId,
+            directContractorId: extractDirectContractorId(state, projectId),
+          );
         },
       ),
       GoRoute(
         path: RoutePaths.projectDraftReadiness,
         builder: (context, state) {
           final projectId = state.pathParameters['projectId'] ?? 'draft_new';
-          return ProjectDraftReadinessScreen(projectId: projectId);
+          return ProjectDraftReadinessScreen(
+            projectId: projectId,
+            directContractorId: extractDirectContractorId(state, projectId),
+          );
         },
       ),
 

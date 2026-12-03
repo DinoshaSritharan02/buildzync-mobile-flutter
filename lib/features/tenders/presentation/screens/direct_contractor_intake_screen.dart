@@ -161,13 +161,34 @@ class _DirectContractorIntakeScreenState
                 ],
 
                 // Section Header: Project Selection
-                const Text(
-                  '1. Select Project to Quote',
-                  style: TextStyle(
-                    fontSize: AppTokens.fontSizeSectionHeading,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.navy,
-                  ),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        '1. Select Project to Quote',
+                        style: TextStyle(
+                          fontSize: AppTokens.fontSizeSectionHeading,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.navy,
+                        ),
+                      ),
+                    ),
+                    if ((draftsAsync.value ?? const []).isNotEmpty)
+                      TextButton.icon(
+                        onPressed: () {
+                          final newDraftPath = RoutePaths.projectIntakeBasic
+                              .replaceFirst(
+                                ':projectId',
+                                'draft_${DateTime.now().millisecondsSinceEpoch}',
+                              );
+                          context.push(
+                            '$newDraftPath?contractorId=${Uri.encodeComponent(widget.contractorId)}',
+                          );
+                        },
+                        icon: const Icon(Icons.add, size: 18),
+                        label: const Text('New Project'),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 8),
 
@@ -183,12 +204,16 @@ class _DirectContractorIntakeScreenState
                           ),
                           const SizedBox(height: 8),
                           TextButton.icon(
-                            onPressed: () => context.push(
-                              RoutePaths.projectIntakeBasic.replaceFirst(
-                                ':projectId',
-                                'draft_${DateTime.now().millisecondsSinceEpoch}',
-                              ),
-                            ),
+                            onPressed: () {
+                              final newDraftPath = RoutePaths.projectIntakeBasic
+                                  .replaceFirst(
+                                    ':projectId',
+                                    'draft_${DateTime.now().millisecondsSinceEpoch}',
+                                  );
+                              context.push(
+                                '$newDraftPath?contractorId=${Uri.encodeComponent(widget.contractorId)}',
+                              );
+                            },
                             icon: const Icon(Icons.add),
                             label: const Text('Create Project'),
                           ),

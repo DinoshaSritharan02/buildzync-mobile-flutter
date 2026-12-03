@@ -8,11 +8,19 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/widgets/app_background.dart';
 import '../../../../shared/widgets/buildzync_button.dart';
+import '../../../../shared/widgets/safe_asset_image.dart';
+import '../../../contractors/presentation/providers/contractor_providers.dart';
+import '../../../tenders/presentation/providers/tender_providers.dart';
 import '../providers/project_draft_providers.dart';
 
 class ProjectDraftReadinessScreen extends ConsumerWidget {
-  const ProjectDraftReadinessScreen({super.key, required this.projectId});
+  const ProjectDraftReadinessScreen({
+    super.key,
+    required this.projectId,
+    this.directContractorId,
+  });
   final String projectId;
+  final String? directContractorId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -21,11 +29,19 @@ class ProjectDraftReadinessScreen extends ConsumerWidget {
     final ready = draft.isReadyForTender;
     final readiness =
         (draft.isValidStep1 ? 50 : 0) + (draft.isValidStep2 ? 50 : 0);
+    final isDirectFlow =
+        directContractorId != null && directContractorId!.isNotEmpty;
+    final directContractor = isDirectFlow
+        ? ref.watch(contractorDetailProvider(directContractorId!)).value
+        : null;
+    final directState = isDirectFlow ? ref.watch(directIntakeProvider) : null;
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Tender Readiness Summary'),
+        title: Text(
+          isDirectFlow ? 'Direct Request Summary' : 'Tender Readiness Summary',
+        ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () {
@@ -44,6 +60,73 @@ class ProjectDraftReadinessScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (isDirectFlow && directContractor != null) ...[
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    border: Border.all(color: AppColors.cardBorder),
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  child: Row(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: SafeAssetImage(
+                          assetPath: directContractor.logoAsset,
+                          width: 44,
+                          height: 44,
+                          fit: BoxFit.cover,
+                          fallbackIcon: Icons.business,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              directContractor.companyName,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.navy,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${directContractor.cidaGrade} • Single-Contractor Direct Request',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryLight,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: const Text(
+                          'Direct RFQ',
+                          style: TextStyle(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 13),
+              ],
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
@@ -68,7 +151,9 @@ class ProjectDraftReadinessScreen extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                '$readiness% Ready for Tender',
+                                isDirectFlow
+                                    ? '$readiness% Ready for Direct Request'
+                                    : '$readiness% Ready for Tender',
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w800,
@@ -79,8 +164,10 @@ class ProjectDraftReadinessScreen extends ConsumerWidget {
                               ),
                               Text(
                                 ready
-                                    ? 'Scope v1 baseline validated · Ready for contractor invite'
-                                    : 'Complete the basic and financial details before inviting contractors',
+                                    ? (isDirectFlow
+                                          ? 'Ready to send directly to ${directContractor?.companyName ?? 'selected contractor'}'
+                                          : 'Scope v1 baseline validated · Ready for contractor invite')
+                                    : 'Complete the basic and financial details before sending',
                                 style: const TextStyle(
                                   fontSize: 12,
                                   color: AppColors.textSecondary,
@@ -126,12 +213,14 @@ class ProjectDraftReadinessScreen extends ConsumerWidget {
                           size: 18,
                         ),
                         tooltip: 'Edit project',
-                        onPressed: () => context.push(
-                          RoutePaths.projectIntakeBasic.replaceFirst(
-                            ':projectId',
-                            projectId,
-                          ),
-                        ),
+                        onPressed: () {
+                          final basicPath = RoutePaths.projectIntakeBasic
+                              .replaceFirst(':projectId', projectId);
+                          final target = isDirectFlow
+                              ? '$basicPath?contractorId=${Uri.encodeComponent(directContractorId!)}'
+                              : basicPath;
+                          context.push(target);
+                        },
                       ),
                     ],
                   ),
@@ -231,18 +320,85 @@ class ProjectDraftReadinessScreen extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 15),
-              BuildZyncButton(
-                text: 'Invite Contractors to Tender',
-                icon: Icons.send_outlined,
-                onPressed: ready
-                    ? () => context.push(
-                        RoutePaths.tenderComposer.replaceFirst(
-                          ':projectId',
-                          projectId,
-                        ),
-                      )
-                    : null,
-              ),
+              if (isDirectFlow && directState?.errorMessage != null) ...[
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.red.shade50,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: Colors.red.shade200),
+                  ),
+                  child: Text(
+                    directState!.errorMessage!,
+                    style: const TextStyle(color: AppColors.error),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+              if (isDirectFlow)
+                BuildZyncButton(
+                  text: (directState?.isSubmitting ?? false)
+                      ? 'Sending Direct Request...'
+                      : 'Send Direct Quotation Request',
+                  icon: Icons.send_outlined,
+                  isLoading: directState?.isSubmitting ?? false,
+                  onPressed: ready && !(directState?.isSubmitting ?? false)
+                      ? () async {
+                          final draftNotifier = ref.read(
+                            currentDraftNotifierProvider(projectId).notifier,
+                          );
+                          if (state.hasUnsavedChanges ||
+                              draft.id.startsWith('draft_') ||
+                              draft.id.startsWith('direct_') ||
+                              draft.id == 'new' ||
+                              draft.id.isEmpty) {
+                            final saved = await draftNotifier.saveDraft();
+                            if (!saved || !context.mounted) return;
+                          }
+                          final latestDraft = ref
+                              .read(currentDraftNotifierProvider(projectId))
+                              .draft;
+                          final intakeNotifier = ref.read(
+                            directIntakeProvider.notifier,
+                          );
+                          intakeNotifier.selectDraft(latestDraft);
+                          final result = await intakeNotifier
+                              .dispatchDirectQuotationRequest(
+                                draft: latestDraft,
+                                contractorId: directContractorId!,
+                              );
+                          if (result != null && context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Direct quotation request dispatched successfully!',
+                                ),
+                                backgroundColor: AppColors.success,
+                              ),
+                            );
+                            context.go(
+                              RoutePaths.tenderTracking.replaceFirst(
+                                ':projectId',
+                                result.projectId,
+                              ),
+                            );
+                          }
+                        }
+                      : null,
+                )
+              else
+                BuildZyncButton(
+                  text: 'Invite Contractors to Tender',
+                  icon: Icons.send_outlined,
+                  onPressed: ready
+                      ? () => context.push(
+                          RoutePaths.tenderComposer.replaceFirst(
+                            ':projectId',
+                            projectId,
+                          ),
+                        )
+                      : null,
+                ),
               const SizedBox(height: 8),
               BuildZyncButton(
                 text: state.isSaving ? 'Saving...' : 'Return to My Projects',
