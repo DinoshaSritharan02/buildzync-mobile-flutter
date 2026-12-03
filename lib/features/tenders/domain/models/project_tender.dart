@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import 'tender_invitation.dart';
 
 /// Represents a formal scope/commercial addendum issued by the owner.
@@ -19,12 +20,12 @@ class TenderAddendum {
   });
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'tenderId': tenderId,
-        'version': version,
-        'notes': notes,
-        'issuedAt': issuedAt.toIso8601String(),
-      };
+    'id': id,
+    'tenderId': tenderId,
+    'version': version,
+    'notes': notes,
+    'issuedAt': issuedAt.toIso8601String(),
+  };
 
   factory TenderAddendum.fromJson(Map<String, dynamic> json) {
     return TenderAddendum(
@@ -53,6 +54,7 @@ class ProjectTender {
   final int addendumVersion; // Starts at 1
   final List<TenderAddendum> addenda;
   final bool targetBudgetDisclosed;
+  final int submissionDeadlineDays;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -70,6 +72,7 @@ class ProjectTender {
     this.addendumVersion = 1,
     this.addenda = const [],
     this.targetBudgetDisclosed = false,
+    this.submissionDeadlineDays = 7,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -80,21 +83,21 @@ class ProjectTender {
       status.toLowerCase() == 'cancelled' || status.toLowerCase() == 'canceled';
 
   bool get isOpen =>
-      status.toLowerCase() == 'open' || status.toLowerCase() == 'invitations_sent';
+      status.toLowerCase() == 'open' ||
+      status.toLowerCase() == 'invitations_sent';
 
   bool get isClosed => !isOpen;
 
   bool get hasSubmittedQuotes => invitations.any(_hasSubmittedQuote);
 
-  int get quoteSubmittedCount => invitations
-      .where(_hasSubmittedQuote)
-      .length;
+  int get quoteSubmittedCount => invitations.where(_hasSubmittedQuote).length;
 
   bool _hasSubmittedQuote(TenderInvitation invitation) =>
       invitation.status == TenderInvitationStatus.quoteSubmitted ||
       ((invitation.status == TenderInvitationStatus.awarded ||
               invitation.status == TenderInvitationStatus.notSelected) &&
-          (invitation.quotedAmountMinorUnits != null || invitation.quotationId != null));
+          (invitation.quotedAmountMinorUnits != null ||
+              invitation.quotationId != null));
 
   int get acceptedCount => invitations
       .where((i) => i.status == TenderInvitationStatus.accepted)
@@ -118,6 +121,7 @@ class ProjectTender {
     int? addendumVersion,
     List<TenderAddendum>? addenda,
     bool? targetBudgetDisclosed,
+    int? submissionDeadlineDays,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -137,28 +141,31 @@ class ProjectTender {
       addenda: addenda ?? this.addenda,
       targetBudgetDisclosed:
           targetBudgetDisclosed ?? this.targetBudgetDisclosed,
+      submissionDeadlineDays:
+          submissionDeadlineDays ?? this.submissionDeadlineDays,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'projectId': projectId,
-        'projectTitle': projectTitle,
-        'projectDistrict': projectDistrict,
-        'isDirect': isDirect,
-        'roundReference': roundReference,
-        'status': status,
-        'invitations': invitations.map((i) => i.toJson()).toList(),
-        'sharedAttachmentIds': sharedAttachmentIds,
-        'sharedAttachmentNames': sharedAttachmentNames,
-        'addendumVersion': addendumVersion,
-        'addenda': addenda.map((a) => a.toJson()).toList(),
-        'targetBudgetDisclosed': targetBudgetDisclosed,
-        'createdAt': createdAt.toIso8601String(),
-        'updatedAt': updatedAt.toIso8601String(),
-      };
+    'id': id,
+    'projectId': projectId,
+    'projectTitle': projectTitle,
+    'projectDistrict': projectDistrict,
+    'isDirect': isDirect,
+    'roundReference': roundReference,
+    'status': status,
+    'invitations': invitations.map((i) => i.toJson()).toList(),
+    'sharedAttachmentIds': sharedAttachmentIds,
+    'sharedAttachmentNames': sharedAttachmentNames,
+    'addendumVersion': addendumVersion,
+    'addenda': addenda.map((a) => a.toJson()).toList(),
+    'targetBudgetDisclosed': targetBudgetDisclosed,
+    'submissionDeadlineDays': submissionDeadlineDays,
+    'createdAt': createdAt.toIso8601String(),
+    'updatedAt': updatedAt.toIso8601String(),
+  };
 
   factory ProjectTender.fromJson(Map<String, dynamic> json) {
     return ProjectTender(
@@ -167,26 +174,32 @@ class ProjectTender {
       projectTitle: json['projectTitle'] as String? ?? 'Residence Project',
       projectDistrict: json['projectDistrict'] as String? ?? 'Colombo',
       isDirect: json['isDirect'] as bool? ?? false,
-      roundReference: json['roundReference'] as String? ?? 'Round 1 — Private Tender',
+      roundReference:
+          json['roundReference'] as String? ?? 'Round 1 — Private Tender',
       status: json['status'] as String? ?? 'INVITATIONS_SENT',
-      invitations: (json['invitations'] as List<dynamic>?)
+      invitations:
+          (json['invitations'] as List<dynamic>?)
               ?.map((e) => TenderInvitation.fromJson(e as Map<String, dynamic>))
               .toList() ??
           const [],
-      sharedAttachmentIds: (json['sharedAttachmentIds'] as List<dynamic>?)
+      sharedAttachmentIds:
+          (json['sharedAttachmentIds'] as List<dynamic>?)
               ?.map((e) => e as String)
               .toList() ??
           const [],
-      sharedAttachmentNames: (json['sharedAttachmentNames'] as List<dynamic>?)
+      sharedAttachmentNames:
+          (json['sharedAttachmentNames'] as List<dynamic>?)
               ?.map((e) => e as String)
               .toList() ??
           const [],
       addendumVersion: json['addendumVersion'] as int? ?? 1,
-      addenda: (json['addenda'] as List<dynamic>?)
+      addenda:
+          (json['addenda'] as List<dynamic>?)
               ?.map((e) => TenderAddendum.fromJson(e as Map<String, dynamic>))
               .toList() ??
           const [],
       targetBudgetDisclosed: json['targetBudgetDisclosed'] as bool? ?? false,
+      submissionDeadlineDays: json['submissionDeadlineDays'] as int? ?? 7,
       createdAt: DateTime.parse(json['createdAt'] as String),
       updatedAt: DateTime.parse(json['updatedAt'] as String),
     );

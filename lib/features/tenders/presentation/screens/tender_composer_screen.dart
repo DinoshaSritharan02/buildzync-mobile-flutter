@@ -1,27 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../../app/routes/route_paths.dart';
 import '../../../../shared/theme/app_colors.dart';
-import '../../../../shared/theme/app_tokens.dart';
-import '../../../../shared/theme/app_typography.dart';
+import '../../../../shared/widgets/app_background.dart';
+import '../../../../shared/widgets/buildzync_button.dart';
 import '../../../../shared/widgets/bz_app_bar.dart';
-import '../../../../shared/widgets/bz_card.dart';
+import '../../../../shared/widgets/safe_asset_image.dart';
+import '../../../contractors/domain/models/contractor.dart';
 import '../../../contractors/presentation/providers/contractor_providers.dart';
 import '../../../projects/domain/models/project_draft.dart';
 import '../../../projects/presentation/providers/project_draft_providers.dart';
 import '../providers/tender_providers.dart';
 
-/// Tender Composer Screen (OWN-SCR-013).
-/// Enforces mandatory selection of 2 to 3 distinct CIDA contractors,
-/// explicit document sharing controls, and tender dispatch.
 class TenderComposerScreen extends ConsumerStatefulWidget {
+  const TenderComposerScreen({super.key, required this.projectId});
   final String projectId;
-
-  const TenderComposerScreen({
-    super.key,
-    required this.projectId,
-  });
 
   @override
   ConsumerState<TenderComposerScreen> createState() =>
@@ -30,448 +25,473 @@ class TenderComposerScreen extends ConsumerStatefulWidget {
 
 class _TenderComposerScreenState extends ConsumerState<TenderComposerScreen> {
   bool _initialized = false;
+  int _contractorTab = 0;
 
-  void _initDefaults(ProjectDraft draft) {
+  void _init(ProjectDraft draft) {
     if (_initialized) return;
     _initialized = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(contractorFilterProvider.notifier).resetFilters();
       ref.read(tenderComposerProvider.notifier).initFromDraft(draft);
     });
   }
 
-  Future<void> _handleSendInvitations(ProjectDraft draft) async {
-    final composerNotifier = ref.read(tenderComposerProvider.notifier);
-    final result = await composerNotifier.sendTenderInvitations(draft: draft);
-
+  Future<void> _send(ProjectDraft draft) async {
+    final result = await ref
+        .read(tenderComposerProvider.notifier)
+        .sendTenderInvitations(draft: draft);
     if (!mounted) return;
-
     if (result != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Tender invitations sent successfully!'),
+          content: Text('Tender invitations sent successfully'),
           backgroundColor: AppColors.success,
         ),
       );
-
-      // Navigate to Tender Tracking (OWN-SCR-014)
       context.go(
         RoutePaths.tenderTracking.replaceFirst(':projectId', result.projectId),
       );
-    } else {
-      final err = ref.read(tenderComposerProvider).errorMessage;
-      if (err != null && err.isNotEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(err),
-            backgroundColor: AppColors.error,
-          ),
-        );
-      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final draftState = ref.watch(currentDraftNotifierProvider(widget.projectId));
-    final contractorsAsync = ref.watch(contractorListProvider);
-    final composerState = ref.watch(tenderComposerProvider);
-
+    final draftState = ref.watch(
+      currentDraftNotifierProvider(widget.projectId),
+    );
     final draft = draftState.draft;
-    _initDefaults(draft);
-
-    final selectedCount = composerState.selectedContractorsCount;
-    final isCountValid = composerState.canSendTender;
+    _init(draft);
+    final composer = ref.watch(tenderComposerProvider);
+    final contractors = ref.watch(contractorListProvider);
+    final total = contractors.value?.length ?? 0;
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: const BzAppBar(
-        title: 'Tender Composer',
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(AppTokens.space16),
-        children: [
-          // Project Summary Banner
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppColors.navy,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      appBar: const BzAppBar(title: 'Tender Invitation Composer'),
+      body: AppBackground(
+        blueprintOpacity: .04,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
+          children: [
+            _card(
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        draft.title.isEmpty ? 'Project Tender' : draft.title,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 3,
+                  ),
+                  color: AppColors.primaryLight,
+                  child: const Text(
+                    'SCOPE BASELINE V1',
+                    style: TextStyle(
+                      fontSize: 9,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.primary,
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: Colors.white12,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: const Text(
-                        'Private Tender',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 7),
                 Text(
-                  '${draft.district} • Budget kept private',
+                  draft.title.isEmpty ? 'New Project' : draft.title,
                   style: const TextStyle(
-                    fontSize: 12,
-                    color: Colors.white70,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.navy,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${draft.district} & Suburbs · Category: ${_category(draft.buildingType)}',
+                  style: const TextStyle(
+                    fontSize: 10,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 13),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    border: Border.all(color: AppColors.cardBorder),
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Tender Response & Acceptance Deadlines',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.navy,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      const Text(
+                        'Quotation Submission Deadline:',
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final days in const [3, 5, 7, 14])
+                            _daysChip(
+                              '$days Days${days == 5 ? ' (Standard)' : ''}',
+                              days == composer.submissionDeadlineDays,
+                              () => ref
+                                  .read(tenderComposerProvider.notifier)
+                                  .setSubmissionDeadlineDays(days),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Owner Award / Acceptance Closing Window:',
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final days in const [5, 10, 14, 30])
+                            _daysChip(
+                              '$days Days${days == 10 ? ' (Standard)' : ''}',
+                              days == composer.awardWindowDays,
+                              () => ref
+                                  .read(tenderComposerProvider.notifier)
+                                  .setAwardWindowDays(days),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        'Contractors must quote within ${composer.submissionDeadlineDays} days. Acceptance window expires in ${composer.awardWindowDays} days after dispatch.',
+                        style: const TextStyle(
+                          fontSize: 10,
+                          color: AppColors.warning,
+                          height: 1.3,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: 16),
-
-          // Error / Warning Alerts
-          if (composerState.errorMessage != null) ...[
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.red.shade50,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.red.shade200),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.error_outline,
-                      color: AppColors.error, size: 20),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      composerState.errorMessage!,
-                      style: const TextStyle(
-                        color: AppColors.error,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
+            const SizedBox(height: 12),
+            _card(
+              children: [
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Select Contractors',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.navy,
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-          ],
-
-          if (composerState.validationWarning != null) ...[
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.amber.shade50,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.amber.shade300),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.info_outline,
-                      color: AppTokens.amber, size: 20),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      composerState.validationWarning!,
+                    Text(
+                      '${composer.selectedContractorsCount} of 3 Selected',
                       style: const TextStyle(
-                        color: Color(0xFF78350F),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
+                        fontSize: 10,
+                        color: AppColors.textSecondary,
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-          ],
-
-          // Step 1: Select 2 to 3 Contractors Header
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Expanded(
-                child: Text(
-                  '1. Select Contractors',
+                  ],
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Invite 2 or 3 verified contractors for comparative bidding (Min 2 required). For a single contractor, use Direct Quote Request on their profile.',
                   style: TextStyle(
-                    fontSize: AppTokens.fontSizeSectionHeading,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.navy,
+                    fontSize: 10,
+                    height: 1.35,
+                    color: AppColors.textSecondary,
                   ),
                 ),
-              ),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: isCountValid
-                      ? AppColors.success.withValues(alpha: 0.15)
-                      : AppColors.primary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: isCountValid ? AppColors.success : AppColors.primary,
+                const SizedBox(height: 10),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      _tab('Location: ${draft.district} ($total)', 0),
+                      _tab('Saved', 1),
+                      _tab('All ($total)', 2),
+                    ],
                   ),
                 ),
-                child: Text(
-                  'Selected: $selectedCount / 2–3',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: isCountValid ? AppColors.success : AppColors.primary,
+                const SizedBox(height: 10),
+                contractors.when(
+                  data: (items) {
+                    var visible = items;
+                    if (_contractorTab == 1) {
+                      visible = items.where((c) => c.isSaved).toList();
+                    } else if (_contractorTab == 0) {
+                      final matches = items
+                          .where(
+                            (c) =>
+                                c.district.toLowerCase().contains(
+                                  draft.district.toLowerCase(),
+                                ) ||
+                                c.province.toLowerCase().contains(
+                                  draft.district.toLowerCase(),
+                                ),
+                          )
+                          .toList();
+                      if (matches.length >= 2) {
+                        visible = matches;
+                      }
+                    }
+                    if (visible.isEmpty) {
+                      return const Padding(
+                        padding: EdgeInsets.all(14),
+                        child: Text(
+                          'No contractors in this filter. Choose All to browse verified firms.',
+                        ),
+                      );
+                    }
+                    return Column(
+                      children: [
+                        for (final contractor in visible)
+                          _contractorCard(
+                            contractor,
+                            composer.selectedContractorIds.contains(
+                              contractor.id,
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                  loading: () => const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(20),
+                      child: CircularProgressIndicator(),
+                    ),
+                  ),
+                  error: (error, _) => Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Text('Could not load contractors: $error'),
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            'Select exactly 2 or 3 distinct CIDA-verified contractors to ensure fair competitive bids.',
-            style: TextStyle(
-              fontSize: 12,
-              color: AppColors.textSecondary,
+              ],
             ),
-          ),
-          const SizedBox(height: 12),
-
-          // Contractors Selection Cards
-          contractorsAsync.when(
-            data: (contractors) {
-              return Column(
-                children: contractors.map((c) {
-                  final isSelected =
-                      composerState.selectedContractorIds.contains(c.id);
-
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    child: BzCard(
-                      onTap: () {
-                        ref
-                            .read(tenderComposerProvider.notifier)
-                            .toggleContractorSelection(c.id);
-                      },
+            if (draft.attachments.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              _card(
+                children: [
+                  Text(
+                    'Documents Shared · ${draft.attachments.length}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  for (final attachment in draft.attachments)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
                       child: Row(
                         children: [
-                          Checkbox(
-                            value: isSelected,
-                            activeColor: AppColors.navy,
-                            onChanged: (_) {
-                              ref
-                                  .read(tenderComposerProvider.notifier)
-                                  .toggleContractorSelection(c.id);
-                            },
+                          const Icon(
+                            Icons.description_outlined,
+                            size: 15,
+                            color: AppColors.primary,
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 6),
                           Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        c.companyName,
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 14,
-                                          color: AppColors.navy,
-                                        ),
-                                      ),
-                                    ),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 6, vertical: 2),
-                                      decoration: BoxDecoration(
-                                        color: AppTokens.surfaceSecondary,
-                                        borderRadius: BorderRadius.circular(4),
-                                      ),
-                                      child: Text(
-                                        c.cidaGrade,
-                                        style: const TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.bold,
-                                          color: AppColors.navy,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  '${c.district} • ${c.rating}★ (${c.reviewCount} reviews)',
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
-                              ],
+                            child: Text(
+                              attachment.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 10),
                             ),
                           ),
                         ],
                       ),
                     ),
-                  );
-                }).toList(),
-              );
-            },
-            loading: () => const Center(
-              child: Padding(
-                padding: EdgeInsets.all(16.0),
-                child: CircularProgressIndicator(),
-              ),
-            ),
-            error: (err, _) => Text('Error loading contractors: $err'),
-          ),
-          const SizedBox(height: 20),
-
-          // Backend shares every project attachment with each invited contractor.
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Expanded(
-                child: Text(
-                  '2. Documents Shared',
-                  style: TextStyle(
-                    fontSize: AppTokens.fontSizeSectionHeading,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.navy,
-                  ),
-                ),
-              ),
-              Text(
-                '${draft.attachments.length} files',
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary,
-                ),
+                ],
               ),
             ],
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            'All attached plans and the tender description will be shared with invited contractors.',
-            style: TextStyle(
-              fontSize: 12,
-              color: AppColors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          if (draft.attachments.isEmpty)
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.cardBorder),
-              ),
-              child: const Text(
-                'No documents attached to this project. Contractors will quote based on the written scope.',
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 12,
+            if (composer.errorMessage != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text(
+                  composer.errorMessage!,
+                  style: const TextStyle(color: AppColors.error, fontSize: 11),
                 ),
               ),
-            )
-          else
-            Column(
-              children: draft.attachments.map((att) {
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.cardBorder),
+            if (composer.validationWarning != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text(
+                  composer.validationWarning!,
+                  style: const TextStyle(
+                    color: AppColors.warning,
+                    fontSize: 11,
                   ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        att.fileType == 'PDF'
-                            ? Icons.picture_as_pdf
-                            : Icons.architecture,
-                        color: att.fileType == 'PDF'
-                            ? AppColors.error
-                            : AppColors.navy,
-                        size: 22,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          att.name,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              }).toList(),
-            ),
-          const SizedBox(height: 24),
-
-          // Primary Send Action CTA
-          ElevatedButton.icon(
-            onPressed: isCountValid && !composerState.isSubmitting
-                ? () => _handleSendInvitations(draft)
-                : null,
-            icon: composerState.isSubmitting
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                    ),
-                  )
-                : const Icon(Icons.send, color: Colors.white),
-            label: Text(
-              composerState.isSubmitting
-                  ? 'Dispatching Invitations...'
-                  : 'Send Tender Invitations',
-              style: const TextStyle(
-                fontFamily: AppTypography.fontFamily,
-                fontSize: AppTypography.fontSizeButton,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
+                ),
               ),
+            const SizedBox(height: 14),
+            BuildZyncButton(
+              text: composer.isSubmitting
+                  ? 'Sending invitations...'
+                  : 'Select at least 2 Contractors (${composer.selectedContractorsCount}/3)',
+              icon: Icons.send_outlined,
+              isLoading: composer.isSubmitting,
+              onPressed: composer.canSendTender && !composer.isSubmitting
+                  ? () => _send(draft)
+                  : null,
             ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.navy,
-              disabledBackgroundColor: Colors.grey.shade400,
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          ),
-          const SizedBox(height: 32),
-        ],
+          ],
+        ),
       ),
     );
   }
+
+  String _category(String type) {
+    if (type.contains('Renovation')) return 'Renovation';
+    if (type.contains('Commercial')) return 'Commercial';
+    return 'Residential';
+  }
+
+  Widget _tab(String label, int index) => Padding(
+    padding: const EdgeInsets.only(right: 5),
+    child: ChoiceChip(
+      label: Text(label),
+      selected: _contractorTab == index,
+      showCheckmark: false,
+      selectedColor: AppColors.primary,
+      backgroundColor: const Color(0xFFF3F5F7),
+      labelStyle: TextStyle(
+        fontSize: 10,
+        color: _contractorTab == index ? Colors.white : AppColors.textPrimary,
+        fontWeight: FontWeight.w700,
+      ),
+      onSelected: (_) => setState(() => _contractorTab = index),
+    ),
+  );
+
+  Widget _daysChip(String label, bool selected, VoidCallback onTap) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(6),
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      decoration: BoxDecoration(
+        color: selected ? AppColors.primary : Colors.white,
+        border: Border.all(
+          color: selected ? AppColors.primary : AppColors.cardBorder,
+        ),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 9,
+          fontWeight: FontWeight.w700,
+          color: selected ? Colors.white : AppColors.textSecondary,
+        ),
+      ),
+    ),
+  );
+
+  Widget _contractorCard(Contractor contractor, bool selected) => InkWell(
+    onTap: () => ref
+        .read(tenderComposerProvider.notifier)
+        .toggleContractorSelection(contractor.id),
+    child: Container(
+      margin: const EdgeInsets.only(bottom: 7),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: selected ? const Color(0xFFFFF7ED) : Colors.white,
+        border: Border.all(
+          color: selected ? AppColors.primary : AppColors.cardBorder,
+        ),
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: Row(
+        children: [
+          Checkbox(
+            value: selected,
+            activeColor: AppColors.primary,
+            visualDensity: VisualDensity.compact,
+            onChanged: (_) => ref
+                .read(tenderComposerProvider.notifier)
+                .toggleContractorSelection(contractor.id),
+          ),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: SafeAssetImage(
+              assetPath: contractor.coverAsset,
+              width: 42,
+              height: 42,
+              fit: BoxFit.cover,
+            ),
+          ),
+          const SizedBox(width: 7),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  contractor.companyName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Text(
+                  '${contractor.district} · ${contractor.cidaGrade}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 9,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const Text(
+                  'Location Match',
+                  style: TextStyle(
+                    fontSize: 9,
+                    color: AppColors.success,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Icon(Icons.star, size: 12, color: AppColors.warning),
+          Text(
+            contractor.rating.toStringAsFixed(1),
+            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _card({required List<Widget> children}) => Container(
+    padding: const EdgeInsets.all(13),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      border: Border.all(color: AppColors.cardBorder),
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: children,
+    ),
+  );
 }

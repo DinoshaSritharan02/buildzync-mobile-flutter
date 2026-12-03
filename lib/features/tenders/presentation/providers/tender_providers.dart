@@ -165,6 +165,8 @@ final tenderTrackingProvider =
 class TenderComposerState {
   final Set<String> selectedContractorIds;
   final Set<String> selectedAttachmentIds;
+  final int submissionDeadlineDays;
+  final int awardWindowDays;
   final bool isSubmitting;
   final String? errorMessage;
   final String? validationWarning;
@@ -172,6 +174,8 @@ class TenderComposerState {
   const TenderComposerState({
     this.selectedContractorIds = const {},
     this.selectedAttachmentIds = const {},
+    this.submissionDeadlineDays = 5,
+    this.awardWindowDays = 10,
     this.isSubmitting = false,
     this.errorMessage,
     this.validationWarning,
@@ -185,6 +189,8 @@ class TenderComposerState {
   TenderComposerState copyWith({
     Set<String>? selectedContractorIds,
     Set<String>? selectedAttachmentIds,
+    int? submissionDeadlineDays,
+    int? awardWindowDays,
     bool? isSubmitting,
     String? errorMessage,
     String? validationWarning,
@@ -196,6 +202,9 @@ class TenderComposerState {
           selectedContractorIds ?? this.selectedContractorIds,
       selectedAttachmentIds:
           selectedAttachmentIds ?? this.selectedAttachmentIds,
+      submissionDeadlineDays:
+          submissionDeadlineDays ?? this.submissionDeadlineDays,
+      awardWindowDays: awardWindowDays ?? this.awardWindowDays,
       isSubmitting: isSubmitting ?? this.isSubmitting,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       validationWarning: clearWarning
@@ -209,6 +218,14 @@ class TenderComposerState {
 class TenderComposerNotifier extends Notifier<TenderComposerState> {
   @override
   TenderComposerState build() => const TenderComposerState();
+
+  void setSubmissionDeadlineDays(int days) {
+    state = state.copyWith(submissionDeadlineDays: days);
+  }
+
+  void setAwardWindowDays(int days) {
+    state = state.copyWith(awardWindowDays: days);
+  }
 
   void initFromDraft(ProjectDraft draft) {
     // By default, select all available project attachments for convenience
@@ -345,6 +362,7 @@ class TenderComposerNotifier extends Notifier<TenderComposerState> {
         status: 'INVITATIONS_SENT',
         addendumVersion: 1,
         targetBudgetDisclosed: false,
+        submissionDeadlineDays: state.submissionDeadlineDays,
         sharedAttachmentIds: sharedAttachments.map((a) => a.id).toList(),
         sharedAttachmentNames: sharedAttNames,
         invitations: invitations,
