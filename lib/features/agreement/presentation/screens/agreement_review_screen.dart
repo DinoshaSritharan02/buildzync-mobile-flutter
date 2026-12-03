@@ -253,6 +253,9 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
       appBar: AppBar(
         backgroundColor: AppColors.navy,
         elevation: 0,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(22)),
+        ),
         title: Text(
           widget.isDirectPath
               ? 'Direct Contractor Agreement'
