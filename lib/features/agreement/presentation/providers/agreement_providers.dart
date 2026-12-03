@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../projects/presentation/providers/project_draft_providers.dart';
+import '../../../tenders/presentation/providers/tender_providers.dart';
 import '../../../workspace/presentation/providers/workspace_providers.dart';
 import '../../data/repositories/agreement_repository_impl.dart';
 import '../../data/repositories/i_agreement_repository.dart';
@@ -103,39 +104,40 @@ class AgreementDraftNotifier
     return const AsyncValue.loading();
   }
 
-  Future<void> _loadAgreement() async {
+  Future<void> _loadAgreement({bool silent = false}) async {
     final repository = ref.read(agreementRepositoryProvider);
     try {
       // Check for an existing agreement on this project first (avoids 412 stale-version
       // errors when navigating here after selecting a revised v2+ quotation).
       final existing = await repository.getAgreementByProject(params.projectId);
-      if (existing != null) {
-        if (!ref.mounted) return;
-        state = AsyncValue.data(existing);
-        return;
-      }
-
-      if (params.quoteId != null) {
-        final agreement = await repository.createOrGetAgreementForQuotation(
+      AgreementDraft? agreement = existing;
+      if (agreement == null && params.quoteId != null) {
+        agreement = await repository.createOrGetAgreementForQuotation(
           projectId: params.projectId,
           quotationId: params.quoteId!,
           quotationVersion: params.quoteVersion ?? 1,
         );
-        if (!ref.mounted) return;
-        state = AsyncValue.data(agreement);
-      } else {
-        if (!ref.mounted) return;
-        state = const AsyncValue.data(null);
+      }
+      if (!ref.mounted) return;
+      state = AsyncValue.data(agreement);
+      if (agreement != null && agreement.isAuthoritativelyActive) {
+        ref.invalidate(ownerProjectsProvider);
+        ref.invalidate(ownerDraftsListProvider);
+        ref.invalidate(ownerTendersListProvider);
       }
     } catch (e, st) {
       if (!ref.mounted) return;
-      state = AsyncValue.error(e, st);
+      if (!silent) {
+        state = AsyncValue.error(e, st);
+      }
     }
   }
 
-  Future<void> refresh() async {
-    state = const AsyncValue.loading();
-    await _loadAgreement();
+  Future<void> refresh({bool silent = false}) async {
+    if (!silent) {
+      state = const AsyncValue.loading();
+    }
+    await _loadAgreement(silent: silent);
   }
 
   /// Explicit Owner confirmation for current agreement revision.
@@ -155,6 +157,7 @@ class AgreementDraftNotifier
       if (updated.isAuthoritativelyActive) {
         ref.invalidate(ownerProjectsProvider);
         ref.invalidate(ownerDraftsListProvider);
+        ref.invalidate(ownerTendersListProvider);
       }
     } catch (e, st) {
       if (!ref.mounted) return;

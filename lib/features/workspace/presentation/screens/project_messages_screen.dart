@@ -30,13 +30,40 @@ class ProjectMessagesScreen extends ConsumerStatefulWidget {
   ConsumerState<ProjectMessagesScreen> createState() => _ProjectMessagesScreenState();
 }
 
-class _ProjectMessagesScreenState extends ConsumerState<ProjectMessagesScreen> {
+class _ProjectMessagesScreenState extends ConsumerState<ProjectMessagesScreen>
+    with WidgetsBindingObserver {
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   List<MessageAttachment> _pendingAttachments = [];
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _refreshMessages();
+    }
+  }
+
+  void _refreshMessages() {
+    final thread = ref.read(workspaceChatThreadProvider(widget.projectId)).asData?.value;
+    ref.invalidate(workspaceChatThreadProvider(widget.projectId));
+    if (thread != null) {
+      ref.invalidate(
+        workspaceChatMessagesProvider(
+          ChatQueryKey(projectId: widget.projectId, threadId: thread.id),
+        ),
+      );
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _messageController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -67,9 +94,7 @@ class _ProjectMessagesScreenState extends ConsumerState<ProjectMessagesScreen> {
           IconButton(
             tooltip: 'Refresh messages',
             icon: const Icon(Icons.refresh),
-            onPressed: () {
-              ref.invalidate(workspaceChatThreadProvider(widget.projectId));
-            },
+            onPressed: _refreshMessages,
           ),
         ],
       ),
@@ -597,5 +622,4 @@ class _ProjectMessagesScreenState extends ConsumerState<ProjectMessagesScreen> {
       },
     );
   }
-
 }

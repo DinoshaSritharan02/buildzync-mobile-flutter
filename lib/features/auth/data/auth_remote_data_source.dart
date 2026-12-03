@@ -47,6 +47,7 @@ class AuthRemoteDataSource {
     required String state,
     required String clientPlatform,
     required Map<String, dynamic> proof,
+    bool replaceOldestSession = false,
   }) async {
     try {
       final response = await _dio.post(
@@ -56,6 +57,7 @@ class AuthRemoteDataSource {
           'state': state,
           'clientPlatform': clientPlatform,
           'proof': proof,
+          if (replaceOldestSession) 'replaceOldestSession': true,
         },
       );
       return response.data as Map<String, dynamic>;
@@ -91,6 +93,7 @@ class AuthRemoteDataSource {
   Future<Map<String, dynamic>> signInWithCredentials({
     required String email,
     required String password,
+    bool replaceOldestSession = false,
   }) async {
     try {
       final response = await _dio.post(
@@ -99,6 +102,7 @@ class AuthRemoteDataSource {
           'email': email,
           'password': password,
           'clientPlatform': 'FlutterOwner',
+          if (replaceOldestSession) 'replaceOldestSession': true,
         },
       );
       return response.data as Map<String, dynamic>;

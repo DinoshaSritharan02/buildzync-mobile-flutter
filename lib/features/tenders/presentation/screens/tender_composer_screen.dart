@@ -55,7 +55,7 @@ class _TenderComposerScreenState extends ConsumerState<TenderComposerScreen> {
 
       // Navigate to Tender Tracking (OWN-SCR-014)
       context.go(
-        RoutePaths.tenderTracking.replaceFirst(':projectId', draft.id),
+        RoutePaths.tenderTracking.replaceFirst(':projectId', result.projectId),
       );
     } else {
       final err = ref.read(tenderComposerProvider).errorMessage;

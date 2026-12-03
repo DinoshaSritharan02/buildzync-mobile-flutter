@@ -165,6 +165,11 @@ class OwnerQuotation {
       return int.tryParse(value?.toString() ?? '') ?? 0;
     }
 
+    final submittedAt = json['submittedAt'] != null
+        ? DateTime.tryParse(json['submittedAt'] as String) ?? DateTime.now()
+        : DateTime.now();
+    final validityDays = (json['validityDays'] as num?)?.toInt() ?? 30;
+
     return OwnerQuotation(
       id: json['id'] as String? ?? json['quotationId'] as String? ?? '',
       projectId: json['projectId'] as String? ?? '',
@@ -193,14 +198,15 @@ class OwnerQuotation {
           ? DateTime.tryParse(json['proposedStartDate'] as String) ??
               DateTime.now()
           : DateTime.now(),
-      proposedEndDate: json['proposedEndDate'] != null
-          ? DateTime.tryParse(json['proposedEndDate'] as String) ??
+      proposedEndDate: (json['proposedEndDate'] ?? json['estimatedCompletionDate']) != null
+          ? DateTime.tryParse(
+                  (json['proposedEndDate'] ?? json['estimatedCompletionDate']) as String) ??
               DateTime.now().add(const Duration(days: 365))
           : DateTime.now().add(const Duration(days: 365)),
       validityDate: json['validityDate'] != null
           ? DateTime.tryParse(json['validityDate'] as String) ??
-              DateTime.now().add(const Duration(days: 30))
-          : DateTime.now().add(const Duration(days: 30)),
+              submittedAt.add(Duration(days: validityDays))
+          : submittedAt.add(Duration(days: validityDays)),
       status: parsedStatus,
       lineItems: rawLines
           .map((e) => BoqLineItem.fromJson(e as Map<String, dynamic>))
@@ -221,9 +227,7 @@ class OwnerQuotation {
           .map((e) => QuotationClarificationMessage.fromJson(
               e as Map<String, dynamic>))
           .toList(),
-      submittedAt: json['submittedAt'] != null
-          ? DateTime.tryParse(json['submittedAt'] as String) ?? DateTime.now()
-          : DateTime.now(),
+      submittedAt: submittedAt,
     );
   }
 

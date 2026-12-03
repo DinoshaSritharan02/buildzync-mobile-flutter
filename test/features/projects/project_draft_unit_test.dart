@@ -45,7 +45,7 @@ void main() {
       expect(draft.isValidStep2, isFalse); // Owner must enter a budget before proceeding.
 
       draft = draft.copyWith(budgetMinorUnits: 1850000000);
-      expect(draft.isValidStep2, isTrue);
+      expect(draft.isValidStep2, isTrue); // 18.5M LKR, 12 mo
 
       draft = draft.copyWith(budgetMinorUnits: 0);
       expect(draft.isValidStep2, isFalse);

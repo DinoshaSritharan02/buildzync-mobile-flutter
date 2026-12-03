@@ -54,7 +54,10 @@ class HomeScreen extends ConsumerWidget {
     final userName = session?.fullName ?? 'Project Owner';
     final projectsAsync = ref.watch(ownerProjectsProvider);
     final activeList = (projectsAsync.value ?? [])
-        .where((p) => p.status == 'ACTIVE' || p.status == 'HANDOVER')
+        .where((p) {
+          final st = p.status.toUpperCase();
+          return st == 'ACTIVE' || st == 'HANDOVER';
+        })
         .toList();
     final activeProject = activeList.isNotEmpty ? activeList.first : null;
 

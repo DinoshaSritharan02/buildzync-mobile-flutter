@@ -43,16 +43,34 @@ class AuthNotifier extends Notifier<AuthState> {
   }
 
   /// Initiates Google OIDC Authentication flow.
-  Future<void> signInWithGoogle({String? returnRoute}) async {
+  Future<void> signInWithGoogle({
+    String? returnRoute,
+    bool replaceOldestSession = false,
+  }) async {
     state = const AuthAuthenticating(message: 'Connecting to Google...');
-    final result = await _repository.initiateGoogleAuth(returnRoute: returnRoute);
+    final result = await _repository.initiateGoogleAuth(
+      returnRoute: returnRoute,
+      replaceOldestSession: replaceOldestSession,
+    );
     state = result;
   }
 
   /// Signs in using registered email & password credentials.
-  Future<void> signInWithEmail(String email, String password) async {
-    state = const AuthAuthenticating(message: 'Verifying credentials...');
-    final result = await _repository.signInWithEmail(email, password);
+  Future<void> signInWithEmail(
+    String email,
+    String password, {
+    bool replaceOldestSession = false,
+  }) async {
+    state = AuthAuthenticating(
+      message: replaceOldestSession
+          ? 'Signing out oldest device...'
+          : 'Verifying credentials...',
+    );
+    final result = await _repository.signInWithEmail(
+      email,
+      password,
+      replaceOldestSession: replaceOldestSession,
+    );
     state = result;
   }
 

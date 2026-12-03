@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +14,9 @@ import '../../../shared/widgets/buildzync_button.dart';
 import '../../../shared/widgets/safe_asset_image.dart';
 import '../../../shared/widgets/status_badge.dart';
 import '../../auth/presentation/providers/auth_providers.dart';
+import '../../tenders/domain/models/project_tender.dart';
+import '../../tenders/domain/models/tender_invitation.dart';
+import '../../tenders/presentation/providers/tender_providers.dart';
 import '../../workspace/domain/models/active_project_models.dart';
 import '../../workspace/presentation/providers/workspace_providers.dart';
 import '../domain/models/project_draft.dart';
@@ -29,21 +34,52 @@ class MyProjectsScreen extends ConsumerStatefulWidget {
 }
 
 class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late TabController _tabController;
+  Timer? _liveSyncTimer;
   final Set<String> _deletingDraftIds = <String>{};
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _tabController = TabController(length: 5, vsync: this);
     // Project statuses can change while another page is open (for example,
     // when a tender is awarded). Always fetch the latest list on entry.
     ref.invalidate(ownerProjectsProvider);
+    // Live polling every 10 seconds so Direct Requests, Tendering, and submitted Quotations update automatically
+    _liveSyncTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+      _silentSyncAll();
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _silentSyncAll();
+    }
+  }
+
+  void _silentSyncAll() {
+    if (!mounted) return;
+    final authState = ref.read(authNotifierProvider);
+    if (authState.isGuest) return;
+    ref.read(ownerTendersListProvider.notifier).refresh(silent: true);
+    ref.invalidate(ownerProjectsProvider);
+  }
+
+  Future<void> _manualRefreshAll() async {
+    await Future.wait([
+      ref.read(ownerTendersListProvider.notifier).refresh(),
+      ref.read(ownerDraftsListProvider.notifier).refresh(),
+      ref.refresh(ownerProjectsProvider.future),
+    ]);
   }
 
   @override
   void dispose() {
+    _liveSyncTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     _tabController.dispose();
     super.dispose();
   }
@@ -196,30 +232,41 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
     }
 
     final ownerProjectsAsync = ref.watch(ownerProjectsProvider);
-    final allProjects =
-        ownerProjectsAsync.value ?? const <ActiveProjectModel>[];
-    final activeList = allProjects
-        .where((p) => p.status == 'ACTIVE' || p.status == 'HANDOVER')
-        .toList();
-    final directList = allProjects
-        .where(
-          (p) =>
-              p.status == 'DIRECT_REQUEST' ||
-              (p.status == 'TENDER' && p.isDirect),
-        )
-        .toList();
-    final tenderList = allProjects
-        .where(
-          (p) =>
-              (p.status == 'TENDER' || p.status == 'AGREEMENT_PENDING') &&
-              !p.isDirect,
-        )
-        .toList();
+    final allProjects = ownerProjectsAsync.value ?? const <ActiveProjectModel>[];
+    final activeList = allProjects.where((p) {
+      final st = p.status.toUpperCase();
+      return st == 'ACTIVE' || st == 'HANDOVER';
+    }).toList();
     final completedList = allProjects
-        .where((p) => p.status == 'COMPLETED')
+        .where((p) => p.status.toUpperCase() == 'COMPLETED')
         .toList();
+    final activeOrDoneIds = <String>{
+      ...activeList.map((p) => p.id),
+      ...completedList.map((p) => p.id),
+    };
+
+    final tendersAsync = ref.watch(ownerTendersListProvider);
+    final allTenders = tendersAsync.value ?? const <ProjectTender>[];
+    // Keep latest open tender per project (excluding projects already Active or Completed)
+    final latestOpenByProject = <String, ProjectTender>{};
+    for (final t in allTenders) {
+      final st = t.status.toUpperCase();
+      if (st == 'CANCELLED' || st == 'CLOSED') continue;
+      if (activeOrDoneIds.contains(t.projectId)) continue;
+      latestOpenByProject.putIfAbsent(t.projectId, () => t);
+    }
+    final directRequestList =
+        latestOpenByProject.values.where((t) => t.isDirect).toList();
+    final competitiveTenderList =
+        latestOpenByProject.values.where((t) => !t.isDirect).toList();
+    final tenderingProjectIds = latestOpenByProject.keys.toSet();
     final draftsAsync = ref.watch(ownerDraftsListProvider);
-    final drafts = draftsAsync.value ?? [];
+    final rawDrafts = draftsAsync.value ?? const <ProjectDraft>[];
+    // Once a draft has an open Direct Request or Competitive Tender, show it under that tab instead of Drafts
+    final drafts = rawDrafts
+        .where((d) =>
+            !tenderingProjectIds.contains(d.id) && !activeOrDoneIds.contains(d.id))
+        .toList();
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -329,33 +376,11 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                       isScrollable: true,
                       tabAlignment: TabAlignment.start,
                       tabs: [
-                        Tab(
-                          text:
-                              l10n?.myProjectsTabActive(activeList.length) ??
-                              'Active (${activeList.length})',
-                        ),
-                        Tab(
-                          text:
-                              l10n?.myProjectsTabDirectRequests(
-                                directList.length,
-                              ) ??
-                              'Direct Requests (${directList.length})',
-                        ),
-                        Tab(
-                          text:
-                              l10n?.myProjectsTabTendering(tenderList.length) ??
-                              'Tendering (${tenderList.length})',
-                        ),
-                        Tab(
-                          text:
-                              l10n?.myProjectsTabDrafts(drafts.length) ??
-                              'Drafts (${drafts.length})',
-                        ),
-                        Tab(
-                          text:
-                              l10n?.myProjectsTabDone(completedList.length) ??
-                              'Done (${completedList.length})',
-                        ),
+                        Tab(text: l10n?.myProjectsTabActive(activeList.length) ?? 'Active (${activeList.length})'),
+                        Tab(text: l10n?.myProjectsTabDirectRequests(directRequestList.length) ?? 'Direct Requests (${directRequestList.length})'),
+                        Tab(text: l10n?.myProjectsTabTendering(competitiveTenderList.length) ?? 'Tendering (${competitiveTenderList.length})'),
+                        Tab(text: l10n?.myProjectsTabDrafts(drafts.length) ?? 'Drafts (${drafts.length})'),
+                        Tab(text: l10n?.myProjectsTabDone(completedList.length) ?? 'Done (${completedList.length})'),
                       ],
                     ),
                   ),
@@ -370,14 +395,10 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                 children: [
                   // Tab 1: Active Projects
                   RefreshIndicator(
-                    onRefresh: () => ref.refresh(ownerProjectsProvider.future),
-                    child: ownerProjectsAsync.isLoading
-                        ? const Center(
-                            child: CircularProgressIndicator(
-                              color: AppColors.primary,
-                            ),
-                          )
-                        : ownerProjectsAsync.hasError
+                    onRefresh: _manualRefreshAll,
+                    child: ownerProjectsAsync.isLoading && activeList.isEmpty
+                        ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
+                        : ownerProjectsAsync.hasError && activeList.isEmpty
                         ? _buildEmptyStateView(
                             icon: Icons.cloud_off_outlined,
                             title: 'Could not load projects',
@@ -414,66 +435,53 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                           ),
                   ),
                   // Tab 2: Direct Requests
-                  directList.isEmpty
-                      ? _buildEmptyStateView(
-                          icon: Icons.folder_open_rounded,
-                          title:
-                              l10n?.myProjectsDirectRequestsEmptyTitle ??
-                              'No Direct Requests',
-                          description:
-                              l10n?.myProjectsDirectRequestsEmptyDescription ??
-                              'No direct contractor quote requests pending.',
-                          actionLabel:
-                              l10n?.welcomeExploreContractorsButton ??
-                              'Explore Contractors',
-                          onAction: () =>
-                              context.go(RoutePaths.contractorDirectory),
-                        )
-                      : ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 104),
-                          itemCount: directList.length,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(height: 12),
-                          itemBuilder: (context, index) =>
-                              _buildActiveProjectCard(
-                                context,
-                                directList[index],
+                  RefreshIndicator(
+                    onRefresh: _manualRefreshAll,
+                    child: ownerProjectsAsync.isLoading && directRequestList.isEmpty
+                        ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
+                        : directRequestList.isEmpty
+                            ? _buildEmptyStateView(
+                                icon: Icons.folder_open_rounded,
+                                title: l10n?.myProjectsDirectRequestsEmptyTitle ?? 'No Direct Requests',
+                                description: l10n?.myProjectsDirectRequestsEmptyDescription ??
+                                    'No direct contractor quote requests pending.',
+                                actionLabel: l10n?.welcomeExploreContractorsButton ?? 'Explore Contractors',
+                                onAction: () => context.go(RoutePaths.contractorDirectory),
+                              )
+                            : ListView.separated(
+                                padding: const EdgeInsets.fromLTRB(16, 16, 16, 104),
+                                itemCount: directRequestList.length,
+                                separatorBuilder: (_, _) => const SizedBox(height: 12),
+                                itemBuilder: (context, index) => _buildTenderProjectCard(context, directRequestList[index]),
                               ),
-                        ),
+                  ),
                   // Tab 3: Tendering
-                  tenderList.isEmpty
-                      ? _buildEmptyStateView(
-                          icon: Icons.gavel_rounded,
-                          title:
-                              l10n?.myProjectsTenderingEmptyTitle ??
-                              'No Projects Found',
-                          description:
-                              l10n?.myProjectsTenderingEmptyDescription ??
-                              'No projects currently in open tendering.',
-                          actionLabel:
-                              l10n?.myProjectsBrowseDirectoryButton ??
-                              'Browse Directory',
-                          onAction: () =>
-                              context.go(RoutePaths.contractorDirectory),
-                        )
-                      : ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 104),
-                          itemCount: tenderList.length,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(height: 12),
-                          itemBuilder: (context, index) =>
-                              _buildActiveProjectCard(
-                                context,
-                                tenderList[index],
+                  RefreshIndicator(
+                    onRefresh: _manualRefreshAll,
+                    child: ownerProjectsAsync.isLoading && competitiveTenderList.isEmpty
+                        ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
+                        : competitiveTenderList.isEmpty
+                            ? _buildEmptyStateView(
+                                icon: Icons.gavel_rounded,
+                                title: l10n?.myProjectsTenderingEmptyTitle ?? 'No Projects Found',
+                                description: l10n?.myProjectsTenderingEmptyDescription ??
+                                    'No projects currently in open tendering.',
+                                actionLabel: l10n?.myProjectsBrowseDirectoryButton ?? 'Browse Directory',
+                                onAction: () => context.go(RoutePaths.contractorDirectory),
+                              )
+                            : ListView.separated(
+                                padding: const EdgeInsets.fromLTRB(16, 16, 16, 104),
+                                itemCount: competitiveTenderList.length,
+                                separatorBuilder: (_, _) => const SizedBox(height: 12),
+                                itemBuilder: (context, index) => _buildTenderProjectCard(context, competitiveTenderList[index]),
                               ),
-                        ),
+                  ),
                   // Tab 4: Drafts
                   RefreshIndicator(
-                    onRefresh: () =>
-                        ref.read(ownerDraftsListProvider.notifier).refresh(),
+                    onRefresh: _manualRefreshAll,
                     child: draftsAsync.when(
-                      data: (draftList) {
-                        if (draftList.isEmpty) {
+                      data: (_) {
+                        if (drafts.isEmpty) {
                           return _buildEmptyStateView(
                             icon: Icons.folder_open_rounded,
                             title:
@@ -489,11 +497,10 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                         }
                         return ListView.separated(
                           padding: const EdgeInsets.fromLTRB(16, 16, 16, 104),
-                          itemCount: draftList.length,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(height: 14),
+                          itemCount: drafts.length,
+                          separatorBuilder: (_, _) => const SizedBox(height: 14),
                           itemBuilder: (context, index) {
-                            return _buildDraftCard(context, draftList[index]);
+                            return _buildDraftCard(context, drafts[index]);
                           },
                         );
                       },
@@ -554,31 +561,22 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                     ),
                   ),
                   // Tab 5: Done
-                  completedList.isEmpty
-                      ? _buildEmptyStateView(
-                          icon: Icons.check_circle_outline_rounded,
-                          title:
-                              l10n?.myProjectsDoneEmptyTitle ??
-                              'No Completed Projects',
-                          description:
-                              l10n?.myProjectsDoneEmptyDescription ??
-                              'No completed or handed over projects.',
-                        )
-                      : RefreshIndicator(
-                          onRefresh: () async =>
-                              ref.invalidate(ownerProjectsProvider),
-                          child: ListView.separated(
-                            padding: const EdgeInsets.all(16),
+                  RefreshIndicator(
+                    onRefresh: _manualRefreshAll,
+                    child: completedList.isEmpty
+                        ? _buildEmptyStateView(
+                            icon: Icons.check_circle_outline_rounded,
+                            title: l10n?.myProjectsDoneEmptyTitle ?? 'No Completed Projects',
+                            description: l10n?.myProjectsDoneEmptyDescription ??
+                                'No completed or handed over projects.',
+                          )
+                        : ListView.separated(
+                            padding: const EdgeInsets.fromLTRB(16, 16, 16, 104),
                             itemCount: completedList.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(height: 12),
-                            itemBuilder: (context, index) =>
-                                _buildActiveProjectCard(
-                                  context,
-                                  completedList[index],
-                                ),
+                            separatorBuilder: (_, _) => const SizedBox(height: 12),
+                            itemBuilder: (context, index) => _buildActiveProjectCard(context, completedList[index]),
                           ),
-                        ),
+                  ),
                 ],
               ),
             ),
@@ -1069,6 +1067,235 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
     );
   }
 
+  Widget _buildTenderProjectCard(BuildContext context, ProjectTender tender) {
+    final firstInv = tender.invitations.isNotEmpty ? tender.invitations.first : null;
+    final hasQuotes = tender.hasSubmittedQuotes;
+    final submittedInvs = tender.invitations
+        .where((i) => i.status == TenderInvitationStatus.quoteSubmitted)
+        .toList();
+    final quotedAmount = submittedInvs.isNotEmpty
+        ? submittedInvs.first.quotedAmountMinorUnits
+        : null;
+
+    String statusLabel;
+    Color statusColor;
+    Color statusBg;
+    if (hasQuotes) {
+      statusLabel = tender.isDirect
+          ? 'Quote Received'
+          : '${tender.quoteSubmittedCount} Quote(s) Received';
+      statusColor = const Color(0xFF047857);
+      statusBg = const Color(0xFFDCFCE7);
+    } else if (tender.acceptedCount > 0) {
+      statusLabel = 'Accepted · Preparing Quote';
+      statusColor = const Color(0xFFB45309);
+      statusBg = const Color(0xFFFEF3C7);
+    } else {
+      statusLabel = 'Invited · Pending Response';
+      statusColor = const Color(0xFF1D4ED8);
+      statusBg = const Color(0xFFDBEAFE);
+    }
+
+    final contractorSummary = tender.isDirect && firstInv != null
+        ? '${firstInv.contractorName} (${firstInv.contractorGrade})'
+        : '${tender.invitations.length} Contractor(s) Invited';
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: hasQuotes ? const Color(0xFFA7F3D0) : AppColors.cardBorder,
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x08000000),
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () async {
+            await context.push(
+              RoutePaths.tenderTracking.replaceFirst(':projectId', tender.projectId),
+            );
+            _silentSyncAll();
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SafeAssetImage(
+                      assetPath: 'assets/images/phase1/hero_villa.png',
+                      width: 74,
+                      height: 74,
+                      fit: BoxFit.cover,
+                      borderRadius: 14,
+                      fallbackIcon: Icons.gavel_rounded,
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  tender.projectTitle.isEmpty
+                                      ? 'Project Tender'
+                                      : tender.projectTitle,
+                                  style: const TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.navy,
+                                    letterSpacing: -0.2,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: tender.isDirect
+                                      ? AppColors.primaryLight
+                                      : const Color(0xFFE0E7FF),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  tender.isDirect ? 'DIRECT RFQ' : 'TENDERING',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                    color: tender.isDirect
+                                        ? AppColors.primary
+                                        : AppColors.navy,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.location_on_outlined,
+                                size: 13,
+                                color: AppColors.textMuted,
+                              ),
+                              const SizedBox(width: 3),
+                              Expanded(
+                                child: Text(
+                                  '${tender.projectDistrict} · $contractorSummary',
+                                  style: const TextStyle(
+                                    color: AppColors.textSecondary,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: statusBg,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              statusLabel,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: statusColor,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          quotedAmount != null
+                              ? 'Quoted Total: ${Formatters.formatLkr(quotedAmount)}'
+                              : 'Tap to track live contractor response',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: quotedAmount != null
+                                ? FontWeight.w800
+                                : FontWeight.w500,
+                            color: quotedAmount != null
+                                ? const Color(0xFF065F46)
+                                : AppColors.textSecondary,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            hasQuotes ? 'View Quotation' : 'Track Status',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                          const SizedBox(width: 3),
+                          const Icon(
+                            Icons.arrow_forward_ios_rounded,
+                            size: 11,
+                            color: AppColors.primary,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _confirmDeleteDraft(ProjectDraft draft) async {
     final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
@@ -1133,50 +1360,58 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
     String? actionLabel,
     VoidCallback? onAction,
   }) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: AppColors.primaryLight.withValues(alpha: 0.3),
-                shape: BoxShape.circle,
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(32),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryLight.withValues(alpha: 0.3),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(icon, color: AppColors.primary, size: 40),
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.navy,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    description,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: AppColors.textSecondary,
+                      height: 1.4,
+                    ),
+                  ),
+                  if (actionLabel != null && onAction != null) ...[
+                    const SizedBox(height: 20),
+                    BuildZyncButton(
+                      text: actionLabel,
+                      height: 40,
+                      shrinkWrap: true,
+                      onPressed: onAction,
+                    ),
+                  ],
+                ],
               ),
-              child: Icon(icon, color: AppColors.primary, size: 40),
             ),
-            const SizedBox(height: 18),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-                color: AppColors.navy,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              description,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 13,
-                color: AppColors.textSecondary,
-                height: 1.4,
-              ),
-            ),
-            if (actionLabel != null && onAction != null) ...[
-              const SizedBox(height: 20),
-              BuildZyncButton(
-                text: actionLabel,
-                height: 40,
-                shrinkWrap: true,
-                onPressed: onAction,
-              ),
-            ],
-          ],
+          ),
         ),
       ),
     );

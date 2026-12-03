@@ -87,7 +87,7 @@ class ProjectClaim {
     this.unforeseenExtraCostCents,
     this.extraCostReason,
     this.isOwnerEligibleToDecide = true,
-    this.contractorName = 'Apex Builders Ltd',
+    this.contractorName = 'Contractor',
   });
 
   int get plannedAmountCents => plannedBaseCostCents ?? claimAmountCents;
@@ -204,7 +204,7 @@ class ProjectClaim {
       isOwnerEligibleToDecide:
           json['isOwnerEligibleToDecide'] as bool? ?? true,
       contractorName:
-          json['contractorName'] as String? ?? 'Apex Builders Ltd',
+          json['contractorName'] as String? ?? 'Contractor',
     );
   }
 }
