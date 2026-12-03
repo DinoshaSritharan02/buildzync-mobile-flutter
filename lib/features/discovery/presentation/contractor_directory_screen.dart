@@ -10,14 +10,12 @@ import '../../auth/presentation/providers/auth_providers.dart';
 import '../../contractors/domain/models/contractor.dart' as api_contractor;
 import '../../contractors/presentation/providers/contractor_providers.dart';
 import '../domain/models/contractor.dart';
-import 'widgets/ai_matchmaker_banner.dart';
 
 /// OWN-SCR-005: Public & Authenticated Contractor Discovery Directory
 /// Pixel-perfect alignment with BuildZync Project Owner Prototype:
 /// - Directory header with verified contractor count pill
 /// - Instant search by name, district, or building specialty
 /// - Category filter chips with animated active indicator
-/// - AI Matchmaker Co-Pilot banner with district & budget tuning
 /// - Rich contractor cards with CIDA grade, on-time rate, and portfolio preview
 class ContractorDirectoryScreen extends ConsumerStatefulWidget {
   const ContractorDirectoryScreen({super.key});
@@ -32,9 +30,6 @@ class _ContractorDirectoryScreenState
   final TextEditingController _searchController = TextEditingController();
   String _selectedFilter = 'All';
   String _searchQuery = '';
-  final bool _aiMatchEnabled = false;
-  final String _aiTargetDistrict = 'Colombo';
-  final int _aiTargetBudgetM = 25;
 
   final List<String> _categories = const [
     'All',
@@ -49,173 +44,6 @@ class _ContractorDirectoryScreenState
   void dispose() {
     _searchController.dispose();
     super.dispose();
-  }
-
-  void _openAiTuneSheet() {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (context, setSheetState) {
-            return Padding(
-              padding: EdgeInsets.fromLTRB(
-                20,
-                20,
-                20,
-                MediaQuery.of(context).viewInsets.bottom + 24,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: kAiSurface,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Icon(
-                          Icons.auto_awesome_rounded,
-                          color: kAiAccent,
-                          size: 20,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Tune AI Matchmaker',
-                              style: TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.navy,
-                                fontFamily: 'Inter',
-                              ),
-                            ),
-                            Text(
-                              'Set your site location and budget for smart ranking',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textSecondary,
-                                fontFamily: 'Inter',
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.close, color: AppColors.textMuted),
-                        onPressed: () => Navigator.pop(ctx),
-                      ),
-                    ],
-                  ),
-                  const Divider(height: 24, color: AppColors.cardBorder),
-                  const Text(
-                    'Construction District',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.navy,
-                      fontFamily: 'Inter',
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  DropdownButtonFormField<String>(
-                    initialValue: _aiTargetDistrict,
-                    decoration: InputDecoration(
-                      filled: true,
-                      fillColor: const Color(0xFFF8FAFC),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 12,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: AppColors.cardBorder),
-                      ),
-                    ),
-                    items: const [
-                      DropdownMenuItem(value: 'Colombo', child: Text('Colombo & Suburbs')),
-                      DropdownMenuItem(value: 'Kandy', child: Text('Kandy & Central')),
-                      DropdownMenuItem(value: 'Galle', child: Text('Galle & Southern Coast')),
-                      DropdownMenuItem(value: 'Gampaha', child: Text('Gampaha & Negombo')),
-                      DropdownMenuItem(value: 'Kalutara', child: Text('Kalutara & South Western')),
-                    ],
-                    onChanged: (val) {
-                      if (val != null) {
-                        setSheetState(() => _aiTargetDistrict = val);
-                        setState(() => _aiTargetDistrict = val);
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 18),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Target Budget (LKR)',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.navy,
-                          fontFamily: 'Inter',
-                        ),
-                      ),
-                      Text(
-                        'LKR ${_aiTargetBudgetM}M (~${_aiTargetBudgetM * 10} Lakhs)',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: kAiAccent,
-                          fontFamily: 'Inter',
-                        ),
-                      ),
-                    ],
-                  ),
-                  Slider(
-                    value: _aiTargetBudgetM.toDouble(),
-                    min: 5,
-                    max: 80,
-                    divisions: 15,
-                    activeColor: kAiAccent,
-                    label: 'LKR ${_aiTargetBudgetM}M',
-                    onChanged: (val) {
-                      setSheetState(() => _aiTargetBudgetM = val.toInt());
-                      setState(() => _aiTargetBudgetM = val.toInt());
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: kAiAccent,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                    ),
-                    child: const Text(
-                      'Apply AI Match Parameters',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
   }
 
   Contractor _mapApiContractor(api_contractor.Contractor c) {
@@ -276,29 +104,7 @@ class _ContractorDirectoryScreenState
       return true;
     }).toList();
 
-    final Map<String, ContractorAiMatch> aiMatchMap = {};
-    final List<Contractor> displayedContractors;
-
-    if (_aiMatchEnabled) {
-      final scored = filtered.map((c) {
-        final score = c.location.toLowerCase().contains(_aiTargetDistrict.toLowerCase()) ? 94 : 82;
-        return ContractorAiMatch(
-          contractor: c,
-          matchPercent: score,
-          reasons: [
-            'Covers ${c.location} district',
-            'Rated ${c.rating.toStringAsFixed(1)}★ (${c.cidaGrade})',
-          ],
-        );
-      }).toList()
-        ..sort((a, b) => b.matchPercent.compareTo(a.matchPercent));
-      for (final m in scored) {
-        aiMatchMap[m.contractor.id] = m;
-      }
-      displayedContractors = scored.map((m) => m.contractor).toList();
-    } else {
-      displayedContractors = filtered;
-    }
+    final displayedContractors = filtered;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -531,8 +337,7 @@ class _ContractorDirectoryScreenState
                       itemCount: displayedContractors.length,
                       itemBuilder: (context, index) {
                         final contractor = displayedContractors[index];
-                        final aiMatch = aiMatchMap[contractor.id];
-                        return _buildContractorCard(contractor, aiMatch, isGuest);
+                        return _buildContractorCard(contractor, isGuest);
                       },
                     ),
             ),
@@ -544,7 +349,6 @@ class _ContractorDirectoryScreenState
 
   Widget _buildContractorCard(
     Contractor contractor,
-    ContractorAiMatch? aiMatch,
     bool isGuest,
   ) {
     return Container(
@@ -731,13 +535,6 @@ class _ContractorDirectoryScreenState
               ),
             ),
           ],
-
-          // AI Match Reason Strip
-          if (aiMatch != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: AiMatchReasonStrip(match: aiMatch),
-            ),
 
           // Action Buttons: View Profile & Direct Inquiry
           Padding(
