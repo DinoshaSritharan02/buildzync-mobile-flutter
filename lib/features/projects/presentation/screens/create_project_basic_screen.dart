@@ -82,9 +82,17 @@ class _CreateProjectBasicScreenState
   String _cover = '';
   Uint8List? _coverBytes;
   String? _coverAttachmentId;
+  UploadedFileAsset? _pendingCoverAsset;
+  final List<_PendingDocumentAsset> _pendingDocAssets = [];
   bool _initialized = false;
   bool _uploading = false;
   bool _uploadingCover = false;
+
+  bool _isServerProjectId(String id) =>
+      id.isNotEmpty &&
+      id != 'new' &&
+      !id.startsWith('draft_') &&
+      !id.startsWith('direct_');
 
   @override
   void dispose() {
@@ -128,9 +136,82 @@ class _CreateProjectBasicScreenState
 
   Future<bool> _save() async {
     _sync();
-    return ref
-        .read(currentDraftNotifierProvider(widget.projectId).notifier)
-        .saveDraft();
+    final notifier = ref.read(
+      currentDraftNotifierProvider(widget.projectId).notifier,
+    );
+    final ok = await notifier.saveDraft();
+    if (!ok) return false;
+    await _flushPendingUploads();
+    return true;
+  }
+
+  Future<void> _flushPendingUploads() async {
+    final draft = ref
+        .read(currentDraftNotifierProvider(widget.projectId))
+        .draft;
+    if (!_isServerProjectId(draft.id)) return;
+    final uploadService = ProjectFileUploadService(ref.read(dioProvider));
+
+    final pendingCover = _pendingCoverAsset;
+    if (pendingCover != null) {
+      if (_coverAttachmentId != null) {
+        try {
+          await uploadService.delete(
+            projectId: draft.id,
+            attachmentId: _coverAttachmentId!,
+          );
+        } catch (_) {}
+      }
+      final attached = await uploadService.attachUploadedAsset(
+        projectId: draft.id,
+        asset: pendingCover,
+        category: 'CoverPhoto',
+      );
+      _coverAttachmentId = attached.id;
+      _pendingCoverAsset = null;
+    }
+
+    if (_pendingDocAssets.isNotEmpty) {
+      final notifier = ref.read(
+        currentDraftNotifierProvider(widget.projectId).notifier,
+      );
+      final toFlush = List<_PendingDocumentAsset>.from(_pendingDocAssets);
+      for (final item in toFlush) {
+        final attached = await uploadService.attachUploadedAsset(
+          projectId: draft.id,
+          asset: item.asset,
+          category: 'ScopeDocument',
+        );
+        notifier.removeAttachment(item.tempAttachmentId);
+        notifier.addAttachment(attached);
+        _pendingDocAssets.remove(item);
+      }
+    }
+  }
+
+  Future<String?> _ensureServerDraftIdForUpload() async {
+    final draft = ref
+        .read(currentDraftNotifierProvider(widget.projectId))
+        .draft;
+    if (_isServerProjectId(draft.id)) {
+      return draft.id;
+    }
+    if (_title.text.trim().isEmpty) {
+      // Owner has not entered a project title yet; upload asset first and
+      // attach it automatically when the draft is created.
+      return null;
+    }
+    final ok = await _save();
+    if (!ok) {
+      final err = ref
+          .read(currentDraftNotifierProvider(widget.projectId))
+          .errorMessage;
+      throw StateError(err ?? 'Could not save project draft before upload.');
+    }
+    final saved = ref
+        .read(currentDraftNotifierProvider(widget.projectId))
+        .draft;
+    return _isServerProjectId(saved.id) ? saved.id : null;
   }
 
   void _exitWizard() {
@@ -164,6 +245,14 @@ class _CreateProjectBasicScreenState
     // Keep the same draft in memory for the finance step. It is persisted when
     // the owner saves or dispatches the tender.
     _sync();
+    if (_pendingCoverAsset != null || _pendingDocAssets.isNotEmpty) {
+      final ok = await _save();
+      if (!mounted) return;
+      if (!ok) {
+        _message('Could not attach uploaded files to project draft.');
+        return;
+      }
+    }
     final financePath = RoutePaths.projectIntakeFinance.replaceFirst(
       ':projectId',
       widget.projectId,
@@ -240,18 +329,54 @@ class _CreateProjectBasicScreenState
     if (result == null || !mounted) return;
     setState(() => _uploading = true);
     try {
-      if (!await _save()) {
-        throw StateError('Save the project before uploading a document.');
+      final bytes = await result.readAsBytes();
+      if (bytes.isEmpty) throw ArgumentError('The selected file is empty.');
+      final extension = result.name.split('.').last.toLowerCase();
+      final mimeType = switch (extension) {
+        'pdf' => 'application/pdf',
+        'dwg' => 'application/acad',
+        'dxf' => 'application/dxf',
+        _ => throw ArgumentError('Choose a PDF, DWG, or DXF file.'),
+      };
+      final serverProjectId = await _ensureServerDraftIdForUpload();
+      final uploadService = ProjectFileUploadService(ref.read(dioProvider));
+      final notifier = ref.read(
+        currentDraftNotifierProvider(widget.projectId).notifier,
+      );
+
+      if (serverProjectId != null) {
+        final uploaded = await uploadService.uploadBytes(
+          projectId: serverProjectId,
+          fileName: result.name,
+          mimeType: mimeType,
+          bytes: bytes,
+          category: 'ScopeDocument',
+        );
+        notifier.addAttachment(uploaded);
+        if (mounted) _message('${uploaded.name} uploaded');
+      } else {
+        final asset = await uploadService.uploadAssetOnly(
+          fileName: result.name,
+          mimeType: mimeType,
+          bytes: bytes,
+          category: 'ScopeDocument',
+        );
+        final tempId = 'pending_${DateTime.now().microsecondsSinceEpoch}';
+        _pendingDocAssets.add(
+          _PendingDocumentAsset(tempAttachmentId: tempId, asset: asset),
+        );
+        notifier.addAttachment(
+          ProjectAttachment(
+            id: tempId,
+            fileAssetId: asset.fileAssetId,
+            name: result.name,
+            fileType: extension.toUpperCase(),
+            sizeBytes: bytes.length,
+            uploadedAt: DateTime.now(),
+          ),
+        );
+        if (mounted) _message('${result.name} uploaded');
       }
-      final draft = ref
-          .read(currentDraftNotifierProvider(widget.projectId))
-          .draft;
-      final uploaded = await ProjectFileUploadService(ref.read(dioProvider))
-          .upload(projectId: draft.id, file: result);
-      ref
-          .read(currentDraftNotifierProvider(widget.projectId).notifier)
-          .addAttachment(uploaded);
-      if (mounted) _message('${uploaded.name} uploaded');
     } catch (error) {
       if (mounted) _message('Document upload failed: $error');
     } finally {
@@ -261,11 +386,20 @@ class _CreateProjectBasicScreenState
 
   Future<void> _removeDocument(ProjectAttachment attachment) async {
     try {
-      final draft = ref
-          .read(currentDraftNotifierProvider(widget.projectId))
-          .draft;
-      await ProjectFileUploadService(ref.read(dioProvider))
-          .delete(projectId: draft.id, attachmentId: attachment.id);
+      final pendingIndex = _pendingDocAssets.indexWhere(
+        (p) => p.tempAttachmentId == attachment.id,
+      );
+      if (pendingIndex != -1) {
+        _pendingDocAssets.removeAt(pendingIndex);
+      } else {
+        final draft = ref
+            .read(currentDraftNotifierProvider(widget.projectId))
+            .draft;
+        if (_isServerProjectId(draft.id)) {
+          await ProjectFileUploadService(ref.read(dioProvider))
+              .delete(projectId: draft.id, attachmentId: attachment.id);
+        }
+      }
       ref
           .read(currentDraftNotifierProvider(widget.projectId).notifier)
           .removeAttachment(attachment.id);
@@ -723,46 +857,54 @@ class _CreateProjectBasicScreenState
       if (bytes.isEmpty) {
         throw ArgumentError('The selected image file is empty.');
       }
-      if (!await _save()) {
-        throw StateError('Save the project before uploading a cover photo.');
-      }
-      final draft = ref
-          .read(currentDraftNotifierProvider(widget.projectId))
-          .draft;
-      final uploadService = ProjectFileUploadService(ref.read(dioProvider));
-
-      if (_coverAttachmentId != null) {
-        try {
-          await uploadService.delete(
-            projectId: draft.id,
-            attachmentId: _coverAttachmentId!,
-          );
-        } catch (_) {
-          // Best-effort cleanup of previous cover attachment
-        }
-      }
-
       final extension = result.name.split('.').last.toLowerCase();
       final mimeType = switch (extension) {
         'png' => 'image/png',
         'webp' => 'image/webp',
         _ => 'image/jpeg',
       };
-      final uploaded = await uploadService.uploadBytes(
-        projectId: draft.id,
-        fileName: result.name,
-        mimeType: mimeType,
-        bytes: bytes,
-        category: 'CoverPhoto',
-      );
-      final coverUrl = uploaded.fileAssetId != null
-          ? await uploadService.downloadUrl(uploaded.fileAssetId!)
-          : '';
+      final uploadService = ProjectFileUploadService(ref.read(dioProvider));
+      final serverProjectId = await _ensureServerDraftIdForUpload();
+
+      String coverUrl = '';
+      if (serverProjectId != null) {
+        if (_coverAttachmentId != null) {
+          try {
+            await uploadService.delete(
+              projectId: serverProjectId,
+              attachmentId: _coverAttachmentId!,
+            );
+          } catch (_) {
+            // Best-effort cleanup of previous cover attachment
+          }
+        }
+        final uploaded = await uploadService.uploadBytes(
+          projectId: serverProjectId,
+          fileName: result.name,
+          mimeType: mimeType,
+          bytes: bytes,
+          category: 'CoverPhoto',
+        );
+        _coverAttachmentId = uploaded.id;
+        _pendingCoverAsset = null;
+        if (uploaded.fileAssetId != null) {
+          coverUrl = await uploadService.downloadUrl(uploaded.fileAssetId!);
+        }
+      } else {
+        final asset = await uploadService.uploadAssetOnly(
+          fileName: result.name,
+          mimeType: mimeType,
+          bytes: bytes,
+          category: 'CoverPhoto',
+        );
+        _pendingCoverAsset = asset;
+        coverUrl = await uploadService.downloadUrl(asset.fileAssetId);
+      }
+
       if (!mounted) return;
       setState(() {
         _coverBytes = bytes;
         _cover = coverUrl;
-        _coverAttachmentId = uploaded.id;
       });
       ref
           .read(currentDraftNotifierProvider(widget.projectId).notifier)
@@ -779,10 +921,7 @@ class _CreateProjectBasicScreenState
     final draft = ref
         .read(currentDraftNotifierProvider(widget.projectId))
         .draft;
-    if (_coverAttachmentId != null &&
-        draft.id.isNotEmpty &&
-        !draft.id.startsWith('draft_') &&
-        !draft.id.startsWith('direct_')) {
+    if (_coverAttachmentId != null && _isServerProjectId(draft.id)) {
       try {
         await ProjectFileUploadService(ref.read(dioProvider))
             .delete(projectId: draft.id, attachmentId: _coverAttachmentId!);
@@ -795,6 +934,7 @@ class _CreateProjectBasicScreenState
       _coverBytes = null;
       _cover = '';
       _coverAttachmentId = null;
+      _pendingCoverAsset = null;
     });
     ref
         .read(currentDraftNotifierProvider(widget.projectId).notifier)
@@ -938,4 +1078,14 @@ class _CreateProjectBasicScreenState
     ),
     validator: validator,
   );
+}
+
+class _PendingDocumentAsset {
+  final String tempAttachmentId;
+  final UploadedFileAsset asset;
+
+  const _PendingDocumentAsset({
+    required this.tempAttachmentId,
+    required this.asset,
+  });
 }
