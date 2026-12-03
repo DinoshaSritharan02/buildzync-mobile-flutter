@@ -546,7 +546,7 @@ class DirectIntakeNotifier extends Notifier<DirectIntakeState> {
 
       if (activeDraft.scopeDescription.trim().length < 10) {
         throw StateError(
-          'Enter a tender description of at least 10 characters.',
+          'Add work scope requirements in the project draft before requesting a quotation.',
         );
       }
       // Persist the written scope description under category 'ScopeDescription'

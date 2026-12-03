@@ -91,24 +91,32 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Verify Screen Title
-      expect(find.text('Request Direct Quotation'), findsOneWidget); // AppBar
+      // Verify Screen Title & Primary CTA both fit cleanly in viewport
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.text('Request Direct Quotation'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.widgetWithText(ElevatedButton, 'Request Direct Quotation'),
+        findsOneWidget,
+      );
 
       // Verify Locked Recipient Banner
       expect(find.text('PrimeBuild Construction Ltd'), findsOneWidget);
       expect(find.text('Direct RFQ'), findsOneWidget);
       expect(find.text('CIDA C1 • Direct Quotation Recipient'), findsOneWidget);
 
-      // Verify Draft Selection section
+      // Verify Draft Selection section and absence of duplicate description form
       expect(find.text('1. Select Project to Quote'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('Tender description *'), 250,
-          scrollable: find.byType(Scrollable).first);
-      expect(find.text('Tender description *'), findsOneWidget);
-      expect(find.text('Voice / Language'), findsOneWidget);
+      expect(find.text('Tender description *'), findsNothing);
+      expect(find.text('Voice / Language'), findsNothing);
       expect(find.text('Review & Customize Project Brief'), findsNothing);
     });
 
-    testWidgets('Selected draft pre-fills editable quotation description',
+    testWidgets('Does not render duplicate target budget or scope description inputs',
         (tester) async {
       await tester.pumpWidget(
         _buildTestableWidget(
@@ -119,8 +127,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final description = tester.widget<TextFormField>(find.byType(TextFormField));
-      expect(description.controller!.text, contains('Complete construction'));
+      expect(find.byType(TextFormField), findsNothing);
       expect(find.text('Owner Target Budget (LKR) *'), findsNothing);
     });
 
