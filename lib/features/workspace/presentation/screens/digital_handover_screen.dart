@@ -205,7 +205,7 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
                 child: const Text(
                   'Final Stage',
                   style: TextStyle(
-                    fontSize: 10,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFF166534),
                   ),
@@ -296,7 +296,7 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
                 child: Text(
                   'v${package.version}',
                   style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.bold,
                     color: AppTokens.amberDark,
                   ),
@@ -322,7 +322,7 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
               'Returned on ${Formatters.formatDateTime(package.returnedAt!)}',
               style: const TextStyle(
                 color: AppTokens.amberDark,
-                fontSize: 11,
+                fontSize: 12,
               ),
             ),
           ],
@@ -374,7 +374,7 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
                 child: Text(
                   '$completedCount/$totalCount Complete',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.bold,
                     color: completedCount == totalCount
                         ? AppTokens.successGreen
@@ -429,7 +429,7 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
                             Text(
                               item.description!,
                               style: const TextStyle(
-                                fontSize: 11,
+                                fontSize: 12,
                                 color: AppTokens.textSecondary,
                               ),
                             ),
@@ -455,7 +455,7 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
                         child: const Text(
                           'Required',
                           style: TextStyle(
-                            fontSize: 10,
+                            fontSize: 12,
                             fontWeight: FontWeight.bold,
                             color: AppTokens.amberDark,
                           ),
@@ -517,7 +517,7 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
                 child: Text(
                   '$count Documents',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.bold,
                     color: iconColor,
                   ),
@@ -578,7 +578,7 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
                               Text(
                                 '${doc.authorOrIssuer} · ${doc.fileSize ?? "PDF"}',
                                 style: const TextStyle(
-                                  fontSize: 11,
+                                  fontSize: 12,
                                   color: AppTokens.textSecondary,
                                 ),
                               ),
@@ -905,7 +905,7 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
                             ? 'Platform-Verified Review'
                             : 'Submitted Owner Review',
                         style: const TextStyle(
-                          fontSize: 11,
+                          fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: Color(0xFF92400E),
                         ),
@@ -1045,7 +1045,7 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
                 child: Text(
                   '${history.length} Events',
                   style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.bold,
                     color: AppTokens.navyPrimary,
                   ),
@@ -1112,7 +1112,7 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
                                 child: Text(
                                   'v${event.version}',
                                   style: const TextStyle(
-                                    fontSize: 10,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.bold,
                                     color: AppTokens.textSecondary,
                                   ),
@@ -1124,7 +1124,7 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
                           Text(
                             '${event.actorRole} · ${Formatters.formatDateTime(event.timestamp)}',
                             style: const TextStyle(
-                              fontSize: 11,
+                              fontSize: 12,
                               color: AppTokens.textSecondary,
                             ),
                           ),
@@ -1133,7 +1133,7 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
                             Text(
                               event.details!,
                               style: TextStyle(
-                                fontSize: 11.5,
+                                fontSize: 12,
                                 color: isWarning ? AppTokens.amberDark : AppTokens.textSecondary,
                                 fontStyle: FontStyle.italic,
                               ),
@@ -1169,7 +1169,7 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
               Text(
                 'DEV / SIMULATION TOOLBAR (M8-03)',
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: FontWeight.bold,
                   color: AppTokens.textSecondary,
                   letterSpacing: 0.5,
@@ -1214,7 +1214,7 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
                   }
                 },
                 icon: const Icon(Icons.published_with_changes, size: 14),
-                label: const Text('Simulate PM Publish Revised v2', style: TextStyle(fontSize: 11)),
+                label: const Text('Simulate PM Publish Revised v2', style: TextStyle(fontSize: 12)),
               ),
               OutlinedButton.icon(
                 key: const Key('handover_simulate_backend_complete_button'),
@@ -1243,7 +1243,7 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
                   }
                 },
                 icon: const Icon(Icons.task_alt, size: 14),
-                label: const Text('Simulate Project Complete', style: TextStyle(fontSize: 11)),
+                label: const Text('Simulate Project Complete', style: TextStyle(fontSize: 12)),
               ),
             ],
           ),
@@ -1544,7 +1544,7 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
                           Text(
                             'HANDOVER ACKNOWLEDGED',
                             style: TextStyle(
-                              fontSize: 10.5,
+                              fontSize: 12,
                               fontWeight: FontWeight.w800,
                               color: Color(0xFF166534),
                               letterSpacing: 0.4,
@@ -1654,7 +1654,7 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
                       selectedColor: AppTokens.infoBlueLight,
                       checkmarkColor: AppTokens.infoBlue,
                       labelStyle: TextStyle(
-                        fontSize: 11.5,
+                        fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: isSelected ? AppTokens.infoBlue : AppTokens.textSecondary,
                       ),

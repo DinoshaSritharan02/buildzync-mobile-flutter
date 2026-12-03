@@ -43,15 +43,14 @@ class ProjectFileUploadService {
     );
   }
 
-  Future<ProjectAttachment> uploadBytes({
-    required String projectId,
+  Future<UploadedFileAsset> uploadAssetOnly({
+    String? projectId,
     required String fileName,
     required String mimeType,
     required Uint8List bytes,
     String category = 'ScopeDocument',
   }) async {
     if (bytes.isEmpty) throw ArgumentError('The selected file is empty.');
-    final extension = fileName.split('.').last.toUpperCase();
 
     final presign = await _api.post<Map<String, dynamic>>(
       ApiEndpoints.presignFileUpload,
@@ -60,7 +59,7 @@ class ProjectFileUploadService {
         'mimeType': mimeType,
         'sizeBytes': bytes.length,
         'category': category,
-        'projectId': projectId,
+        if (projectId != null && projectId.isNotEmpty) 'projectId': projectId,
         'accessClass': 'ProjectPrivate',
       },
     );
@@ -84,24 +83,59 @@ class ProjectFileUploadService {
       (details['completeUrl'] as String?) ??
           '/v1/files/uploads/$assetId/complete',
     );
+    return UploadedFileAsset(
+      fileAssetId: assetId,
+      fileName: fileName,
+      mimeType: mimeType,
+      sizeBytes: bytes.length,
+    );
+  }
+
+  Future<ProjectAttachment> attachUploadedAsset({
+    required String projectId,
+    required UploadedFileAsset asset,
+    String category = 'ScopeDocument',
+  }) async {
+    final extension = asset.fileName.split('.').last.toUpperCase();
     final attachment = await _api.post<Map<String, dynamic>>(
       ApiEndpoints.ownerProjectAttachments(projectId),
       data: {
-        'fileName': fileName,
-        'mimeType': mimeType,
-        'fileSizeBytes': bytes.length,
+        'fileName': asset.fileName,
+        'mimeType': asset.mimeType,
+        'fileSizeBytes': asset.sizeBytes,
         'category': category,
-        'fileAssetId': assetId,
+        'fileAssetId': asset.fileAssetId,
       },
     );
     final item = attachment.data!;
     return ProjectAttachment(
       id: item['id'] as String,
-      fileAssetId: assetId,
+      fileAssetId: asset.fileAssetId,
       name: item['fileName'] as String,
       fileType: extension,
       sizeBytes: (item['fileSizeBytes'] as num).toInt(),
       uploadedAt: DateTime.parse(item['createdAt'] as String),
+    );
+  }
+
+  Future<ProjectAttachment> uploadBytes({
+    required String projectId,
+    required String fileName,
+    required String mimeType,
+    required Uint8List bytes,
+    String category = 'ScopeDocument',
+  }) async {
+    final asset = await uploadAssetOnly(
+      projectId: projectId,
+      fileName: fileName,
+      mimeType: mimeType,
+      bytes: bytes,
+      category: category,
+    );
+    return attachUploadedAsset(
+      projectId: projectId,
+      asset: asset,
+      category: category,
     );
   }
 
@@ -133,4 +167,18 @@ class ProjectFileUploadService {
       '${ApiEndpoints.ownerProjectAttachments(projectId)}/$attachmentId',
     );
   }
+}
+
+class UploadedFileAsset {
+  final String fileAssetId;
+  final String fileName;
+  final String mimeType;
+  final int sizeBytes;
+
+  const UploadedFileAsset({
+    required this.fileAssetId,
+    required this.fileName,
+    required this.mimeType,
+    required this.sizeBytes,
+  });
 }

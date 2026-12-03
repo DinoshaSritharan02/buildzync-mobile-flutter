@@ -5,6 +5,7 @@ import '../../support/fake_ai_preaward_service.dart';
 import '../../support/fake_project_draft_repository.dart';
 import 'package:buildzync_mobile_flutter/features/contractors/presentation/providers/contractor_providers.dart';
 import 'package:buildzync_mobile_flutter/features/projects/presentation/providers/project_draft_providers.dart';
+import 'package:buildzync_mobile_flutter/features/projects/presentation/screens/project_draft_readiness_screen.dart';
 import 'package:buildzync_mobile_flutter/features/projects/domain/models/project_draft.dart';
 import 'package:buildzync_mobile_flutter/features/projects/data/services/project_file_upload_service.dart';
 import 'package:dio/dio.dart';
@@ -91,24 +92,32 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Verify Screen Title
-      expect(find.text('Request Direct Quotation'), findsOneWidget); // AppBar
+      // Verify Screen Title & Primary CTA both fit cleanly in viewport
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.text('Request Direct Quotation'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.widgetWithText(ElevatedButton, 'Request Direct Quotation'),
+        findsOneWidget,
+      );
 
       // Verify Locked Recipient Banner
       expect(find.text('PrimeBuild Construction Ltd'), findsOneWidget);
       expect(find.text('Direct RFQ'), findsOneWidget);
       expect(find.text('CIDA C1 • Direct Quotation Recipient'), findsOneWidget);
 
-      // Verify Draft Selection section
+      // Verify Draft Selection section and absence of duplicate description form
       expect(find.text('1. Select Project to Quote'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('Tender description *'), 250,
-          scrollable: find.byType(Scrollable).first);
-      expect(find.text('Tender description *'), findsOneWidget);
-      expect(find.text('Voice / Language'), findsOneWidget);
+      expect(find.text('Tender description *'), findsNothing);
+      expect(find.text('Voice / Language'), findsNothing);
       expect(find.text('Review & Customize Project Brief'), findsNothing);
     });
 
-    testWidgets('Selected draft pre-fills editable quotation description',
+    testWidgets('Does not render duplicate target budget or scope description inputs',
         (tester) async {
       await tester.pumpWidget(
         _buildTestableWidget(
@@ -119,8 +128,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final description = tester.widget<TextFormField>(find.byType(TextFormField));
-      expect(description.controller!.text, contains('Complete construction'));
+      expect(find.byType(TextFormField), findsNothing);
       expect(find.text('Owner Target Budget (LKR) *'), findsNothing);
     });
 
@@ -146,6 +154,34 @@ void main() {
       await tester.pumpAndSettle();
 
       // Tap executed cleanly and routed to tracking
+      expect(tester.takeException(), isNull);
+      expect(find.text('Tender Tracking Screen'), findsOneWidget);
+    });
+
+    testWidgets(
+        'ProjectDraftReadinessScreen with directContractorId sends direct RFQ instead of multi-contractor tender composer',
+        (tester) async {
+      await tester.pumpWidget(
+        _buildTestableWidget(
+          child: const ProjectDraftReadinessScreen(
+            projectId: 'draft_colombo_villa_01',
+            directContractorId: 'contractor_primebuild_01',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Direct Request Summary'), findsOneWidget);
+      expect(find.text('PrimeBuild Construction Ltd'), findsOneWidget);
+      expect(find.text('Direct RFQ'), findsOneWidget);
+      expect(find.text('Invite Contractors to Tender'), findsNothing);
+
+      final sendBtn = find.text('Send Direct Quotation Request');
+      expect(sendBtn, findsOneWidget);
+      await tester.ensureVisible(sendBtn);
+      await tester.tap(sendBtn);
+      await tester.pumpAndSettle();
+
       expect(tester.takeException(), isNull);
       expect(find.text('Tender Tracking Screen'), findsOneWidget);
     });

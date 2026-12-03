@@ -89,7 +89,7 @@ class _QuotationDetailScreenState
               child: const Text(
                 'Confirming this quotation starts the agreement review. The project becomes active after the agreement is completed by both parties.',
                 style: TextStyle(
-                  fontSize: 11.5,
+                  fontSize: 12,
                   color: AppColors.navy,
                   height: 1.35,
                 ),
@@ -266,6 +266,9 @@ class _QuotationDetailScreenState
       appBar: AppBar(
         backgroundColor: AppColors.navy,
         elevation: 0,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(22)),
+        ),
         title: Text(
           quoteAsync.value != null
               ? '${quoteAsync.value!.contractorName} Bid'
@@ -406,7 +409,7 @@ class _QuotationDetailScreenState
                                     'Immutable Bid',
                                     style: TextStyle(
                                       color: AppColors.success,
-                                      fontSize: 11,
+                                      fontSize: 12,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),

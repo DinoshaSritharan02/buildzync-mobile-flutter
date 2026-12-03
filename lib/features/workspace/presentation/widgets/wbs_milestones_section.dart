@@ -105,7 +105,7 @@ class _WbsMilestonesSectionState extends State<WbsMilestonesSection> {
               child: Text(
                 '$completedCount Done • $inProgressCount Active • $pendingCount Upcoming',
                 style: const TextStyle(
-                  fontSize: 10,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: AppTokens.textSecondary,
                 ),
@@ -232,7 +232,7 @@ class _WbsMilestonesSectionState extends State<WbsMilestonesSection> {
                             child: Text(
                               phaseLabel,
                               style: const TextStyle(
-                                fontSize: 10,
+                                fontSize: 12,
                                 fontWeight: FontWeight.bold,
                                 color: AppTokens.navyPrimary,
                               ),
@@ -242,7 +242,7 @@ class _WbsMilestonesSectionState extends State<WbsMilestonesSection> {
                           Text(
                             'Target: $targetDateStr',
                             style: const TextStyle(
-                              fontSize: 11,
+                              fontSize: 12,
                               color: AppTokens.textSecondary,
                             ),
                           ),
@@ -297,7 +297,7 @@ class _WbsMilestonesSectionState extends State<WbsMilestonesSection> {
                         Text(
                           '${ms.tasks.length} WBS tasks',
                           style: const TextStyle(
-                            fontSize: 11,
+                            fontSize: 12,
                             color: AppTokens.textSecondary,
                           ),
                         ),
@@ -321,7 +321,7 @@ class _WbsMilestonesSectionState extends State<WbsMilestonesSection> {
                         const Text(
                           'WBS Tasks & Inspection Status:',
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: FontWeight.bold,
                             color: AppTokens.textSecondary,
                           ),
@@ -423,7 +423,7 @@ class _WbsMilestonesSectionState extends State<WbsMilestonesSection> {
                     child: Text(
                       task.flaggedIssueReason!,
                       style: const TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         color: AppTokens.dangerRed,
                         height: 1.3,
                       ),
@@ -440,7 +440,7 @@ class _WbsMilestonesSectionState extends State<WbsMilestonesSection> {
               Text(
                 'Reported: ${(task.reportedProgress * 100).round()}%',
                 style: const TextStyle(
-                  fontSize: 10,
+                  fontSize: 12,
                   color: AppTokens.constructionOrange,
                   fontWeight: FontWeight.w500,
                 ),
@@ -449,7 +449,7 @@ class _WbsMilestonesSectionState extends State<WbsMilestonesSection> {
                 Text(
                   '${task.verificationPhotos.length} Photos',
                   style: const TextStyle(
-                    fontSize: 10,
+                    fontSize: 12,
                     color: AppTokens.navyPrimary,
                     fontWeight: FontWeight.w600,
                   ),
@@ -457,7 +457,7 @@ class _WbsMilestonesSectionState extends State<WbsMilestonesSection> {
               Text(
                 'Accepted: ${(task.acceptedProgress * 100).round()}%',
                 style: const TextStyle(
-                  fontSize: 10,
+                  fontSize: 12,
                   color: AppTokens.emeraldDark,
                   fontWeight: FontWeight.w500,
                 ),

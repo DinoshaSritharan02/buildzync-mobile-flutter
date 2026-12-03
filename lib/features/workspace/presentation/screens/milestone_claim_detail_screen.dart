@@ -207,7 +207,7 @@ class _MilestoneClaimDetailScreenState
                     Text(
                       claim.claimNumber,
                       style: const TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: AppColors.textMuted,
                       ),
@@ -236,7 +236,7 @@ class _MilestoneClaimDetailScreenState
                 child: Text(
                   claim.status.displayName.toUpperCase(),
                   style: TextStyle(
-                    fontSize: 10,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: statusText,
                   ),
@@ -256,7 +256,7 @@ class _MilestoneClaimDetailScreenState
           const Text(
             'Claim Amount Payable',
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               color: AppColors.textMuted,
               fontWeight: FontWeight.w600,
             ),
@@ -326,7 +326,7 @@ class _MilestoneClaimDetailScreenState
                   '3-Category Audit',
                   style: TextStyle(
                     color: Color(0xFF1D4ED8),
-                    fontSize: 10,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -414,7 +414,7 @@ class _MilestoneClaimDetailScreenState
                         child: Text(
                           'Tracked Justification & Site Event Reason:',
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: AppColors.navy,
                           ),
@@ -495,7 +495,7 @@ class _MilestoneClaimDetailScreenState
                 child: Text(
                   isReconciled ? 'Reconciled' : 'Awaiting Acknowledgement',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: isReconciled
                         ? const Color(0xFF166534)
@@ -898,7 +898,7 @@ class _MilestoneClaimDetailScreenState
                         child: Text(
                           'Notice: This action records an external bank transfer you have already made. It does not transfer funds or confirm bank receipt. Verified progress updates only after contractor bank reconciliation.',
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 12,
                             color: Color(0xFF1E40AF),
                             height: 1.35,
                           ),
@@ -1155,7 +1155,7 @@ class _MilestoneClaimDetailScreenState
                   Text(
                     time,
                     style: const TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       color: AppColors.textMuted,
                     ),
                   ),

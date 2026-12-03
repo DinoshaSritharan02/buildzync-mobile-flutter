@@ -240,7 +240,7 @@ class _ModernPhotoViewerModalState extends State<ModernPhotoViewerModal> {
                       'Captured: ${widget.date}',
                       style: const TextStyle(
                         color: AppTokens.borderLight,
-                        fontSize: 11,
+                        fontSize: 12,
                       ),
                     )
                   else

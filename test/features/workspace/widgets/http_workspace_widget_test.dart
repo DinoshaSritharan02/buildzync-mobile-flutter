@@ -109,19 +109,19 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify Project Header rendered HTTP DTO values
+      expect(find.text('Project Overview'), findsOneWidget);
       expect(find.text('Seaside Luxury Villa'), findsWidgets);
-      expect(find.text('Oceanic Builders Pvt Ltd'), findsOneWidget);
-      expect(find.text('Mirissa, Southern Province'), findsOneWidget);
+      expect(find.text('Active'), findsOneWidget);
 
-      // Verify Progress Breakdown rendered correctly
-      expect(find.text('Progress Breakdown'), findsOneWidget);
+      // Verify Overall Progress card rendered correctly
+      expect(find.text('Overall Progress'), findsOneWidget);
       expect(find.text('42%'), findsWidgets);
       expect(find.text('35%'), findsWidgets);
 
       // Verify Tabs exist
       expect(find.text('Overview'), findsOneWidget);
       expect(find.text('Progress'), findsOneWidget);
-      expect(find.text('Documents'), findsOneWidget);
+      expect(find.text('Docs'), findsOneWidget);
       expect(find.text('Finance'), findsOneWidget);
       expect(find.text('Actions'), findsOneWidget);
 
@@ -271,7 +271,6 @@ void main() {
       // Retry triggered fresh HTTP fetch and recovered
       expect(attemptCount, greaterThan(initialAttempts));
       expect(find.text('Recovered Project After Retry'), findsWidgets);
-      expect(find.text('Negombo Builders Ltd'), findsOneWidget);
     });
   });
 }

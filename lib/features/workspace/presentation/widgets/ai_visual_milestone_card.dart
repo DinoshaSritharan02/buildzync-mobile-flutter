@@ -87,7 +87,7 @@ class AiVisualMilestoneCard extends StatelessWidget {
                 child: Text(
                   '${aiCheck.readinessScore}% Readiness',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.bold,
                     color: scoreColor,
                   ),
@@ -114,7 +114,7 @@ class AiVisualMilestoneCard extends StatelessWidget {
           const Text(
             'VISUAL CHECK CATEGORIES (ADVISORY)',
             style: TextStyle(
-              fontSize: 10,
+              fontSize: 12,
               fontWeight: FontWeight.bold,
               color: AppTokens.textMuted,
               letterSpacing: 0.5,
@@ -146,7 +146,7 @@ class AiVisualMilestoneCard extends StatelessWidget {
                   child: Text(
                     aiCheck.disclaimer,
                     style: const TextStyle(
-                      fontSize: 10.5,
+                      fontSize: 12,
                       color: AppTokens.textSecondary,
                       height: 1.3,
                       fontStyle: FontStyle.italic,
@@ -176,7 +176,7 @@ class AiVisualMilestoneCard extends StatelessWidget {
           Expanded(
             child: RichText(
               text: TextSpan(
-                style: const TextStyle(fontSize: 11.5, color: AppTokens.textPrimary),
+                style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
                 children: [
                   TextSpan(
                     text: '${item.category}: ',

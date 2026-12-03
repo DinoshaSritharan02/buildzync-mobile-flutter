@@ -105,7 +105,7 @@ class AiMatchmakerBanner extends StatelessWidget {
                       ? '$district · ~LKR ${budgetMillions}M target'
                       : 'Rank firms by CIDA fit, location & on-time history',
                   style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     color: Color(0xFF64748B),
                     fontFamily: 'Inter',
                   ),
@@ -127,7 +127,7 @@ class AiMatchmakerBanner extends StatelessWidget {
               child: const Text(
                 'Tune',
                 style: TextStyle(
-                  fontSize: 11.5,
+                  fontSize: 12,
                   fontWeight: FontWeight.w700,
                   fontFamily: 'Inter',
                 ),
@@ -169,7 +169,7 @@ class AiMatchReasonStrip extends StatelessWidget {
               Text(
                 '${match.matchPercent}% Compatibility',
                 style: const TextStyle(
-                  fontSize: 11.5,
+                  fontSize: 12,
                   fontWeight: FontWeight.w800,
                   color: kAiAccent,
                   fontFamily: 'Inter',
@@ -188,12 +188,12 @@ class AiMatchReasonStrip extends StatelessWidget {
                       style: TextStyle(
                           color: kAiAccent,
                           fontWeight: FontWeight.w900,
-                          fontSize: 11)),
+                          fontSize: 12)),
                   Expanded(
                     child: Text(
                       r,
                       style: const TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         color: Color(0xFF334155),
                         height: 1.3,
                         fontFamily: 'Inter',
@@ -213,12 +213,12 @@ class AiMatchReasonStrip extends StatelessWidget {
                     style: TextStyle(
                         color: Color(0xFFD97706),
                         fontWeight: FontWeight.w900,
-                        fontSize: 11)),
+                        fontSize: 12)),
                 Expanded(
                   child: Text(
                     match.watchOut!,
                     style: const TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       color: Color(0xFFB45309),
                       fontStyle: FontStyle.italic,
                       fontFamily: 'Inter',

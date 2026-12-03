@@ -19,42 +19,35 @@ class ErrorInterceptor extends Interceptor {
 
       case DioExceptionType.badResponse:
         final response = err.response;
-        if (response != null && response.data != null) {
-          final statusCode = response.statusCode ?? 500;
-          ProblemDetails problemDetails;
+        final statusCode = response?.statusCode ?? 500;
+        final rawData = response?.data;
 
-          if (response.data is Map<String, dynamic>) {
-            problemDetails = ProblemDetails.fromJson(
-              response.data as Map<String, dynamic>,
-              fallbackStatusCode: statusCode,
-            );
-          } else {
-            problemDetails = ProblemDetails.clientError(
-              title: response.statusMessage ?? 'HTTP Error $statusCode',
-              detail: 'The service could not complete your request. Please try again.',
-              status: statusCode,
-            );
-          }
-
-          if (statusCode == 401) {
-            exception = UnauthorizedException(problemDetails.detail ?? problemDetails.title);
-          } else if (statusCode == 403) {
-            exception = ForbiddenException(problemDetails.detail ?? problemDetails.title);
-          } else if (statusCode == 404) {
-            exception = NotFoundException(problemDetails.detail ?? problemDetails.title);
-          } else if (statusCode == 409) {
-            exception = ConflictException(problemDetails.detail ?? problemDetails.title);
-          } else {
-            exception = ApiException(problemDetails);
-          }
-        } else {
-          exception = ApiException(
-            ProblemDetails.clientError(
-              title: 'HTTP Error',
-              detail: 'Received empty response with status ${err.response?.statusCode}',
-              status: err.response?.statusCode ?? 500,
-            ),
+        ProblemDetails problemDetails;
+        if (rawData is Map<String, dynamic>) {
+          problemDetails = ProblemDetails.fromJson(
+            rawData,
+            fallbackStatusCode: statusCode,
           );
+        } else {
+          problemDetails = ProblemDetails.clientError(
+            title: response?.statusMessage ?? 'HTTP Error $statusCode',
+            detail: statusCode == 401
+                ? 'Session expired or unauthorized. Please sign in again.'
+                : 'The service could not complete your request. Please try again.',
+            status: statusCode,
+          );
+        }
+
+        if (statusCode == 401) {
+          exception = UnauthorizedException(problemDetails.detail ?? problemDetails.title);
+        } else if (statusCode == 403) {
+          exception = ForbiddenException(problemDetails.detail ?? problemDetails.title);
+        } else if (statusCode == 404) {
+          exception = NotFoundException(problemDetails.detail ?? problemDetails.title);
+        } else if (statusCode == 409) {
+          exception = ConflictException(problemDetails.detail ?? problemDetails.title);
+        } else {
+          exception = ApiException(problemDetails);
         }
         break;
 

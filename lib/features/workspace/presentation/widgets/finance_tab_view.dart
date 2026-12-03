@@ -139,7 +139,7 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
                             '${claims.length} Milestone Claims',
                             style: const TextStyle(
                               color: AppColors.textSecondary,
-                              fontSize: 11,
+                              fontSize: 12,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -182,7 +182,7 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
                           '${filteredClaims.length} records',
                           style: const TextStyle(
                             color: AppColors.textMuted,
-                            fontSize: 11.5,
+                            fontSize: 12,
                           ),
                         ),
                       ],
@@ -320,7 +320,7 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
                 'TOTAL AUTHORIZED BUDGET',
                 style: TextStyle(
                   color: Colors.white60,
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 1.1,
                 ),
@@ -335,7 +335,7 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
                   'Baseline: ${FinancialUtils.formatLkr(summary.baselineContractCents)}',
                   style: const TextStyle(
                     color: Colors.white70,
-                    fontSize: 10,
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -374,7 +374,7 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
                             'Paid to Contractor',
                             style: TextStyle(
                               color: Colors.white70,
-                              fontSize: 11.5,
+                              fontSize: 12,
                               fontWeight: FontWeight.w600,
                             ),
                             maxLines: 1,
@@ -414,7 +414,7 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
                             'Remaining Balance',
                             style: TextStyle(
                               color: Colors.white70,
-                              fontSize: 11.5,
+                              fontSize: 12,
                               fontWeight: FontWeight.w600,
                             ),
                             maxLines: 1,
@@ -462,7 +462,7 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
                 '${summary.disbursementPercent.toStringAsFixed(1)}% Disbursed across Milestones',
                 style: const TextStyle(
                   color: Colors.white60,
-                  fontSize: 10.5,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -471,7 +471,7 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
                   '${FinancialUtils.formatLkr(summary.paymentSentPendingCents)} in Transit',
                   style: const TextStyle(
                     color: Color(0xFFFDE68A),
-                    fontSize: 10.5,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -538,7 +538,7 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
                     Text(
                       '3-Category Audit',
                       style: TextStyle(
-                        fontSize: 10,
+                        fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: Color(0xFF166534),
                       ),
@@ -690,7 +690,7 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: TextStyle(fontSize: 11, color: subtitleColor),
+                  style: TextStyle(fontSize: 12, color: subtitleColor),
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -778,7 +778,7 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
                         Text(
                           claim.claimNumber,
                           style: const TextStyle(
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: AppColors.textMuted,
                           ),
@@ -810,7 +810,7 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
                     child: Text(
                       claim.status.displayName.toUpperCase(),
                       style: TextStyle(
-                        fontSize: 10,
+                        fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: statusTextColor,
                       ),
@@ -909,7 +909,7 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
               '${payments.length} records',
               style: const TextStyle(
                 color: AppColors.textMuted,
-                fontSize: 11.5,
+                fontSize: 12,
               ),
             ),
           ],

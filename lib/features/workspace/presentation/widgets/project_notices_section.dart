@@ -120,7 +120,7 @@ class ProjectNoticesSection extends StatelessWidget {
                     child: Text(
                       notice.category.toUpperCase(),
                       style: TextStyle(
-                        fontSize: 9,
+                        fontSize: 12,
                         fontWeight: FontWeight.bold,
                         color: accentColor,
                       ),
@@ -131,7 +131,7 @@ class ProjectNoticesSection extends StatelessWidget {
               Text(
                 dateStr,
                 style: const TextStyle(
-                  fontSize: 10,
+                  fontSize: 12,
                   color: AppTokens.textMuted,
                 ),
               ),

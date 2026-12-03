@@ -371,7 +371,7 @@ class _VariationListScreenState extends ConsumerState<VariationListScreen> {
                             child: Text(
                               '${items.length}',
                               style: const TextStyle(
-                                fontSize: 11,
+                                fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.navy,
                               ),
@@ -535,7 +535,7 @@ class _VariationListScreenState extends ConsumerState<VariationListScreen> {
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 11.5,
+            fontSize: 12,
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
             color: isSelected ? Colors.white : AppColors.textSecondary,
           ),
@@ -624,7 +624,7 @@ class _VariationListScreenState extends ConsumerState<VariationListScreen> {
                         child: Text(
                           v.variationNumber,
                           style: const TextStyle(
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: AppColors.navy,
                           ),
@@ -642,7 +642,7 @@ class _VariationListScreenState extends ConsumerState<VariationListScreen> {
                         child: Text(
                           v.initiator.displayTitle,
                           style: TextStyle(
-                            fontSize: 10,
+                            fontSize: 12,
                             fontWeight: FontWeight.w600,
                             color: isInitiatorOwner
                                 ? const Color(0xFF3730A3)
@@ -664,7 +664,7 @@ class _VariationListScreenState extends ConsumerState<VariationListScreen> {
                     child: Text(
                       statusTitle,
                       style: TextStyle(
-                        fontSize: 10,
+                        fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: badgeText,
                       ),
@@ -687,7 +687,7 @@ class _VariationListScreenState extends ConsumerState<VariationListScreen> {
               Text(
                 'Trade: ${v.workItem}',
                 style: const TextStyle(
-                  fontSize: 11.5,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: AppColors.textMuted,
                 ),
@@ -736,7 +736,7 @@ class _VariationListScreenState extends ConsumerState<VariationListScreen> {
                 const Text(
                   'Contractor impact assessment in progress.',
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: 12,
                     fontStyle: FontStyle.italic,
                     color: AppColors.textMuted,
                   ),

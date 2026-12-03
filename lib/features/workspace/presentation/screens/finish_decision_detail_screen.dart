@@ -225,7 +225,7 @@ class _FinishDecisionDetailScreenState
                 child: Text(
                   '${decision.category.toUpperCase()} · v${decision.version}',
                   style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.bold,
                     color: AppTokens.navyPrimary,
                   ),
@@ -367,7 +367,7 @@ class _FinishDecisionDetailScreenState
                         Text(
                           option.brand.toUpperCase(),
                           style: const TextStyle(
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: FontWeight.bold,
                             color: AppTokens.textSecondary,
                             letterSpacing: 0.5,
@@ -394,7 +394,7 @@ class _FinishDecisionDetailScreenState
                       child: const Text(
                         'Recommended',
                         style: TextStyle(
-                          fontSize: 10,
+                          fontSize: 12,
                           fontWeight: FontWeight.bold,
                           color: AppTokens.successGreen,
                         ),
@@ -477,7 +477,7 @@ class _FinishDecisionDetailScreenState
       return Text(
         '+ ${FinancialUtils.formatLkrMinor(varianceCents)} (Above Allowance)',
         style: const TextStyle(
-          fontSize: 11,
+          fontSize: 12,
           fontWeight: FontWeight.w600,
           color: AppTokens.amberDark,
         ),
@@ -486,7 +486,7 @@ class _FinishDecisionDetailScreenState
       return Text(
         '- ${FinancialUtils.formatLkrMinor(varianceCents.abs())} (Saving)',
         style: const TextStyle(
-          fontSize: 11,
+          fontSize: 12,
           fontWeight: FontWeight.w600,
           color: AppTokens.successGreen,
         ),
@@ -495,7 +495,7 @@ class _FinishDecisionDetailScreenState
       return const Text(
         'Exact contract allowance (No Variance)',
         style: TextStyle(
-          fontSize: 11,
+          fontSize: 12,
           fontWeight: FontWeight.w500,
           color: AppTokens.textSecondary,
         ),
@@ -572,7 +572,7 @@ class _FinishDecisionDetailScreenState
                 Expanded(
                   child: Text(
                     decision.technicalComplianceNotes!,
-                    style: const TextStyle(fontSize: 11, color: AppTokens.textSecondary),
+                    style: const TextStyle(fontSize: 12, color: AppTokens.textSecondary),
                   ),
                 ),
               ],
@@ -656,7 +656,7 @@ class _FinishDecisionDetailScreenState
                         if (decision.contractorReceiptNumber != null)
                           Text(
                             'Receipt Issued: ${decision.contractorReceiptNumber}',
-                            style: const TextStyle(fontSize: 11, color: AppTokens.textSecondary),
+                            style: const TextStyle(fontSize: 12, color: AppTokens.textSecondary),
                           ),
                       ],
                     ),
@@ -690,7 +690,7 @@ class _FinishDecisionDetailScreenState
                         if (decision.advanceReferenceNumber != null)
                           Text(
                             'Ref: ${decision.advanceReferenceNumber} · Date: ${decision.advanceDateSent?.toLocal().toString().split(' ')[0]}',
-                            style: const TextStyle(fontSize: 11, color: AppTokens.textSecondary),
+                            style: const TextStyle(fontSize: 12, color: AppTokens.textSecondary),
                           ),
                       ],
                     ),
@@ -817,7 +817,7 @@ class _FinishDecisionDetailScreenState
             child: Text(
               'Legal Invariant: Material selections do not silently alter the signed contract baseline. Any baseline modification must pass the formal Scope Variation workflow.',
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 12,
                 color: AppTokens.textSecondary,
                 height: 1.3,
               ),
@@ -1126,7 +1126,7 @@ class _FinishDecisionDetailScreenState
       child: Text(
         status.label,
         style: TextStyle(
-          fontSize: 11,
+          fontSize: 12,
           fontWeight: FontWeight.bold,
           color: fg,
         ),

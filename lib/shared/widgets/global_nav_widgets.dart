@@ -27,16 +27,16 @@ class GlobalBottomBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+          padding: const EdgeInsets.fromLTRB(14, 3, 14, 10),
           child: Container(
-            height: 66,
+            height: 52,
             decoration: BoxDecoration(
               gradient: const LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [Color(0xFF1E293B), Color(0xFF0F172A)],
               ),
-              borderRadius: BorderRadius.circular(33),
+              borderRadius: BorderRadius.circular(28),
               border: Border.all(
                 color: Colors.white.withValues(alpha: 0.14),
                 width: 1.2,
@@ -55,7 +55,7 @@ class GlobalBottomBar extends StatelessWidget {
                 ),
               ],
             ),
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
             child: Row(
               children: [
                 Expanded(
@@ -106,8 +106,8 @@ class GlobalBottomBar extends StatelessWidget {
           duration: const Duration(milliseconds: 220),
           curve: Curves.easeOutCubic,
           padding: isSelected
-              ? const EdgeInsets.symmetric(horizontal: 14, vertical: 8)
-              : const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+              ? const EdgeInsets.symmetric(horizontal: 12, vertical: 6)
+              : const EdgeInsets.symmetric(horizontal: 7, vertical: 6),
           decoration: BoxDecoration(
             gradient: isSelected
                 ? const LinearGradient(
@@ -135,7 +135,7 @@ class GlobalBottomBar extends StatelessWidget {
               Icon(
                 icon,
                 color: isSelected ? Colors.white : const Color(0xFF94A3B8),
-                size: 20,
+                size: 17,
               ),
               const SizedBox(width: 6),
               Flexible(
@@ -145,7 +145,7 @@ class GlobalBottomBar extends StatelessWidget {
                   maxLines: 1,
                   style: TextStyle(
                     color: isSelected ? Colors.white : const Color(0xFF94A3B8),
-                    fontSize: 12.5,
+                    fontSize: 12,
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                     fontFamily: 'Inter',
                   ),
@@ -164,11 +164,7 @@ class GlobalAppHeader extends ConsumerWidget implements PreferredSizeWidget {
   final bool showBack;
   final VoidCallback? onBack;
 
-  const GlobalAppHeader({
-    super.key,
-    this.showBack = false,
-    this.onBack,
-  });
+  const GlobalAppHeader({super.key, this.showBack = false, this.onBack});
 
   @override
   Size get preferredSize => const Size.fromHeight(60);
@@ -190,7 +186,8 @@ class GlobalAppHeader extends ConsumerWidget implements PreferredSizeWidget {
           if (showBack) ...[
             IconButton(
               icon: const Icon(Icons.arrow_back, color: Colors.white),
-              onPressed: onBack ??
+              onPressed:
+                  onBack ??
                   () {
                     if (context.canPop()) {
                       context.pop();
@@ -226,11 +223,7 @@ class GlobalAppHeader extends ConsumerWidget implements PreferredSizeWidget {
             size: 24,
           ),
           tooltip: 'Notifications',
-          onPressed: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('No unread notifications.')),
-            );
-          },
+          onPressed: () => context.push('/notifications'),
         ),
         Center(
           child: Container(
@@ -272,7 +265,8 @@ class GlobalShellScaffold extends StatelessWidget {
     if (location.startsWith('/contractor') || location.startsWith('/explore')) {
       return 1;
     }
-    if (location.startsWith('/project') || location.startsWith('/my-projects')) {
+    if (location.startsWith('/project') ||
+        location.startsWith('/my-projects')) {
       return 2;
     }
     return 0; // Default to Home

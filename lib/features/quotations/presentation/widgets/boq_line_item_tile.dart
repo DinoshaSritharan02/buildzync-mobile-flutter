@@ -75,7 +75,7 @@ class BoqLineItemTile extends StatelessWidget {
                         child: Text(
                           item.category,
                           style: const TextStyle(
-                            fontSize: 9.5,
+                            fontSize: 12,
                             fontWeight: FontWeight.w600,
                             color: AppColors.textMuted,
                           ),
@@ -101,7 +101,7 @@ class BoqLineItemTile extends StatelessWidget {
                         style: TextStyle(
                           color: AppColors.error,
                           fontWeight: FontWeight.w700,
-                          fontSize: 11,
+                          fontSize: 12,
                         ),
                       ),
                     )
@@ -121,7 +121,7 @@ class BoqLineItemTile extends StatelessWidget {
               item.description,
               style: const TextStyle(
                 color: AppColors.textSecondary,
-                fontSize: 11,
+                fontSize: 12,
               ),
             ),
           ],
@@ -131,7 +131,7 @@ class BoqLineItemTile extends StatelessWidget {
               'Qty: ${item.quantity} ${item.unit}'
               '${item.unitPriceMinorUnits != null ? ' @ ${Formatters.formatLkr(item.unitPriceMinorUnits)}' : ''}',
               style: const TextStyle(
-                fontSize: 10.5,
+                fontSize: 12,
                 color: AppColors.textMuted,
                 fontWeight: FontWeight.w500,
               ),
@@ -142,7 +142,7 @@ class BoqLineItemTile extends StatelessWidget {
             Text(
               'Note: ${item.scopeNotes}',
               style: const TextStyle(
-                fontSize: 10.5,
+                fontSize: 12,
                 color: Color(0xFFC2410C),
                 fontStyle: FontStyle.italic,
               ),

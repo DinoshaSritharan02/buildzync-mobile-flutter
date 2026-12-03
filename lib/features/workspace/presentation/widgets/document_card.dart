@@ -99,7 +99,7 @@ class DocumentCard extends StatelessWidget {
                               child: Text(
                                 document.currentVersionLabel,
                                 style: const TextStyle(
-                                  fontSize: 10,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.bold,
                                   color: AppTokens.navyPrimary,
                                 ),
@@ -108,7 +108,7 @@ class DocumentCard extends StatelessWidget {
                             Text(
                               document.category,
                               style: const TextStyle(
-                                fontSize: 11,
+                                fontSize: 12,
                                 color: AppTokens.textSecondary,
                               ),
                             ),
@@ -119,7 +119,7 @@ class DocumentCard extends StatelessWidget {
                             Text(
                               Formatters.formatDateShort(document.publishedAt),
                               style: const TextStyle(
-                                fontSize: 11,
+                                fontSize: 12,
                                 color: AppTokens.textMuted,
                               ),
                             ),
@@ -138,7 +138,7 @@ class DocumentCard extends StatelessWidget {
                                 child: const Text(
                                   'Withdrawn',
                                   style: TextStyle(
-                                    fontSize: 10,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.bold,
                                     color: AppTokens.dangerRed,
                                   ),
@@ -168,7 +168,7 @@ class DocumentCard extends StatelessWidget {
                                     Text(
                                       'Acknowledged',
                                       style: TextStyle(
-                                        fontSize: 10,
+                                        fontSize: 12,
                                         fontWeight: FontWeight.bold,
                                         color: AppTokens.emeraldDark,
                                       ),
@@ -317,7 +317,7 @@ class DocumentCard extends StatelessWidget {
                         child: Text(
                           'Requires Owner Revision Acknowledgment',
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: FontWeight.bold,
                             color: Color(0xFFB45309),
                           ),

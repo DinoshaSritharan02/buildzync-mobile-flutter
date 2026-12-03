@@ -97,30 +97,30 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Verify Header
-      expect(find.text('PrimeBuild Construction Ltd'), findsOneWidget);
+      // Verify Header & KPIs
+      expect(find.text('PrimeBuild Construction Ltd'), findsAtLeastNWidgets(1));
       expect(find.text('CIDA C1'), findsOneWidget);
-      expect(find.text('14 Yrs'), findsOneWidget);
+      expect(find.text('14+ Yrs'), findsOneWidget);
       expect(find.text('48'), findsOneWidget);
       expect(find.text('4.9 ★'), findsOneWidget);
 
-      // Verify About & Specialties
-      expect(find.text('About Company'), findsOneWidget);
+      // Verify Specialties
       expect(find.text('Residential'), findsOneWidget);
       expect(find.text('Eco Villas'), findsOneWidget);
       expect(find.text('Commercial'), findsOneWidget);
 
-      // Verify Portfolio Projects
-      expect(find.text('Completed Portfolio'), findsOneWidget);
+      // Verify Portfolio Projects (default tab)
+      expect(find.textContaining('Portfolio ('), findsOneWidget);
       expect(find.text('Modern Two-Storey Residence'), findsOneWidget);
       expect(find.text('Minimalist Contemporary Bungalow'), findsWidgets);
 
-      // Verify Client Reviews
-      expect(find.text('Verified Client Reviews'), findsOneWidget);
+      // Switch to Reviews tab and verify Client Reviews
+      await tester.tap(find.textContaining('Reviews ('));
+      await tester.pumpAndSettle();
       expect(find.text('Dr. Rohan Samarasinghe'), findsOneWidget);
       expect(find.text('Kumari Wickramasinghe'), findsOneWidget);
 
-      // Verify Sticky CTA
+      // Verify Direct Engagement CTA
       expect(find.text('Request Direct Quotation'), findsOneWidget);
     });
 
@@ -166,6 +166,8 @@ void main() {
       await tester.pumpAndSettle();
 
       final ctaButton = find.text('Request Direct Quotation');
+      await tester.ensureVisible(ctaButton);
+      await tester.pumpAndSettle();
       expect(ctaButton, findsOneWidget);
 
       await tester.tap(ctaButton);

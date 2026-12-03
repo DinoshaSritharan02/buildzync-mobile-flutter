@@ -7,6 +7,7 @@ import '../../domain/models/active_project_models.dart';
 import '../../../../shared/theme/app_tokens.dart';
 import '../milestone_detail_screen.dart';
 import '../providers/workspace_providers.dart';
+import '../screens/project_messages_screen.dart';
 import 'workspace_error_view.dart';
 import 'workspace_loading_view.dart';
 
@@ -90,7 +91,7 @@ class OwnerProgressTabView extends ConsumerWidget {
                   '${milestones.length} Stages Tracked',
                   style: const TextStyle(
                     color: AppTokens.textSecondary,
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -127,14 +128,16 @@ class OwnerProgressTabView extends ConsumerWidget {
               ),
             ),
             onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text(
-                    'Opening Contractor Clarification Channel for Active Stage...',
+              final router = GoRouter.maybeOf(context);
+              if (router != null) {
+                router.push('/workspace/$projectId/actions/messages');
+              } else {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => ProjectMessagesScreen(projectId: projectId),
                   ),
-                  backgroundColor: AppTokens.navyPrimary,
-                ),
-              );
+                );
+              }
             },
             icon: const Icon(
               Icons.chat_bubble_outline_rounded,
@@ -343,7 +346,7 @@ class OwnerProgressTabView extends ConsumerWidget {
                     phaseLabel.toUpperCase(),
                     style: const TextStyle(
                       color: AppTokens.textMuted,
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: FontWeight.bold,
                       letterSpacing: 0.5,
                     ),
@@ -366,7 +369,7 @@ class OwnerProgressTabView extends ConsumerWidget {
                           statusTitle,
                           style: TextStyle(
                             color: badgeColor,
-                            fontSize: 10,
+                            fontSize: 12,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -435,7 +438,7 @@ class OwnerProgressTabView extends ConsumerWidget {
                       '${(ms.reportedProgress * 100).toInt()}% Complete · ${publishedTasks.length}/${ms.tasks.length} Tasks Published',
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
-                        fontSize: 11.5,
+                        fontSize: 12,
                         color: AppTokens.navyPrimary,
                       ),
                       maxLines: 1,
@@ -454,7 +457,7 @@ class OwnerProgressTabView extends ConsumerWidget {
                       Text(
                         '$totalPhotos Site Photos',
                         style: const TextStyle(
-                          fontSize: 11,
+                          fontSize: 12,
                           color: AppTokens.textSecondary,
                         ),
                       ),
@@ -496,7 +499,7 @@ class OwnerProgressTabView extends ConsumerWidget {
                       Text(
                         'AI Photo Check: ${ms.aiCheck!.readinessScore}% Readiness',
                         style: const TextStyle(
-                          fontSize: 10,
+                          fontSize: 12,
                           fontWeight: FontWeight.bold,
                           color: AppTokens.infoBlue,
                         ),
@@ -533,7 +536,7 @@ class OwnerProgressTabView extends ConsumerWidget {
                         child: Text(
                           '$pendingReviewCount completed ${pendingReviewCount == 1 ? 'task' : 'tasks'} awaiting your site photo review',
                           style: const TextStyle(
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: FontWeight.bold,
                             color: AppTokens.amberDark,
                           ),
@@ -603,7 +606,7 @@ class OwnerProgressTabView extends ConsumerWidget {
             child: Text(
               task.title,
               style: const TextStyle(
-                fontSize: 11.5,
+                fontSize: 12,
                 color: AppTokens.textPrimary,
               ),
               maxLines: 1,
@@ -623,7 +626,7 @@ class OwnerProgressTabView extends ConsumerWidget {
             child: Text(
               tagText,
               style: TextStyle(
-                fontSize: 9.5,
+                fontSize: 12,
                 fontWeight: FontWeight.bold,
                 color: tagColor,
               ),

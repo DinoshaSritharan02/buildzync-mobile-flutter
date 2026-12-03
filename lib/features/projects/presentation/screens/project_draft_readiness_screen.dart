@@ -2,84 +2,48 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+
 import '../../../../app/routes/route_paths.dart';
 import '../../../../core/utils/formatters.dart';
-import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/theme/app_colors.dart';
-import '../../../../shared/theme/app_typography.dart';
+import '../../../../shared/widgets/app_background.dart';
 import '../../../../shared/widgets/buildzync_button.dart';
 import '../../../../shared/widgets/safe_asset_image.dart';
+import '../../../contractors/presentation/providers/contractor_providers.dart';
+import '../../../tenders/presentation/providers/tender_providers.dart';
 import '../providers/project_draft_providers.dart';
-import '../widgets/draft_step_indicator.dart';
 
-/// OWN-SCR-012: Project Draft Readiness & Sourcing Gate
 class ProjectDraftReadinessScreen extends ConsumerWidget {
-  final String projectId;
-
   const ProjectDraftReadinessScreen({
     super.key,
     required this.projectId,
+    this.directContractorId,
   });
-
-  String _localizedFinishTier(String tier, AppLocalizations? l10n) {
-    switch (tier.toLowerCase()) {
-      case 'economy':
-      case 'standard':
-      case 'standard economy':
-        return l10n?.projectFinishTierStandard ?? 'Standard Economy';
-      case 'semi-luxury':
-        return l10n?.projectFinishTierSemiLuxury ?? 'Semi-Luxury';
-      case 'luxury':
-      case 'luxury high-end':
-        return l10n?.projectFinishTierLuxury ?? 'Luxury High-End';
-      default:
-        return tier;
-    }
-  }
-
-  String _localizedBuildingType(String type, AppLocalizations? l10n) {
-    switch (type.toLowerCase()) {
-      case 'residential':
-      case 'residential (two-storey villa)':
-        return l10n?.projectBuildingTypeResidentialTwoStorey ?? 'Residential';
-      case 'commercial':
-      case 'commercial / mixed use':
-        return l10n?.projectBuildingTypeCommercialMixed ?? 'Commercial';
-      case 'renovation':
-      case 'renovation & extension':
-        return l10n?.projectBuildingTypeRenovationExtension ?? 'Renovation';
-      default:
-        return type;
-    }
-  }
+  final String projectId;
+  final String? directContractorId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final draftState = ref.watch(currentDraftNotifierProvider(projectId));
-    final draft = draftState.draft;
-
-    final isBasicValid = draft.isValidStep1;
-    final isFinanceValid = draft.isValidStep2;
-    final isAllReady = draft.isReadyForTender;
-
-    final targetDate = draft.targetHandoverDate;
-    final formattedHandoverDate = DateFormat('MMMM yyyy').format(targetDate);
-
-    final disclosureLabel = draft.targetBudgetDisclosed
-        ? (l10n?.projectChecklistBudgetDisclosed ?? 'Disclosed')
-        : (l10n?.projectChecklistBudgetUndisclosed ?? 'Undisclosed');
-
-    final localizedTier = _localizedFinishTier(draft.finishTier, l10n);
-    final localizedBuildingType = _localizedBuildingType(draft.buildingType, l10n);
+    final state = ref.watch(currentDraftNotifierProvider(projectId));
+    final draft = state.draft;
+    final ready = draft.isReadyForTender;
+    final readiness =
+        (draft.isValidStep1 ? 50 : 0) + (draft.isValidStep2 ? 50 : 0);
+    final isDirectFlow =
+        directContractorId != null && directContractorId!.isNotEmpty;
+    final directContractor = isDirectFlow
+        ? ref.watch(contractorDetailProvider(directContractorId!)).value
+        : null;
+    final directState = isDirectFlow ? ref.watch(directIntakeProvider) : null;
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: AppColors.navy,
-        elevation: 0,
+        title: Text(
+          isDirectFlow ? 'Direct Request Summary' : 'Tender Readiness Summary',
+        ),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: const Icon(Icons.arrow_back),
           onPressed: () {
             if (context.canPop()) {
               context.pop();
@@ -88,479 +52,434 @@ class ProjectDraftReadinessScreen extends ConsumerWidget {
             }
           },
         ),
-        title: Text(
-          l10n?.projectReadinessTitle ?? 'Draft Readiness',
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: AppTypography.fontSizeSectionHeading,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
       ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Step 3 Indicator
-            const DraftStepIndicator(currentStep: 3),
-
-            // Scrollable Content
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Header Banner
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: isAllReady
-                            ? const Color(0xFFF0FDF4)
-                            : const Color(0xFFFEF2F2),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: isAllReady
-                              ? AppColors.success
-                              : AppColors.error,
+      body: AppBackground(
+        blueprintOpacity: .04,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (isDirectFlow && directContractor != null) ...[
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    border: Border.all(color: AppColors.cardBorder),
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  child: Row(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: SafeAssetImage(
+                          assetPath: directContractor.logoAsset,
+                          width: 44,
+                          height: 44,
+                          fit: BoxFit.cover,
+                          fallbackIcon: Icons.business,
                         ),
                       ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            isAllReady
-                                ? Icons.verified_outlined
-                                : Icons.warning_amber_rounded,
-                            color: isAllReady
-                                ? AppColors.success
-                                : AppColors.error,
-                            size: 28,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  isAllReady
-                                      ? (l10n?.projectReadinessReadyBannerTitle ??
-                                          'Draft Project Validated & Ready')
-                                      : (l10n?.projectReadinessIncompleteBannerTitle ??
-                                          'Incomplete Draft Details'),
-                                  style: TextStyle(
-                                    fontFamily: AppTypography.fontFamily,
-                                    fontSize: AppTypography.fontSizeCardTitle,
-                                    fontWeight: FontWeight.bold,
-                                    color: isAllReady
-                                        ? const Color(0xFF15803D)
-                                        : AppColors.error,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  isAllReady
-                                      ? (l10n?.projectReadinessReadyBannerDescription ??
-                                          'All required scope, district, and financial parameters meet BuildZync tender standards.')
-                                      : (l10n?.projectReadinessIncompleteBannerDescription ??
-                                          'Please complete all required fields in Step 1 and Step 2 before sourcing contractors.'),
-                                  style: const TextStyle(
-                                    fontSize: AppTypography.fontSizeCaption,
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
-                              ],
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              directContractor.companyName,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.navy,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-
-                    // Readiness Checklist Card
-                    Text(
-                      l10n?.projectReadinessChecklistHeading ??
-                          'Tender Readiness Checklist',
-                      style: TextStyle(
-                        fontFamily: AppTypography.fontFamily,
-                        fontSize: AppTypography.fontSizeSectionHeading,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.navy,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppColors.cardBorder),
-                      ),
-                      child: Column(
-                        children: [
-                          _buildChecklistItem(
-                            title: l10n?.projectChecklistTitleDistrict ??
-                                'Project Title & District',
-                            subtitle: draft.title.isEmpty
-                                ? (l10n?.projectChecklistMissingTitle ??
-                                    'Missing Title')
-                                : '${draft.title} • ${draft.district}',
-                            isValid: isBasicValid && draft.title.isNotEmpty,
-                          ),
-                          const Divider(height: 20),
-                          _buildChecklistItem(
-                            title: l10n?.projectChecklistScope ??
-                                'Construction Scope of Work',
-                            subtitle: draft.scopeDescription.length < 10
-                                ? (l10n?.projectChecklistScopeTooShort ??
-                                    'Scope too short (min 10 chars)')
-                                : (l10n?.projectChecklistScopeReady(
-                                        draft.scopeDescription.length,
-                                        localizedTier) ??
-                                    '${draft.scopeDescription.length} characters specified ($localizedTier)'),
-                            isValid: draft.scopeDescription.length >= 10,
-                          ),
-                          const Divider(height: 20),
-                          _buildChecklistItem(
-                            title: l10n?.projectChecklistBudget ??
-                                'Target Budget & Disclosure',
-                            subtitle: draft.budgetMinorUnits == null ||
-                                    draft.budgetMinorUnits! <= 0
-                                ? (l10n?.projectChecklistBudgetMissing ??
-                                    'Budget missing')
-                                : '${Formatters.formatLkr(draft.budgetMinorUnits!)} ($disclosureLabel)',
-                            isValid: isFinanceValid,
-                          ),
-                          const Divider(height: 20),
-                          _buildChecklistItem(
-                            title: l10n?.projectChecklistDuration ??
-                                'Duration & Projected Handover',
-                            subtitle: l10n?.projectChecklistDurationValue(
-                                    draft.durationMonths,
-                                    formattedHandoverDate) ??
-                                '${draft.durationMonths} Months • Projected: $formattedHandoverDate',
-                            isValid: draft.durationMonths >= 3,
-                          ),
-                          const Divider(height: 20),
-                          _buildChecklistItem(
-                            title: l10n?.projectChecklistDocuments ??
-                                'Supporting Documents & Drawings',
-                            subtitle: draft.attachments.isEmpty
-                                ? (l10n?.projectChecklistDocumentsEmpty ??
-                                    '0 documents (Optional but recommended)')
-                                : (l10n?.projectChecklistDocumentsAttached(
-                                        draft.attachments.length) ??
-                                    '${draft.attachments.length} files attached'),
-                            isValid: true,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-
-                    // Project Preview Summary Card
-                    Text(
-                      l10n?.projectSummaryPreviewHeading ??
-                          'Draft Summary Preview',
-                      style: TextStyle(
-                        fontFamily: AppTypography.fontFamily,
-                        fontSize: AppTypography.fontSizeSectionHeading,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.navy,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-
-                    Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: AppColors.cardBorder),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (draft.coverPhotoAsset != null &&
-                              draft.coverPhotoAsset!.trim().isNotEmpty)
-                            SafeAssetImage(
-                              assetPath: draft.coverPhotoAsset!,
-                              height: 150,
-                              width: double.infinity,
-                              fit: BoxFit.cover,
+                            const SizedBox(height: 2),
+                            Text(
+                              '${directContractor.cidaGrade} • Single-Contractor Direct Request',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AppColors.textSecondary,
+                              ),
                             ),
-                          Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 8, vertical: 3),
-                                      decoration: BoxDecoration(
-                                        color: AppColors.primaryLight,
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: const Text(
-                                        'DRAFT',
-                                        style: TextStyle(
-                                          fontSize: AppTypography.fontSizeBadge,
-                                          fontWeight: FontWeight.bold,
-                                          color: AppColors.primary,
-                                        ),
-                                      ),
-                                    ),
-                                    Text(
-                                      Formatters.formatLkr(
-                                          draft.budgetMinorUnits ?? 0),
-                                      style: TextStyle(
-                                        fontFamily: AppTypography.fontFamily,
-                                        fontSize: AppTypography.fontSizeCardTitle,
-                                        fontWeight: FontWeight.bold,
-                                        color: AppColors.navy,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  draft.title.isEmpty
-                                      ? (l10n?.projectSummaryUntitled ??
-                                          'Untitled Project Draft')
-                                      : draft.title,
-                                  style: TextStyle(
-                                    fontFamily: AppTypography.fontFamily,
-                                    fontSize: AppTypography.fontSizeCardTitle,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColors.navy,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '${draft.district} • $localizedBuildingType • ${(draft.estimatedAreaSqFt ?? 2500).toStringAsFixed(0)} sq ft',
-                                  style: const TextStyle(
-                                    fontSize:
-                                        AppTypography.fontSizeSecondaryBody,
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                Text(
-                                  draft.scopeDescription.isEmpty
-                                      ? (l10n?.projectSummaryEmptyScope ??
-                                          'No scope description entered.')
-                                      : draft.scopeDescription,
-                                  maxLines: 3,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: AppTypography.fontSizeCaption,
-                                    color: AppColors.textPrimary,
-                                    height: 1.4,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 24),
-
-                    // Edit Shortcuts
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryLight,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: const Text(
+                          'Direct RFQ',
+                          style: TextStyle(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 13),
+              ],
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF0FDF6),
+                  border: Border.all(
+                    color: ready ? AppColors.success : AppColors.warning,
+                  ),
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: Column(
+                  children: [
                     Row(
                       children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () {
-                              context.push(
-                                RoutePaths.projectIntakeBasic.replaceFirst(
-                                    ':projectId', projectId),
-                              );
-                            },
-                            icon: const Icon(Icons.edit_note, size: 18),
-                            label: Text(
-                              l10n?.projectEditScopeAction ?? 'Edit Scope',
-                            ),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: AppColors.navy,
-                              side: const BorderSide(color: AppColors.cardBorder),
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                          ),
+                        Icon(
+                          ready ? Icons.verified : Icons.pending_actions,
+                          color: ready ? AppColors.success : AppColors.warning,
+                          size: 25,
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: 10),
                         Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () {
-                              context.push(
-                                RoutePaths.projectIntakeFinance.replaceFirst(
-                                    ':projectId', projectId),
-                              );
-                            },
-                            icon: const Icon(Icons.attach_money, size: 18),
-                            label: Text(
-                              l10n?.projectEditBudgetAction ?? 'Edit Budget',
-                            ),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: AppColors.navy,
-                              side: const BorderSide(color: AppColors.cardBorder),
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-
-                    // Sourcing Gate Section (M2-07 Boundary)
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: const Color(0xFFCBD5E1)),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Icon(Icons.hub_outlined,
-                                  color: AppColors.navy, size: 20),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  l10n?.projectSourcingGateHeading ??
-                                      'Contractor sourcing',
-                                  style: TextStyle(
-                                    fontFamily: AppTypography.fontFamily,
-                                    fontSize:
-                                        AppTypography.fontSizeSecondaryBody,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColors.navy,
-                                  ),
+                              Text(
+                                isDirectFlow
+                                    ? '$readiness% Ready for Direct Request'
+                                    : '$readiness% Ready for Tender',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                  color: ready
+                                      ? AppColors.success
+                                      : AppColors.warning,
+                                ),
+                              ),
+                              Text(
+                                ready
+                                    ? (isDirectFlow
+                                          ? 'Ready to send directly to ${directContractor?.companyName ?? 'selected contractor'}'
+                                          : 'Scope v1 baseline validated · Ready for contractor invite')
+                                    : 'Complete the basic and financial details before sending',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.textSecondary,
                                 ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            l10n?.projectSourcingGateDescription ??
-                                'Launch competitive tendering to 2–3 verified CIDA contractors or dispatch a direct quotation request.',
-                            style: const TextStyle(
-                              fontSize: AppTypography.fontSizeCaption,
-                              color: AppColors.textSecondary,
-                            ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    LinearProgressIndicator(
+                      value: readiness / 100,
+                      minHeight: 4,
+                      color: AppColors.success,
+                      backgroundColor: const Color(0xFFDCEEE4),
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 13),
+              _card(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          draft.title.isEmpty
+                              ? 'Untitled Project'
+                              : draft.title,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.navy,
                           ),
-                          const SizedBox(height: 14),
-
-                          // Sourcing CTAs
-                          SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton.icon(
-                              onPressed: isAllReady
-                                  ? () {
-                                      context.push(
-                                        RoutePaths.tenderComposer.replaceFirst(
-                                            ':projectId', projectId),
-                                      );
-                                    }
-                                  : null,
-                              icon: const Icon(Icons.people_outline, size: 18),
-                              label: Text(
-                                l10n?.projectInviteContractorsTenderAction ??
-                                    'Invite 2–3 Contractors (Tender)',
-                              ),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.primary,
-                                foregroundColor: Colors.white,
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 14),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(
+                          Icons.edit_outlined,
+                          color: AppColors.primary,
+                          size: 18,
+                        ),
+                        tooltip: 'Edit project',
+                        onPressed: () {
+                          final basicPath = RoutePaths.projectIntakeBasic
+                              .replaceFirst(':projectId', projectId);
+                          final target = isDirectFlow
+                              ? '$basicPath?contractorId=${Uri.encodeComponent(directContractorId!)}'
+                              : basicPath;
+                          context.push(target);
+                        },
+                      ),
+                    ],
+                  ),
+                  _detail('Category', _category(draft.buildingType)),
+                  _detail('District / Region', draft.district),
+                  _detail(
+                    'Private Site Address',
+                    draft.detailedLocation.isEmpty
+                        ? 'Not provided'
+                        : draft.detailedLocation,
+                  ),
+                  _detail(
+                    'Estimated Size',
+                    draft.estimatedAreaSqFt == null
+                        ? 'Not provided'
+                        : '${NumberFormat.decimalPattern().format(draft.estimatedAreaSqFt)} sq.ft',
+                  ),
+                  _detail(
+                    'Target Budget',
+                    Formatters.formatLkr(draft.budgetMinorUnits ?? 0),
+                  ),
+                  _detail(
+                    'Budget Visibility',
+                    draft.targetBudgetDisclosed
+                        ? 'Disclosed to Bidders'
+                        : 'Private (Blind Tender)',
+                  ),
+                  _detail(
+                    'Requested Handover',
+                    '${draft.durationMonths} months · ${DateFormat('dd MMM yyyy').format(draft.targetHandoverDate)}',
+                  ),
+                  const SizedBox(height: 7),
+                  const Text(
+                    'Scope Summary:',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.navy,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    draft.scopeDescription.isEmpty
+                        ? 'No scope entered'
+                        : draft.scopeDescription,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 13),
+              _card(
+                children: [
+                  const Text(
+                    'Uploaded Documents & Plans',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.navy,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    draft.attachments.isEmpty
+                        ? 'No attachments uploaded yet. You can still invite contractors using the scope specifications.'
+                        : '${draft.attachments.length} private document${draft.attachments.length == 1 ? '' : 's'} attached for tender review.',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      height: 1.4,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  for (final attachment in draft.attachments)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.description_outlined,
+                            size: 14,
+                            color: AppColors.primary,
+                          ),
+                          const SizedBox(width: 5),
+                          Expanded(
+                            child: Text(
+                              attachment.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12),
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 20),
-
-                    // Exit to My Projects
-                    BuildZyncButton(
-                      text: l10n?.projectSaveAndExitToMyProjectsAction ??
-                          'Save & Exit to My Projects',
-                      icon: Icons.check,
-                      isOutlined: true,
-                      onPressed: () async {
-                        await ref
-                            .read(currentDraftNotifierProvider(projectId)
-                                .notifier)
+                ],
+              ),
+              const SizedBox(height: 15),
+              if (isDirectFlow && directState?.errorMessage != null) ...[
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.red.shade50,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: Colors.red.shade200),
+                  ),
+                  child: Text(
+                    directState!.errorMessage!,
+                    style: const TextStyle(color: AppColors.error),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+              if (isDirectFlow)
+                BuildZyncButton(
+                  text: (directState?.isSubmitting ?? false)
+                      ? 'Sending Direct Request...'
+                      : 'Send Direct Quotation Request',
+                  icon: Icons.send_outlined,
+                  isLoading: directState?.isSubmitting ?? false,
+                  onPressed: ready && !(directState?.isSubmitting ?? false)
+                      ? () async {
+                          final draftNotifier = ref.read(
+                            currentDraftNotifierProvider(projectId).notifier,
+                          );
+                          if (state.hasUnsavedChanges ||
+                              draft.id.startsWith('draft_') ||
+                              draft.id.startsWith('direct_') ||
+                              draft.id == 'new' ||
+                              draft.id.isEmpty) {
+                            final saved = await draftNotifier.saveDraft();
+                            if (!saved || !context.mounted) return;
+                          }
+                          final latestDraft = ref
+                              .read(currentDraftNotifierProvider(projectId))
+                              .draft;
+                          final intakeNotifier = ref.read(
+                            directIntakeProvider.notifier,
+                          );
+                          intakeNotifier.selectDraft(latestDraft);
+                          final result = await intakeNotifier
+                              .dispatchDirectQuotationRequest(
+                                draft: latestDraft,
+                                contractorId: directContractorId!,
+                              );
+                          if (result != null && context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Direct quotation request dispatched successfully!',
+                                ),
+                                backgroundColor: AppColors.success,
+                              ),
+                            );
+                            context.go(
+                              RoutePaths.tenderTracking.replaceFirst(
+                                ':projectId',
+                                result.projectId,
+                              ),
+                            );
+                          }
+                        }
+                      : null,
+                )
+              else
+                BuildZyncButton(
+                  text: 'Invite Contractors to Tender',
+                  icon: Icons.send_outlined,
+                  onPressed: ready
+                      ? () => context.push(
+                          RoutePaths.tenderComposer.replaceFirst(
+                            ':projectId',
+                            projectId,
+                          ),
+                        )
+                      : null,
+                ),
+              const SizedBox(height: 8),
+              BuildZyncButton(
+                text: state.isSaving ? 'Saving...' : 'Return to My Projects',
+                icon: Icons.arrow_back,
+                isOutlined: true,
+                onPressed: state.isSaving
+                    ? null
+                    : () async {
+                        final ok = await ref
+                            .read(
+                              currentDraftNotifierProvider(projectId).notifier,
+                            )
                             .saveDraft();
-                        if (context.mounted) {
+                        if (!context.mounted) return;
+                        if (ok) {
                           context.go(RoutePaths.myProjects);
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Could not save this project. Please try again.',
+                              ),
+                            ),
+                          );
                         }
                       },
-                    ),
-                    const SizedBox(height: 24),
-                  ],
-                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildChecklistItem({
-    required String title,
-    required String subtitle,
-    required bool isValid,
-  }) {
-    return Row(
+  String _category(String buildingType) {
+    if (buildingType.contains('Renovation')) return 'Renovation';
+    if (buildingType.contains('Commercial')) return 'Commercial';
+    if (buildingType.contains('Villa')) return 'Residential';
+    return buildingType;
+  }
+
+  Widget _card({required List<Widget> children}) => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      border: Border.all(color: AppColors.cardBorder),
+      borderRadius: BorderRadius.circular(15),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: children,
+    ),
+  );
+
+  Widget _detail(String label, String value) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 6),
+    child: Row(
       children: [
-        Icon(
-          isValid ? Icons.check_circle : Icons.radio_button_unchecked,
-          color: isValid ? AppColors.success : AppColors.textMuted,
-          size: 20,
-        ),
-        const SizedBox(width: 12),
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: TextStyle(
-                  fontFamily: AppTypography.fontFamily,
-                  fontSize: AppTypography.fontSizeSecondaryBody,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.navy,
-                ),
-              ),
-              const SizedBox(height: 1),
-              Text(
-                subtitle,
-                style: const TextStyle(
-                  fontSize: AppTypography.fontSizeCaption,
-                  color: AppColors.textMuted,
-                ),
-              ),
-            ],
+          child: Text(
+            label,
+            style: const TextStyle(
+              fontSize: 12,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ),
+        Expanded(
+          child: Text(
+            value,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.right,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: AppColors.navy,
+            ),
           ),
         ),
       ],
-    );
-  }
+    ),
+  );
 }

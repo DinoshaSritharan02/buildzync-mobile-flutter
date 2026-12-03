@@ -13,7 +13,9 @@ import '../../domain/models/project_draft.dart';
 /// Production HTTP Repository Provider for Project Drafts.
 final projectDraftRepositoryProvider = Provider<IProjectDraftRepository>((ref) {
   final dio = ref.watch(dioProvider);
-  return ProjectDraftRepositoryImpl(dio);
+  final ownerId =
+      ref.watch(authNotifierProvider).sessionOrNull?.userId ?? 'guest';
+  return ProjectDraftRepositoryImpl(dio, ownerId: ownerId);
 });
 
 /// Pre-Award AI Service Provider backed by BuildZync Backend API.

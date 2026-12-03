@@ -1,4 +1,6 @@
 import 'support/mock_workspace_repository.dart';
+import 'support/fake_tender_repository.dart';
+import 'package:buildzync_mobile_flutter/features/tenders/presentation/providers/tender_providers.dart';
 import 'package:buildzync_mobile_flutter/features/workspace/presentation/providers/workspace_providers.dart';
 import 'support/fake_profile_repository.dart';
 import 'support/fake_ai_preaward_service.dart';
@@ -25,7 +27,11 @@ void main() {
       fakeProfileRepo = FakeProfileRepository();
     });
 
-    testWidgets('unauthenticated user navigates from WelcomeScreen to AuthScreen', (tester) async {
+    testWidgets('unauthenticated user navigates from Splash -> LanguageSelection -> WelcomeScreen -> AuthScreen', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -37,9 +43,14 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('BUILDZYNC'), findsOneWidget);
+      // Splash loading finishes onto Language Selection Screen
+      expect(find.text('Select Your Language'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('btn_language_continue')));
+      await tester.pumpAndSettle();
 
-      final getStartedBtn = find.text('Get Started (Sign In / Register)');
+      expect(find.text('PROJECT OWNER APP'), findsOneWidget);
+
+      final getStartedBtn = find.text('Sign In');
       expect(getStartedBtn, findsOneWidget);
       await tester.tap(getStartedBtn);
       await tester.pumpAndSettle();
@@ -56,6 +67,7 @@ void main() {
           authRepositoryProvider.overrideWithValue(fakeAuthRepo),
           profileRepositoryProvider.overrideWithValue(fakeProfileRepo),
           projectDraftRepositoryProvider.overrideWith((_) => FakeProjectDraftRepository(seedInitialData: true)),
+          tenderRepositoryProvider.overrideWith((_) => FakeTenderRepository(seedInitialData: true)),
         aiPreAwardServiceProvider.overrideWith((_) => FakeAiPreAwardService()),
           workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository()),
           ownerProjectsProvider.overrideWith((_) async => [
@@ -92,6 +104,7 @@ void main() {
           authRepositoryProvider.overrideWithValue(fakeAuthRepo),
           profileRepositoryProvider.overrideWithValue(fakeProfileRepo),
           projectDraftRepositoryProvider.overrideWith((_) => FakeProjectDraftRepository(seedInitialData: true)),
+          tenderRepositoryProvider.overrideWith((_) => FakeTenderRepository(seedInitialData: true)),
         aiPreAwardServiceProvider.overrideWith((_) => FakeAiPreAwardService()),
           workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository()),
           ownerProjectsProvider.overrideWith((_) async => [
@@ -129,6 +142,7 @@ void main() {
           authRepositoryProvider.overrideWithValue(fakeAuthRepo),
           profileRepositoryProvider.overrideWithValue(fakeProfileRepo),
           projectDraftRepositoryProvider.overrideWith((_) => FakeProjectDraftRepository(seedInitialData: true)),
+          tenderRepositoryProvider.overrideWith((_) => FakeTenderRepository(seedInitialData: true)),
         aiPreAwardServiceProvider.overrideWith((_) => FakeAiPreAwardService()),
           workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository()),
           ownerProjectsProvider.overrideWith((_) async => [
@@ -179,6 +193,7 @@ void main() {
           authRepositoryProvider.overrideWithValue(fakeAuthRepo),
           profileRepositoryProvider.overrideWithValue(fakeProfileRepo),
           projectDraftRepositoryProvider.overrideWith((_) => FakeProjectDraftRepository(seedInitialData: true)),
+          tenderRepositoryProvider.overrideWith((_) => FakeTenderRepository(seedInitialData: true)),
         aiPreAwardServiceProvider.overrideWith((_) => FakeAiPreAwardService()),
           workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository()),
           ownerProjectsProvider.overrideWith((_) async => [
@@ -213,11 +228,11 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify Dev6 Project Workspace Shell loaded
+      expect(find.text('Project Overview'), findsOneWidget);
       expect(find.text('Modern 3-Story Luxury Residence'), findsOneWidget);
-      expect(find.text('PrimeBuild Construction Ltd'), findsOneWidget);
       expect(find.text('Overview'), findsOneWidget);
       expect(find.text('Progress'), findsOneWidget);
-      expect(find.text('Documents'), findsOneWidget);
+      expect(find.text('Docs'), findsOneWidget);
       expect(find.text('Finance'), findsOneWidget);
       expect(find.text('Actions'), findsOneWidget);
     });
@@ -241,6 +256,7 @@ void main() {
           authRepositoryProvider.overrideWithValue(fakeAuthRepo),
           profileRepositoryProvider.overrideWithValue(fakeProfileRepo),
           projectDraftRepositoryProvider.overrideWith((_) => FakeProjectDraftRepository(seedInitialData: true)),
+          tenderRepositoryProvider.overrideWith((_) => FakeTenderRepository(seedInitialData: true)),
         aiPreAwardServiceProvider.overrideWith((_) => FakeAiPreAwardService()),
           workspaceRepositoryProvider.overrideWithValue(MockWorkspaceRepository()),
           ownerProjectsProvider.overrideWith((_) async => [

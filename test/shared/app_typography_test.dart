@@ -260,7 +260,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.text('Explore Contractors'), findsOneWidget);
-      expect(find.text('Get Started (Sign In / Register)'), findsOneWidget);
+      expect(find.text('Sign In'), findsOneWidget);
     });
 
     testWidgets('AuthScreen supports 1.2x accessibility text scaling without overflow', (tester) async {
@@ -360,8 +360,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Account & Profile'), findsOneWidget);
-      expect(find.text('Sunil Perera'), findsOneWidget);
+      expect(find.text('Account & Settings'), findsOneWidget);
+      expect(find.text('Sunil Perera'), findsAtLeastNWidgets(1));
       expect(find.text('Verified Project Owner'), findsOneWidget);
     });
   });

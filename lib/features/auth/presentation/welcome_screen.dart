@@ -185,7 +185,7 @@ class WelcomeScreen extends ConsumerWidget {
                               borderRadius: BorderRadius.circular(20),
                               child: const SafeAssetImage(
                                 assetPath: 'assets/images/landing_construction_v2.png',
-                                height: 228,
+                                height: 256,
                                 fit: BoxFit.cover,
                                 alignment: Alignment.bottomCenter,
                                 borderRadius: 20,
@@ -194,49 +194,28 @@ class WelcomeScreen extends ConsumerWidget {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 22),
+                        const SizedBox(height: 26),
 
-                        // Subhead and Main Heading
-                        Wrap(
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 8,
-                          runSpacing: 4,
-                          children: [
-                            Text(
-                              (l10n?.appTitle ?? 'BuildZync').toUpperCase(),
-                              style: const TextStyle(
-                                fontSize: AppTypography.fontSizeNavigation,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 1.4,
-                                color: AppColors.primary,
-                              ),
-                            ),
-                            Container(
-                              width: 4,
-                              height: 4,
-                              decoration: const BoxDecoration(
-                                color: AppColors.textMuted,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            Text(
-                              l10n?.welcomeWorkspaceSubtitle ?? 'Project Owner Mobile Workspace',
-                              style: const TextStyle(
-                                fontSize: AppTypography.fontSizeNavigation,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ],
+                        // Eyebrow & Main Heading (exact match to prototype 103508)
+                        Text(
+                          (l10n?.welcomeWorkspaceSubtitle ?? 'PROJECT OWNER APP')
+                              .toUpperCase(),
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.3,
+                            color: AppColors.primary,
+                          ),
                         ),
                         const SizedBox(height: 8),
                         RichText(
                           text: TextSpan(
                             style: const TextStyle(
-                              fontSize: AppTypography.fontSizeDisplay,
+                              fontSize: 34,
                               fontWeight: FontWeight.w800,
                               color: AppColors.navy,
                               height: 1.15,
+                              letterSpacing: -0.5,
                               fontFamily: 'Inter',
                             ),
                             children: [
@@ -250,61 +229,40 @@ class WelcomeScreen extends ConsumerWidget {
                             ],
                           ),
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 12),
                         Text(
                           l10n?.welcomeDescription ??
                               'Find contractors and manage your construction journey in one place.',
                           style: const TextStyle(
-                            fontSize: AppTypography.fontSizePrimaryBody,
+                            fontSize: 15,
                             color: AppColors.textSecondary,
-                            height: 1.4,
+                            height: 1.45,
                           ),
                         ),
-                        const SizedBox(height: 24),
+                        const SizedBox(height: 28),
 
                         // CTA 1: Explore Contractors (Guest Browse)
                         BuildZyncButton(
                           text: l10n?.welcomeExploreContractorsButton ?? 'Explore Contractors',
                           icon: Icons.search,
+                          height: 52,
                           onPressed: () {
                             context.go(RoutePaths.contractorDirectory);
                           },
                         ),
                         const SizedBox(height: 12),
 
-                        // CTA 2: Get Started / Sign In
+                        // CTA 2: Sign In
                         BuildZyncButton(
-                          text: l10n?.welcomeGetStartedButton ?? 'Get Started (Sign In / Register)',
-                          icon: Icons.login_rounded,
+                          text: l10n?.welcomeGetStartedButton ?? 'Sign In',
+                          icon: Icons.person_outline_rounded,
+                          height: 52,
                           isOutlined: true,
                           onPressed: () {
                             context.push(RoutePaths.auth);
                           },
                         ),
-                        const SizedBox(height: 12),
-
-                        // CTA 3: Continue as Guest (Home Dashboard)
-                        Center(
-                          child: TextButton.icon(
-                            onPressed: () {
-                              context.go(RoutePaths.home);
-                            },
-                            icon: const Icon(
-                              Icons.arrow_forward_rounded,
-                              size: 16,
-                              color: AppColors.primary,
-                            ),
-                            label: Text(
-                              l10n?.welcomeContinueAsGuestButton ?? 'Continue as Guest',
-                              style: const TextStyle(
-                                color: AppColors.primary,
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 24),
 
                         // Create Account Link
                         Center(

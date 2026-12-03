@@ -97,7 +97,7 @@ class _ModernDocumentViewerModalState extends State<ModernDocumentViewerModal> {
                     'Saved to Downloads/BuildZync/Documents',
                     style: TextStyle(
                       color: Colors.white70,
-                      fontSize: 11,
+                      fontSize: 12,
                     ),
                   ),
                 ],
@@ -176,7 +176,7 @@ class _ModernDocumentViewerModalState extends State<ModernDocumentViewerModal> {
                             widget.documentType,
                             style: const TextStyle(
                               color: AppColors.primary,
-                              fontSize: 11,
+                              fontSize: 12,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -188,7 +188,7 @@ class _ModernDocumentViewerModalState extends State<ModernDocumentViewerModal> {
                             widget.fileSize ?? '2.4 MB',
                             style: const TextStyle(
                               color: Colors.white60,
-                              fontSize: 11,
+                              fontSize: 12,
                             ),
                           ),
                           if (widget.isVerified) ...[
@@ -215,7 +215,7 @@ class _ModernDocumentViewerModalState extends State<ModernDocumentViewerModal> {
                                     'Verified',
                                     style: TextStyle(
                                       color: Color(0xFF4ADE80),
-                                      fontSize: 10,
+                                      fontSize: 12,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
@@ -296,7 +296,7 @@ class _ModernDocumentViewerModalState extends State<ModernDocumentViewerModal> {
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
-                                              fontSize: 10,
+                                              fontSize: 12,
                                               fontWeight: FontWeight.w900,
                                               letterSpacing: 0.5,
                                               color: AppColors.navy,
@@ -312,7 +312,7 @@ class _ModernDocumentViewerModalState extends State<ModernDocumentViewerModal> {
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
-                                        fontSize: 9,
+                                        fontSize: 12,
                                         color: AppColors.textSecondary,
                                       ),
                                     ),
@@ -343,7 +343,7 @@ class _ModernDocumentViewerModalState extends State<ModernDocumentViewerModal> {
                                     Text(
                                       'CERTIFIED',
                                       style: TextStyle(
-                                        fontSize: 9,
+                                        fontSize: 12,
                                         fontWeight: FontWeight.w800,
                                         color: Color(0xFFD97706),
                                       ),
@@ -376,7 +376,7 @@ class _ModernDocumentViewerModalState extends State<ModernDocumentViewerModal> {
                             widget.subtitle ??
                                 'Statutory contract documentation governed by CIDA ICTAD civil engineering standard practice.',
                             style: const TextStyle(
-                              fontSize: 10.5,
+                              fontSize: 12,
                               color: AppColors.textSecondary,
                               height: 1.35,
                             ),
@@ -397,7 +397,7 @@ class _ModernDocumentViewerModalState extends State<ModernDocumentViewerModal> {
                                 const Text(
                                   'SECTION A: SCOPE & BINDING CLAUSES',
                                   style: TextStyle(
-                                    fontSize: 10,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w800,
                                     color: AppColors.navy,
                                   ),
@@ -408,7 +408,7 @@ class _ModernDocumentViewerModalState extends State<ModernDocumentViewerModal> {
                                   '2. Milestone payments are certified and disbursed strictly against verified site progress and QA inspection checklists.\n'
                                   '3. Retention funds of 5% will be retained until the issuance of the final Certificate of Conformity (COC).',
                                   style: TextStyle(
-                                    fontSize: 9.5,
+                                    fontSize: 12,
                                     color: Colors.grey.shade700,
                                     height: 1.4,
                                   ),
@@ -435,7 +435,7 @@ class _ModernDocumentViewerModalState extends State<ModernDocumentViewerModal> {
                                       child: Text(
                                         'Item / Schedule',
                                         style: TextStyle(
-                                          fontSize: 9,
+                                          fontSize: 12,
                                           fontWeight: FontWeight.w700,
                                           color: AppColors.navy,
                                         ),
@@ -444,7 +444,7 @@ class _ModernDocumentViewerModalState extends State<ModernDocumentViewerModal> {
                                     Text(
                                       'Compliance Status',
                                       style: TextStyle(
-                                        fontSize: 9,
+                                        fontSize: 12,
                                         fontWeight: FontWeight.w700,
                                         color: AppColors.navy,
                                       ),
@@ -459,7 +459,7 @@ class _ModernDocumentViewerModalState extends State<ModernDocumentViewerModal> {
                                       child: Text(
                                         'Structural Concrete C25/30',
                                         style: TextStyle(
-                                          fontSize: 8.5,
+                                          fontSize: 12,
                                           color: AppColors.textSecondary,
                                         ),
                                       ),
@@ -468,7 +468,7 @@ class _ModernDocumentViewerModalState extends State<ModernDocumentViewerModal> {
                                     Text(
                                       'Tested & Approved',
                                       style: TextStyle(
-                                        fontSize: 8.5,
+                                        fontSize: 12,
                                         fontWeight: FontWeight.w600,
                                         color: Color(0xFF16A34A),
                                       ),
@@ -483,7 +483,7 @@ class _ModernDocumentViewerModalState extends State<ModernDocumentViewerModal> {
                                       child: Text(
                                         'Tor Steel Reinforcement (BS 4449)',
                                         style: TextStyle(
-                                          fontSize: 8.5,
+                                          fontSize: 12,
                                           color: AppColors.textSecondary,
                                         ),
                                       ),
@@ -492,7 +492,7 @@ class _ModernDocumentViewerModalState extends State<ModernDocumentViewerModal> {
                                     Text(
                                       'Mill Test Certified',
                                       style: TextStyle(
-                                        fontSize: 8.5,
+                                        fontSize: 12,
                                         fontWeight: FontWeight.w600,
                                         color: Color(0xFF16A34A),
                                       ),
@@ -521,7 +521,7 @@ class _ModernDocumentViewerModalState extends State<ModernDocumentViewerModal> {
                                     const Text(
                                       'Project Owner Signature',
                                       style: TextStyle(
-                                        fontSize: 8,
+                                        fontSize: 12,
                                         fontWeight: FontWeight.w600,
                                         color: AppColors.navy,
                                       ),
@@ -549,7 +549,7 @@ class _ModernDocumentViewerModalState extends State<ModernDocumentViewerModal> {
                                     const Text(
                                       'Lead Contractor Sign-off',
                                       style: TextStyle(
-                                        fontSize: 8,
+                                        fontSize: 12,
                                         fontWeight: FontWeight.w600,
                                         color: AppColors.navy,
                                       ),

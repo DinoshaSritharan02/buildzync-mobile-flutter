@@ -222,7 +222,7 @@ class _ProjectMessagesScreenState extends ConsumerState<ProjectMessagesScreen>
                 Text(
                   '${thread.contractorRole} · Official Channel',
                   style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     color: AppTokens.textSecondary,
                   ),
                 ),
@@ -243,7 +243,7 @@ class _ProjectMessagesScreenState extends ConsumerState<ProjectMessagesScreen>
                 Text(
                   'Authorized PM',
                   style: TextStyle(
-                    fontSize: 10,
+                    fontSize: 12,
                     fontWeight: FontWeight.bold,
                     color: AppTokens.successGreen,
                   ),
@@ -269,7 +269,7 @@ class _ProjectMessagesScreenState extends ConsumerState<ProjectMessagesScreen>
             child: Text(
               'Messaging Locked: Formal project chat unlocks once the Owner and Contractor construction agreement is mutually confirmed.',
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 12,
                 color: AppTokens.navyPrimary,
                 fontWeight: FontWeight.w600,
                 height: 1.3,
@@ -334,7 +334,7 @@ class _ProjectMessagesScreenState extends ConsumerState<ProjectMessagesScreen>
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
             child: Text(
               '${msg.senderName} · $formattedTime',
-              style: const TextStyle(fontSize: 10, color: AppTokens.textSecondary),
+              style: const TextStyle(fontSize: 12, color: AppTokens.textSecondary),
             ),
           ),
 
@@ -390,7 +390,7 @@ class _ProjectMessagesScreenState extends ConsumerState<ProjectMessagesScreen>
                         Text(
                           'AI Preview (${readLanguage.toUpperCase()}):',
                           style: TextStyle(
-                            fontSize: 9,
+                            fontSize: 12,
                             fontWeight: FontWeight.bold,
                             color: isOwner ? AppTokens.constructionOrange : AppTokens.textSecondary,
                           ),
@@ -461,7 +461,7 @@ class _ProjectMessagesScreenState extends ConsumerState<ProjectMessagesScreen>
                 att.name,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: FontWeight.bold,
                   color: isOwner ? AppTokens.surfaceWhite : AppTokens.navyPrimary,
                 ),
@@ -491,7 +491,7 @@ class _ProjectMessagesScreenState extends ConsumerState<ProjectMessagesScreen>
             children: [
               Icon(Icons.error_outline, size: 12, color: AppTokens.dangerRed),
               SizedBox(width: 2),
-              Text('Retry', style: TextStyle(fontSize: 10, color: AppTokens.dangerRed)),
+              Text('Retry', style: TextStyle(fontSize: 12, color: AppTokens.dangerRed)),
             ],
           ),
         );
@@ -509,7 +509,7 @@ class _ProjectMessagesScreenState extends ConsumerState<ProjectMessagesScreen>
         children: _pendingAttachments.map((att) {
           return Chip(
             avatar: const Icon(Icons.attachment, size: 14),
-            label: Text(att.name, style: const TextStyle(fontSize: 11)),
+            label: Text(att.name, style: const TextStyle(fontSize: 12)),
             onDeleted: () {
               setState(() {
                 _pendingAttachments.remove(att);

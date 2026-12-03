@@ -104,7 +104,7 @@ class _AiAgreementExplainerCardState
                           child: const Text(
                             'CIDA Plain-Language',
                             style: TextStyle(
-                              fontSize: 10,
+                              fontSize: 12,
                               fontWeight: FontWeight.w700,
                               color: _kAiAccent,
                             ),
@@ -116,7 +116,7 @@ class _AiAgreementExplainerCardState
                     const Text(
                       'Automated clause analysis. Does not constitute legal advice.',
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         color: AppColors.textMuted,
                       ),
                     ),
@@ -149,7 +149,7 @@ class _AiAgreementExplainerCardState
               const Text(
                 'Language:',
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: AppColors.textSecondary,
                 ),
@@ -280,7 +280,7 @@ class _AiAgreementExplainerCardState
                                   child: const Text(
                                     'Important',
                                     style: TextStyle(
-                                      fontSize: 10,
+                                      fontSize: 12,
                                       fontWeight: FontWeight.w700,
                                       color: Color(0xFFB45309),
                                     ),
@@ -292,7 +292,7 @@ class _AiAgreementExplainerCardState
                           Text(
                             clause.plainSummary,
                             style: const TextStyle(
-                              fontSize: 11.5,
+                              fontSize: 12,
                               color: AppColors.textSecondary,
                               height: 1.35,
                             ),
@@ -311,7 +311,7 @@ class _AiAgreementExplainerCardState
                                 child: Text(
                                   'Owner Shield: ${clause.ownerProtectionNote}',
                                   style: const TextStyle(
-                                    fontSize: 11,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w600,
                                     color: AppColors.success,
                                     height: 1.3,
@@ -353,7 +353,7 @@ class _AiAgreementExplainerCardState
                             child: Text(
                               item,
                               style: const TextStyle(
-                                fontSize: 11.5,
+                                fontSize: 12,
                                 color: AppColors.textSecondary,
                                 height: 1.3,
                               ),
@@ -394,7 +394,7 @@ class _AiAgreementExplainerCardState
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             color: selected ? Colors.white : AppColors.textSecondary,
           ),
