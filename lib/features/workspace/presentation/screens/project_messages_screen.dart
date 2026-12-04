@@ -20,10 +20,12 @@ import 'access_denied_screen.dart';
 /// voice note intake, formalization assistant, and agreement confirmation lock banner.
 class ProjectMessagesScreen extends ConsumerStatefulWidget {
   final String projectId;
+  final String? initialTopicPrefix;
 
   const ProjectMessagesScreen({
     super.key,
     required this.projectId,
+    this.initialTopicPrefix,
   });
 
   @override
@@ -40,6 +42,10 @@ class _ProjectMessagesScreenState extends ConsumerState<ProjectMessagesScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    final prefix = widget.initialTopicPrefix;
+    if (prefix != null && prefix.isNotEmpty) {
+      _messageController.text = prefix;
+    }
   }
 
   @override

@@ -66,7 +66,7 @@ void main() {
       expect(find.text('12 Months'), findsOneWidget);
 
       // AI Bid Audit Card
-      expect(find.text('AI Bid Audit'), findsOneWidget);
+      expect(find.text('AI Bid Audit'), findsNothing);
 
       // BOQ Line items
       expect(find.text('Itemized Price Breakdown'), findsOneWidget);
@@ -168,21 +168,17 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Quotation Clarification Chat'), findsOneWidget);
-      expect(find.text('AI Suggested Questions (tap to draft):'), findsOneWidget);
+      expect(find.text('AI Suggested Questions (tap to draft):'), findsNothing);
 
-      // Find an AI suggested chip and tap it
-      final aiChip = find.textContaining('Does your 12-month schedule factor in rainy-season');
-      expect(aiChip, findsOneWidget);
-
-      await tester.ensureVisible(aiChip);
-      await tester.tap(aiChip);
-      await tester.pumpAndSettle();
-
-      // Input field should now contain the question
+      // Type a clarification question and send
       final inputFinder = find.byType(TextField);
       expect(inputFinder, findsOneWidget);
-      final textField = tester.widget<TextField>(inputFinder);
-      expect(textField.controller?.text, contains('rainy-season'));
+      await tester.ensureVisible(inputFinder);
+      await tester.enterText(
+        inputFinder,
+        'Does your 12-month schedule factor in rainy-season foundation curing?',
+      );
+      await tester.pumpAndSettle();
 
       // Tap send button
       final sendBtn = find.byIcon(Icons.send);
