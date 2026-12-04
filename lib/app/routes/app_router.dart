@@ -8,6 +8,7 @@ import '../../features/auth/presentation/auth_screen.dart';
 import '../../features/auth/presentation/language_selection_screen.dart';
 import '../../features/auth/presentation/owner_onboarding_screen.dart';
 import '../../features/auth/presentation/providers/auth_providers.dart';
+import '../../features/auth/presentation/splash_screen.dart';
 import '../../features/auth/presentation/start_screen.dart';
 import '../../features/auth/presentation/welcome_screen.dart';
 import '../../features/contractors/presentation/screens/contractor_directory_screen.dart';
@@ -40,12 +41,22 @@ final authRouterListenableProvider = Provider<AuthRouterListenable>((ref) {
   return AuthRouterListenable(ref);
 });
 
+String? extractDirectContractorId(GoRouterState state, String projectId) {
+  final fromQuery = state.uri.queryParameters['contractorId']?.trim();
+  if (fromQuery != null && fromQuery.isNotEmpty) return fromQuery;
+  if (projectId.startsWith('direct_')) {
+    final extracted = projectId.substring('direct_'.length).trim();
+    if (extracted.isNotEmpty) return extracted;
+  }
+  return null;
+}
+
 /// Riverpod provider for GoRouter configuration with protected navigation guards (M1-06).
 final routerProvider = Provider<GoRouter>((ref) {
   final listenable = ref.watch(authRouterListenableProvider);
 
   return GoRouter(
-    initialLocation: RoutePaths.welcome,
+    initialLocation: RoutePaths.splash,
     refreshListenable: listenable,
     debugLogDiagnostics: false,
     redirect: (context, state) {
@@ -56,6 +67,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       final isAuthenticated = authState is AuthAuthenticated;
       final isUnauthenticated = !isAuthenticated && !isOnboardingRequired;
 
+      final isSplashRoute = location == RoutePaths.splash;
       final isStartRoute = location == RoutePaths.start;
       final isHomeRoute = location == RoutePaths.home;
       final isWelcomeRoute =
@@ -74,6 +86,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       final isOnboardingRoute = location == RoutePaths.onboarding;
 
       final isPublicRoute =
+          isSplashRoute ||
           isStartRoute ||
           isHomeRoute ||
           isWelcomeRoute ||
@@ -102,9 +115,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         return null;
       }
 
-      // 3. If authenticated, prevent landing on auth, onboarding, or welcome landing page
+      // 3. If authenticated, prevent landing on splash, auth, onboarding, or welcome landing page
       if (isAuthenticated) {
-        if (isAuthRoute || isOnboardingRoute || isWelcomeRoute) {
+        if (isSplashRoute || isAuthRoute || isOnboardingRoute || isWelcomeRoute) {
           final intendedRoute = state.uri.queryParameters['intendedRoute'];
           if (intendedRoute != null &&
               intendedRoute.isNotEmpty &&
@@ -119,6 +132,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     routes: [
       // Pre-Active & Onboarding Top-Level Routes (Dev5 Owned)
+      GoRoute(
+        path: RoutePaths.splash,
+        builder: (context, state) => const SplashScreen(),
+      ),
       GoRoute(
         path: RoutePaths.start,
         builder: (context, state) => const StartScreen(),
@@ -218,25 +235,35 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
 
       // Project Intake & Draft Wizard Routes (Dev5 - M2-06 / OWN-SCR-010 to 012)
+      // Also supports direct contractor flow via ?contractorId=<id> or direct_<id>.
       GoRoute(
         path: RoutePaths.projectIntakeBasic,
         builder: (context, state) {
           final projectId = state.pathParameters['projectId'] ?? 'draft_new';
-          return CreateProjectBasicScreen(projectId: projectId);
+          return CreateProjectBasicScreen(
+            projectId: projectId,
+            directContractorId: extractDirectContractorId(state, projectId),
+          );
         },
       ),
       GoRoute(
         path: RoutePaths.projectIntakeFinance,
         builder: (context, state) {
           final projectId = state.pathParameters['projectId'] ?? 'draft_new';
-          return CreateProjectFinanceScreen(projectId: projectId);
+          return CreateProjectFinanceScreen(
+            projectId: projectId,
+            directContractorId: extractDirectContractorId(state, projectId),
+          );
         },
       ),
       GoRoute(
         path: RoutePaths.projectDraftReadiness,
         builder: (context, state) {
           final projectId = state.pathParameters['projectId'] ?? 'draft_new';
-          return ProjectDraftReadinessScreen(projectId: projectId);
+          return ProjectDraftReadinessScreen(
+            projectId: projectId,
+            directContractorId: extractDirectContractorId(state, projectId),
+          );
         },
       ),
 

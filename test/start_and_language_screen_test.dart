@@ -4,10 +4,31 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:buildzync_mobile_flutter/core/localization/locale_provider.dart';
 import 'package:buildzync_mobile_flutter/features/auth/presentation/language_selection_screen.dart';
+import 'package:buildzync_mobile_flutter/features/auth/presentation/splash_screen.dart';
 import 'package:buildzync_mobile_flutter/features/auth/presentation/start_screen.dart';
 
 void main() {
-  group('StartScreen & LanguageSelectionScreen Tests (OWN-SCR-001 / OWN-SCR-002)', () {
+  group('SplashScreen, StartScreen & LanguageSelectionScreen Tests (OWN-SCR-001 / OWN-SCR-002)', () {
+    testWidgets('renders Logo-only SplashScreen cleanly on narrow 360dp display with zero text', (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(
+        const ProviderScope(
+          child: MaterialApp(
+            home: SplashScreen(autoNavigate: false),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('splash_logo')), findsOneWidget);
+      expect(find.byKey(const Key('splash_loading_bar')), findsOneWidget);
+      expect(find.byType(Text), findsNothing);
+    });
+
     testWidgets('renders StartScreen with vector blueprint backdrop and branding', (tester) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 1.0;

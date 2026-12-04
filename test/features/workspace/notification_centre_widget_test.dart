@@ -64,7 +64,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Screen title and action
-      expect(find.text('Notification Centre'), findsOneWidget);
+      expect(find.text('Notifications'), findsOneWidget);
       expect(find.text('Mark All Read'), findsOneWidget);
 
       // Category filter tabs

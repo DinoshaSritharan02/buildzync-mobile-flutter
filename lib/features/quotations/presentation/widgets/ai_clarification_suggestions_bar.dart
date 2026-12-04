@@ -32,7 +32,7 @@ class AiClarificationSuggestionsBar extends StatelessWidget {
               child: Text(
                 'AI Suggested Questions (tap to draft):',
                 style: TextStyle(
-                  fontSize: 11.5,
+                  fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: _kAiAccent,
                 ),
@@ -66,7 +66,7 @@ class AiClarificationSuggestionsBar extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: AppColors.navy,
                         height: 1.25,

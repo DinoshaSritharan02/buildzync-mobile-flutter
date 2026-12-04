@@ -60,6 +60,14 @@ abstract class IWorkspaceRepository {
     required String reason,
   });
 
+  /// Advisory AI Visual Pre-Check on published milestone evidence (POST /v1/owner/projects/{projectId}/milestones/{milestoneId}/ai/visual-precheck).
+  Future<AiPhotoCheckModel> runMilestoneVisualPrecheck({
+    required String projectId,
+    required String milestoneId,
+    String? stageHint,
+    List<String>? photoAssetIds,
+  });
+
   /// M5-10: Retrieve task-linked rectification history timeline entries.
   Future<List<RectificationHistoryEntry>> getTaskRectificationHistory({
     required String projectId,

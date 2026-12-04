@@ -76,8 +76,7 @@ void main() {
       expect(find.byTooltip('Change language'), findsOneWidget);
       expect(find.bySemanticsLabel('Construction team collaborating on site'), findsOneWidget);
       expect(find.text('Owner Portal'), findsOneWidget);
-      expect(find.text('BUILDZYNC'), findsOneWidget);
-      expect(find.text('Project Owner Mobile Workspace'), findsOneWidget);
+      expect(find.text('PROJECT OWNER APP'), findsOneWidget);
       expect(find.textContaining('Plan. Build.', findRichText: true), findsOneWidget);
       expect(find.textContaining('Stay in control.', findRichText: true), findsOneWidget);
       expect(
@@ -85,8 +84,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Explore Contractors'), findsOneWidget);
-      expect(find.text('Get Started (Sign In / Register)'), findsOneWidget);
-      expect(find.text('Continue as Guest'), findsOneWidget);
+      expect(find.text('Sign In'), findsOneWidget);
       expect(find.text('New to BuildZync? '), findsOneWidget);
       expect(find.text('Create an account'), findsOneWidget);
 
@@ -116,7 +114,6 @@ void main() {
       );
       expect(find.text('ஒப்பந்ததாரர்களைக் கண்டறியவும்'), findsOneWidget);
       expect(find.text('தொடங்குங்கள் (உள்நுழைக / பதிவு செய்க)'), findsOneWidget);
-      expect(find.text('விருந்தினராகத் தொடரவும்'), findsOneWidget);
       expect(find.text('BuildZync-க்கு புதியவரா? '), findsOneWidget);
       expect(find.text('கணக்கை உருவாக்கவும்'), findsOneWidget);
 
@@ -146,7 +143,6 @@ void main() {
       );
       expect(find.text('කොන්ත්‍රාත්කරුවන් ගවේෂණය කරන්න'), findsOneWidget);
       expect(find.text('ආරම්භ කරන්න (පිවිසෙන්න / ලියාපදිංචි වන්න)'), findsOneWidget);
-      expect(find.text('ආගන්තුකයෙකු ලෙස ඉදිරියට යන්න'), findsOneWidget);
       expect(find.text('BuildZync සඳහා අලුත්ද? '), findsOneWidget);
       expect(find.text('ගිණුමක් සාදන්න'), findsOneWidget);
     });
@@ -179,21 +175,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('ROUTE:CONTRACTORS'), findsOneWidget);
 
-      // Get Started -> /auth
+      // Sign In -> /auth
       final r3 = createTestRouter();
       addTearDown(r3.dispose);
       await pumpWelcome(tester, r3);
-      await tester.tap(find.text('Get Started (Sign In / Register)'));
+      await tester.tap(find.text('Sign In'));
       await tester.pumpAndSettle();
       expect(find.text('ROUTE:AUTH:signin'), findsOneWidget);
-
-      // Continue as Guest -> /home
-      final r4 = createTestRouter();
-      addTearDown(r4.dispose);
-      await pumpWelcome(tester, r4);
-      await tester.tap(find.text('Continue as Guest'));
-      await tester.pumpAndSettle();
-      expect(find.text('ROUTE:HOME'), findsOneWidget);
 
       // Create an account -> /auth?mode=register
       final r5 = createTestRouter();

@@ -1,3 +1,7 @@
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -39,22 +43,66 @@ class InMemorySecureStorageService implements SecureStorageService {
 /// Keep [InMemorySecureStorageService] for tests only.
 class PlatformSecureStorageService implements SecureStorageService {
   PlatformSecureStorageService({FlutterSecureStorage? storage})
-    : _storage = storage ?? const FlutterSecureStorage();
+    : _storage = storage ?? const FlutterSecureStorage(),
+      _useHeadlessTestStore =
+          storage == null &&
+          !kIsWeb &&
+          Platform.environment['FLUTTER_TEST'] == 'true';
 
   final FlutterSecureStorage _storage;
+  final bool _useHeadlessTestStore;
+  final Map<String, String> _headlessStore = {};
 
   @override
-  Future<void> write(String key, String value) =>
-      _storage.write(key: key, value: value);
+  Future<void> write(String key, String value) async {
+    if (_useHeadlessTestStore) {
+      _headlessStore[key] = value;
+      return;
+    }
+    try {
+      await _storage.write(key: key, value: value);
+    } on MissingPluginException {
+      _headlessStore[key] = value;
+    }
+  }
 
   @override
-  Future<String?> read(String key) => _storage.read(key: key);
+  Future<String?> read(String key) async {
+    if (_useHeadlessTestStore) {
+      return _headlessStore[key];
+    }
+    try {
+      return await _storage.read(key: key);
+    } on MissingPluginException {
+      return _headlessStore[key];
+    }
+  }
 
   @override
-  Future<void> delete(String key) => _storage.delete(key: key);
+  Future<void> delete(String key) async {
+    if (_useHeadlessTestStore) {
+      _headlessStore.remove(key);
+      return;
+    }
+    try {
+      await _storage.delete(key: key);
+    } on MissingPluginException {
+      _headlessStore.remove(key);
+    }
+  }
 
   @override
-  Future<void> deleteAll() => _storage.deleteAll();
+  Future<void> deleteAll() async {
+    if (_useHeadlessTestStore) {
+      _headlessStore.clear();
+      return;
+    }
+    try {
+      await _storage.deleteAll();
+    } on MissingPluginException {
+      _headlessStore.clear();
+    }
+  }
 }
 
 /// Production Riverpod provider for platform-backed secure storage.

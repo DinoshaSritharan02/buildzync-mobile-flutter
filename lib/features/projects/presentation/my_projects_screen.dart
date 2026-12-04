@@ -305,7 +305,7 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                                 l10n?.myProjectsEyebrow ??
                                     'PORTFOLIO DASHBOARD',
                                 style: const TextStyle(
-                                  fontSize: 10.5,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.primary,
                                   letterSpacing: 0.8,
@@ -1179,7 +1179,7 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                                 child: Text(
                                   tender.isDirect ? 'DIRECT RFQ' : 'TENDERING',
                                   style: TextStyle(
-                                    fontSize: 10,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w800,
                                     color: tender.isDirect
                                         ? AppColors.primary
@@ -1225,7 +1225,7 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                             child: Text(
                               statusLabel,
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 color: statusColor,
                               ),

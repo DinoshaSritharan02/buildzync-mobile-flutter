@@ -107,7 +107,7 @@ class _VariationDetailScreenState extends ConsumerState<VariationDetailScreen> {
             const Text(
               'Strict Invariant: Formal approval updates the active contract baseline. This action is legally binding and cannot be undone.',
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 12,
                 color: Color(0xFF1E40AF),
                 fontWeight: FontWeight.w600,
                 height: 1.3,
@@ -627,7 +627,7 @@ class _VariationDetailScreenState extends ConsumerState<VariationDetailScreen> {
                     child: Text(
                       v.initiator.displayTitle,
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: isInitiatorOwner
                             ? const Color(0xFF3730A3)
@@ -647,7 +647,7 @@ class _VariationDetailScreenState extends ConsumerState<VariationDetailScreen> {
                   'Ver. ${v.version}',
                   style: const TextStyle(
                     color: AppColors.textSecondary,
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -734,7 +734,7 @@ class _VariationDetailScreenState extends ConsumerState<VariationDetailScreen> {
                   ),
                   const Text(
                     'Attached Spec',
-                    style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+                    style: TextStyle(fontSize: 12, color: AppColors.textMuted),
                   ),
                 ],
               ),
@@ -981,7 +981,7 @@ class _VariationDetailScreenState extends ConsumerState<VariationDetailScreen> {
                 child: const Text(
                   'Projected Summary',
                   style: TextStyle(
-                    fontSize: 10,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: AppColors.textSecondary,
                   ),
@@ -1051,7 +1051,7 @@ class _VariationDetailScreenState extends ConsumerState<VariationDetailScreen> {
             child: Text(
               'Strict contract invariant: Only formal Owner approval mutates approved contract total. Proposing a variation never alters active baseline.',
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: 12,
                 color: Color(0xFF1E40AF),
                 fontWeight: FontWeight.w600,
                 height: 1.35,
@@ -1206,7 +1206,7 @@ class _VariationDetailScreenState extends ConsumerState<VariationDetailScreen> {
                     Text(
                       'Approved on ${v.decidedAt!.toLocal().toString().substring(0, 10)}',
                       style: const TextStyle(
-                        fontSize: 11.5,
+                        fontSize: 12,
                         color: Color(0xFF15803D),
                       ),
                     ),

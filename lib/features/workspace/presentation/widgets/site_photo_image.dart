@@ -1,0 +1,96 @@
+import 'dart:convert';
+import 'dart:typed_data';
+import 'package:flutter/material.dart';
+
+import '../../../../core/constants/api_endpoints.dart';
+import '../../../../shared/theme/app_tokens.dart';
+
+/// Unified image renderer for construction site evidence photos across Flutter.
+/// Supports local Flutter asset paths, `data:image/...;base64,...` URIs,
+/// server-relative `/v1/...` or `/assets/...` paths, and full HTTP/HTTPS URLs.
+class SitePhotoImage extends StatelessWidget {
+  final String source;
+  final BoxFit fit;
+  final double? width;
+  final double? height;
+  final Widget? errorFallback;
+
+  const SitePhotoImage({
+    super.key,
+    required this.source,
+    this.fit = BoxFit.cover,
+    this.width,
+    this.height,
+    this.errorFallback,
+  });
+
+  Widget _defaultFallback() {
+    return errorFallback ??
+        Container(
+          width: width,
+          height: height,
+          color: AppTokens.surfaceSecondary,
+          child: const Center(
+            child: Icon(
+              Icons.image_not_supported_outlined,
+              color: AppTokens.textMuted,
+            ),
+          ),
+        );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final trimmed = source.trim();
+    if (trimmed.isEmpty) {
+      return _defaultFallback();
+    }
+
+    if (trimmed.startsWith('data:image/')) {
+      final commaIdx = trimmed.indexOf(',');
+      if (commaIdx != -1) {
+        try {
+          final Uint8List bytes = base64Decode(trimmed.substring(commaIdx + 1));
+          return Image.memory(
+            bytes,
+            fit: fit,
+            width: width,
+            height: height,
+            errorBuilder: (_, _, _) => _defaultFallback(),
+          );
+        } catch (_) {
+          return _defaultFallback();
+        }
+      }
+    }
+
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return Image.network(
+        trimmed,
+        fit: fit,
+        width: width,
+        height: height,
+        errorBuilder: (_, _, _) => _defaultFallback(),
+      );
+    }
+
+    if (trimmed.startsWith('/')) {
+      final resolvedUrl = '${ApiEndpoints.defaultBaseUrl}$trimmed';
+      return Image.network(
+        resolvedUrl,
+        fit: fit,
+        width: width,
+        height: height,
+        errorBuilder: (_, _, _) => _defaultFallback(),
+      );
+    }
+
+    return Image.asset(
+      trimmed,
+      fit: fit,
+      width: width,
+      height: height,
+      errorBuilder: (_, _, _) => _defaultFallback(),
+    );
+  }
+}

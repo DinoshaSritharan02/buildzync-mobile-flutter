@@ -19,7 +19,7 @@ void main() {
 
       final expectedBaseUrl = container.read(apiBaseUrlProvider);
       expect(dio.options.baseUrl, expectedBaseUrl);
-      expect(dio.options.connectTimeout, const Duration(seconds: 15));
+      expect(dio.options.connectTimeout, const Duration(seconds: 30));
       expect(dio.options.headers['Accept'], 'application/json');
       expect(dio.options.headers['Content-Type'], 'application/json');
       expect(dio.interceptors.any((i) => i is ErrorInterceptor), isTrue);
@@ -122,6 +122,68 @@ void main() {
       final signInOptions = RequestOptions(path: ApiEndpoints.authSignIn);
       await interceptor.onRequest(signInOptions, _RequestInterceptorHandlerWrapper());
       expect(signInOptions.headers['Authorization'], isNull);
+    });
+
+    test('ErrorInterceptor maps empty-body 401 response to UnauthorizedException', () {
+      final interceptor = ErrorInterceptor();
+      final requestOptions = RequestOptions(path: '/v1/owner/projects');
+      final error = DioException(
+        requestOptions: requestOptions,
+        type: DioExceptionType.badResponse,
+        response: Response<dynamic>(
+          requestOptions: requestOptions,
+          statusCode: 401,
+          data: null,
+        ),
+      );
+
+      bool intercepted = false;
+      interceptor.onError(
+        error,
+        ErrorInterceptorHandlerWrapper((e) {
+          intercepted = true;
+          expect(e.error, isA<UnauthorizedException>());
+        }),
+      );
+      expect(intercepted, isTrue);
+    });
+
+    test('AuthTokenInterceptor purges dead session and signals invalidation on unrecoverable 401', () async {
+      final storage = InMemorySecureStorageService();
+      await storage.write(
+        'buildzync_owner_session',
+        jsonEncode({'accessToken': 'stale-jwt-token'}),
+      );
+
+      int invalidatedCount = 0;
+      final interceptor = AuthTokenInterceptor(
+        storage,
+        onSessionInvalidated: () {
+          invalidatedCount++;
+        },
+      );
+
+      final requestOptions = RequestOptions(path: ApiEndpoints.ownerProjects);
+      final error = DioException(
+        requestOptions: requestOptions,
+        type: DioExceptionType.badResponse,
+        response: Response<dynamic>(
+          requestOptions: requestOptions,
+          statusCode: 401,
+        ),
+      );
+
+      bool forwarded = false;
+      await interceptor.onError(
+        error,
+        ErrorInterceptorHandlerWrapper((_) {
+          forwarded = true;
+        }),
+      );
+
+      expect(forwarded, isTrue);
+      expect(invalidatedCount, 1);
+      expect(await storage.read('buildzync_owner_session'), isNull);
     });
   });
 }

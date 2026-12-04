@@ -1,5 +1,7 @@
 import 'dart:convert';
+
 import 'package:dio/dio.dart';
+
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/errors/exceptions.dart';
 import '../../domain/models/project_tender.dart';
@@ -29,7 +31,7 @@ class TenderRepositoryImpl implements ITenderRepository {
           // M2-07 backend contract explicitly prohibits target budget disclosure in tender invitations.
           'discloseBudget': false,
           'submissionDeadline': DateTime.now()
-              .add(const Duration(days: 7))
+              .add(Duration(days: tender.submissionDeadlineDays))
               .toIso8601String()
               .split('T')
               .first,
@@ -55,7 +57,9 @@ class TenderRepositoryImpl implements ITenderRepository {
   @override
   Future<ProjectTender?> getTenderByProjectId(String projectId) async {
     try {
-      final response = await _dio.get(ApiEndpoints.ownerProjectTenders(projectId));
+      final response = await _dio.get(
+        ApiEndpoints.ownerProjectTenders(projectId),
+      );
       final data = response.data;
       ProjectTender? parsed;
       if (data is Map<String, dynamic>) {
@@ -63,14 +67,22 @@ class TenderRepositoryImpl implements ITenderRepository {
         final rawInvitations = data['invitations'] as List?;
         if (rawRounds is List && rawRounds.isNotEmpty) {
           final mergedRound = <String, dynamic>{
-            if (data['projectTitle'] != null) 'projectTitle': data['projectTitle'],
-            if (data['projectDistrict'] != null) 'projectDistrict': data['projectDistrict'],
-            if (data['sharedAttachmentIds'] != null) 'sharedAttachmentIds': data['sharedAttachmentIds'],
-            if (data['sharedAttachmentNames'] != null) 'sharedAttachmentNames': data['sharedAttachmentNames'],
+            if (data['projectTitle'] != null)
+              'projectTitle': data['projectTitle'],
+            if (data['projectDistrict'] != null)
+              'projectDistrict': data['projectDistrict'],
+            if (data['sharedAttachmentIds'] != null)
+              'sharedAttachmentIds': data['sharedAttachmentIds'],
+            if (data['sharedAttachmentNames'] != null)
+              'sharedAttachmentNames': data['sharedAttachmentNames'],
             ...(rawRounds.first as Map<String, dynamic>),
           };
-          parsed = _mapTenderRound(mergedRound, invitationsJson: rawInvitations);
-        } else if (data.containsKey('id') || data.containsKey('tenderRoundId')) {
+          parsed = _mapTenderRound(
+            mergedRound,
+            invitationsJson: rawInvitations,
+          );
+        } else if (data.containsKey('id') ||
+            data.containsKey('tenderRoundId')) {
           parsed = _mapTenderRound(data, invitationsJson: rawInvitations);
         }
       }
@@ -80,10 +92,16 @@ class TenderRepositoryImpl implements ITenderRepository {
       try {
         final projRes = await _dio.get(ApiEndpoints.ownerProject(projectId));
         if (projRes.data is Map<String, dynamic>) {
-          projectsById[projectId] = Map<String, dynamic>.from(projRes.data as Map);
+          projectsById[projectId] = Map<String, dynamic>.from(
+            projRes.data as Map,
+          );
         }
       } catch (_) {}
-      return await _enrichTender(parsed, projectsById: projectsById, orgsById: orgsById);
+      return await _enrichTender(
+        parsed,
+        projectsById: projectsById,
+        orgsById: orgsById,
+      );
     } on DioException catch (e) {
       if (e.response?.statusCode == 404) {
         return null;
@@ -95,7 +113,9 @@ class TenderRepositoryImpl implements ITenderRepository {
   @override
   Future<List<ProjectTender>> getTenders() async {
     try {
-      final response = await _dio.get('${ApiEndpoints.apiVersion}/owner/tenders');
+      final response = await _dio.get(
+        '${ApiEndpoints.apiVersion}/owner/tenders',
+      );
       final data = response.data;
       final list = data is Map<String, dynamic> && data['items'] is List
           ? data['items'] as List
@@ -115,7 +135,8 @@ class TenderRepositoryImpl implements ITenderRepository {
 
       final enriched = await Future.wait(
         baseTenders.map(
-          (t) => _enrichTender(t, projectsById: projectsById, orgsById: orgsById),
+          (t) =>
+              _enrichTender(t, projectsById: projectsById, orgsById: orgsById),
         ),
       );
       return enriched;
@@ -144,7 +165,9 @@ class TenderRepositoryImpl implements ITenderRepository {
 
   Future<Map<String, Map<String, dynamic>>> _safeLoadContractorsIndex() async {
     try {
-      final res = await _dio.get('${ApiEndpoints.apiVersion}/public/contractors');
+      final res = await _dio.get(
+        '${ApiEndpoints.apiVersion}/public/contractors',
+      );
       final data = res.data;
       final items = data is Map<String, dynamic> && data['items'] is List
           ? data['items'] as List
@@ -177,7 +200,9 @@ class TenderRepositoryImpl implements ITenderRepository {
     final bidsByInvitationId = <String, Map<String, dynamic>>{};
     final bidsByOrgId = <String, Map<String, dynamic>>{};
     try {
-      final qRes = await _dio.get('${ApiEndpoints.ownerProjects}/${tender.projectId}/quotes');
+      final qRes = await _dio.get(
+        '${ApiEndpoints.ownerProjects}/${tender.projectId}/quotes',
+      );
       final qData = qRes.data;
       final rawBids = qData is Map<String, dynamic>
           ? (qData['bids'] as List? ?? qData['items'] as List? ?? const [])
@@ -202,30 +227,40 @@ class TenderRepositoryImpl implements ITenderRepository {
       final org = orgsById[inv.contractorId];
       final bid = bidsByInvitationId[inv.id] ?? bidsByOrgId[inv.contractorId];
 
-      final resolvedName = (bid?['tradingName']?.toString().trim().isNotEmpty == true)
+      final resolvedName =
+          (bid?['tradingName']?.toString().trim().isNotEmpty == true)
           ? bid!['tradingName'].toString().trim()
           : (org?['tradingName']?.toString().trim().isNotEmpty == true
-              ? org!['tradingName'].toString().trim()
-              : inv.contractorName);
-      final resolvedGrade = (bid?['cidaGrade']?.toString().trim().isNotEmpty == true)
+                ? org!['tradingName'].toString().trim()
+                : inv.contractorName);
+      final resolvedGrade =
+          (bid?['cidaGrade']?.toString().trim().isNotEmpty == true)
           ? bid!['cidaGrade'].toString().trim()
           : (org?['cidaGrade']?.toString().trim().isNotEmpty == true
-              ? org!['cidaGrade'].toString().trim()
-              : inv.contractorGrade);
+                ? org!['cidaGrade'].toString().trim()
+                : inv.contractorGrade);
 
       final bidQuoteId = bid?['quotationId']?.toString();
       final hasSubmittedQuote = bidQuoteId != null && bidQuoteId.isNotEmpty;
-      final bidLines = bid?['lines'] is List ? (bid!['lines'] as List).length : inv.attachedQuoteDocsCount;
+      final bidLines = bid?['lines'] is List
+          ? (bid!['lines'] as List).length
+          : inv.attachedQuoteDocsCount;
 
       return inv.copyWith(
         contractorName: resolvedName,
         contractorGrade: resolvedGrade,
-        status: hasSubmittedQuote ? TenderInvitationStatus.quoteSubmitted : inv.status,
+        status: hasSubmittedQuote
+            ? TenderInvitationStatus.quoteSubmitted
+            : inv.status,
         quotationId: hasSubmittedQuote ? bidQuoteId : inv.quotationId,
         quotedAmountMinorUnits: hasSubmittedQuote
-            ? parseMinor(bid?['totalBidMinorUnits'] ?? bid?['totalAmountMinorUnits'])
+            ? parseMinor(
+                bid?['totalBidMinorUnits'] ?? bid?['totalAmountMinorUnits'],
+              )
             : inv.quotedAmountMinorUnits,
-        attachedQuoteDocsCount: hasSubmittedQuote ? bidLines : inv.attachedQuoteDocsCount,
+        attachedQuoteDocsCount: hasSubmittedQuote
+            ? bidLines
+            : inv.attachedQuoteDocsCount,
         quoteSubmittedAt: hasSubmittedQuote && bid?['submittedAt'] != null
             ? DateTime.tryParse(bid!['submittedAt'].toString())
             : inv.quoteSubmittedAt,
@@ -250,7 +285,8 @@ class TenderRepositoryImpl implements ITenderRepository {
         data: {'noteText': notes, 'notes': notes},
       );
       final data = response.data as Map<String, dynamic>;
-      if (data.containsKey('tenderRoundId') && !data.containsKey('roundReference')) {
+      if (data.containsKey('tenderRoundId') &&
+          !data.containsKey('roundReference')) {
         return _mapTenderRound(data);
       }
       return ProjectTender.fromJson(data);
@@ -304,8 +340,10 @@ class TenderRepositoryImpl implements ITenderRepository {
       return ProjectTender.fromJson(json);
     }
     final now = DateTime.now();
-    final roundId = (json['tenderRoundId'] ?? json['id'] ?? fallback?.id ?? '').toString();
-    final projectId = (json['projectId'] ?? fallback?.projectId ?? '').toString();
+    final roundId = (json['tenderRoundId'] ?? json['id'] ?? fallback?.id ?? '')
+        .toString();
+    final projectId = (json['projectId'] ?? fallback?.projectId ?? '')
+        .toString();
     final mode = (json['mode'] ?? json['kind'] ?? '').toString();
     final isDirect = mode == 'DirectQuotation' || (fallback?.isDirect ?? false);
 
@@ -317,44 +355,68 @@ class TenderRepositoryImpl implements ITenderRepository {
     final rawInvites = invitationsJson ?? (json['invitations'] as List?);
     final mappedInvitations = rawInvites != null
         ? rawInvites
-            .whereType<Map<String, dynamic>>()
-            .map((item) {
-              final orgId = (item['organisationId'] ?? item['orgId'] ?? item['contractorId'] ?? '').toString();
-              final fb = fallbackByOrg[orgId];
-              final parsed = TenderInvitation.fromJson(item);
-              return TenderInvitation(
-                id: parsed.id.isNotEmpty ? parsed.id : (fb?.id ?? ''),
-                tenderId: parsed.tenderId.isNotEmpty ? parsed.tenderId : roundId,
-                projectId: parsed.projectId.isNotEmpty ? parsed.projectId : projectId,
-                contractorId: parsed.contractorId.isNotEmpty ? parsed.contractorId : orgId,
-                contractorName: parsed.contractorName.isNotEmpty
-                    ? parsed.contractorName
-                    : (fb?.contractorName ?? 'CIDA Contractor'),
-                contractorLogo: parsed.contractorLogo.isNotEmpty
-                    ? parsed.contractorLogo
-                    : (fb?.contractorLogo ?? 'assets/images/phase1/contractor_logo.png'),
-                contractorGrade: parsed.contractorGrade.isNotEmpty
-                    ? parsed.contractorGrade
-                    : (fb?.contractorGrade ?? 'CIDA'),
-                status: parsed.status != TenderInvitationStatus.invited
-                    ? parsed.status
-                    : _parseInvitationStatus((item['status'] ?? 'Invited').toString()),
-                invitedAt: fb?.invitedAt ?? parsed.invitedAt,
-                declineReason: parsed.declineReason ?? item['explanation']?.toString(),
-                quotationId: parsed.quotationId ?? item['submittedQuotationId']?.toString(),
-                quotedAmountMinorUnits: parsed.quotedAmountMinorUnits,
-              );
-            })
-            .where((inv) => roundId.isEmpty || inv.tenderId.isEmpty || inv.tenderId == roundId)
-            .toList()
+              .whereType<Map<String, dynamic>>()
+              .map((item) {
+                final orgId =
+                    (item['organisationId'] ??
+                            item['orgId'] ??
+                            item['contractorId'] ??
+                            '')
+                        .toString();
+                final fb = fallbackByOrg[orgId];
+                final parsed = TenderInvitation.fromJson(item);
+                return TenderInvitation(
+                  id: parsed.id.isNotEmpty ? parsed.id : (fb?.id ?? ''),
+                  tenderId: parsed.tenderId.isNotEmpty
+                      ? parsed.tenderId
+                      : roundId,
+                  projectId: parsed.projectId.isNotEmpty
+                      ? parsed.projectId
+                      : projectId,
+                  contractorId: parsed.contractorId.isNotEmpty
+                      ? parsed.contractorId
+                      : orgId,
+                  contractorName: parsed.contractorName.isNotEmpty
+                      ? parsed.contractorName
+                      : (fb?.contractorName ?? 'CIDA Contractor'),
+                  contractorLogo: parsed.contractorLogo.isNotEmpty
+                      ? parsed.contractorLogo
+                      : (fb?.contractorLogo ??
+                            'assets/images/phase1/contractor_logo.png'),
+                  contractorGrade: parsed.contractorGrade.isNotEmpty
+                      ? parsed.contractorGrade
+                      : (fb?.contractorGrade ?? 'CIDA'),
+                  status: parsed.status != TenderInvitationStatus.invited
+                      ? parsed.status
+                      : _parseInvitationStatus(
+                          (item['status'] ?? 'Invited').toString(),
+                        ),
+                  invitedAt: fb?.invitedAt ?? parsed.invitedAt,
+                  declineReason:
+                      parsed.declineReason ?? item['explanation']?.toString(),
+                  quotationId:
+                      parsed.quotationId ??
+                      item['submittedQuotationId']?.toString(),
+                  quotedAmountMinorUnits: parsed.quotedAmountMinorUnits,
+                );
+              })
+              .where(
+                (inv) =>
+                    roundId.isEmpty ||
+                    inv.tenderId.isEmpty ||
+                    inv.tenderId == roundId,
+              )
+              .toList()
         : (fallback?.invitations ?? const <TenderInvitation>[]);
 
-    final sharedIds = (json['sharedAttachmentIds'] as List?)
+    final sharedIds =
+        (json['sharedAttachmentIds'] as List?)
             ?.map((e) => e.toString())
             .toList() ??
         fallback?.sharedAttachmentIds ??
         const <String>[];
-    final sharedNames = (json['sharedAttachmentNames'] as List?)
+    final sharedNames =
+        (json['sharedAttachmentNames'] as List?)
             ?.map((e) => e.toString())
             .toList() ??
         fallback?.sharedAttachmentNames ??
@@ -363,12 +425,19 @@ class TenderRepositoryImpl implements ITenderRepository {
     return ProjectTender(
       id: roundId,
       projectId: projectId,
-      projectTitle: (json['projectTitle'] ?? fallback?.projectTitle ?? 'Project Tender').toString(),
-      projectDistrict: (json['projectDistrict'] ?? fallback?.projectDistrict ?? 'Colombo').toString(),
+      projectTitle:
+          (json['projectTitle'] ?? fallback?.projectTitle ?? 'Project Tender')
+              .toString(),
+      projectDistrict:
+          (json['projectDistrict'] ?? fallback?.projectDistrict ?? 'Colombo')
+              .toString(),
       isDirect: isDirect,
-      roundReference: isDirect ? 'Direct Quotation Request' : 'Round 1 — Private Tender',
+      roundReference: isDirect
+          ? 'Direct Quotation Request'
+          : 'Round 1 — Private Tender',
       status: (json['status'] ?? 'Open').toString(),
-      addendumVersion: (json['scopeVersion'] as num?)?.toInt() ??
+      addendumVersion:
+          (json['scopeVersion'] as num?)?.toInt() ??
           (json['addendumVersion'] as num?)?.toInt() ??
           fallback?.addendumVersion ??
           1,

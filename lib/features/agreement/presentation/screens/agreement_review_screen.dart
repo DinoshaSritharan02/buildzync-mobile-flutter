@@ -13,10 +13,9 @@ import '../../../auth/domain/auth_state.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../domain/models/agreement_draft.dart';
 import '../providers/agreement_providers.dart';
-import '../widgets/ai_agreement_explainer_card.dart';
 
 /// OWN-SCR-017 — Contract Agreement Review & Dual Confirmation Screen.
-/// 4-step workflow: 1: Select/Scope, 2: Docs, 3: Contract/AI Explainer, 4: Mutual Confirmation.
+/// 4-step workflow: 1: Select/Scope, 2: Docs, 3: Contract Review, 4: Mutual Confirmation.
 class AgreementReviewScreen extends ConsumerStatefulWidget {
   final String projectId;
   final String? quoteId;
@@ -186,7 +185,7 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
             const Text(
               'Payments are made outside BuildZync. The app records agreement and payment evidence; both parties must confirm the same agreement version before the project workspace opens.',
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 12,
                 color: AppColors.textMuted,
                 height: 1.35,
               ),
@@ -253,6 +252,9 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
       appBar: AppBar(
         backgroundColor: AppColors.navy,
         elevation: 0,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(22)),
+        ),
         title: Text(
           widget.isDirectPath
               ? 'Direct Contractor Agreement'
@@ -474,7 +476,7 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
                       'Step 1 of 4',
                       style: TextStyle(
                         color: AppColors.primary,
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -592,7 +594,7 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
                       child: Text(
                         'BuildZync keeps the agreement and milestone confirmation history together. Payments are made outside the app.',
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 12,
                           color: AppColors.textSecondary,
                           height: 1.3,
                         ),
@@ -667,7 +669,7 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
                       'Step 2 of 4',
                       style: TextStyle(
                         color: AppColors.primary,
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -782,7 +784,7 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
                       'Step 3 of 4',
                       style: TextStyle(
                         color: AppColors.primary,
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -838,7 +840,7 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
                               Text(
                                 'Standard CIDA Form of Contract · Revision v${agreement.revision} · 1.8 MB',
                                 style: const TextStyle(
-                                  fontSize: 11,
+                                  fontSize: 12,
                                   color: AppColors.textSecondary,
                                 ),
                               ),
@@ -961,7 +963,7 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
                     child: Text(
                       'Both parties must confirm this exact revision before the project workspace is unlocked.',
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         color: AppColors.textMuted,
                       ),
                     ),
@@ -970,17 +972,6 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
               ),
             ],
           ),
-        ),
-        const SizedBox(height: 14),
-
-        // AI 06 Agreement Explainer Card
-        AiAgreementExplainerCard(
-          agreementId: agreement.id,
-          contractorName: agreement.contractorName,
-          agreedTotalLkr: agreement.contractAmountMinorUnits ~/ 100,
-          durationMonths: agreement.durationMonths,
-          agreementDocName: agreement.agreementDocumentName,
-          isDirectPath: widget.isDirectPath,
         ),
         const SizedBox(height: 18),
         Row(
@@ -1064,7 +1055,7 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
                         Text(
                           'Active Revision: v${agreement.revision}',
                           style: const TextStyle(
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: FontWeight.w600,
                             color: AppColors.primary,
                           ),
@@ -1093,7 +1084,7 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
                               ? 'Dual Confirmed'
                               : 'Awaiting Confirmation'),
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: isAuthoritativelyActive
                             ? AppColors.success
@@ -1172,7 +1163,7 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
                       label: const Text(
                         'View',
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 12,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -1216,7 +1207,7 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
                             Text(
                               'The agreement was amended to Revision v${agreement.revision}. Your previous confirmation was locked for v${agreement.ownerConfirmation.confirmedRevision}. You must review and re-confirm the revised version.',
                               style: const TextStyle(
-                                fontSize: 11.5,
+                                fontSize: 12,
                                 color: Color(0xFF991B1B),
                                 height: 1.35,
                               ),
@@ -1521,7 +1512,7 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
                     Text(
                       '${doc.documentType} · ${doc.fileSize}',
                       style: const TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         color: AppColors.textSecondary,
                       ),
                     ),
@@ -1623,7 +1614,7 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
                     Text(
                       role,
                       style: const TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         color: AppColors.textMuted,
                         fontWeight: FontWeight.w600,
                       ),
@@ -1632,7 +1623,7 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
                       Text(
                         '(v$confirmedRevision)',
                         style: TextStyle(
-                          fontSize: 10,
+                          fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: isStale ? AppColors.error : AppColors.navy,
                         ),
@@ -1667,7 +1658,7 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
                       ? 'Stale v$confirmedRevision'
                       : 'Pending',
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: FontWeight.w700,
                 color: isConfirmed
                     ? AppColors.success
@@ -1689,41 +1680,48 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
     bool isActive, {
     VoidCallback? onTap,
   }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 24,
-              height: 24,
-              decoration: BoxDecoration(
-                color: isActive ? AppColors.primary : const Color(0xFFE2E8F0),
-                shape: BoxShape.circle,
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                '$stepNumber',
-                style: TextStyle(
-                  color: isActive ? Colors.white : AppColors.textSecondary,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
+    return Flexible(
+      flex: 2,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(
+                  color: isActive ? AppColors.primary : const Color(0xFFE2E8F0),
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  '$stepNumber',
+                  style: TextStyle(
+                    color: isActive ? Colors.white : AppColors.textSecondary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: TextStyle(
-                color: isActive ? AppColors.navy : AppColors.textMuted,
-                fontWeight: isActive ? FontWeight.w800 : FontWeight.w500,
-                fontSize: 11,
+              const SizedBox(height: 4),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: TextStyle(
+                    color: isActive ? AppColors.navy : AppColors.textMuted,
+                    fontWeight: isActive ? FontWeight.w800 : FontWeight.w500,
+                    fontSize: 12,
+                  ),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -1733,7 +1731,7 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
     return Expanded(
       child: Container(
         height: 2,
-        margin: const EdgeInsets.only(bottom: 16, left: 4, right: 4),
+        margin: const EdgeInsets.only(bottom: 16, left: 2, right: 2),
         color: isPassed ? AppColors.primary : const Color(0xFFE2E8F0),
       ),
     );

@@ -67,7 +67,7 @@ class QuotationCardView extends StatelessWidget {
                       child: Text(
                         quotation.contractorGrade,
                         style: const TextStyle(
-                          fontSize: 10.5,
+                          fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: AppColors.textMuted,
                         ),
@@ -110,7 +110,7 @@ class QuotationCardView extends StatelessWidget {
                 child: Text(
                   'Quote v${quotation.version}',
                   style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: AppColors.navy,
                   ),
@@ -138,7 +138,7 @@ class QuotationCardView extends StatelessWidget {
                       Text(
                         '${quotation.attachments.length} ${quotation.attachments.length == 1 ? 'Doc' : 'Docs'}',
                         style: const TextStyle(
-                          fontSize: 10.5,
+                          fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: AppColors.blue,
                         ),
@@ -168,7 +168,7 @@ class QuotationCardView extends StatelessWidget {
                       Text(
                         '${quotation.unpricedLineItemsCount} Unpriced Scope',
                         style: const TextStyle(
-                          fontSize: 10.5,
+                          fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: AppColors.error,
                         ),

@@ -47,7 +47,7 @@ void main() {
       await tester.pumpWidget(createWidgetUnderTest());
       await tester.pumpAndSettle();
 
-      expect(find.text('Account & Profile'), findsOneWidget);
+      expect(find.text('Account & Settings'), findsOneWidget);
       expect(find.text('Sunil Perera'), findsAtLeastNWidgets(1));
       expect(find.text('sunil.perera@buildzync.lk'), findsAtLeastNWidgets(1));
       expect(find.text('Verified Project Owner'), findsOneWidget);

@@ -18,6 +18,7 @@ abstract final class ApiEndpoints {
   static const String authSessionRefresh = '$apiVersion/auth/session/refresh';
   static const String authSignOut = '$apiVersion/auth/sign-out';
   static const String me = '$apiVersion/me';
+  static const String meSessions = '$apiVersion/me/sessions';
 
   // Owner Projects & Drafts (Dev1)
   static const String ownerProjects = '$apiVersion/owner/projects';
@@ -101,6 +102,8 @@ abstract final class ApiEndpoints {
       '$apiVersion/owner/projects/$projectId/milestones/$milestoneId/accept-quality';
   static String ownerMilestoneRejectQuality(String projectId, String milestoneId) =>
       '$apiVersion/owner/projects/$projectId/milestones/$milestoneId/reject-quality';
+  static String ownerMilestoneVisualPrecheck(String projectId, String milestoneId) =>
+      '$apiVersion/owner/projects/$projectId/milestones/$milestoneId/ai/visual-precheck';
   static String ownerTaskRectificationHistory(String projectId, String taskId) =>
       '$apiVersion/owner/projects/$projectId/tasks/$taskId/rectification-history';
   static String ownerTaskEvidenceRevisions(String projectId, String taskId) =>

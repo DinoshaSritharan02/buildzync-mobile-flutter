@@ -67,7 +67,7 @@ class AiQuotationComparatorCard extends StatelessWidget {
                     Text(
                       'AI Bid Intelligence',
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: _kAiAccent,
                       ),
@@ -78,7 +78,7 @@ class AiQuotationComparatorCard extends StatelessWidget {
               Text(
                 '$bidsScannedCount ${bidsScannedCount == 1 ? 'Bid' : 'Bids'} Scanned',
                 style: const TextStyle(
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: AppColors.textMuted,
                 ),
@@ -137,7 +137,7 @@ class AiQuotationComparatorCard extends StatelessWidget {
                 const Text(
                   'Advisory only — Owner controls final bid selection.',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     color: AppColors.textMuted,
                   ),
                 ),
@@ -161,7 +161,7 @@ class AiQuotationComparatorCard extends StatelessWidget {
                   child: const Text(
                     'Inspect Top Pick →',
                     style: TextStyle(
-                      fontSize: 11.5,
+                      fontSize: 12,
                       fontWeight: FontWeight.w700,
                     ),
                   ),

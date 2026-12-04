@@ -53,7 +53,7 @@ class AiChatLanguageFilterBar extends StatelessWidget {
                       selected: isSelected,
                       label: Text(lang.label),
                       labelStyle: TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                         color: isSelected ? AppTokens.surfaceWhite : AppTokens.navyPrimary,
                       ),

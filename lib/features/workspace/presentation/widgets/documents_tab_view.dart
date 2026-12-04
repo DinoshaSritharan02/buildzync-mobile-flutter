@@ -93,7 +93,7 @@ class _DocumentsTabViewState extends ConsumerState<DocumentsTabView> {
                     '$totalCount Official Files',
                     style: const TextStyle(
                       color: AppTokens.textSecondary,
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: FontWeight.bold,
                     ),
                   ),

@@ -60,6 +60,8 @@ class LanguageSelectionScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final selectedCode = ref.watch(localeNotifierProvider);
     final l10n = AppLocalizations.of(context);
+    final router = GoRouter.maybeOf(context);
+    final canGoBack = router?.canPop() ?? Navigator.maybeOf(context)?.canPop() ?? false;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
@@ -90,22 +92,27 @@ class LanguageSelectionScreen extends ConsumerWidget {
                     padding: const EdgeInsets.fromLTRB(12, 10, 16, 14),
                     child: Row(
                       children: [
-                        IconButton(
-                          icon: const Icon(
-                            Icons.arrow_back_rounded,
-                            color: Colors.white,
-                            size: 22,
+                        if (canGoBack) ...[
+                          IconButton(
+                            icon: const Icon(
+                              Icons.arrow_back_rounded,
+                              color: Colors.white,
+                              size: 22,
+                            ),
+                            tooltip: l10n?.backTooltip ?? 'Back',
+                            onPressed: () {
+                              if (router != null && router.canPop()) {
+                                context.pop();
+                              } else if (Navigator.maybeOf(context)?.canPop() ?? false) {
+                                Navigator.of(context).pop();
+                              } else if (router != null) {
+                                context.go(RoutePaths.welcome);
+                              }
+                            },
                           ),
-                          tooltip: l10n?.backTooltip ?? 'Back',
-                          onPressed: () {
-                            if (context.canPop()) {
-                              context.pop();
-                            } else {
-                              context.go(RoutePaths.welcome);
-                            }
-                          },
-                        ),
-                        const SizedBox(width: 4),
+                          const SizedBox(width: 4),
+                        ] else
+                          const SizedBox(width: 6),
                         // Left-aligned BuildZync Logo
                         Image.asset(
                           'assets/brand/buildzync_logo.png',
@@ -326,10 +333,14 @@ class LanguageSelectionScreen extends ConsumerWidget {
                           text: l10n?.continueButton ?? 'Continue',
                           icon: Icons.arrow_forward_rounded,
                           onPressed: () {
-                            if (context.canPop()) {
-                              context.pop();
-                            } else {
-                              context.go(RoutePaths.welcome);
+                            if (router != null) {
+                              if (router.canPop()) {
+                                context.pop();
+                              } else {
+                                context.go(RoutePaths.welcome);
+                              }
+                            } else if (Navigator.maybeOf(context)?.canPop() ?? false) {
+                              Navigator.of(context).pop();
                             }
                           },
                         ),

@@ -266,7 +266,7 @@ class _AiMatchmakerBannerState extends ConsumerState<AiMatchmakerBanner> {
                                         style: const TextStyle(
                                           color: AppColors.success,
                                           fontWeight: FontWeight.bold,
-                                          fontSize: 11,
+                                          fontSize: 12,
                                         ),
                                       ),
                                     ),
@@ -340,7 +340,7 @@ class _AiMatchmakerBannerState extends ConsumerState<AiMatchmakerBanner> {
                   const Text(
                     'Advisory recommendation only. Invitations are never sent automatically.',
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       color: Colors.white38,
                       fontStyle: FontStyle.italic,
                     ),

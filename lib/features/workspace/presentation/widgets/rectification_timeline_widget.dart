@@ -82,7 +82,7 @@ class _RectificationTimelineWidgetState extends State<RectificationTimelineWidge
                     child: Text(
                       '${widget.entries.length}',
                       style: const TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.bold,
                         color: AppTokens.navyDark,
                       ),
@@ -184,7 +184,7 @@ class _RectificationTimelineWidgetState extends State<RectificationTimelineWidge
                         child: Text(
                           entry.actorRole,
                           style: TextStyle(
-                            fontSize: 10.5,
+                            fontSize: 12,
                             fontWeight: FontWeight.w600,
                             color: config.iconColor,
                           ),
@@ -198,7 +198,7 @@ class _RectificationTimelineWidgetState extends State<RectificationTimelineWidge
                   Text(
                     _formatTimestamp(entry.timestamp),
                     style: const TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       color: AppTokens.textSecondary,
                     ),
                   ),

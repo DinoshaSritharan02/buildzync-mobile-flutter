@@ -57,7 +57,7 @@ class ReinspectionActionPanel extends StatelessWidget {
             const Text(
               'A newer evidence revision was published while viewing. Please refresh before deciding.',
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: 12,
                 color: AppTokens.textPrimary,
               ),
             ),
@@ -130,7 +130,7 @@ class ReinspectionActionPanel extends StatelessWidget {
           const Text(
             'Contractor PM published rectified photo evidence. Please inspect and confirm quality.',
             style: TextStyle(
-              fontSize: 11.5,
+              fontSize: 12,
               color: AppTokens.textSecondary,
             ),
           ),

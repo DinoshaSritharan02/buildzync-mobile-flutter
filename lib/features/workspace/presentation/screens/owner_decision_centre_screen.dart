@@ -264,7 +264,7 @@ class OwnerDecisionCentreScreen extends ConsumerWidget {
                         child: Text(
                           decision.category.toUpperCase(),
                           style: const TextStyle(
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: FontWeight.bold,
                             color: AppTokens.navyPrimary,
                           ),
@@ -285,7 +285,7 @@ class OwnerDecisionCentreScreen extends ConsumerWidget {
                         child: Text(
                           isCurated ? 'Curated Finish' : 'Standard Spec',
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: FontWeight.w600,
                             color: isCurated ? AppTokens.infoBlue : AppTokens.textSecondary,
                           ),
@@ -354,7 +354,7 @@ class OwnerDecisionCentreScreen extends ConsumerWidget {
                         child: const Text(
                           'Advance Required',
                           style: TextStyle(
-                            fontSize: 10,
+                            fontSize: 12,
                             fontWeight: FontWeight.bold,
                             color: AppTokens.amberDark,
                           ),
@@ -384,7 +384,7 @@ class OwnerDecisionCentreScreen extends ConsumerWidget {
                                 ? 'Due in $daysUntilDue days'
                                 : 'Resolved'),
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 12,
                           fontWeight: isOverdue ? FontWeight.bold : FontWeight.normal,
                           color: isOverdue ? AppTokens.dangerRed : AppTokens.textSecondary,
                         ),
@@ -453,7 +453,7 @@ class OwnerDecisionCentreScreen extends ConsumerWidget {
       child: Text(
         status.label,
         style: TextStyle(
-          fontSize: 11,
+          fontSize: 12,
           fontWeight: FontWeight.bold,
           color: fg,
         ),

@@ -69,7 +69,7 @@ class QuotationAttachmentsCard extends StatelessWidget {
                 child: Text(
                   '${attachments.length} ${attachments.length == 1 ? 'File' : 'Files'}',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: attachments.isNotEmpty
                         ? AppColors.blue
@@ -200,7 +200,7 @@ class QuotationAttachmentsCard extends StatelessWidget {
                                 Text(
                                   '${att.formattedSize} · Contractor submission v${quotation.version}',
                                   style: const TextStyle(
-                                    fontSize: 11,
+                                    fontSize: 12,
                                     color: AppColors.textSecondary,
                                   ),
                                 ),
@@ -221,7 +221,7 @@ class QuotationAttachmentsCard extends StatelessWidget {
                             child: const Text(
                               'View',
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.primary,
                               ),

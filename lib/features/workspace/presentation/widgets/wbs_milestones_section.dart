@@ -13,11 +13,13 @@ import '../providers/workspace_providers.dart';
 class WbsMilestonesSection extends StatefulWidget {
   final List<ActiveMilestoneModel> milestones;
   final VoidCallback? onRefresh;
+  final void Function(ActiveMilestoneModel ms)? onInspectMilestone;
 
   const WbsMilestonesSection({
     super.key,
     required this.milestones,
     this.onRefresh,
+    this.onInspectMilestone,
   });
 
   @override
@@ -103,7 +105,7 @@ class _WbsMilestonesSectionState extends State<WbsMilestonesSection> {
               child: Text(
                 '$completedCount Done • $inProgressCount Active • $pendingCount Upcoming',
                 style: const TextStyle(
-                  fontSize: 10,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: AppTokens.textSecondary,
                 ),
@@ -230,7 +232,7 @@ class _WbsMilestonesSectionState extends State<WbsMilestonesSection> {
                             child: Text(
                               phaseLabel,
                               style: const TextStyle(
-                                fontSize: 10,
+                                fontSize: 12,
                                 fontWeight: FontWeight.bold,
                                 color: AppTokens.navyPrimary,
                               ),
@@ -240,7 +242,7 @@ class _WbsMilestonesSectionState extends State<WbsMilestonesSection> {
                           Text(
                             'Target: $targetDateStr',
                             style: const TextStyle(
-                              fontSize: 11,
+                              fontSize: 12,
                               color: AppTokens.textSecondary,
                             ),
                           ),
@@ -295,7 +297,7 @@ class _WbsMilestonesSectionState extends State<WbsMilestonesSection> {
                         Text(
                           '${ms.tasks.length} WBS tasks',
                           style: const TextStyle(
-                            fontSize: 11,
+                            fontSize: 12,
                             color: AppTokens.textSecondary,
                           ),
                         ),
@@ -319,13 +321,37 @@ class _WbsMilestonesSectionState extends State<WbsMilestonesSection> {
                         const Text(
                           'WBS Tasks & Inspection Status:',
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: FontWeight.bold,
                             color: AppTokens.textSecondary,
                           ),
                         ),
                         const SizedBox(height: AppTokens.space8),
-                        ...ms.tasks.map((task) => _buildTaskRow(task)),
+                        ...ms.tasks.map((task) => _buildTaskRow(task, ms)),
+                        if (widget.onInspectMilestone != null) ...[
+                          const SizedBox(height: AppTokens.space8),
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: () => widget.onInspectMilestone!(ms),
+                              icon: const Icon(Icons.photo_camera_outlined, size: 16),
+                              label: Text(
+                                ms.totalPhotosCount > 0
+                                    ? 'Inspect ${ms.totalPhotosCount} Site Photos & Verify Stage'
+                                    : 'Open Milestone Quality Inspection',
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppTokens.navyPrimary,
+                                side: const BorderSide(color: AppTokens.navyPrimary),
+                                padding: const EdgeInsets.symmetric(vertical: 10),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
                     )
                   : const Padding(
@@ -344,20 +370,23 @@ class _WbsMilestonesSectionState extends State<WbsMilestonesSection> {
     );
   }
 
-  Widget _buildTaskRow(ActiveTaskModel task) {
-    final isFlagged = task.status == 'FlaggedIssue';
+  Widget _buildTaskRow(ActiveTaskModel task, ActiveMilestoneModel ms) {
+    final isFlagged = task.hasOpenIssue;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: AppTokens.space8),
-      padding: const EdgeInsets.all(AppTokens.space8),
-      decoration: BoxDecoration(
-        color: AppTokens.surfaceWhite,
-        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-        border: Border.all(
-          color: isFlagged ? AppTokens.dangerRed.withValues(alpha: 0.5) : AppTokens.borderLight,
+    return InkWell(
+      onTap: widget.onInspectMilestone != null ? () => widget.onInspectMilestone!(ms) : null,
+      borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: AppTokens.space8),
+        padding: const EdgeInsets.all(AppTokens.space8),
+        decoration: BoxDecoration(
+          color: AppTokens.surfaceWhite,
+          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+          border: Border.all(
+            color: isFlagged ? AppTokens.dangerRed.withValues(alpha: 0.5) : AppTokens.borderLight,
+          ),
         ),
-      ),
-      child: Column(
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
@@ -394,7 +423,7 @@ class _WbsMilestonesSectionState extends State<WbsMilestonesSection> {
                     child: Text(
                       task.flaggedIssueReason!,
                       style: const TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         color: AppTokens.dangerRed,
                         height: 1.3,
                       ),
@@ -411,15 +440,24 @@ class _WbsMilestonesSectionState extends State<WbsMilestonesSection> {
               Text(
                 'Reported: ${(task.reportedProgress * 100).round()}%',
                 style: const TextStyle(
-                  fontSize: 10,
+                  fontSize: 12,
                   color: AppTokens.constructionOrange,
                   fontWeight: FontWeight.w500,
                 ),
               ),
+              if (task.verificationPhotos.isNotEmpty)
+                Text(
+                  '${task.verificationPhotos.length} Photos',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppTokens.navyPrimary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               Text(
                 'Accepted: ${(task.acceptedProgress * 100).round()}%',
                 style: const TextStyle(
-                  fontSize: 10,
+                  fontSize: 12,
                   color: AppTokens.emeraldDark,
                   fontWeight: FontWeight.w500,
                 ),
@@ -427,6 +465,7 @@ class _WbsMilestonesSectionState extends State<WbsMilestonesSection> {
             ],
           ),
         ],
+      ),
       ),
     );
   }

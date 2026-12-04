@@ -40,7 +40,7 @@
   "@welcomeHeroImageLabel": {
     "description": "Accessibility label for the hero team photograph on the Welcome Screen"
   },
-  "welcomeWorkspaceSubtitle": "Project Owner Mobile Workspace",
+  "welcomeWorkspaceSubtitle": "Project Owner App",
   "@welcomeWorkspaceSubtitle": {
     "description": "Subtitle beside the BUILDZYNC brand label on the Welcome Screen"
   },
@@ -60,7 +60,7 @@
   "@welcomeExploreContractorsButton": {
     "description": "Primary CTA button label to browse contractors as guest"
   },
-  "welcomeGetStartedButton": "Get Started (Sign In / Register)",
+  "welcomeGetStartedButton": "Sign In",
   "@welcomeGetStartedButton": {
     "description": "Secondary outlined CTA button label to open authentication"
   },
@@ -797,7 +797,7 @@
   "@projectAiBudgetSanityRetryAction": {
     "description": "Button label to retry budget sanity analysis after failure"
   },
-  "workspaceTitle": "Project Workspace",
+  "workspaceTitle": "Project Overview",
   "@workspaceTitle": {
     "description": "App bar title for the Project Owner active project workspace"
   },
@@ -825,7 +825,7 @@
   "@workspaceTabProgress": {
     "description": "Workspace tab label for Site Progress and Inspection"
   },
-  "workspaceTabDocuments": "Documents",
+  "workspaceTabDocuments": "Docs",
   "@workspaceTabDocuments": {
     "description": "Workspace tab label for Controlled Documents"
   },

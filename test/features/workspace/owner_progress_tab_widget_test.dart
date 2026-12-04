@@ -59,7 +59,7 @@ void main() {
       expect(find.text('Ask Contractor Progress Clarification'), findsOneWidget);
     });
 
-    testWidgets('tapping Ask Contractor Progress Clarification shows SnackBar confirmation', (tester) async {
+    testWidgets('tapping Ask Contractor Progress Clarification opens ProjectMessagesScreen', (tester) async {
       tester.view.physicalSize = const Size(1200, 3600);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() {
@@ -86,10 +86,7 @@ void main() {
       await tester.tap(clarifyBtn);
       await tester.pumpAndSettle();
 
-      expect(
-        find.text('Opening Contractor Clarification Channel for Active Stage...'),
-        findsOneWidget,
-      );
+      expect(find.text('Project Messages'), findsOneWidget);
     });
   });
 }

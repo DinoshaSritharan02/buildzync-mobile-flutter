@@ -12,7 +12,6 @@ import '../../../../shared/widgets/safe_asset_image.dart';
 import '../../../contractors/presentation/providers/contractor_providers.dart';
 import '../../../projects/domain/models/project_draft.dart';
 import '../../../projects/presentation/providers/project_draft_providers.dart';
-import '../../../projects/presentation/widgets/tender_description_sheet.dart';
 import '../providers/tender_providers.dart';
 
 /// Direct Contractor Quote Request & Draft Resume Screen (OWN-SCR-008).
@@ -29,26 +28,7 @@ class DirectContractorIntakeScreen extends ConsumerStatefulWidget {
 
 class _DirectContractorIntakeScreenState
     extends ConsumerState<DirectContractorIntakeScreen> {
-  final _formKey = GlobalKey<FormState>();
-
   String? _selectedDraftId;
-  late final TextEditingController _scopeController;
-
-  @override
-  void initState() {
-    super.initState();
-    _scopeController = TextEditingController();
-  }
-
-  @override
-  void dispose() {
-    _scopeController.dispose();
-    super.dispose();
-  }
-
-  void _syncControllersFromDraft(ProjectDraft draft) {
-    _scopeController.text = draft.scopeDescription;
-  }
 
   Future<void> _handleRequestQuotation(ProjectDraft activeDraft) async {
     final directNotifier = ref.read(directIntakeProvider.notifier);
@@ -93,11 +73,9 @@ class _DirectContractorIntakeScreenState
             return const Center(child: Text('Contractor not found'));
           }
 
-          return Form(
-            key: _formKey,
-            child: ListView(
-              padding: const EdgeInsets.all(AppTokens.space16),
-              children: [
+          return ListView(
+            padding: const EdgeInsets.all(AppTokens.space16),
+            children: [
                 // Contractor Recipient Banner (Locked to 1 Firm)
                 Container(
                   padding: const EdgeInsets.all(14),
@@ -156,7 +134,7 @@ class _DirectContractorIntakeScreenState
                           style: TextStyle(
                             color: AppColors.primary,
                             fontWeight: FontWeight.bold,
-                            fontSize: 11,
+                            fontSize: 12,
                           ),
                         ),
                       ),
@@ -183,13 +161,34 @@ class _DirectContractorIntakeScreenState
                 ],
 
                 // Section Header: Project Selection
-                const Text(
-                  '1. Select Project to Quote',
-                  style: TextStyle(
-                    fontSize: AppTokens.fontSizeSectionHeading,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.navy,
-                  ),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        '1. Select Project to Quote',
+                        style: TextStyle(
+                          fontSize: AppTokens.fontSizeSectionHeading,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.navy,
+                        ),
+                      ),
+                    ),
+                    if ((draftsAsync.value ?? const []).isNotEmpty)
+                      TextButton.icon(
+                        onPressed: () {
+                          final newDraftPath = RoutePaths.projectIntakeBasic
+                              .replaceFirst(
+                                ':projectId',
+                                'draft_${DateTime.now().millisecondsSinceEpoch}',
+                              );
+                          context.push(
+                            '$newDraftPath?contractorId=${Uri.encodeComponent(widget.contractorId)}',
+                          );
+                        },
+                        icon: const Icon(Icons.add, size: 18),
+                        label: const Text('New Project'),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 8),
 
@@ -205,12 +204,16 @@ class _DirectContractorIntakeScreenState
                           ),
                           const SizedBox(height: 8),
                           TextButton.icon(
-                            onPressed: () => context.push(
-                              RoutePaths.projectIntakeBasic.replaceFirst(
-                                ':projectId',
-                                'draft_${DateTime.now().millisecondsSinceEpoch}',
-                              ),
-                            ),
+                            onPressed: () {
+                              final newDraftPath = RoutePaths.projectIntakeBasic
+                                  .replaceFirst(
+                                    ':projectId',
+                                    'draft_${DateTime.now().millisecondsSinceEpoch}',
+                                  );
+                              context.push(
+                                '$newDraftPath?contractorId=${Uri.encodeComponent(widget.contractorId)}',
+                              );
+                            },
                             icon: const Icon(Icons.add),
                             label: const Text('Create Project'),
                           ),
@@ -223,7 +226,6 @@ class _DirectContractorIntakeScreenState
                         if (mounted && _selectedDraftId == null) {
                           setState(() {
                             _selectedDraftId = drafts.first.id;
-                            _syncControllersFromDraft(drafts.first);
                           });
                           ref
                               .read(directIntakeProvider.notifier)
@@ -251,7 +253,6 @@ class _DirectContractorIntakeScreenState
                             onTap: () {
                               setState(() {
                                 _selectedDraftId = draft.id;
-                                _syncControllersFromDraft(draft);
                               });
                               ref
                                   .read(directIntakeProvider.notifier)
@@ -329,69 +330,11 @@ class _DirectContractorIntakeScreenState
                 ),
                 const SizedBox(height: 16),
 
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.cardBorder),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const Expanded(
-                            child: Text(
-                              'Tender description *',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: AppTypography.fontSizeFormLabel,
-                              ),
-                            ),
-                          ),
-                          TextButton.icon(
-                            onPressed: () => TenderDescriptionSheet.show(
-                              context,
-                              initialDescription: _scopeController.text,
-                              onApply: (text) =>
-                                  setState(() => _scopeController.text = text),
-                            ),
-                            icon: const Icon(Icons.mic_none),
-                            label: const Text('Voice / Language'),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: _scopeController,
-                        maxLines: 4,
-                        decoration: const InputDecoration(
-                          hintText: 'Describe the work you want quoted.',
-                        ),
-                        validator: (value) => (value?.trim().length ?? 0) < 10
-                            ? 'Add at least 10 characters.'
-                            : null,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-
                 // Submit Primary CTA
                 ElevatedButton.icon(
                   onPressed: directState.isSubmitting || selectedDraft == null
                       ? null
-                      : () {
-                          if (!(_formKey.currentState?.validate() ?? false)) {
-                            return;
-                          }
-                          _handleRequestQuotation(
-                            selectedDraft.copyWith(
-                              scopeDescription: _scopeController.text.trim(),
-                            ),
-                          );
-                        },
+                      : () => _handleRequestQuotation(selectedDraft),
                   icon: directState.isSubmitting
                       ? const SizedBox(
                           width: 18,
@@ -425,8 +368,7 @@ class _DirectContractorIntakeScreenState
                 ),
                 const SizedBox(height: 32),
               ],
-            ),
-          );
+            );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, _) => Center(child: Text('Error: $err')),

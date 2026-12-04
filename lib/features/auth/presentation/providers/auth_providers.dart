@@ -28,18 +28,43 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
 
 /// Notifier managing reactive authentication session states for BuildZync Owner App.
 class AuthNotifier extends Notifier<AuthState> {
+  Future<void>? _restoreFuture;
+
   @override
   AuthState build() {
+    ref.listen<int>(sessionExpiredSignalProvider, (previous, next) {
+      if (previous != null && next != previous && state is AuthAuthenticated) {
+        ref.invalidate(profileNotifierProvider);
+        state = const AuthUnauthenticated();
+      }
+    });
     return const AuthUnauthenticated();
   }
 
   AuthRepository get _repository => ref.read(authRepositoryProvider);
 
   /// Attempts to restore previously persisted session.
-  Future<void> restoreSession() async {
+  Future<void> restoreSession() {
+    final active = _restoreFuture;
+    if (active != null) return active;
+
+    final future = _runRestoreSession();
+    _restoreFuture = future;
+    return future.whenComplete(() {
+      if (identical(_restoreFuture, future)) {
+        _restoreFuture = null;
+      }
+    });
+  }
+
+  Future<void> _runRestoreSession() async {
     state = const AuthAuthenticating(message: 'Restoring session...');
-    final result = await _repository.restoreSession();
-    state = result;
+    try {
+      final result = await _repository.restoreSession();
+      state = result;
+    } catch (_) {
+      state = const AuthUnauthenticated();
+    }
   }
 
   /// Initiates Google OIDC Authentication flow.
@@ -148,9 +173,9 @@ class AuthNotifier extends Notifier<AuthState> {
   Future<void> signOut() async {
     state = const AuthAuthenticating(message: 'Signing out...');
     try {
-      await _repository.signOut();
+      await _repository.signOut().timeout(const Duration(seconds: 5));
     } catch (_) {
-      // Always leave the authenticated UI, even if remote/session cleanup fails.
+      // Always leave the authenticated UI, even if remote/session cleanup fails or times out.
     } finally {
       ref.invalidate(profileNotifierProvider);
       state = const AuthUnauthenticated();

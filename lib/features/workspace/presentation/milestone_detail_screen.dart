@@ -6,12 +6,14 @@ import '../../../../core/utils/formatters.dart';
 import '../domain/models/active_project_models.dart';
 import '../../../../shared/theme/app_tokens.dart';
 import 'providers/workspace_providers.dart';
+import 'screens/project_messages_screen.dart';
 import 'widgets/ai_visual_milestone_card.dart';
 import 'widgets/evidence_revision_comparison_modal.dart';
 import 'widgets/modern_photo_viewer_modal.dart';
 import 'widgets/rectification_timeline_widget.dart';
 import 'widgets/reinspection_action_panel.dart';
 import 'widgets/returned_correction_card.dart';
+import 'widgets/site_photo_image.dart';
 import 'widgets/workspace_error_view.dart';
 import 'widgets/workspace_loading_view.dart';
 
@@ -81,7 +83,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
             const SizedBox(height: AppTokens.space8),
             const Text(
               'This certifies that you have reviewed the uploaded site verification photos and accept the completed quality for this task.',
-              style: TextStyle(fontSize: 11.5, color: AppTokens.textSecondary),
+              style: TextStyle(fontSize: 12, color: AppTokens.textSecondary),
             ),
           ],
         ),
@@ -181,7 +183,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
                 const SizedBox(height: AppTokens.space6),
                 const Text(
                   'Contractor PM will see this defect on the task card and dispatch a rectification instruction to the site team.',
-                  style: TextStyle(fontSize: 11.5, color: AppTokens.textSecondary),
+                  style: TextStyle(fontSize: 12, color: AppTokens.textSecondary),
                 ),
                 const SizedBox(height: AppTokens.space16),
                 TextFormField(
@@ -295,7 +297,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
             const SizedBox(height: AppTokens.space8),
             const Text(
               'This certifies that you have reinspected the newly PM-published verification photos and confirm that the flagged defect has been successfully rectified.',
-              style: TextStyle(fontSize: 11.5, color: AppTokens.textSecondary),
+              style: TextStyle(fontSize: 12, color: AppTokens.textSecondary),
             ),
           ],
         ),
@@ -503,7 +505,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
             const SizedBox(height: AppTokens.space8),
             const Text(
               'All published tasks in this milestone have been verified and accepted. This records owner quality certification for this construction stage.',
-              style: TextStyle(fontSize: 11.5, color: AppTokens.textSecondary),
+              style: TextStyle(fontSize: 12, color: AppTokens.textSecondary),
             ),
           ],
         ),
@@ -628,6 +630,48 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
         children: [
           // 1. Status Header Card
           _buildMilestoneHeaderCard(ms),
+          const SizedBox(height: AppTokens.space12),
+
+          // Milestone Discussion Button (Synced with Contractor WBS Client Chat)
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTokens.space16,
+                vertical: AppTokens.space12,
+              ),
+              backgroundColor: AppTokens.surfaceWhite,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+              ),
+              side: const BorderSide(
+                color: AppTokens.constructionOrange,
+                width: 1.25,
+              ),
+            ),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => ProjectMessagesScreen(
+                    projectId: widget.projectId,
+                    initialTopicPrefix: '[${ms.title}] ',
+                  ),
+                ),
+              );
+            },
+            icon: const Icon(
+              Icons.chat_bubble_outline_rounded,
+              color: AppTokens.constructionOrange,
+              size: 16,
+            ),
+            label: const Text(
+              'Discuss Milestone with Contractor',
+              style: TextStyle(
+                color: AppTokens.constructionOrange,
+                fontWeight: FontWeight.bold,
+                fontSize: 13,
+              ),
+            ),
+          ),
           const SizedBox(height: AppTokens.space16),
 
           // 2. Published Tasks Header & Cards
@@ -646,12 +690,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
           const SizedBox(height: AppTokens.space16),
 
           // 3. AI Visual Milestone Pre-Check Card
-          if (ms.aiCheck != null) AiVisualMilestoneCard(
-            milestone: ms,
-            photoCount: ms.totalPhotosCount,
-            approvedTasksCount: acceptedCount,
-            totalTasksCount: ms.tasks.length,
-          ),
+          _buildAiVisualCheckSection(ms, acceptedCount),
           const SizedBox(height: AppTokens.space20),
 
           // 4. Milestone Quality Acceptance Action Section
@@ -722,7 +761,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
               Text(
                 'Milestone Stage: $phaseLabel',
                 style: const TextStyle(
-                  fontSize: 11.5,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: AppTokens.textSecondary,
                 ),
@@ -744,7 +783,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
                     Text(
                       statusTitle,
                       style: TextStyle(
-                        fontSize: 10.5,
+                        fontSize: 12,
                         fontWeight: FontWeight.bold,
                         color: badgeColor,
                       ),
@@ -820,7 +859,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
           child: Text(
             '$acceptedCount / $publishedCount Accepted',
             style: const TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.bold,
               color: AppTokens.navyPrimary,
             ),
@@ -853,8 +892,130 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
     );
   }
 
+  Widget _buildAiVisualCheckSection(ActiveMilestoneModel ms, int acceptedCount) {
+    final actionState = ref.watch(workspaceInspectionNotifierProvider);
+    final isRunningAi = actionState is InspectionActionLoading &&
+        actionState.actionType.contains('AI Visual');
+
+    Future<void> triggerAiCheck() async {
+      final photoIds = ms.tasks
+          .where((t) => t.publishedToOwner)
+          .expand((t) => t.verificationPhotos)
+          .toList();
+      final ok = await ref
+          .read(workspaceInspectionNotifierProvider.notifier)
+          .runVisualPrecheck(
+            projectId: widget.projectId,
+            milestoneId: ms.id,
+            stageHint: ms.phase ?? ms.title,
+            photoAssetIds: photoIds.isEmpty ? null : photoIds,
+          );
+      if (mounted && !ok) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('AI Visual Pre-Check is currently unavailable. You can still inspect photos manually.'),
+            backgroundColor: AppTokens.amberDark,
+          ),
+        );
+      }
+    }
+
+    if (ms.aiCheck != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AiVisualMilestoneCard(
+            milestone: ms,
+            photoCount: ms.totalPhotosCount,
+            approvedTasksCount: acceptedCount,
+            totalTasksCount: ms.tasks.length,
+          ),
+          const SizedBox(height: AppTokens.space8),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: isRunningAi ? null : triggerAiCheck,
+              icon: isRunningAi
+                  ? const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.auto_awesome_rounded, size: 15),
+              label: Text(
+                isRunningAi ? 'Analyzing Site Photos...' : 'Re-run AI Visual Check',
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    if (ms.totalPhotosCount == 0) {
+      return const SizedBox.shrink();
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(AppTokens.space16),
+      decoration: BoxDecoration(
+        color: AppTokens.surfaceWhite,
+        borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+        border: Border.all(color: AppTokens.infoBlueLight),
+        boxShadow: AppTokens.shadowSm,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.auto_awesome_rounded, size: 18, color: AppTokens.infoBlue),
+              SizedBox(width: AppTokens.space8),
+              Text(
+                'AI Visual Photo Pre-Check',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                  color: AppTokens.navyPrimary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppTokens.space8),
+          Text(
+            'Run an advisory visual analysis across ${ms.totalPhotosCount} published site photos before making your final acceptance decision.',
+            style: const TextStyle(fontSize: 12, color: AppTokens.textSecondary, height: 1.35),
+          ),
+          const SizedBox(height: AppTokens.space12),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTokens.infoBlue,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+              ),
+            ),
+            onPressed: isRunningAi ? null : triggerAiCheck,
+            icon: isRunningAi
+                ? const SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  )
+                : const Icon(Icons.auto_awesome_rounded, size: 16),
+            label: Text(
+              isRunningAi ? 'Analyzing Site Photos...' : 'Run AI Visual Photo Check',
+              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildTaskCard(ActiveTaskModel task, ActiveMilestoneModel ms) {
-    final hasOpenIssue = task.ownerIssueStatus == 'Open';
+    final hasOpenIssue = task.hasOpenIssue;
 
     Color cardBorder = AppTokens.borderLight;
     if (task.ownerAccepted) {
@@ -897,7 +1058,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
                     Text(
                       task.assigneeName,
                       style: const TextStyle(
-                        fontSize: 11.5,
+                        fontSize: 12,
                         color: AppTokens.textSecondary,
                       ),
                     ),
@@ -922,7 +1083,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
               ),
               child: Text(
                 task.completionNote!,
-                style: const TextStyle(fontSize: 11.5, color: AppTokens.textPrimary, height: 1.3),
+                style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary, height: 1.3),
               ),
             ),
           ],
@@ -944,7 +1105,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
                 const Text(
                   'Tap photo to inspect 🔍',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: AppTokens.constructionOrange,
                   ),
@@ -977,10 +1138,10 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
                         child: Stack(
                           fit: StackFit.expand,
                           children: [
-                            Image.asset(
-                              photoPath,
+                            SitePhotoImage(
+                              source: photoPath,
                               fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => Container(
+                              errorFallback: Container(
                                 color: AppTokens.surfaceSecondary,
                                 child: const Icon(
                                   Icons.image_not_supported_outlined,
@@ -1004,7 +1165,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
                                   'Photo #${idx + 1} 🔍',
                                   style: const TextStyle(
                                     color: Colors.white,
-                                    fontSize: 9.5,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
@@ -1042,7 +1203,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
                         const Text(
                           'DEFECT FLAGGED TO CONTRACTOR PM',
                           style: TextStyle(
-                            fontSize: 10,
+                            fontSize: 12,
                             fontWeight: FontWeight.bold,
                             color: AppTokens.dangerRed,
                           ),
@@ -1050,7 +1211,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
                         const SizedBox(height: AppTokens.space2),
                         Text(
                           task.ownerIssueNote!,
-                          style: const TextStyle(fontSize: 11.5, color: AppTokens.textPrimary),
+                          style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
                         ),
                       ],
                     ),
@@ -1154,7 +1315,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
                           ? 'Site photos verified & task accepted on ${Formatters.formatDateShort(task.ownerAcceptedAt!)}'
                           : 'Site photos verified & task accepted by Owner',
                       style: const TextStyle(
-                        fontSize: 11.5,
+                        fontSize: 12,
                         fontWeight: FontWeight.bold,
                         color: AppTokens.emeraldDark,
                       ),
@@ -1203,7 +1364,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
         ),
         child: const Text(
           'Accepted by Owner',
-          style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTokens.emeraldDark),
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTokens.emeraldDark),
         ),
       );
     }
@@ -1216,7 +1377,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
         ),
         child: Text(
           'Reinspection (v${task.version})',
-          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTokens.constructionOrange),
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTokens.constructionOrange),
         ),
       );
     }
@@ -1229,7 +1390,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
         ),
         child: const Text(
           'Returned for Rework',
-          style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTokens.amberDark),
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTokens.amberDark),
         ),
       );
     }
@@ -1242,7 +1403,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
         ),
         child: const Text(
           'Issue Raised',
-          style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTokens.dangerRed),
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTokens.dangerRed),
         ),
       );
     }
@@ -1254,7 +1415,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
       ),
       child: const Text(
         'Inspect Photos',
-        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTokens.infoBlue),
+        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTokens.infoBlue),
       ),
     );
   }
@@ -1312,7 +1473,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
                 Expanded(
                   child: Text(
                     'All published tasks in this milestone must be inspected and accepted ($acceptedCount/$totalCount completed) before formal stage quality sign-off.',
-                    style: const TextStyle(fontSize: 11.5, color: AppTokens.textPrimary),
+                    style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
                   ),
                 ),
               ],
