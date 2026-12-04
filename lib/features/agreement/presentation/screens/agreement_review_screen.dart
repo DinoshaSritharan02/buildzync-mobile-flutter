@@ -13,10 +13,9 @@ import '../../../auth/domain/auth_state.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../domain/models/agreement_draft.dart';
 import '../providers/agreement_providers.dart';
-import '../widgets/ai_agreement_explainer_card.dart';
 
 /// OWN-SCR-017 — Contract Agreement Review & Dual Confirmation Screen.
-/// 4-step workflow: 1: Select/Scope, 2: Docs, 3: Contract/AI Explainer, 4: Mutual Confirmation.
+/// 4-step workflow: 1: Select/Scope, 2: Docs, 3: Contract Review, 4: Mutual Confirmation.
 class AgreementReviewScreen extends ConsumerStatefulWidget {
   final String projectId;
   final String? quoteId;
@@ -973,17 +972,6 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
               ),
             ],
           ),
-        ),
-        const SizedBox(height: 14),
-
-        // AI 06 Agreement Explainer Card
-        AiAgreementExplainerCard(
-          agreementId: agreement.id,
-          contractorName: agreement.contractorName,
-          agreedTotalLkr: agreement.contractAmountMinorUnits ~/ 100,
-          durationMonths: agreement.durationMonths,
-          agreementDocName: agreement.agreementDocumentName,
-          isDirectPath: widget.isDirectPath,
         ),
         const SizedBox(height: 18),
         Row(

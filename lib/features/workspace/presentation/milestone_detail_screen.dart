@@ -6,6 +6,7 @@ import '../../../../core/utils/formatters.dart';
 import '../domain/models/active_project_models.dart';
 import '../../../../shared/theme/app_tokens.dart';
 import 'providers/workspace_providers.dart';
+import 'screens/project_messages_screen.dart';
 import 'widgets/ai_visual_milestone_card.dart';
 import 'widgets/evidence_revision_comparison_modal.dart';
 import 'widgets/modern_photo_viewer_modal.dart';
@@ -629,6 +630,48 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
         children: [
           // 1. Status Header Card
           _buildMilestoneHeaderCard(ms),
+          const SizedBox(height: AppTokens.space12),
+
+          // Milestone Discussion Button (Synced with Contractor WBS Client Chat)
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTokens.space16,
+                vertical: AppTokens.space12,
+              ),
+              backgroundColor: AppTokens.surfaceWhite,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+              ),
+              side: const BorderSide(
+                color: AppTokens.constructionOrange,
+                width: 1.25,
+              ),
+            ),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => ProjectMessagesScreen(
+                    projectId: widget.projectId,
+                    initialTopicPrefix: '[${ms.title}] ',
+                  ),
+                ),
+              );
+            },
+            icon: const Icon(
+              Icons.chat_bubble_outline_rounded,
+              color: AppTokens.constructionOrange,
+              size: 16,
+            ),
+            label: const Text(
+              'Discuss Milestone with Contractor',
+              style: TextStyle(
+                color: AppTokens.constructionOrange,
+                fontWeight: FontWeight.bold,
+                fontSize: 13,
+              ),
+            ),
+          ),
           const SizedBox(height: AppTokens.space16),
 
           // 2. Published Tasks Header & Cards

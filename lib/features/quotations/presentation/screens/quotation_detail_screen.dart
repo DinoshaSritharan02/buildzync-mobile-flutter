@@ -10,7 +10,6 @@ import '../../../projects/presentation/providers/project_draft_providers.dart';
 import '../../domain/models/owner_quotation.dart';
 import '../../../agreement/presentation/providers/agreement_providers.dart';
 import '../providers/quotation_providers.dart';
-import '../widgets/ai_quotation_risk_card.dart';
 import '../widgets/boq_line_item_tile.dart';
 import '../widgets/quotation_attachments_card.dart';
 import '../widgets/quotation_clarification_thread.dart';
@@ -257,7 +256,6 @@ class _QuotationDetailScreenState
   @override
   Widget build(BuildContext context) {
     final quoteAsync = ref.watch(quotationDetailProvider(widget.quoteId));
-    final aiAnalysisAsync = ref.watch(aiQuotationRiskProvider(widget.quoteId));
     final projectDraft = ref.watch(currentDraftNotifierProvider(widget.projectId)).draft;
     final isDirect = projectDraft.isDirect;
 
@@ -465,20 +463,6 @@ class _QuotationDetailScreenState
                   ),
                   const SizedBox(height: 16),
 
-                  // AI Bid Audit & Risk Card
-                  aiAnalysisAsync.when(
-                    loading: () => const SizedBox.shrink(),
-                    error: (err, stack) => TextButton.icon(
-                      onPressed: () => ref.invalidate(
-                        aiQuotationRiskProvider(widget.quoteId),
-                      ),
-                      icon: const Icon(Icons.refresh),
-                      label: const Text('Bid audit unavailable. Retry'),
-                    ),
-                    data: (analysis) => AiQuotationRiskCard(analysis: analysis),
-                  ),
-                  const SizedBox(height: 16),
-
                   // Itemized Price Breakdown Card
                   Container(
                     decoration: BoxDecoration(
@@ -641,8 +625,7 @@ class _QuotationDetailScreenState
                   // Version-Bound Clarification Thread Card
                   QuotationClarificationThread(
                     messages: quote.clarificationMessages,
-                    aiSuggestedQuestions:
-                        aiAnalysisAsync.value?.suggestedQuestions ?? const [],
+                    aiSuggestedQuestions: const [],
                     onSendMessage: (text) => ref
                         .read(quotationDetailProvider(widget.quoteId).notifier)
                         .sendClarification(text),

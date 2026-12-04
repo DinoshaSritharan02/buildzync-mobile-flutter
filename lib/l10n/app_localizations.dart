@@ -163,7 +163,7 @@ abstract class AppLocalizations {
   /// Subtitle beside the BUILDZYNC brand label on the Welcome Screen
   ///
   /// In en, this message translates to:
-  /// **'Project Owner Mobile Workspace'**
+  /// **'Project Owner App'**
   String get welcomeWorkspaceSubtitle;
 
   /// First two lines of the main Welcome Screen hero heading
@@ -193,7 +193,7 @@ abstract class AppLocalizations {
   /// Secondary outlined CTA button label to open authentication
   ///
   /// In en, this message translates to:
-  /// **'Get Started (Sign In / Register)'**
+  /// **'Sign In'**
   String get welcomeGetStartedButton;
 
   /// Text button label to enter the home dashboard as guest
@@ -1162,7 +1162,7 @@ abstract class AppLocalizations {
   /// App bar title for the Project Owner active project workspace
   ///
   /// In en, this message translates to:
-  /// **'Project Workspace'**
+  /// **'Project Overview'**
   String get workspaceTitle;
 
   /// Loading app bar title for active project workspace
@@ -1204,7 +1204,7 @@ abstract class AppLocalizations {
   /// Workspace tab label for Controlled Documents
   ///
   /// In en, this message translates to:
-  /// **'Documents'**
+  /// **'Docs'**
   String get workspaceTabDocuments;
 
   /// Workspace tab label for Finance and Claims
