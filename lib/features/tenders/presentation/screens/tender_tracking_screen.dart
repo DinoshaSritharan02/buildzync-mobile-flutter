@@ -56,6 +56,8 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
 
   void _silentRefresh() {
     if (!mounted) return;
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) return;
     ref.read(tenderTrackingProvider(projectId).notifier).refresh(silent: true);
     ref.read(ownerTendersListProvider.notifier).refresh(silent: true);
   }
