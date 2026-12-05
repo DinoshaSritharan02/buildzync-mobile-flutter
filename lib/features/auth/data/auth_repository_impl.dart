@@ -571,11 +571,17 @@ class AuthRepositoryImpl implements AuthRepository {
       await _storageService.delete(_sessionStorageKey);
     }
 
+    // Revoke server & Google sessions in the background so local sign-out
+    // completes immediately without stalling the UI on network timeouts.
+    _revokeRemoteAndGoogleSession(accessToken).ignore();
+  }
+
+  Future<void> _revokeRemoteAndGoogleSession(String? accessToken) async {
     if (accessToken != null && accessToken.trim().isNotEmpty) {
       try {
         await _remoteDataSource
             .signOut(accessToken: accessToken)
-            .timeout(const Duration(seconds: 3));
+            .timeout(const Duration(seconds: 2));
       } catch (_) {
         // Best-effort server revocation; local session is already purged
       }

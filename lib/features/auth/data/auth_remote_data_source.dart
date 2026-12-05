@@ -249,7 +249,13 @@ class AuthRemoteDataSource {
     try {
       await _dio.post(
         ApiEndpoints.authSignOut,
-        options: Options(headers: {'Authorization': 'Bearer $accessToken'}),
+        options: Options(
+          headers: {'Authorization': 'Bearer $accessToken'},
+          sendTimeout: const Duration(seconds: 3),
+          receiveTimeout: const Duration(seconds: 3),
+          // Never enter a 401 refresh-retry loop while revoking a session.
+          extra: const {'__bz_retried_401': true},
+        ),
       );
     } on DioException catch (e) {
       // Best-effort sign-out; log and allow local purge

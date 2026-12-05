@@ -184,10 +184,10 @@ class WelcomeScreen extends ConsumerWidget {
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(20),
                               child: const SafeAssetImage(
-                                assetPath: 'assets/images/landing_construction_v2.png',
+                                assetPath: 'assets/images/landing_aesthetic_v3.jpg',
                                 height: 256,
                                 fit: BoxFit.cover,
-                                alignment: Alignment.bottomCenter,
+                                alignment: Alignment(0, 0.15),
                                 borderRadius: 20,
                                 fallbackIcon: Icons.engineering_rounded,
                               ),
