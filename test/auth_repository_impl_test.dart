@@ -624,7 +624,6 @@ void main() {
         expect(await storage.read('buildzync_owner_session'), isNull);
       },
     );
-
     test(
       'signOut purges local storage immediately without waiting on hung remote revocation',
       () async {
