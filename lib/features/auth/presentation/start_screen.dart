@@ -22,7 +22,7 @@ class StartScreen extends StatelessWidget {
           children: [
             Positioned.fill(
               child: Image.asset(
-                'assets/images/landing_construction_v2.png',
+                'assets/images/landing_aesthetic_v3.jpg',
                 fit: BoxFit.cover,
                 alignment: Alignment.center,
               ),

@@ -162,8 +162,12 @@ class OwnerProfileScreen extends ConsumerWidget {
             ),
             onPressed: () async {
               final authNotifier = ref.read(authNotifierProvider.notifier);
+              final router = GoRouter.maybeOf(context);
               Navigator.of(dialogCtx).pop();
               await authNotifier.signOut();
+              if (context.mounted) {
+                router?.go(RoutePaths.auth);
+              }
             },
             child: const Text('Sign Out'),
           ),
