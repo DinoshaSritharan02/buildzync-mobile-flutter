@@ -191,9 +191,9 @@ class AuthTokenInterceptor extends Interceptor {
           Dio(
             BaseOptions(
               baseUrl: baseUrl ?? ApiEndpoints.defaultBaseUrl,
-              connectTimeout: const Duration(seconds: 20),
-              receiveTimeout: const Duration(seconds: 20),
-              sendTimeout: const Duration(seconds: 20),
+              connectTimeout: const Duration(seconds: 10),
+              receiveTimeout: const Duration(seconds: 10),
+              sendTimeout: const Duration(seconds: 10),
               headers: const {
                 'Accept': 'application/json',
                 'Content-Type': 'application/json',
