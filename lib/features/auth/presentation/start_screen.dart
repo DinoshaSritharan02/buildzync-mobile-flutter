@@ -103,46 +103,22 @@ class StartScreen extends StatelessWidget {
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  // Subtle framed emblem stage
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 30,
-                                      vertical: 24,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFF131D31),
-                                      borderRadius: BorderRadius.circular(28),
-                                      border: Border.all(
-                                        color: Colors.white.withValues(
-                                          alpha: 0.08,
-                                        ),
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.black.withValues(
-                                            alpha: 0.35,
-                                          ),
-                                          blurRadius: 28,
-                                          offset: const Offset(0, 14),
-                                        ),
-                                      ],
-                                    ),
-                                    child: Image.asset(
-                                      'assets/brand/buildzync_logo.png',
-                                      height: 86,
-                                      fit: BoxFit.contain,
-                                      errorBuilder:
-                                          (context, error, stackTrace) =>
-                                              const Text(
-                                                'BuildZync',
-                                                style: TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: 34,
-                                                  fontWeight: FontWeight.w800,
-                                                  letterSpacing: -0.5,
-                                                ),
+                                  // Clean BuildZync Logo (no card/round background)
+                                  Image.asset(
+                                    'assets/brand/buildzync_logo.png',
+                                    height: 96,
+                                    fit: BoxFit.contain,
+                                    errorBuilder:
+                                        (context, error, stackTrace) =>
+                                            const Text(
+                                              'BuildZync',
+                                              style: TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 34,
+                                                fontWeight: FontWeight.w800,
+                                                letterSpacing: -0.5,
                                               ),
-                                    ),
+                                            ),
                                   ),
                                   const SizedBox(height: 26),
 
