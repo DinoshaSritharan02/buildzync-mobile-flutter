@@ -62,6 +62,8 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
 
   void _silentSyncAll() {
     if (!mounted) return;
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) return;
     final authState = ref.read(authNotifierProvider);
     if (authState.isGuest) return;
     ref.read(ownerTendersListProvider.notifier).refresh(silent: true);

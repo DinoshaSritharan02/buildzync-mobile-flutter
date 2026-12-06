@@ -176,14 +176,19 @@ class _CreateProjectBasicScreenState
         currentDraftNotifierProvider(widget.projectId).notifier,
       );
       final toFlush = List<_PendingDocumentAsset>.from(_pendingDocAssets);
-      for (final item in toFlush) {
-        final attached = await uploadService.attachUploadedAsset(
-          projectId: draft.id,
-          asset: item.asset,
-          category: 'ScopeDocument',
-        );
+      final attachedList = await Future.wait(
+        toFlush.map(
+          (item) => uploadService.attachUploadedAsset(
+            projectId: draft.id,
+            asset: item.asset,
+            category: 'ScopeDocument',
+          ),
+        ),
+      );
+      for (var i = 0; i < toFlush.length; i++) {
+        final item = toFlush[i];
         notifier.removeAttachment(item.tempAttachmentId);
-        notifier.addAttachment(attached);
+        notifier.addAttachment(attachedList[i]);
         _pendingDocAssets.remove(item);
       }
     }
@@ -193,25 +198,10 @@ class _CreateProjectBasicScreenState
     final draft = ref
         .read(currentDraftNotifierProvider(widget.projectId))
         .draft;
-    if (_isServerProjectId(draft.id)) {
-      return draft.id;
-    }
-    if (_title.text.trim().isEmpty) {
-      // Owner has not entered a project title yet; upload asset first and
-      // attach it automatically when the draft is created.
-      return null;
-    }
-    final ok = await _save();
-    if (!ok) {
-      final err = ref
-          .read(currentDraftNotifierProvider(widget.projectId))
-          .errorMessage;
-      throw StateError(err ?? 'Could not save project draft before upload.');
-    }
-    final saved = ref
-        .read(currentDraftNotifierProvider(widget.projectId))
-        .draft;
-    return _isServerProjectId(saved.id) ? saved.id : null;
+    // If the draft already has a server ID, attach directly; otherwise upload
+    // the file asset immediately without blocking on a separate draft-create
+    // round-trip and attach all pending assets in parallel on Save / Next.
+    return _isServerProjectId(draft.id) ? draft.id : null;
   }
 
   void _exitWizard() {
@@ -851,11 +841,17 @@ class _CreateProjectBasicScreenState
     );
     if (result == null || !mounted) return;
 
+    final previousCoverBytes = _coverBytes;
+    final previousCoverUrl = _cover;
     setState(() => _uploadingCover = true);
     try {
       final bytes = await result.readAsBytes();
       if (bytes.isEmpty) {
         throw ArgumentError('The selected image file is empty.');
+      }
+      // Show local preview immediately for snappy UX while uploading in background.
+      if (mounted) {
+        setState(() => _coverBytes = bytes);
       }
       final extension = result.name.split('.').last.toLowerCase();
       final mimeType = switch (extension) {
@@ -868,15 +864,15 @@ class _CreateProjectBasicScreenState
 
       String coverUrl = '';
       if (serverProjectId != null) {
-        if (_coverAttachmentId != null) {
-          try {
-            await uploadService.delete(
-              projectId: serverProjectId,
-              attachmentId: _coverAttachmentId!,
-            );
-          } catch (_) {
-            // Best-effort cleanup of previous cover attachment
-          }
+        final previousAttachmentId = _coverAttachmentId;
+        if (previousAttachmentId != null) {
+          // Best-effort non-blocking cleanup of previous cover attachment.
+          uploadService
+              .delete(
+                projectId: serverProjectId,
+                attachmentId: previousAttachmentId,
+              )
+              .catchError((_) {});
         }
         final uploaded = await uploadService.uploadBytes(
           projectId: serverProjectId,
@@ -888,7 +884,7 @@ class _CreateProjectBasicScreenState
         _coverAttachmentId = uploaded.id;
         _pendingCoverAsset = null;
         if (uploaded.fileAssetId != null) {
-          coverUrl = await uploadService.downloadUrl(uploaded.fileAssetId!);
+          coverUrl = '/v1/files/${uploaded.fileAssetId}/download-url';
         }
       } else {
         final asset = await uploadService.uploadAssetOnly(
@@ -898,7 +894,7 @@ class _CreateProjectBasicScreenState
           category: 'CoverPhoto',
         );
         _pendingCoverAsset = asset;
-        coverUrl = await uploadService.downloadUrl(asset.fileAssetId);
+        coverUrl = '/v1/files/${asset.fileAssetId}/download-url';
       }
 
       if (!mounted) return;
@@ -911,7 +907,13 @@ class _CreateProjectBasicScreenState
           .updateCoverPhoto(coverUrl);
       _message('Cover photo uploaded');
     } catch (error) {
-      if (mounted) _message('Cover photo upload failed: $error');
+      if (mounted) {
+        setState(() {
+          _coverBytes = previousCoverBytes;
+          _cover = previousCoverUrl;
+        });
+        _message('Cover photo upload failed: $error');
+      }
     } finally {
       if (mounted) setState(() => _uploadingCover = false);
     }

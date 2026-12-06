@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/routes/route_paths.dart';
 import '../../../shared/theme/app_colors.dart';
+import '../../../shared/theme/app_theme.dart';
 import '../domain/auth_state.dart';
 import 'providers/auth_providers.dart';
 
@@ -36,7 +35,6 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   late final AnimationController _controller;
   late final Animation<double> _logoScale;
   late final Animation<double> _logoOpacity;
-  late final Animation<double> _glowScale;
   late final Animation<double> _progressValue;
   bool _animationCompleted = false;
   bool _navigated = false;
@@ -58,13 +56,6 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       CurvedAnimation(
         parent: _controller,
         curve: const Interval(0.0, 0.58, curve: Curves.easeOutBack),
-      ),
-    );
-
-    _glowScale = Tween<double>(begin: 0.78, end: 1.08).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: Curves.easeOutQuad,
       ),
     );
 
@@ -124,11 +115,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     });
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
-        systemNavigationBarColor: Color(0xFF090F1D),
+      value: AppTheme.defaultSystemOverlayStyle.copyWith(
+        systemNavigationBarColor: const Color(0xFF090F1D),
         systemNavigationBarIconBrightness: Brightness.light,
       ),
       child: Scaffold(
@@ -152,38 +140,6 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
               ),
             ),
 
-            // Subtle architectural blueprint rings & hairline grid (zero text)
-            const CustomPaint(
-              painter: _SplashArchitecturalRingsPainter(),
-            ),
-
-            // Ambient warm orange glow behind the BuildZync emblem
-            Center(
-              child: AnimatedBuilder(
-                animation: _glowScale,
-                builder: (context, _) {
-                  return Transform.scale(
-                    scale: _glowScale.value,
-                    child: Container(
-                      width: 280,
-                      height: 280,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: RadialGradient(
-                          colors: [
-                            AppColors.primary.withValues(alpha: 0.16),
-                            const Color(0xFF38BDF8).withValues(alpha: 0.05),
-                            Colors.transparent,
-                          ],
-                          stops: const [0.0, 0.48, 1.0],
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-
             // Centered Logo-Only Stage + Minimal Loading Progress Bar
             SafeArea(
               child: Padding(
@@ -192,7 +148,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                   children: [
                     const Spacer(flex: 5),
 
-                    // Animated BuildZync Logo Emblem (Logo Only)
+                    // Animated BuildZync Logo (transparent, no round/card background)
                     FadeTransition(
                       opacity: _logoOpacity,
                       child: ScaleTransition(
@@ -200,34 +156,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                         child: Container(
                           key: const Key('splash_logo_container'),
                           constraints: const BoxConstraints(maxWidth: 250),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 28,
-                            vertical: 24,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF131F36).withValues(alpha: 0.72),
-                            borderRadius: BorderRadius.circular(32),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.09),
-                              width: 1.1,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.42),
-                                blurRadius: 36,
-                                offset: const Offset(0, 18),
-                              ),
-                              BoxShadow(
-                                color: AppColors.primary.withValues(alpha: 0.10),
-                                blurRadius: 28,
-                                spreadRadius: -4,
-                              ),
-                            ],
-                          ),
                           child: Image.asset(
                             'assets/brand/buildzync_logo.png',
                             key: const Key('splash_logo'),
-                            width: 194,
+                            width: 210,
                             fit: BoxFit.contain,
                             filterQuality: FilterQuality.high,
                             semanticLabel: 'BuildZync',
@@ -305,45 +237,4 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       ),
     );
   }
-}
-
-class _SplashArchitecturalRingsPainter extends CustomPainter {
-  const _SplashArchitecturalRingsPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height * 0.47);
-    final shortest = math.min(size.width, size.height);
-
-    final ringPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.0
-      ..color = Colors.white.withValues(alpha: 0.035);
-
-    canvas.drawCircle(center, shortest * 0.34, ringPaint);
-    canvas.drawCircle(center, shortest * 0.48, ringPaint);
-
-    final accentArcPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2
-      ..color = AppColors.primary.withValues(alpha: 0.14);
-
-    canvas.drawArc(
-      Rect.fromCircle(center: center, radius: shortest * 0.41),
-      -math.pi * 0.78,
-      math.pi * 0.44,
-      false,
-      accentArcPaint,
-    );
-    canvas.drawArc(
-      Rect.fromCircle(center: center, radius: shortest * 0.41),
-      math.pi * 0.22,
-      math.pi * 0.44,
-      false,
-      accentArcPaint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
