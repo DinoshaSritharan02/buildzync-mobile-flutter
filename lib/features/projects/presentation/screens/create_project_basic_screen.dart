@@ -243,9 +243,18 @@ class _CreateProjectBasicScreenState
         return;
       }
     }
+    final latestId = ref
+        .read(currentDraftNotifierProvider(widget.projectId))
+        .draft
+        .id;
+    final routeProjectId = (latestId.isNotEmpty &&
+            latestId != 'new' &&
+            !latestId.startsWith('draft_'))
+        ? latestId
+        : widget.projectId;
     final financePath = RoutePaths.projectIntakeFinance.replaceFirst(
       ':projectId',
-      widget.projectId,
+      routeProjectId,
     );
     final directId = widget.directContractorId;
     final target = (directId != null && directId.isNotEmpty)

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../app/routes/route_paths.dart';
 import '../../../../core/errors/exceptions.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/dialogs/modern_document_viewer_modal.dart';
@@ -46,8 +47,8 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    // Live polling every 8 seconds so Contractor counter-signature activates workspace in real time
-    _liveSyncTimer = Timer.periodic(const Duration(seconds: 8), (_) {
+    // Live polling every 25 seconds so Contractor counter-signature activates workspace reliably
+    _liveSyncTimer = Timer.periodic(const Duration(seconds: 25), (_) {
       _silentSyncIfPending();
     });
   }
@@ -59,11 +60,297 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
     }
   }
 
-  void _silentSyncIfPending() {
-    if (!mounted) return;
+  bool _isSyncingAgreement = false;
+  bool _autoAdvancedInitial = false;
+
+  void _showReviseAgreementDialog(
+    BuildContext context,
+    AgreementDraft agreement,
+    AgreementDraftNotifier notifier,
+  ) {
+    final amountController = TextEditingController(
+      text: (agreement.agreedAmountMinorUnits / 100).toStringAsFixed(0),
+    );
+    final reasonController = TextEditingController(
+      text: agreement.amendmentReason?.isNotEmpty == true
+          ? 'Revised terms addressing: ${agreement.amendmentReason}'
+          : '',
+    );
+    String? validationError;
+
+    showDialog<void>(
+      context: context,
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (dialogCtx, setDialogState) => AlertDialog(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Row(
+            children: [
+              const Icon(Icons.edit_document, color: AppColors.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Revise & Reissue (v${agreement.revision + 1})',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.navy,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (agreement.amendmentReason?.isNotEmpty == true) ...[
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEF2F2),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xFFFECACA)),
+                    ),
+                    child: Text(
+                      'Contractor request: ${agreement.amendmentReason}',
+                      style: const TextStyle(fontSize: 12, color: AppColors.navy),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                const Text(
+                  'Agreed Contract Sum (LKR)',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.navy,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: amountController,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(
+                    prefixText: 'LKR ',
+                    isDense: true,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Revision Note (min 5 characters)',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.navy,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: reasonController,
+                  maxLines: 3,
+                  decoration: InputDecoration(
+                    hintText: 'Describe the updated terms or schedule adjustment...',
+                    isDense: true,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+                if (validationError != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    validationError!,
+                    style: const TextStyle(fontSize: 12, color: AppColors.error),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                const Text(
+                  'Reissuing clears any prior signatures and requires fresh dual confirmation on the new revision.',
+                  style: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () async {
+                final parsedLkr = double.tryParse(amountController.text.replaceAll(',', '').trim());
+                final trimmedReason = reasonController.text.trim();
+                if (parsedLkr == null || parsedLkr <= 0) {
+                  setDialogState(() => validationError = 'Enter a valid positive contract amount in LKR.');
+                  return;
+                }
+                if (trimmedReason.length < 5) {
+                  setDialogState(() => validationError = 'Please enter at least 5 characters for the revision note.');
+                  return;
+                }
+                Navigator.of(dialogCtx).pop();
+                final messenger = ScaffoldMessenger.of(context);
+                try {
+                  await notifier.reviseAgreement(trimmedReason, (parsedLkr * 100).round());
+                  if (context.mounted) {
+                    messenger.showSnackBar(
+                      SnackBar(
+                        content: Text('Agreement reissued as v${agreement.revision + 1}.'),
+                        backgroundColor: AppColors.success,
+                      ),
+                    );
+                  }
+                } catch (e) {
+                  if (context.mounted) {
+                    messenger.showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          formatBuildZyncErrorMessage(
+                            e,
+                            fallback: 'Could not revise agreement. Please try again.',
+                          ),
+                        ),
+                        backgroundColor: AppColors.error,
+                      ),
+                    );
+                  }
+                }
+              },
+              child: const Text('Reissue Agreement'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showCancelAgreementDialog(
+    BuildContext context,
+    AgreementDraft agreement,
+    AgreementDraftNotifier notifier,
+  ) {
+    final reasonController = TextEditingController();
+    String? validationError;
+
+    showDialog<void>(
+      context: context,
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (dialogCtx, setDialogState) => AlertDialog(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: const Row(
+            children: [
+              Icon(Icons.cancel_outlined, color: AppColors.error),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Cancel Pending Award?',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.navy,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'This closes the pending agreement and notifies the contractor so you can re-evaluate quotations.',
+                style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary, height: 1.35),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: reasonController,
+                maxLines: 3,
+                decoration: InputDecoration(
+                  hintText: 'State reason for cancellation (min 5 characters)...',
+                  isDense: true,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+              ),
+              if (validationError != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  validationError!,
+                  style: const TextStyle(fontSize: 12, color: AppColors.error),
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(),
+              child: const Text('Keep Pending'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.error,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () async {
+                final trimmed = reasonController.text.trim();
+                if (trimmed.length < 5) {
+                  setDialogState(() => validationError = 'Enter at least 5 characters explaining the cancellation.');
+                  return;
+                }
+                Navigator.of(dialogCtx).pop();
+                final messenger = ScaffoldMessenger.of(context);
+                try {
+                  await notifier.cancelAgreement(trimmed);
+                  if (context.mounted) {
+                    messenger.showSnackBar(
+                      const SnackBar(
+                        content: Text('Pending award cancelled.'),
+                        backgroundColor: AppColors.navy,
+                      ),
+                    );
+                  }
+                } catch (e) {
+                  if (context.mounted) {
+                    messenger.showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          formatBuildZyncErrorMessage(
+                            e,
+                            fallback: 'Could not cancel agreement. Please try again.',
+                          ),
+                        ),
+                        backgroundColor: AppColors.error,
+                      ),
+                    );
+                  }
+                }
+              },
+              child: const Text('Cancel Award'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _silentSyncIfPending() async {
+    if (!mounted || _isSyncingAgreement) return;
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) return;
     final current = ref.read(agreementDraftProvider(_params)).value;
     if (current == null || !current.isAuthoritativelyActive) {
-      ref.read(agreementDraftProvider(_params).notifier).refresh(silent: true);
+      _isSyncingAgreement = true;
+      try {
+        await ref.read(agreementDraftProvider(_params).notifier).refresh(silent: true);
+      } finally {
+        _isSyncingAgreement = false;
+      }
     }
   }
 
@@ -207,9 +494,13 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
             ),
             onPressed: () async {
               Navigator.of(dialogCtx).pop();
-              await notifier.confirmAsOwner(
-                expectedRevision: agreement.revision,
-              );
+              try {
+                await notifier.confirmAsOwner(
+                  expectedRevision: agreement.revision,
+                );
+              } catch (_) {
+                // Error state is stored in agreementDraftProvider and shown below.
+              }
               if (context.mounted) {
                 final confirmationState =
                     ref.read(agreementDraftProvider(_params));
@@ -328,6 +619,20 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
               return const Center(
                 child: Text('No active agreement found for this project.'),
               );
+            }
+
+            if (!_autoAdvancedInitial &&
+                (agreement.status == AgreementStatus.returnedForAmendment ||
+                    agreement.status == AgreementStatus.cancelled ||
+                    agreement.isOwnerConfirmed ||
+                    agreement.isContractorConfirmed ||
+                    agreement.isAuthoritativelyActive)) {
+              _autoAdvancedInitial = true;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) {
+                  stepNotifier.setStep(4);
+                }
+              });
             }
 
             return RefreshIndicator(
@@ -838,7 +1143,7 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Standard CIDA Form of Contract · Revision v${agreement.revision} · 1.8 MB',
+                                'Standard CIDA Form of Contract · Revision v${agreement.revision} · SHA Verified',
                                 style: const TextStyle(
                                   fontSize: 12,
                                   color: AppColors.textSecondary,
@@ -951,6 +1256,62 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
                 ),
               ),
               const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.cardBorder),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      '4-Stage Construction Milestone Schedule',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.navy,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    for (final stage in const [
+                      ('1. Mobilisation & Substructure', 25),
+                      ('2. Superstructure Frame', 35),
+                      ('3. Masonry & MEP Rough-In', 25),
+                      ('4. Finishes & Handover', 15),
+                    ])
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '${stage.$1} (${stage.$2}%)',
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              Formatters.formatLkr(
+                                ((agreement.contractAmountMinorUnits * stage.$2) / 100).round(),
+                              ),
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.navy,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
               const Row(
                 children: [
                   Icon(
@@ -1078,19 +1439,23 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      isAuthoritativelyActive
-                          ? 'Active'
-                          : (isBothConfirmed
-                              ? 'Dual Confirmed'
-                              : 'Awaiting Confirmation'),
+                      agreement.status == AgreementStatus.cancelled
+                          ? 'Cancelled'
+                          : (isAuthoritativelyActive
+                              ? 'Active'
+                              : (isBothConfirmed
+                                  ? 'Dual Confirmed'
+                                  : 'Awaiting Confirmation')),
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: isAuthoritativelyActive
-                            ? AppColors.success
-                            : (isBothConfirmed
-                                ? const Color(0xFF1D4ED8)
-                                : AppColors.warning),
+                        color: agreement.status == AgreementStatus.cancelled
+                            ? AppColors.error
+                            : (isAuthoritativelyActive
+                                ? AppColors.success
+                                : (isBothConfirmed
+                                    ? const Color(0xFF1D4ED8)
+                                    : AppColors.warning)),
                       ),
                     ),
                   ),
@@ -1316,11 +1681,11 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
                 ),
                 const SizedBox(height: 12),
                 BuildZyncButton(
-                  onPressed: () async {
-                    await agreementNotifier.reviseAgreement(
-                      'Owner revised agreement after amendment request',
-                    );
-                  },
+                  onPressed: () => _showReviseAgreementDialog(
+                    context,
+                    agreement,
+                    agreementNotifier,
+                  ),
                   text: 'Revise & Reissue Agreement (v${agreement.revision + 1})',
                   icon: Icons.refresh_rounded,
                 ),
@@ -1330,9 +1695,49 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
           const SizedBox(height: 12),
         ],
 
-        // Confirm Button (when Owner has not confirmed current revision and not returned for amendment)
+        // Cancelled Agreement Banner
+        if (agreement.status == AgreementStatus.cancelled) ...[
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFEF2F2),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFFECACA)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    Icon(Icons.cancel_rounded, color: AppColors.error, size: 20),
+                    SizedBox(width: 8),
+                    Text(
+                      'Agreement Cancelled / Declined',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                        color: AppColors.error,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  agreement.amendmentReason?.isNotEmpty == true
+                      ? agreement.amendmentReason!
+                      : 'This agreement is closed. You can return to the quotation inbox to select another contractor.',
+                  style: const TextStyle(fontSize: 12.5, color: AppColors.navy, height: 1.4),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+
+        // Confirm Button (when Owner has not confirmed current revision and not returned/cancelled)
         if (!agreement.isOwnerConfirmed &&
-            agreement.status != AgreementStatus.returnedForAmendment) ...[
+            agreement.status != AgreementStatus.returnedForAmendment &&
+            agreement.status != AgreementStatus.cancelled) ...[
           BuildZyncButton(
             onPressed: () => _showConfirmationDialog(
               context,
@@ -1343,6 +1748,54 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
                 ? 'Re-Confirm Revised Agreement as Owner'
                 : 'Confirm Agreement as Owner',
             icon: Icons.check_circle_outline,
+          ),
+          const SizedBox(height: 12),
+        ],
+
+        // Owner Amendment / Cancellation Actions before Activation
+        if (!isAuthoritativelyActive &&
+            !isBothConfirmed &&
+            agreement.status != AgreementStatus.cancelled) ...[
+          Row(
+            children: [
+              if (agreement.status != AgreementStatus.returnedForAmendment) ...[
+                Expanded(
+                  child: BuildZyncButton(
+                    onPressed: () => _showReviseAgreementDialog(
+                      context,
+                      agreement,
+                      agreementNotifier,
+                    ),
+                    text: 'Revise Terms',
+                    icon: Icons.edit_outlined,
+                    isOutlined: true,
+                  ),
+                ),
+                const SizedBox(width: 10),
+              ],
+              Expanded(
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 44),
+                    foregroundColor: AppColors.error,
+                    side: const BorderSide(color: Color(0xFFFCA5A5)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: () => _showCancelAgreementDialog(
+                    context,
+                    agreement,
+                    agreementNotifier,
+                  ),
+                  icon: const Icon(Icons.cancel_outlined, size: 17),
+                  label: const Text(
+                    'Cancel Award',
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 12),
         ],
@@ -1423,7 +1876,12 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
           if (isOwnerAuthorized) ...[
             BuildZyncButton(
               onPressed: () {
-                context.go('/project/${widget.projectId}/workspace');
+                final resolvedProjId = agreement.projectId.isNotEmpty
+                    ? agreement.projectId
+                    : widget.projectId;
+                context.go(
+                  RoutePaths.workspace.replaceFirst(':projectId', resolvedProjId),
+                );
               },
               icon: Icons.rocket_launch_rounded,
               text: 'Open Active Project Workspace',

@@ -299,6 +299,8 @@ class FakeAgreementRepository implements IAgreementRepository {
   Future<AgreementDraft> confirmAgreementAsOwner({
     required String agreementId,
     required int expectedRevision,
+    String? expectedFingerprint,
+    String? expectedRowVersion,
   }) async {
     final existing = _agreementsById[agreementId];
     if (existing == null) {
@@ -556,6 +558,25 @@ class FakeAgreementRepository implements IAgreementRepository {
     );
     final updated = revised.copyWith(
       agreedAmountMinorUnits: agreedContractSumMinorUnits,
+    );
+    _agreementsById[agreementId] = updated;
+    return updated;
+  }
+
+  @override
+  Future<AgreementDraft> cancelAgreement({
+    required String agreementId,
+    required String reason,
+  }) async {
+    final existing = _agreementsById[agreementId];
+    if (existing == null) throw StateError('Agreement not found: $agreementId');
+    final now = DateTime.now();
+    final updated = existing.copyWith(
+      status: AgreementStatus.cancelled,
+      amendmentReason: reason.trim(),
+      ownerConfirmation: existing.ownerConfirmation.copyWith(isConfirmed: false),
+      contractorConfirmation: existing.contractorConfirmation.copyWith(isConfirmed: false),
+      updatedAt: now,
     );
     _agreementsById[agreementId] = updated;
     return updated;

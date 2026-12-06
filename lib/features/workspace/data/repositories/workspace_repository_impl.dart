@@ -1120,11 +1120,12 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
     final acceptedRaw = (p['acceptedProgress'] as num?)?.toDouble() ?? 0.0;
     return ActiveProjectModel(
       id: p['id']?.toString() ?? '',
+      agreementId: p['agreementId']?.toString(),
       title: p['title']?.toString() ?? 'BuildZync Project',
       siteLocation: p['siteLocation']?.toString() ?? p['district']?.toString() ?? 'Sri Lanka',
       contractorName: p['contractorName']?.toString() ?? 'Verified Contractor',
       contractorGrade: p['contractorGrade']?.toString() ?? 'Verified',
-      status: (p['status']?.toString() ?? 'ACTIVE').trim().toUpperCase(),
+      status: (p['status']?.toString() ?? 'DRAFT').trim().toUpperCase(),
       isDirect: p['isDirect'] == true ||
           p['kind']?.toString() == 'DirectQuotation' ||
           p['status']?.toString().toUpperCase() == 'DIRECT_REQUEST',

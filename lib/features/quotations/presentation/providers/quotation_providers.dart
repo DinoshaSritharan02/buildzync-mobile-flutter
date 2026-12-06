@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../projects/presentation/providers/project_draft_providers.dart';
+import '../../../tenders/presentation/providers/tender_providers.dart';
+import '../../../workspace/presentation/providers/workspace_providers.dart';
 import '../../data/repositories/i_quotation_repository.dart';
 import '../../data/repositories/quotation_repository_impl.dart';
 import '../../domain/models/ai_quotation_analysis.dart';
@@ -133,6 +135,10 @@ class QuotationDetailNotifier
         state = AsyncValue.data(
           current.copyWith(status: QuotationStatus.rejected),
         );
+        ref.invalidate(quotationInboxProvider(current.projectId));
+        ref.invalidate(tenderTrackingProvider(current.projectId));
+        ref.invalidate(ownerTendersListProvider);
+        ref.invalidate(ownerProjectsProvider);
       }
       return true;
     } catch (e) {

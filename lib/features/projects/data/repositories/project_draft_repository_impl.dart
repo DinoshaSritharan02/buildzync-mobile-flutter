@@ -155,14 +155,24 @@ class ProjectDraftRepositoryImpl implements IProjectDraftRepository {
           : cleanDistrict,
       150,
     );
-    final payload = {
+    final payload = <String, dynamic>{
       'title': cleanTitle,
       'district': cleanDistrict,
       'location': cleanLocation,
       'projectType': _serverProjectType(draft.buildingType),
-      // The approved draft write endpoint rejects budget, duration, scope,
-      // media and attachment fields with `field-not-persisted`. Documents and
-      // the scope brief use the dedicated private upload endpoints instead.
+      if (draft.budgetMinorUnits != null && draft.budgetMinorUnits! >= 0)
+        'budgetMinorUnits': draft.budgetMinorUnits.toString(),
+      'requestedHandoverMonths': draft.durationMonths.clamp(1, 120),
+      if (draft.targetStartDate != null)
+        'targetStartDate':
+            draft.targetStartDate!.toIso8601String().split('T').first,
+      if (draft.scopeDescription.trim().isNotEmpty)
+        'scopeDescription': draft.scopeDescription.trim(),
+      if (draft.estimatedAreaSqFt != null)
+        'estimatedAreaSqFt': draft.estimatedAreaSqFt,
+      if (draft.finishTier.trim().isNotEmpty)
+        'finishTier': draft.finishTier.trim(),
+      'discloseBudget': draft.targetBudgetDisclosed,
     };
 
     try {

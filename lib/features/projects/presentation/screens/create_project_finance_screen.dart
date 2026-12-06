@@ -51,6 +51,9 @@ class _CreateProjectFinanceScreenState
     _budget.text = (_budgetMinorUnits ~/ 100).toString();
     _durationMonths = draft.durationMonths;
     _discloseBudget = draft.targetBudgetDisclosed;
+    if (draft.targetStartDate != null) {
+      _targetStart = draft.targetStartDate!;
+    }
   }
 
   void _sync() {
@@ -60,6 +63,7 @@ class _CreateProjectFinanceScreenState
     notifier.updateBudget(_budgetMinorUnits);
     notifier.updateBudgetDisclosure(_discloseBudget);
     notifier.updateDurationMonths(_durationMonths);
+    notifier.updateTargetStartDate(_targetStart);
   }
 
   void _budgetChanged(String value) {
@@ -84,7 +88,12 @@ class _CreateProjectFinanceScreenState
       firstDate: DateTime.now().subtract(const Duration(days: 1)),
       lastDate: DateTime.now().add(const Duration(days: 365 * 5)),
     );
-    if (picked != null && mounted) setState(() => _targetStart = picked);
+    if (picked != null && mounted) {
+      setState(() => _targetStart = picked);
+      ref
+          .read(currentDraftNotifierProvider(widget.projectId).notifier)
+          .updateTargetStartDate(picked);
+    }
   }
 
   Future<void> _saveAndExit() async {

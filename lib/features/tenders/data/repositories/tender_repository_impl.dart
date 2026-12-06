@@ -11,7 +11,12 @@ import 'i_tender_repository.dart';
 /// Real HTTP implementation of ITenderRepository aligned with `/v1/owner/projects/{projectId}/tenders`
 /// and `/v1/owner/tenders*`.
 class TenderRepositoryImpl implements ITenderRepository {
+  static const Duration _contractorsCacheTtl = Duration(minutes: 5);
+
   final Dio _dio;
+  Map<String, Map<String, dynamic>>? _contractorsCache;
+  DateTime? _contractorsCacheAt;
+  Future<Map<String, Map<String, dynamic>>>? _contractorsInFlight;
 
   TenderRepositoryImpl(this._dio);
 
@@ -28,9 +33,11 @@ class TenderRepositoryImpl implements ITenderRepository {
           // Backend M2RequestMaps.Issue accepts 'DirectQuotation' or 'Competitive'.
           'mode': tender.isDirect ? 'DirectQuotation' : 'Competitive',
           'contractorOrgIds': orgIds,
-          // M2-07 backend contract explicitly prohibits target budget disclosure in tender invitations.
-          'discloseBudget': false,
+          'discloseBudget': tender.targetBudgetDisclosed,
+          'submissionWindowDays': tender.submissionDeadlineDays,
+          'awardWindowDays': tender.awardWindowDays,
           'submissionDeadline': DateTime.now()
+              .toUtc()
               .add(Duration(days: tender.submissionDeadlineDays))
               .toIso8601String()
               .split('T')
@@ -164,6 +171,25 @@ class TenderRepositoryImpl implements ITenderRepository {
   }
 
   Future<Map<String, Map<String, dynamic>>> _safeLoadContractorsIndex() async {
+    final cached = _contractorsCache;
+    final cachedAt = _contractorsCacheAt;
+    if (cached != null &&
+        cachedAt != null &&
+        DateTime.now().difference(cachedAt) < _contractorsCacheTtl) {
+      return cached;
+    }
+
+    final existingInFlight = _contractorsInFlight;
+    if (existingInFlight != null) {
+      return existingInFlight;
+    }
+
+    final future = _fetchContractorsIndex();
+    _contractorsInFlight = future;
+    return future;
+  }
+
+  Future<Map<String, Map<String, dynamic>>> _fetchContractorsIndex() async {
     try {
       final res = await _dio.get(
         '${ApiEndpoints.apiVersion}/public/contractors',
@@ -177,9 +203,13 @@ class TenderRepositoryImpl implements ITenderRepository {
         final id = (item['organisationId'] ?? item['id'] ?? '').toString();
         if (id.isNotEmpty) map[id] = item;
       }
+      _contractorsCache = map;
+      _contractorsCacheAt = DateTime.now();
       return map;
     } catch (_) {
-      return const {};
+      return _contractorsCache ?? const <String, Map<String, dynamic>>{};
+    } finally {
+      _contractorsInFlight = null;
     }
   }
 
@@ -196,25 +226,27 @@ class TenderRepositoryImpl implements ITenderRepository {
         ? proj!['district'].toString().trim()
         : tender.projectDistrict;
 
-    // Merge real-time submitted quotations for this project so invitations reflect live v1+ quotes
+    // Merge real-time submitted quotations for active tenders so invitations reflect live v1+ quotes
     final bidsByInvitationId = <String, Map<String, dynamic>>{};
     final bidsByOrgId = <String, Map<String, dynamic>>{};
-    try {
-      final qRes = await _dio.get(
-        '${ApiEndpoints.ownerProjects}/${tender.projectId}/quotes',
-      );
-      final qData = qRes.data;
-      final rawBids = qData is Map<String, dynamic>
-          ? (qData['bids'] as List? ?? qData['items'] as List? ?? const [])
-          : (qData is List ? qData : const []);
-      for (final bid in rawBids.whereType<Map<String, dynamic>>()) {
-        final invId = (bid['invitationId'] ?? '').toString();
-        final orgId = (bid['organisationId'] ?? bid['orgId'] ?? '').toString();
-        if (invId.isNotEmpty) bidsByInvitationId[invId] = bid;
-        if (orgId.isNotEmpty) bidsByOrgId[orgId] = bid;
+    if (!tender.isCancelled) {
+      try {
+        final qRes = await _dio.get(
+          '${ApiEndpoints.ownerProjects}/${tender.projectId}/quotes',
+        );
+        final qData = qRes.data;
+        final rawBids = qData is Map<String, dynamic>
+            ? (qData['bids'] as List? ?? qData['items'] as List? ?? const [])
+            : (qData is List ? qData : const []);
+        for (final bid in rawBids.whereType<Map<String, dynamic>>()) {
+          final invId = (bid['invitationId'] ?? '').toString();
+          final orgId = (bid['organisationId'] ?? bid['orgId'] ?? '').toString();
+          if (invId.isNotEmpty) bidsByInvitationId[invId] = bid;
+          if (orgId.isNotEmpty) bidsByOrgId[orgId] = bid;
+        }
+      } catch (_) {
+        // Non-fatal: keep invitation status as returned by tender endpoint
       }
-    } catch (_) {
-      // Non-fatal: keep invitation status as returned by tender endpoint
     }
 
     int? parseMinor(dynamic val) {
@@ -422,6 +454,27 @@ class TenderRepositoryImpl implements ITenderRepository {
         fallback?.sharedAttachmentNames ??
         const <String>[];
 
+    final parsedCreatedAt = json['createdAt'] != null
+        ? DateTime.tryParse(json['createdAt'].toString())
+        : null;
+    final parsedSubmissionDeadlineAt = json['submissionDeadlineAt'] != null
+        ? DateTime.tryParse(json['submissionDeadlineAt'].toString())
+        : (json['expiresAt'] != null
+              ? DateTime.tryParse(json['expiresAt'].toString())
+              : null);
+    final parsedAwardClosesAt = json['awardClosesAt'] != null
+        ? DateTime.tryParse(json['awardClosesAt'].toString())
+        : null;
+    final submissionWindowDays =
+        (json['submissionWindowDays'] as num?)?.toInt() ??
+        fallback?.submissionDeadlineDays ??
+        7;
+    final awardWindowDays =
+        (json['awardWindowDays'] as num?)?.toInt() ??
+        (json['acceptanceValidityDays'] as num?)?.toInt() ??
+        fallback?.awardWindowDays ??
+        10;
+
     return ProjectTender(
       id: roundId,
       projectId: projectId,
@@ -442,10 +495,15 @@ class TenderRepositoryImpl implements ITenderRepository {
           fallback?.addendumVersion ??
           1,
       targetBudgetDisclosed: json['targetBudgetDisclosed'] as bool? ?? false,
+      submissionDeadlineDays: submissionWindowDays,
+      awardWindowDays: awardWindowDays,
+      submissionDeadlineAt:
+          parsedSubmissionDeadlineAt ?? fallback?.submissionDeadlineAt,
+      awardClosesAt: parsedAwardClosesAt ?? fallback?.awardClosesAt,
       sharedAttachmentIds: sharedIds,
       sharedAttachmentNames: sharedNames,
       invitations: mappedInvitations,
-      createdAt: fallback?.createdAt ?? now,
+      createdAt: parsedCreatedAt ?? fallback?.createdAt ?? now,
       updatedAt: now,
     );
   }
