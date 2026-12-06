@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/localization/locale_provider.dart';
+import '../core/update/app_update_dialog.dart';
 import '../l10n/app_localizations.dart';
 import '../features/auth/presentation/providers/auth_providers.dart';
 import '../shared/theme/app_theme.dart';
@@ -46,32 +47,35 @@ class _BuildZyncAppState extends ConsumerState<BuildZyncApp> {
       scrollBehavior: const BuildZyncScrollBehavior(),
       builder: (context, child) {
         final topInset = MediaQuery.paddingOf(context).top;
-        return AnnotatedRegion<SystemUiOverlayStyle>(
-          value: AppTheme.defaultSystemOverlayStyle,
-          child: Stack(
-            children: [
-              ?child,
-              if (topInset > 0)
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  height: topInset,
-                  child: const IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: AppTokens.statusBarBackground,
-                        border: Border(
-                          bottom: BorderSide(
-                            color: Color(0x28FFFFFF),
-                            width: 0.75,
+        return AppUpdateCheckerHost(
+          navigatorKey: router.routerDelegate.navigatorKey,
+          child: AnnotatedRegion<SystemUiOverlayStyle>(
+            value: AppTheme.defaultSystemOverlayStyle,
+            child: Stack(
+              children: [
+                child ?? const SizedBox.shrink(),
+                if (topInset > 0)
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: topInset,
+                    child: const IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: AppTokens.statusBarBackground,
+                          border: Border(
+                            bottom: BorderSide(
+                              color: Color(0x28FFFFFF),
+                              width: 0.75,
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         );
       },

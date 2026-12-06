@@ -130,6 +130,7 @@ class FakeAuthRepository implements AuthRepository {
     required String district,
     required String consentVersion,
     String preferredLanguage = 'en',
+    String? password,
   }) async {
     await Future<void>.value();
 

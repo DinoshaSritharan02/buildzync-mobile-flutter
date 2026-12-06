@@ -72,8 +72,10 @@ class AuthRemoteDataSource {
     required String userCategory,
     required Map<String, dynamic> profile,
     required String consentVersion,
+    String? password,
   }) async {
     try {
+      final trimmedPassword = password?.trim();
       final response = await _dio.post(
         ApiEndpoints.authGoogleOnboarding,
         data: {
@@ -81,6 +83,8 @@ class AuthRemoteDataSource {
           'userCategory': userCategory,
           'profile': profile,
           'consentVersion': consentVersion,
+          if (trimmedPassword != null && trimmedPassword.isNotEmpty)
+            'password': trimmedPassword,
         },
       );
       return response.data as Map<String, dynamic>;
@@ -108,11 +112,26 @@ class AuthRemoteDataSource {
       return response.data as Map<String, dynamic>;
     } on DioException catch (e) {
       if (e.response?.statusCode == 401) {
+        final raw = e.response?.data;
+        String? googleGuidance;
+        if (raw is Map<String, dynamic>) {
+          final candidate = raw['detail'] ?? raw['error'] ?? raw['message'];
+          if (candidate is String &&
+              candidate.toLowerCase().contains('google')) {
+            googleGuidance = candidate.trim();
+          }
+        }
         throw ApiException(
-          const ProblemDetails(
-            title: 'Email or password is incorrect.',
-            status: 401,
-          ),
+          googleGuidance != null
+              ? ProblemDetails(
+                  title: googleGuidance,
+                  detail: googleGuidance,
+                  status: 401,
+                )
+              : const ProblemDetails(
+                  title: 'Email or password is incorrect.',
+                  status: 401,
+                ),
         );
       }
       throw _mapDioError(e);

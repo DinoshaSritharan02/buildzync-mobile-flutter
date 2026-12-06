@@ -12,6 +12,7 @@ abstract interface class ProfileRepository {
     String? phone,
     String? district,
     String? preferredLocale,
+    String? avatarAssetId,
   });
 }
 
@@ -31,7 +32,8 @@ class ProfileRepositoryImpl implements ProfileRepository {
           receiveTimeout: const Duration(seconds: 10),
         ),
       );
-      return UserProfile.fromJson(response.data as Map<String, dynamic>);
+      final profile = UserProfile.fromJson(response.data as Map<String, dynamic>);
+      return await _resolveAvatarUrl(profile);
     } on DioException catch (e) {
       throw _mapDioError(e);
     }
@@ -43,6 +45,7 @@ class ProfileRepositoryImpl implements ProfileRepository {
     String? phone,
     String? district,
     String? preferredLocale,
+    String? avatarAssetId,
   }) async {
     try {
       final response = await _dio.patch(
@@ -52,12 +55,34 @@ class ProfileRepositoryImpl implements ProfileRepository {
           'phone': ?phone,
           'district': ?district,
           'preferredLocale': ?preferredLocale,
+          'avatarAssetId': ?avatarAssetId,
         },
       );
-      return UserProfile.fromJson(response.data as Map<String, dynamic>);
+      final profile = UserProfile.fromJson(response.data as Map<String, dynamic>);
+      return await _resolveAvatarUrl(profile);
     } on DioException catch (e) {
       throw _mapDioError(e);
     }
+  }
+
+  Future<UserProfile> _resolveAvatarUrl(UserProfile profile) async {
+    final raw = profile.avatarUrl?.trim();
+    if (raw == null || raw.isEmpty) return profile;
+    if (raw.startsWith('/v1/files/') && raw.endsWith('/download-url')) {
+      try {
+        final res = await _dio.get(raw);
+        final data = res.data;
+        if (data is Map && data['downloadUrl'] != null) {
+          final resolved = data['downloadUrl'].toString().trim();
+          if (resolved.isNotEmpty) {
+            return profile.copyWith(avatarUrl: resolved);
+          }
+        }
+      } catch (_) {
+        // Non-fatal: keep profile loaded even if avatar URL resolution fails
+      }
+    }
+    return profile;
   }
 
   BuildZyncException _mapDioError(DioException e) {
