@@ -1185,30 +1185,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           ),
                         ),
                       ),
-
-                      const SizedBox(height: 6),
-
-                      // Security Footer (wrapped safely)
-                      Wrap(
-                        alignment: WrapAlignment.center,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          const Icon(
-                            Icons.lock_outline_rounded,
-                            size: 13,
-                            color: AppColors.textMuted,
-                          ),
-                          const SizedBox(width: 6),
-                          const Text(
-                            '256-bit SSL encrypted • BuildZync SafeGuard',
-                            style: TextStyle(
-                              fontSize: AppTypography.fontSizeMicro,
-                              color: AppColors.textMuted,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
                     ],
                   ),
                 ),

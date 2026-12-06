@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/localization/locale_provider.dart';
@@ -7,6 +8,7 @@ import '../core/update/app_update_dialog.dart';
 import '../l10n/app_localizations.dart';
 import '../features/auth/presentation/providers/auth_providers.dart';
 import '../shared/theme/app_theme.dart';
+import '../shared/theme/app_tokens.dart';
 import 'providers/app_providers.dart';
 import 'routes/app_router.dart';
 
@@ -43,6 +45,37 @@ class _BuildZyncAppState extends ConsumerState<BuildZyncApp> {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       routerConfig: router,
       scrollBehavior: const BuildZyncScrollBehavior(),
+      builder: (context, child) {
+        final topInset = MediaQuery.paddingOf(context).top;
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: AppTheme.defaultSystemOverlayStyle,
+          child: Stack(
+            children: [
+              ?child,
+              if (topInset > 0)
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: topInset,
+                  child: const IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: AppTokens.statusBarBackground,
+                        border: Border(
+                          bottom: BorderSide(
+                            color: Color(0x28FFFFFF),
+                            width: 0.75,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
       builder: (context, child) => AppUpdateCheckerHost(
         navigatorKey: router.routerDelegate.navigatorKey,
         child: child ?? const SizedBox.shrink(),
