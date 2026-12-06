@@ -346,7 +346,9 @@ class _TenderComposerScreenState extends ConsumerState<TenderComposerScreen> {
             BuildZyncButton(
               text: composer.isSubmitting
                   ? 'Sending invitations...'
-                  : 'Select at least 2 Contractors (${composer.selectedContractorsCount}/3)',
+                  : composer.canSendTender
+                      ? 'Send Tender Invitations (${composer.selectedContractorsCount}/3)'
+                      : 'Select at least 2 Contractors (${composer.selectedContractorsCount}/3)',
               icon: Icons.send_outlined,
               isLoading: composer.isSubmitting,
               onPressed: composer.canSendTender && !composer.isSubmitting

@@ -441,6 +441,11 @@ class TenderComposerNotifier extends Notifier<TenderComposerState> {
       case 'not-owner':
       case 'firm-not-found':
         return 'The project or a selected contractor could not be found.';
+      case 'precondition-malformed':
+      case 'stale-version':
+        return 'Draft version was out of date. Please tap Send again to refresh and submit.';
+      case 'invalid-metadata':
+        return 'Please check your project title, district, location, and deadline details.';
       default:
         return null;
     }

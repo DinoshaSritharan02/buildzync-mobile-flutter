@@ -103,7 +103,14 @@ class _CreateProjectFinanceScreenState
         context.go(RoutePaths.myProjects);
       }
     } else {
-      _message('Could not save this draft. Please try again.');
+      final err = ref
+          .read(currentDraftNotifierProvider(widget.projectId))
+          .errorMessage;
+      _message(
+        (err != null && err.trim().isNotEmpty)
+            ? err
+            : 'Could not save this draft. Please try again.',
+      );
     }
   }
 

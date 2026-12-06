@@ -6,6 +6,7 @@ class UserProfile {
   final String? phone;
   final String? district;
   final String preferredLocale;
+  final String? avatarUrl;
 
   const UserProfile({
     required this.userId,
@@ -14,6 +15,7 @@ class UserProfile {
     this.phone,
     this.district,
     this.preferredLocale = 'en',
+    this.avatarUrl,
   });
 
   UserProfile copyWith({
@@ -23,6 +25,7 @@ class UserProfile {
     String? phone,
     String? district,
     String? preferredLocale,
+    String? avatarUrl,
   }) {
     return UserProfile(
       userId: userId ?? this.userId,
@@ -31,6 +34,7 @@ class UserProfile {
       phone: phone ?? this.phone,
       district: district ?? this.district,
       preferredLocale: preferredLocale ?? this.preferredLocale,
+      avatarUrl: avatarUrl ?? this.avatarUrl,
     );
   }
 
@@ -42,6 +46,7 @@ class UserProfile {
       'phone': phone,
       'district': district,
       'preferredLocale': preferredLocale,
+      'avatarUrl': avatarUrl,
     };
   }
 
@@ -53,6 +58,7 @@ class UserProfile {
       phone: json['phone'] as String? ?? json['phoneNumber'] as String?,
       district: json['district'] as String?,
       preferredLocale: json['preferredLocale'] as String? ?? json['preferredLanguage'] as String? ?? 'en',
+      avatarUrl: json['avatarUrl'] as String?,
     );
   }
 }
