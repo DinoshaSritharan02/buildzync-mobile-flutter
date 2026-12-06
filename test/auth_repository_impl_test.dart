@@ -93,6 +93,7 @@ class _RecordingAuthRemoteDataSource extends AuthRemoteDataSource {
     required String userCategory,
     required Map<String, dynamic> profile,
     required String consentVersion,
+    String? password,
   }) async => onboardingResult;
 
   @override

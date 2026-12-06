@@ -156,6 +156,7 @@ class AuthNotifier extends Notifier<AuthState> {
     required String district,
     required String consentVersion,
     String preferredLanguage = 'en',
+    String? password,
   }) async {
     state = const AuthAuthenticating(message: 'Creating Owner account...');
     final result = await _repository.completeOnboarding(
@@ -165,6 +166,7 @@ class AuthNotifier extends Notifier<AuthState> {
       district: district,
       consentVersion: consentVersion,
       preferredLanguage: preferredLanguage,
+      password: password,
     );
     state = result;
   }

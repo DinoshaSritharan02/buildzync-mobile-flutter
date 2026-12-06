@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +7,8 @@ import 'package:go_router/go_router.dart';
 import '../../../app/routes/route_paths.dart';
 import '../../../core/errors/exceptions.dart';
 import '../../../core/localization/locale_provider.dart';
+import '../../../core/update/app_update_dialog.dart';
+import '../../../core/update/app_update_service.dart';
 import '../../../shared/theme/app_colors.dart';
 import '../../../shared/theme/app_typography.dart';
 import '../../../shared/widgets/app_background.dart';
@@ -177,10 +180,154 @@ class OwnerProfileScreen extends ConsumerWidget {
   }
 }
 
-class _AuthenticatedProfileContent extends ConsumerWidget {
+class _AuthenticatedProfileContent extends ConsumerStatefulWidget {
   final UserProfile profile;
 
   const _AuthenticatedProfileContent({required this.profile});
+
+  @override
+  ConsumerState<_AuthenticatedProfileContent> createState() =>
+      _AuthenticatedProfileContentState();
+}
+
+class _AuthenticatedProfileContentState
+    extends ConsumerState<_AuthenticatedProfileContent> {
+  bool _uploadingAvatar = false;
+  Uint8List? _localPreviewBytes;
+  bool _checkingUpdate = false;
+  InstalledAppVersion? _installedVersion;
+
+  UserProfile get profile => widget.profile;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadInstalledVersion();
+  }
+
+  Future<void> _loadInstalledVersion() async {
+    try {
+      final v = await ref.read(appUpdateServiceProvider).getInstalledVersion();
+      if (mounted && v != null) {
+        setState(() => _installedVersion = v);
+      }
+    } catch (_) {
+      // Ignore on non-Android platforms or tests
+    }
+  }
+
+  Future<void> _handleCheckForUpdates() async {
+    if (_checkingUpdate) return;
+    setState(() => _checkingUpdate = true);
+    try {
+      final service = ref.read(appUpdateServiceProvider);
+      final installed = await service.getInstalledVersion();
+      final update = await service.checkForUpdate();
+      if (!mounted) return;
+
+      ref.read(availableAppUpdateProvider.notifier).setUpdate(update);
+      if (installed != null) {
+        setState(() => _installedVersion = installed);
+      }
+
+      if (update != null) {
+        await showDialog<void>(
+          context: context,
+          barrierDismissible: !update.mandatory,
+          builder: (_) => AppUpdateDialog(info: update, service: service),
+        );
+      } else {
+        final verLabel = installed != null
+            ? 'v${installed.versionName} (Build ${installed.versionCode})'
+            : 'the latest version';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('You are already on $verLabel.'),
+            backgroundColor: AppColors.success,
+          ),
+        );
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not check for updates right now. Please try again.'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _checkingUpdate = false);
+      }
+    }
+  }
+
+  Future<void> _pickAndUploadAvatar() async {
+    if (_uploadingAvatar) return;
+    final picked = await FilePicker.pickFile(
+      type: FileType.image,
+    );
+    if (picked == null || !mounted) return;
+
+    final bytes = await picked.readAsBytes();
+    if (bytes.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not read the selected image.'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+      return;
+    }
+
+    if (bytes.length > 10 * 1024 * 1024) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Please choose an image smaller than 10 MB.'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+      return;
+    }
+
+    final fileName = picked.name.trim().isNotEmpty ? picked.name.trim() : 'avatar.jpg';
+    final lower = fileName.toLowerCase();
+    final mimeType = lower.endsWith('.png')
+        ? 'image/png'
+        : lower.endsWith('.webp')
+            ? 'image/webp'
+            : 'image/jpeg';
+
+    setState(() {
+      _uploadingAvatar = true;
+      _localPreviewBytes = bytes;
+    });
+
+    final error = await ref.read(profileNotifierProvider.notifier).uploadAvatar(
+          bytes: bytes,
+          fileName: fileName,
+          mimeType: mimeType,
+        );
+
+    if (!mounted) return;
+    setState(() {
+      _uploadingAvatar = false;
+      if (error != null) {
+        _localPreviewBytes = null;
+      }
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(error ?? 'Profile photo updated successfully!'),
+        backgroundColor: error == null ? AppColors.success : AppColors.error,
+      ),
+    );
+  }
 
   void _showEditProfileSheet(BuildContext context, WidgetRef ref) {
     final nameController = TextEditingController(text: profile.name);
@@ -323,8 +470,42 @@ class _AuthenticatedProfileContent extends ConsumerWidget {
     );
   }
 
+  Widget _buildAvatarInner() {
+    final initial = Text(
+      profile.name.isNotEmpty ? profile.name.substring(0, 1).toUpperCase() : 'O',
+      style: const TextStyle(
+        fontSize: 28,
+        fontWeight: FontWeight.w800,
+        color: AppColors.primary,
+      ),
+    );
+    if (_localPreviewBytes != null) {
+      return ClipOval(
+        child: Image.memory(
+          _localPreviewBytes!,
+          width: 68,
+          height: 68,
+          fit: BoxFit.cover,
+        ),
+      );
+    }
+    final url = profile.avatarUrl?.trim();
+    if (url != null && url.startsWith('http')) {
+      return ClipOval(
+        child: Image.network(
+          url,
+          width: 68,
+          height: 68,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => initial,
+        ),
+      );
+    }
+    return initial;
+  }
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final currentLocale = ref.watch(localeNotifierProvider);
 
     return SingleChildScrollView(
@@ -349,41 +530,55 @@ class _AuthenticatedProfileContent extends ConsumerWidget {
             ),
             child: Row(
               children: [
-                // Avatar with Camera Overlay
-                Stack(
-                  children: [
-                    CircleAvatar(
-                      radius: 34,
-                      backgroundColor: AppColors.primaryLight,
-                      child: Text(
-                        profile.name.isNotEmpty
-                            ? profile.name.substring(0, 1).toUpperCase()
-                            : 'O',
-                        style: const TextStyle(
-                          fontSize: 28,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.primary,
+                // Avatar with Camera Overlay (tappable for live R2 profile photo upload)
+                GestureDetector(
+                  key: const Key('btn_profile_avatar_upload'),
+                  onTap: _uploadingAvatar ? null : _pickAndUploadAvatar,
+                  child: Stack(
+                    children: [
+                      CircleAvatar(
+                        radius: 34,
+                        backgroundColor: AppColors.primaryLight,
+                        child: _buildAvatarInner(),
+                      ),
+                      if (_uploadingAvatar)
+                        Positioned.fill(
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.45),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Center(
+                              child: SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      Positioned(
+                        bottom: 0,
+                        right: 0,
+                        child: Container(
+                          padding: const EdgeInsets.all(5),
+                          decoration: BoxDecoration(
+                            color: AppColors.navy,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 2),
+                          ),
+                          child: const Icon(
+                            Icons.camera_alt_rounded,
+                            size: 13,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
-                    ),
-                    Positioned(
-                      bottom: 0,
-                      right: 0,
-                      child: Container(
-                        padding: const EdgeInsets.all(5),
-                        decoration: BoxDecoration(
-                          color: AppColors.navy,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 2),
-                        ),
-                        child: const Icon(
-                          Icons.camera_alt_rounded,
-                          size: 13,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -666,6 +861,140 @@ class _AuthenticatedProfileContent extends ConsumerWidget {
                 ),
               ),
             ),
+          ),
+          const SizedBox(height: 14),
+
+          // 4b. App Updates Card (Check & install anytime, even after "Later")
+          Builder(
+            builder: (context) {
+              final pendingUpdate = ref.watch(availableAppUpdateProvider);
+              final hasUpdate = pendingUpdate != null;
+              final versionSubtitle = hasUpdate
+                  ? 'New v${pendingUpdate.versionName} (${pendingUpdate.sizeMb.toStringAsFixed(1)} MB) ready to install'
+                  : _installedVersion != null
+                      ? 'Installed v${_installedVersion!.versionName} (Build ${_installedVersion!.versionCode}) · Tap to check'
+                      : 'Check if a newer BuildZync version is available';
+
+              return Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: hasUpdate ? AppColors.primary : AppColors.cardBorder,
+                    width: hasUpdate ? 1.5 : 1,
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x06000000),
+                      blurRadius: 10,
+                      offset: Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    key: const Key('btn_profile_check_updates'),
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: _checkingUpdate ? null : _handleCheckForUpdates,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(
+                              color: hasUpdate
+                                  ? AppColors.primaryLight
+                                  : const Color(0xFFF1F5F9),
+                              shape: BoxShape.circle,
+                            ),
+                            child: _checkingUpdate
+                                ? const Padding(
+                                    padding: EdgeInsets.all(10),
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.2,
+                                      color: AppColors.primary,
+                                    ),
+                                  )
+                                : Icon(
+                                    Icons.system_update_rounded,
+                                    color: hasUpdate
+                                        ? AppColors.primary
+                                        : AppColors.navy,
+                                    size: 22,
+                                  ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Text(
+                                      'App Updates',
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w800,
+                                        color: AppColors.navy,
+                                      ),
+                                    ),
+                                    if (hasUpdate) ...[
+                                      const SizedBox(width: 8),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 7,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.primary,
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                        ),
+                                        child: const Text(
+                                          'NEW',
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  _checkingUpdate
+                                      ? 'Checking for updates...'
+                                      : versionSubtitle,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: hasUpdate
+                                        ? AppColors.primaryDark
+                                        : AppColors.textSecondary,
+                                    fontWeight: hasUpdate
+                                        ? FontWeight.w600
+                                        : FontWeight.normal,
+                                    height: 1.3,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(
+                            Icons.chevron_right_rounded,
+                            color: AppColors.textMuted,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
           ),
           const SizedBox(height: 20),
 

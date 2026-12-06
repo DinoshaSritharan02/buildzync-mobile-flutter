@@ -166,4 +166,7 @@ abstract final class ApiEndpoints {
       '$apiVersion/files/uploads/$fileAssetId/complete';
   static String fileDownloadUrl(String fileAssetId) =>
       '$apiVersion/files/$fileAssetId/download-url';
+
+  // Mobile Self-Hosted In-App Update Check
+  static const String mobileReleaseAndroid = '$apiVersion/public/mobile-release/android';
 }

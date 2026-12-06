@@ -194,6 +194,7 @@ class ProjectDraft {
         'attachments': attachments.map((a) => a.toJson()).toList(),
         'status': status,
         'isDirect': isDirect,
+        if (rowVersion != null) 'rowVersion': rowVersion,
         'createdAt': createdAt.toIso8601String(),
         'updatedAt': updatedAt.toIso8601String(),
       };

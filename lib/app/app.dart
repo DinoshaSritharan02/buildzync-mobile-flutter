@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/localization/locale_provider.dart';
+import '../core/update/app_update_dialog.dart';
 import '../l10n/app_localizations.dart';
 import '../features/auth/presentation/providers/auth_providers.dart';
 import '../shared/theme/app_theme.dart';
@@ -42,6 +43,10 @@ class _BuildZyncAppState extends ConsumerState<BuildZyncApp> {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       routerConfig: router,
       scrollBehavior: const BuildZyncScrollBehavior(),
+      builder: (context, child) => AppUpdateCheckerHost(
+        navigatorKey: router.routerDelegate.navigatorKey,
+        child: child ?? const SizedBox.shrink(),
+      ),
     );
   }
 }

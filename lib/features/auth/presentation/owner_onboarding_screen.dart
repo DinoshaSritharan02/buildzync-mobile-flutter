@@ -53,11 +53,13 @@ class _OwnerOnboardingScreenState extends ConsumerState<OwnerOnboardingScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   final _phoneController = TextEditingController();
+  final _passwordController = TextEditingController();
 
   String? _selectedDistrict = 'Colombo';
   String _selectedLanguage = 'en';
   bool _consentAgreed = false;
   bool _hasConsentError = false;
+  bool _obscurePassword = true;
 
   @override
   void initState() {
@@ -74,6 +76,7 @@ class _OwnerOnboardingScreenState extends ConsumerState<OwnerOnboardingScreen> {
   void dispose() {
     _nameController.dispose();
     _phoneController.dispose();
+    _passwordController.dispose();
     super.dispose();
   }
 
@@ -90,6 +93,7 @@ class _OwnerOnboardingScreenState extends ConsumerState<OwnerOnboardingScreen> {
 
     final authState = ref.read(authNotifierProvider);
     if (authState is AuthOnboardingRequired) {
+      final password = _passwordController.text.trim();
       ref.read(authNotifierProvider.notifier).submitOnboarding(
             ticketId: authState.ticket.ticketId,
             fullName: _nameController.text.trim(),
@@ -97,6 +101,7 @@ class _OwnerOnboardingScreenState extends ConsumerState<OwnerOnboardingScreen> {
             district: _selectedDistrict ?? 'Colombo',
             consentVersion: 'v1.0',
             preferredLanguage: _selectedLanguage,
+            password: password.isEmpty ? null : password,
           );
     }
   }
@@ -447,6 +452,68 @@ class _OwnerOnboardingScreenState extends ConsumerState<OwnerOnboardingScreen> {
                                   const SizedBox(width: 8),
                                   _buildLanguageChip('si', 'සිංහල'),
                                 ],
+                              ),
+                              const SizedBox(height: 18),
+
+                              // Optional Password for Email/Password Sign-In
+                              TextFormField(
+                                key: const Key('input_onboarding_password'),
+                                controller: _passwordController,
+                                obscureText: _obscurePassword,
+                                decoration: InputDecoration(
+                                  labelText: 'Create Password (Optional)',
+                                  hintText: 'Min 8 characters',
+                                  helperText:
+                                      'Optional — lets you also sign in with email & password later.',
+                                  helperMaxLines: 2,
+                                  prefixIcon: const Icon(
+                                    Icons.lock_outline_rounded,
+                                    color: AppColors.textMuted,
+                                    size: 20,
+                                  ),
+                                  suffixIcon: IconButton(
+                                    icon: Icon(
+                                      _obscurePassword
+                                          ? Icons.visibility_outlined
+                                          : Icons.visibility_off_outlined,
+                                      color: AppColors.textMuted,
+                                      size: 20,
+                                    ),
+                                    onPressed: () {
+                                      setState(() {
+                                        _obscurePassword = !_obscurePassword;
+                                      });
+                                    },
+                                  ),
+                                  filled: true,
+                                  fillColor: const Color(0xFFFAFAFA),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    borderSide: const BorderSide(
+                                      color: AppColors.cardBorder,
+                                    ),
+                                  ),
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    borderSide: const BorderSide(
+                                      color: AppColors.cardBorder,
+                                    ),
+                                  ),
+                                  focusedBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    borderSide: const BorderSide(
+                                      color: AppColors.primary,
+                                      width: 1.8,
+                                    ),
+                                  ),
+                                ),
+                                validator: (value) {
+                                  final trimmed = value?.trim() ?? '';
+                                  if (trimmed.isNotEmpty && trimmed.length < 8) {
+                                    return 'Password must be at least 8 characters';
+                                  }
+                                  return null;
+                                },
                               ),
                               const SizedBox(height: 20),
 
