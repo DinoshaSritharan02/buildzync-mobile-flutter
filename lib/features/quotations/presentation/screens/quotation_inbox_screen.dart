@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/errors/exceptions.dart';
@@ -26,6 +27,30 @@ class QuotationInboxScreen extends ConsumerStatefulWidget {
 }
 
 class _QuotationInboxScreenState extends ConsumerState<QuotationInboxScreen> {
+  Timer? _livePollTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref.read(quotationInboxProvider(widget.projectId).notifier).refresh();
+      }
+    });
+    _livePollTimer = Timer.periodic(const Duration(seconds: 8), (_) {
+      if (!mounted) return;
+      final route = ModalRoute.of(context);
+      if (route != null && !route.isCurrent) return;
+      ref.read(quotationInboxProvider(widget.projectId).notifier).refresh();
+    });
+  }
+
+  @override
+  void dispose() {
+    _livePollTimer?.cancel();
+    super.dispose();
+  }
+
   void _showM3SelectionBoundaryDialog(OwnerQuotation quote) {
     showDialog<void>(
       context: context,
@@ -172,6 +197,15 @@ class _QuotationInboxScreenState extends ConsumerState<QuotationInboxScreen> {
           icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => context.pop(),
         ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh, color: Colors.white),
+            tooltip: 'Refresh quotations',
+            onPressed: () => ref
+                .read(quotationInboxProvider(widget.projectId).notifier)
+                .refresh(),
+          ),
+        ],
       ),
       body: AppBackground(
         blueprintOpacity: 0.06,

@@ -56,6 +56,8 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
 
   void _silentRefresh() {
     if (!mounted) return;
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) return;
     ref.read(tenderTrackingProvider(projectId).notifier).refresh(silent: true);
     ref.read(ownerTendersListProvider.notifier).refresh(silent: true);
   }
@@ -916,56 +918,82 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
             ],
 
             // Card Bottom Actions
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                if (inv.status == TenderInvitationStatus.invited ||
-                    inv.status == TenderInvitationStatus.accepted)
-                  TextButton(
-                    onPressed: () => _showCancelDialog(
-                      context,
-                      ref,
-                      invitationId: inv.id,
-                      contractorName: inv.contractorName,
-                    ),
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.error,
-                    ),
-                    child: const Text('Cancel Invitation'),
-                  ),
-                if ((inv.status == TenderInvitationStatus.quoteSubmitted ||
-                        inv.status == TenderInvitationStatus.awarded ||
-                        inv.status == TenderInvitationStatus.notSelected) &&
-                    inv.quotationId != null)
-                  ElevatedButton(
-                    onPressed: () {
-                      ref.invalidate(quotationInboxProvider(tender.projectId));
-                      final quoteId = inv.quotationId;
-                      if (quoteId != null && quoteId.isNotEmpty) {
-                        context.push(
-                          '/project/${tender.projectId}/tenders/quotes/$quoteId',
-                        );
-                      } else {
-                        context.push(
-                          '/project/${tender.projectId}/tenders/quotes',
-                        );
-                      }
-                    },
-                    style: ElevatedButton.styleFrom(
-                      minimumSize: const Size(120, 36),
-                      backgroundColor: AppColors.navy,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 8),
-                      textStyle: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
+            if (inv.status == TenderInvitationStatus.invited ||
+                inv.status == TenderInvitationStatus.accepted ||
+                inv.status == TenderInvitationStatus.quoteSubmitted ||
+                inv.status == TenderInvitationStatus.awarded ||
+                inv.status == TenderInvitationStatus.notSelected) ...[
+              const Divider(height: 18, thickness: 1, color: Color(0xFFF1F5F9)),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  if (inv.status == TenderInvitationStatus.invited ||
+                      inv.status == TenderInvitationStatus.accepted)
+                    TextButton(
+                      onPressed: () => _showCancelDialog(
+                        context,
+                        ref,
+                        invitationId: inv.id,
+                        contractorName: inv.contractorName,
+                      ),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.error,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 6,
+                        ),
+                        minimumSize: const Size(0, 34),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        textStyle: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      child: const Text('Cancel Invitation'),
+                    )
+                  else
+                    const SizedBox.shrink(),
+                  if (inv.status == TenderInvitationStatus.accepted ||
+                      inv.status == TenderInvitationStatus.quoteSubmitted ||
+                      inv.status == TenderInvitationStatus.awarded ||
+                      inv.status == TenderInvitationStatus.notSelected)
+                    ElevatedButton.icon(
+                      onPressed: () {
+                        ref.invalidate(quotationInboxProvider(tender.projectId));
+                        final quoteId = inv.quotationId;
+                        if (quoteId != null && quoteId.isNotEmpty) {
+                          context.push(
+                            '/project/${tender.projectId}/tenders/quotes/$quoteId',
+                          );
+                        } else {
+                          context.push(
+                            '/project/${tender.projectId}/tenders/quotes',
+                          );
+                        }
+                      },
+                      icon: const Icon(Icons.description_outlined, size: 15),
+                      label: const Text('View Quotation'),
+                      style: ElevatedButton.styleFrom(
+                        elevation: 0,
+                        minimumSize: const Size(0, 36),
+                        backgroundColor: AppColors.navy,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        textStyle: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
-                    child: const Text('Inspect Quotation'),
-                  ),
-              ],
-            ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
