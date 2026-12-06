@@ -47,39 +47,38 @@ class _BuildZyncAppState extends ConsumerState<BuildZyncApp> {
       scrollBehavior: const BuildZyncScrollBehavior(),
       builder: (context, child) {
         final topInset = MediaQuery.paddingOf(context).top;
-        return AnnotatedRegion<SystemUiOverlayStyle>(
-          value: AppTheme.defaultSystemOverlayStyle,
-          child: Stack(
-            children: [
-              ?child,
-              if (topInset > 0)
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  height: topInset,
-                  child: const IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: AppTokens.statusBarBackground,
-                        border: Border(
-                          bottom: BorderSide(
-                            color: Color(0x28FFFFFF),
-                            width: 0.75,
+        return AppUpdateCheckerHost(
+          navigatorKey: router.routerDelegate.navigatorKey,
+          child: AnnotatedRegion<SystemUiOverlayStyle>(
+            value: AppTheme.defaultSystemOverlayStyle,
+            child: Stack(
+              children: [
+                child ?? const SizedBox.shrink(),
+                if (topInset > 0)
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: topInset,
+                    child: const IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: AppTokens.statusBarBackground,
+                          border: Border(
+                            bottom: BorderSide(
+                              color: Color(0x28FFFFFF),
+                              width: 0.75,
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         );
       },
-      builder: (context, child) => AppUpdateCheckerHost(
-        navigatorKey: router.routerDelegate.navigatorKey,
-        child: child ?? const SizedBox.shrink(),
-      ),
     );
   }
 }
