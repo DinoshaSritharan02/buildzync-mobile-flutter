@@ -343,6 +343,7 @@ class AuthRepositoryImpl implements AuthRepository {
     required String district,
     required String consentVersion,
     String preferredLanguage = 'en',
+    String? password,
   }) async {
     try {
       final receipt = await _remoteDataSource.completeGoogleOnboarding(
@@ -355,6 +356,7 @@ class AuthRepositoryImpl implements AuthRepository {
           'preferredLanguage': preferredLanguage,
         },
         consentVersion: consentVersion,
+        password: password,
       );
 
       final rawSession = receipt['session'];
