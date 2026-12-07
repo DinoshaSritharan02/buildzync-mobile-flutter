@@ -1073,6 +1073,7 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
                       child: const Text('Cancel Invitation'),
                     ),
                   if ((inv.quotationId?.isNotEmpty ?? false) ||
+                      inv.status == TenderInvitationStatus.accepted ||
                       inv.status == TenderInvitationStatus.quoteSubmitted ||
                       inv.status == TenderInvitationStatus.awarded)
                     ElevatedButton.icon(

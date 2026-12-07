@@ -160,7 +160,6 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
       );
     }
   }
-
   void _showReviseAgreementDialog(
     BuildContext context,
     AgreementDraft agreement,
@@ -327,7 +326,6 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
       ),
     );
   }
-
   Future<void> _silentSyncIfPending() async {
     if (!mounted || _isSyncingAgreement) return;
     final route = ModalRoute.of(context);

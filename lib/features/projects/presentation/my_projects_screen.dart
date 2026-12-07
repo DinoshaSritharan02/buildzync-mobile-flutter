@@ -672,8 +672,8 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SafeAssetImage(
-                      assetPath: 'assets/images/phase1/hero_villa.png',
+                    SafeAssetImage(
+                      assetPath: proj.coverPhotoUrl,
                       width: 80,
                       height: 80,
                       fit: BoxFit.cover,
@@ -881,9 +881,7 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     SafeAssetImage(
-                      assetPath:
-                          draft.coverPhotoAsset ??
-                          'assets/images/phase1/hero_villa.png',
+                      assetPath: draft.coverPhotoAsset,
                       width: 80,
                       height: 80,
                       fit: BoxFit.cover,
@@ -1144,6 +1142,13 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
       statusBg = const Color(0xFFDBEAFE);
     }
 
+    final tenderCoverUrl = ref
+        .read(ownerProjectsProvider)
+        .value
+        ?.where((p) => p.id == tender.projectId)
+        .map((p) => p.coverPhotoUrl)
+        .firstOrNull;
+
     final contractorSummary = tender.isDirect && firstInv != null
         ? '${firstInv.contractorName} (${firstInv.contractorGrade})'
         : '${tender.invitations.length} Contractor(s) Invited';
@@ -1190,8 +1195,8 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SafeAssetImage(
-                      assetPath: 'assets/images/phase1/hero_villa.png',
+                    SafeAssetImage(
+                      assetPath: tenderCoverUrl,
                       width: 74,
                       height: 74,
                       fit: BoxFit.cover,

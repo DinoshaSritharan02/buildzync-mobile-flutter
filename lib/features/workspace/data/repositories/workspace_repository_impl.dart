@@ -1153,6 +1153,7 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
       isDirect: p['isDirect'] == true ||
           p['kind']?.toString() == 'DirectQuotation' ||
           p['status']?.toString().toUpperCase() == 'DIRECT_REQUEST',
+      coverPhotoUrl: (p['coverPhotoUrl'] ?? p['coverImageUrl'])?.toString(),
       contractAmountMinorUnits: (p['contractAmountMinorUnits'] as num?)?.toInt() ?? 0,
       claimedAmountMinorUnits: (p['claimedAmountMinorUnits'] as num?)?.toInt() ?? 0,
       paidAmountMinorUnits: (p['paidAmountMinorUnits'] as num?)?.toInt() ?? 0,
