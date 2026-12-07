@@ -75,8 +75,20 @@ class OwnerWorkspaceMilestoneDto {
     final id = json['milestoneId'] ?? json['milestone_id'] ?? json['id'] ?? '';
     final title = json['milestoneName'] ?? json['milestone_name'] ?? json['title'] ?? json['name'] ?? '';
     final order = json['order'] ?? json['sequence'] ?? json['milestoneSequence'] ?? 1;
-    final reported = OwnerWorkspaceOverviewDto.normalizeProgress(json['reportedProgress'] ?? json['reported_progress']);
-    final accepted = OwnerWorkspaceOverviewDto.normalizeProgress(json['acceptedProgress'] ?? json['accepted_progress']);
+    final reported = OwnerWorkspaceOverviewDto.normalizeProgressFromJson(
+      json,
+      'reportedProgressFraction',
+      'reported_progress_fraction',
+      'reportedProgress',
+      'reported_progress',
+    );
+    final accepted = OwnerWorkspaceOverviewDto.normalizeProgressFromJson(
+      json,
+      'acceptedProgressFraction',
+      'accepted_progress_fraction',
+      'acceptedProgress',
+      'accepted_progress',
+    );
     final status = json['status'] ?? json['milestoneStatus'] ?? 'Pending';
     final targetAmount = OwnerWorkspaceOverviewDto.parseMinorUnits(
       json['targetAmountMinorUnits'] ??
@@ -226,8 +238,20 @@ class OwnerWorkspaceTaskDto {
   factory OwnerWorkspaceTaskDto.fromJson(Map<String, dynamic> json) {
     final id = json['taskId'] ?? json['task_id'] ?? json['id'] ?? '';
     final title = json['title'] ?? json['taskName'] ?? json['name'] ?? '';
-    final reported = OwnerWorkspaceOverviewDto.normalizeProgress(json['reportedProgress'] ?? json['reported_progress']);
-    final accepted = OwnerWorkspaceOverviewDto.normalizeProgress(json['acceptedProgress'] ?? json['accepted_progress']);
+    final reported = OwnerWorkspaceOverviewDto.normalizeProgressFromJson(
+      json,
+      'reportedProgressFraction',
+      'reported_progress_fraction',
+      'reportedProgress',
+      'reported_progress',
+    );
+    final accepted = OwnerWorkspaceOverviewDto.normalizeProgressFromJson(
+      json,
+      'acceptedProgressFraction',
+      'accepted_progress_fraction',
+      'acceptedProgress',
+      'accepted_progress',
+    );
     final status = json['status'] ?? 'NotStarted';
     final flaggedIssueReason = json['flaggedIssueReason'] ?? json['flagged_issue_reason'];
     final description = json['description'];

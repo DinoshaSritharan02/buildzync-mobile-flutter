@@ -38,6 +38,7 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
   late TabController _tabController;
   Timer? _liveSyncTimer;
   final Set<String> _deletingDraftIds = <String>{};
+  bool _isSyncing = false;
 
   @override
   void initState() {
@@ -47,8 +48,8 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
     // Project statuses can change while another page is open (for example,
     // when a tender is awarded). Always fetch the latest list on entry.
     ref.invalidate(ownerProjectsProvider);
-    // Live polling every 10 seconds so Direct Requests, Tendering, and submitted Quotations update automatically
-    _liveSyncTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+    // Live polling every 30 seconds with in-flight guard so Direct Requests, Tendering, and submitted Quotations update automatically
+    _liveSyncTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       _silentSyncAll();
     });
   }
@@ -60,14 +61,29 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
     }
   }
 
-  void _silentSyncAll() {
-    if (!mounted) return;
+  Future<void> _silentSyncAll() async {
+    if (!mounted || _isSyncing) return;
     final route = ModalRoute.of(context);
     if (route != null && !route.isCurrent) return;
     final authState = ref.read(authNotifierProvider);
     if (authState.isGuest) return;
-    ref.read(ownerTendersListProvider.notifier).refresh(silent: true);
-    ref.invalidate(ownerProjectsProvider);
+    _isSyncing = true;
+    try {
+      await Future.wait([
+        ref.read(ownerTendersListProvider.notifier).refresh(silent: true),
+        _refreshOwnerProjectsSilently(),
+      ]);
+    } finally {
+      _isSyncing = false;
+    }
+  }
+
+  Future<void> _refreshOwnerProjectsSilently() async {
+    try {
+      final _ = await ref.refresh(ownerProjectsProvider.future);
+    } catch (_) {
+      // Silent background sync swallows transient errors.
+    }
   }
 
   Future<void> _manualRefreshAll() async {
@@ -242,6 +258,10 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
     final completedList = allProjects
         .where((p) => p.status.toUpperCase() == 'COMPLETED')
         .toList();
+    final agreementPendingProjectIds = allProjects
+        .where((p) => p.status.toUpperCase() == 'AGREEMENT_PENDING')
+        .map((p) => p.id)
+        .toSet();
     final activeOrDoneIds = <String>{
       ...activeList.map((p) => p.id),
       ...completedList.map((p) => p.id),
@@ -454,7 +474,13 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 104),
                                 itemCount: directRequestList.length,
                                 separatorBuilder: (_, _) => const SizedBox(height: 12),
-                                itemBuilder: (context, index) => _buildTenderProjectCard(context, directRequestList[index]),
+                                itemBuilder: (context, index) => _buildTenderProjectCard(
+                                  context,
+                                  directRequestList[index],
+                                  isAgreementStage: agreementPendingProjectIds.contains(
+                                    directRequestList[index].projectId,
+                                  ),
+                                ),
                               ),
                   ),
                   // Tab 3: Tendering
@@ -475,7 +501,13 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 104),
                                 itemCount: competitiveTenderList.length,
                                 separatorBuilder: (_, _) => const SizedBox(height: 12),
-                                itemBuilder: (context, index) => _buildTenderProjectCard(context, competitiveTenderList[index]),
+                                itemBuilder: (context, index) => _buildTenderProjectCard(
+                                  context,
+                                  competitiveTenderList[index],
+                                  isAgreementStage: agreementPendingProjectIds.contains(
+                                    competitiveTenderList[index].projectId,
+                                  ),
+                                ),
                               ),
                   ),
                   // Tab 4: Drafts
@@ -618,7 +650,8 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
           onTap: () {
             if (resolvedStatus == 'AGREEMENT_PENDING') {
               context.push(
-                RoutePaths.agreementReview.replaceFirst(':projectId', proj.id),
+                RoutePaths.agreementReviewByProject
+                    .replaceFirst(':projectId', proj.id),
               );
             } else if (resolvedStatus == 'TENDER' ||
                 resolvedStatus == 'DIRECT_REQUEST') {
@@ -639,8 +672,8 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SafeAssetImage(
-                      assetPath: 'assets/images/phase1/hero_villa.png',
+                    SafeAssetImage(
+                      assetPath: proj.coverPhotoUrl,
                       width: 80,
                       height: 80,
                       fit: BoxFit.cover,
@@ -848,9 +881,7 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     SafeAssetImage(
-                      assetPath:
-                          draft.coverPhotoAsset ??
-                          'assets/images/phase1/hero_villa.png',
+                      assetPath: draft.coverPhotoAsset,
                       width: 80,
                       height: 80,
                       fit: BoxFit.cover,
@@ -1069,11 +1100,20 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
     );
   }
 
-  Widget _buildTenderProjectCard(BuildContext context, ProjectTender tender) {
+  Widget _buildTenderProjectCard(
+    BuildContext context,
+    ProjectTender tender, {
+    bool isAgreementStage = false,
+  }) {
     final firstInv = tender.invitations.isNotEmpty ? tender.invitations.first : null;
     final hasQuotes = tender.hasSubmittedQuotes;
+    final inAgreementStage = isAgreementStage ||
+        tender.isAwarded ||
+        tender.invitations.any((i) => i.status == TenderInvitationStatus.awarded);
     final submittedInvs = tender.invitations
-        .where((i) => i.status == TenderInvitationStatus.quoteSubmitted)
+        .where((i) =>
+            i.status == TenderInvitationStatus.quoteSubmitted ||
+            i.status == TenderInvitationStatus.awarded)
         .toList();
     final quotedAmount = submittedInvs.isNotEmpty
         ? submittedInvs.first.quotedAmountMinorUnits
@@ -1082,7 +1122,11 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
     String statusLabel;
     Color statusColor;
     Color statusBg;
-    if (hasQuotes) {
+    if (inAgreementStage) {
+      statusLabel = 'Quotation Selected · Agreement Stage';
+      statusColor = const Color(0xFF047857);
+      statusBg = const Color(0xFFDCFCE7);
+    } else if (hasQuotes) {
       statusLabel = tender.isDirect
           ? 'Quote Received'
           : '${tender.quoteSubmittedCount} Quote(s) Received';
@@ -1098,6 +1142,13 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
       statusBg = const Color(0xFFDBEAFE);
     }
 
+    final tenderCoverUrl = ref
+        .read(ownerProjectsProvider)
+        .value
+        ?.where((p) => p.id == tender.projectId)
+        .map((p) => p.coverPhotoUrl)
+        .firstOrNull;
+
     final contractorSummary = tender.isDirect && firstInv != null
         ? '${firstInv.contractorName} (${firstInv.contractorGrade})'
         : '${tender.invitations.length} Contractor(s) Invited';
@@ -1107,7 +1158,9 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: hasQuotes ? const Color(0xFFA7F3D0) : AppColors.cardBorder,
+          color: (inAgreementStage || hasQuotes)
+              ? const Color(0xFFA7F3D0)
+              : AppColors.cardBorder,
         ),
         boxShadow: const [
           BoxShadow(
@@ -1122,9 +1175,16 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
           onTap: () async {
-            await context.push(
-              RoutePaths.tenderTracking.replaceFirst(':projectId', tender.projectId),
-            );
+            if (inAgreementStage) {
+              await context.push(
+                RoutePaths.agreementReviewByProject
+                    .replaceFirst(':projectId', tender.projectId),
+              );
+            } else {
+              await context.push(
+                RoutePaths.tenderTracking.replaceFirst(':projectId', tender.projectId),
+              );
+            }
             _silentSyncAll();
           },
           child: Padding(
@@ -1135,8 +1195,8 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SafeAssetImage(
-                      assetPath: 'assets/images/phase1/hero_villa.png',
+                    SafeAssetImage(
+                      assetPath: tenderCoverUrl,
                       width: 74,
                       height: 74,
                       fit: BoxFit.cover,
@@ -1272,7 +1332,9 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            hasQuotes ? 'View Quotation' : 'Track Status',
+                            inAgreementStage
+                                ? 'Open Agreement'
+                                : (hasQuotes ? 'View Quotation' : 'Track Status'),
                             style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,

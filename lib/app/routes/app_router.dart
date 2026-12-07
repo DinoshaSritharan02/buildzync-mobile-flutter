@@ -368,14 +368,31 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(
+        path: RoutePaths.agreementReviewByProject,
+        builder: (context, state) {
+          final projectId = state.pathParameters['projectId'] ?? '';
+          return AgreementReviewScreen(
+            projectId: projectId,
+            isDirectPath: false,
+          );
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.agreementReviewByProjectAlias,
+        builder: (context, state) {
+          final projectId = state.pathParameters['projectId'] ?? '';
+          return AgreementReviewScreen(
+            projectId: projectId,
+            isDirectPath: false,
+          );
+        },
+      ),
+      GoRoute(
         path: RoutePaths.agreementReview,
         builder: (context, state) {
           final agreementId = state.pathParameters['agreementId'] ?? '';
-          final projectId = agreementId.contains('colombo')
-              ? 'draft_colombo_villa_01'
-              : agreementId;
           return AgreementReviewScreen(
-            projectId: projectId,
+            projectId: agreementId,
             isDirectPath: false,
           );
         },

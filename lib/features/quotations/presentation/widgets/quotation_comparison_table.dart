@@ -9,12 +9,14 @@ class QuotationComparisonTable extends StatelessWidget {
   final List<OwnerQuotation> quotes;
   final void Function(String quoteId) onInspectQuote;
   final void Function(OwnerQuotation quote) onSelectBid;
+  final bool isSelectLocked;
 
   const QuotationComparisonTable({
     super.key,
     required this.quotes,
     required this.onInspectQuote,
     required this.onSelectBid,
+    this.isSelectLocked = false,
   });
 
   @override
@@ -353,29 +355,31 @@ class QuotationComparisonTable extends StatelessWidget {
                                 style: TextStyle(fontSize: 12),
                               ),
                             ),
-                            const SizedBox(width: 6),
-                            ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                minimumSize: const Size(80, 32),
-                                backgroundColor: AppColors.primary,
-                                foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 4,
+                            if (!isSelectLocked && q.status != QuotationStatus.rejected) ...[
+                              const SizedBox(width: 6),
+                              ElevatedButton(
+                                style: ElevatedButton.styleFrom(
+                                  minimumSize: const Size(80, 32),
+                                  backgroundColor: AppColors.primary,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
                                 ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
+                                onPressed: () => onSelectBid(q),
+                                child: const Text(
+                                  'Select',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
-                              onPressed: () => onSelectBid(q),
-                              child: const Text(
-                                'Select',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
+                            ],
                           ],
                         ),
                       ),

@@ -9,6 +9,7 @@ enum AgreementStatus {
   dualConfirmed,
   returnedForAmendment,
   active,
+  cancelled,
 }
 
 /// Central domain model for an authorized Construction Contract Agreement.
@@ -26,7 +27,12 @@ class AgreementDraft {
   final String contractorLocation;
   final int agreedAmountMinorUnits; // in LKR cents
   final int durationMonths;
-  final String agreementDocumentName;
+  final bool hasUploadedDocument;
+  final String? agreementDocumentName;
+  final String? agreementDocumentUrl;
+  final String? agreementDocumentFileAssetId;
+  final int? agreementDocumentSizeBytes;
+  final DateTime? agreementDocumentUploadedAt;
   final int revision; // Version counter (1, 2, ...)
   final AgreementStatus status;
   final List<AgreementClause> clauses;
@@ -34,6 +40,8 @@ class AgreementDraft {
   final AgreementPartyConfirmation ownerConfirmation;
   final AgreementPartyConfirmation contractorConfirmation;
   final String? amendmentReason;
+  final String? fingerprint;
+  final String? rowVersion;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -50,7 +58,12 @@ class AgreementDraft {
     required this.contractorLocation,
     required this.agreedAmountMinorUnits,
     required this.durationMonths,
-    required this.agreementDocumentName,
+    this.hasUploadedDocument = false,
+    this.agreementDocumentName,
+    this.agreementDocumentUrl,
+    this.agreementDocumentFileAssetId,
+    this.agreementDocumentSizeBytes,
+    this.agreementDocumentUploadedAt,
     this.revision = 1,
     this.status = AgreementStatus.draft,
     this.clauses = const [],
@@ -58,6 +71,8 @@ class AgreementDraft {
     required this.ownerConfirmation,
     required this.contractorConfirmation,
     this.amendmentReason,
+    this.fingerprint,
+    this.rowVersion,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -65,6 +80,21 @@ class AgreementDraft {
   /// Invariant: Owner confirmation is valid ONLY if confirmed on the IDENTICAL current revision.
   String get contractorCidaGrade => contractorGrade;
   int get contractAmountMinorUnits => agreedAmountMinorUnits;
+
+  String get displayDocumentName =>
+      agreementDocumentName?.trim().isNotEmpty == true
+          ? agreementDocumentName!.trim()
+          : 'Awaiting Contractor PDF Upload';
+
+  String get formattedDocumentSize {
+    final bytes = agreementDocumentSizeBytes;
+    if (bytes == null || bytes <= 0) return 'PDF Document';
+    if (bytes < 1024) return '$bytes B';
+    if (bytes < 1024 * 1024) {
+      return '${(bytes / 1024).round()} KB';
+    }
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
 
   bool get isOwnerConfirmed =>
       ownerConfirmation.isConfirmed &&
@@ -108,7 +138,12 @@ class AgreementDraft {
     String? contractorLocation,
     int? agreedAmountMinorUnits,
     int durationMonths = 12,
+    bool? hasUploadedDocument,
     String? agreementDocumentName,
+    String? agreementDocumentUrl,
+    String? agreementDocumentFileAssetId,
+    int? agreementDocumentSizeBytes,
+    DateTime? agreementDocumentUploadedAt,
     int? revision,
     AgreementStatus? status,
     List<AgreementClause>? clauses,
@@ -116,6 +151,8 @@ class AgreementDraft {
     AgreementPartyConfirmation? ownerConfirmation,
     AgreementPartyConfirmation? contractorConfirmation,
     String? amendmentReason,
+    String? fingerprint,
+    String? rowVersion,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -134,8 +171,17 @@ class AgreementDraft {
       agreedAmountMinorUnits:
           agreedAmountMinorUnits ?? this.agreedAmountMinorUnits,
       durationMonths: durationMonths,
+      hasUploadedDocument: hasUploadedDocument ?? this.hasUploadedDocument,
       agreementDocumentName:
           agreementDocumentName ?? this.agreementDocumentName,
+      agreementDocumentUrl:
+          agreementDocumentUrl ?? this.agreementDocumentUrl,
+      agreementDocumentFileAssetId:
+          agreementDocumentFileAssetId ?? this.agreementDocumentFileAssetId,
+      agreementDocumentSizeBytes:
+          agreementDocumentSizeBytes ?? this.agreementDocumentSizeBytes,
+      agreementDocumentUploadedAt:
+          agreementDocumentUploadedAt ?? this.agreementDocumentUploadedAt,
       revision: revision ?? this.revision,
       status: status ?? this.status,
       clauses: clauses ?? this.clauses,
@@ -144,6 +190,8 @@ class AgreementDraft {
       contractorConfirmation:
           contractorConfirmation ?? this.contractorConfirmation,
       amendmentReason: amendmentReason ?? this.amendmentReason,
+      fingerprint: fingerprint ?? this.fingerprint,
+      rowVersion: rowVersion ?? this.rowVersion,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -162,7 +210,17 @@ class AgreementDraft {
         'contractorLocation': contractorLocation,
         'agreedAmountMinorUnits': agreedAmountMinorUnits,
         'durationMonths': durationMonths,
+        'hasUploadedDocument': hasUploadedDocument,
         'agreementDocumentName': agreementDocumentName,
+        if (agreementDocumentUrl != null)
+          'agreementDocumentUrl': agreementDocumentUrl,
+        if (agreementDocumentFileAssetId != null)
+          'agreementDocumentFileAssetId': agreementDocumentFileAssetId,
+        if (agreementDocumentSizeBytes != null)
+          'agreementDocumentSizeBytes': agreementDocumentSizeBytes,
+        if (agreementDocumentUploadedAt != null)
+          'agreementDocumentUploadedAt':
+              agreementDocumentUploadedAt!.toIso8601String(),
         'revision': revision,
         'status': status.name,
         'clauses': clauses.map((c) => c.toJson()).toList(),
@@ -170,6 +228,8 @@ class AgreementDraft {
         'ownerConfirmation': ownerConfirmation.toJson(),
         'contractorConfirmation': contractorConfirmation.toJson(),
         'amendmentReason': amendmentReason,
+        if (fingerprint != null) 'fingerprint': fingerprint,
+        if (rowVersion != null) 'rowVersion': rowVersion,
         'createdAt': createdAt.toIso8601String(),
         'updatedAt': updatedAt.toIso8601String(),
       };
@@ -188,6 +248,9 @@ class AgreementDraft {
         json['contractorName'] as String? ?? 'Verified Contractor';
 
     AgreementStatus parseStatus() {
+      if (rawStatus == 'cancelled' || rawStatus == 'declined') {
+        return AgreementStatus.cancelled;
+      }
       if (isActivated ||
           rawStatus == 'active' ||
           rawStatus == 'activeconfirmed') {
@@ -258,6 +321,26 @@ class AgreementDraft {
       );
     }
 
+    final rawDocUrl = (json['agreementDocumentUrl'] as String?)?.trim();
+    final rawDocName = (json['agreementDocumentName'] as String?)?.trim();
+    final isPlaceholderUrl =
+        rawDocUrl != null && rawDocUrl.startsWith('buildzync://');
+    final hasUploadedDoc = json['hasUploadedDocument'] is bool
+        ? json['hasUploadedDocument'] as bool
+        : (rawDocUrl != null &&
+            rawDocUrl.isNotEmpty &&
+            !isPlaceholderUrl &&
+            rawDocName != null &&
+            rawDocName.isNotEmpty);
+
+    String? assetId =
+        (json['agreementDocumentFileAssetId'] as String?)?.trim();
+    if ((assetId == null || assetId.isEmpty) && rawDocUrl != null) {
+      final m = RegExp(r'/v1/files/([^/?#]+)/download-url')
+          .firstMatch(rawDocUrl);
+      if (m != null) assetId = Uri.decodeComponent(m.group(1)!);
+    }
+
     final now = DateTime.now();
     return AgreementDraft(
       id: (json['id'] ?? json['agreementId'] ?? '') as String,
@@ -281,8 +364,19 @@ class AgreementDraft {
           json['contractorLocation'] as String? ?? 'Sri Lanka',
       agreedAmountMinorUnits: parseAmount(),
       durationMonths: (json['durationMonths'] as num?)?.toInt() ?? 12,
-      agreementDocumentName: json['agreementDocumentName'] as String? ??
-          'BuildZync-Agreement.pdf',
+      hasUploadedDocument: hasUploadedDoc,
+      agreementDocumentName: hasUploadedDoc
+          ? (rawDocName?.isNotEmpty == true ? rawDocName : 'Agreement.pdf')
+          : null,
+      agreementDocumentUrl: hasUploadedDoc ? rawDocUrl : null,
+      agreementDocumentFileAssetId: hasUploadedDoc ? assetId : null,
+      agreementDocumentSizeBytes: hasUploadedDoc
+          ? (json['agreementDocumentSizeBytes'] as num?)?.toInt()
+          : null,
+      agreementDocumentUploadedAt: hasUploadedDoc
+          ? DateTime.tryParse(
+              json['agreementDocumentUploadedAt']?.toString() ?? '')
+          : null,
       revision: rev,
       status: parseStatus(),
       clauses: (json['clauses'] as List<dynamic>?)
@@ -309,6 +403,8 @@ class AgreementDraft {
         partyName: contractorName,
       ),
       amendmentReason: json['amendmentReason'] as String?,
+      fingerprint: json['fingerprint']?.toString(),
+      rowVersion: json['rowVersion']?.toString(),
       createdAt:
           DateTime.tryParse(json['createdAt']?.toString() ?? '') ?? now,
       updatedAt:

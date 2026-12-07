@@ -64,6 +64,7 @@ class ProjectDraft {
   final String status; // Always 'DRAFT' for M2-06
   final bool isDirect;
   final String? rowVersion;
+  final DateTime? targetStartDate;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -84,6 +85,7 @@ class ProjectDraft {
     this.status = 'DRAFT',
     this.isDirect = false,
     this.rowVersion,
+    this.targetStartDate,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -153,6 +155,7 @@ class ProjectDraft {
     String? status,
     bool? isDirect,
     String? rowVersion,
+    DateTime? targetStartDate,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -173,6 +176,7 @@ class ProjectDraft {
       status: status ?? this.status,
       isDirect: isDirect ?? this.isDirect,
       rowVersion: rowVersion ?? this.rowVersion,
+      targetStartDate: targetStartDate ?? this.targetStartDate,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -195,6 +199,8 @@ class ProjectDraft {
         'status': status,
         'isDirect': isDirect,
         if (rowVersion != null) 'rowVersion': rowVersion,
+        if (targetStartDate != null)
+          'targetStartDate': targetStartDate!.toIso8601String().split('T').first,
         'createdAt': createdAt.toIso8601String(),
         'updatedAt': updatedAt.toIso8601String(),
       };
@@ -215,7 +221,9 @@ class ProjectDraft {
         durationMonths: (json['durationMonths'] as num?)?.toInt() ??
             (json['requestedHandoverMonths'] as num?)?.toInt() ??
             12,
-        coverPhotoAsset: json['coverPhotoAsset'] as String?,
+        coverPhotoAsset: (json['coverPhotoAsset'] ??
+            json['coverPhotoUrl'] ??
+            json['coverImageUrl']) as String?,
         attachments: (json['attachments'] as List<dynamic>?)
                 ?.map((e) => ProjectAttachment.fromJson(e as Map<String, dynamic>))
                 .toList() ??
@@ -223,6 +231,9 @@ class ProjectDraft {
         status: json['status'] as String? ?? 'DRAFT',
         isDirect: json['isDirect'] as bool? ?? false,
         rowVersion: json['rowVersion']?.toString(),
+        targetStartDate: DateTime.tryParse(
+          '${json['targetStartDate'] ?? json['ownerRequiredStartDate'] ?? ''}',
+        ),
         createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ?? DateTime.now(),
         updatedAt: DateTime.tryParse(json['updatedAt'] as String? ?? '') ?? DateTime.now(),
       );

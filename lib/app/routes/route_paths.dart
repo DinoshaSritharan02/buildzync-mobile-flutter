@@ -44,6 +44,8 @@ abstract final class RoutePaths {
   static const String agreementSelectAlias = '/projects/:projectId/agreement/select/:quoteId';
   static const String agreementDirect = '/project/:projectId/agreement/direct';
   static const String agreementDirectAlias = '/projects/:projectId/agreement/direct';
+  static const String agreementReviewByProject = '/project/:projectId/agreement/review';
+  static const String agreementReviewByProjectAlias = '/projects/:projectId/agreement/review';
 
   // Active Project Workspace Routes (Dev6)
   static const String workspace = '/workspace/:projectId';

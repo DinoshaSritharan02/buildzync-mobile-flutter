@@ -18,6 +18,10 @@ class QuotationRepositoryImpl implements IQuotationRepository {
       '${ApiEndpoints.ownerProjects}/$projectId/quotes',
     );
     final data = response.data;
+    final hasAgreement = data is Map<String, dynamic> && data['hasAgreement'] == true;
+    final selectedQuotationId = data is Map<String, dynamic>
+        ? data['selectedQuotationId']?.toString().trim()
+        : null;
     final raw = data is Map<String, dynamic>
         ? (data['bids'] as List? ?? data['items'] as List? ?? const [])
         : (data is List ? data : const []);
@@ -27,7 +31,18 @@ class QuotationRepositoryImpl implements IQuotationRepository {
           final qId = (item['quotationId'] ?? item['id'])?.toString().trim();
           return qId != null && qId.isNotEmpty;
         })
-        .map((item) => OwnerQuotation.fromJson(item))
+        .map((item) {
+          final qId = (item['quotationId'] ?? item['id'])?.toString().trim();
+          final merged = <String, dynamic>{
+            ...item,
+            if (hasAgreement) 'hasAgreement': true,
+            if (selectedQuotationId != null &&
+                selectedQuotationId.isNotEmpty &&
+                qId == selectedQuotationId)
+              'status': 'Awarded',
+          };
+          return OwnerQuotation.fromJson(merged);
+        })
         .toList();
   }
 

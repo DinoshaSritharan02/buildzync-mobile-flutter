@@ -106,15 +106,27 @@ class AgreementRepositoryImpl implements IAgreementRepository {
   Future<AgreementDraft> confirmAgreementAsOwner({
     required String agreementId,
     required int expectedRevision,
+    String? expectedFingerprint,
+    String? expectedRowVersion,
   }) async {
     // Aligned with POST /v1/owner/agreements/{agreementId}/sign
+    final cleanRowVersion = expectedRowVersion?.replaceAll('"', '').trim();
+    final parsedRowVersion =
+        cleanRowVersion != null ? int.tryParse(cleanRowVersion) : null;
     final response = await _dio.post(
       ApiEndpoints.ownerAgreementSign(agreementId),
       data: {
         'expectedVersion': expectedRevision,
         'confirmedRevision': expectedRevision,
+        'expectedFingerprint': ?(expectedFingerprint != null && expectedFingerprint.isNotEmpty
+            ? expectedFingerprint
+            : null),
+        'expectedRowVersion': ?parsedRowVersion,
         'timestamp': DateTime.now().toIso8601String(),
       },
+      options: parsedRowVersion != null
+          ? Options(headers: {'If-Match': '"$parsedRowVersion"'})
+          : null,
     );
     return AgreementDraft.fromJson(response.data as Map<String, dynamic>);
   }
@@ -186,5 +198,17 @@ class AgreementRepositoryImpl implements IAgreementRepository {
     throw UnsupportedError(
       'Simulation methods are disabled outside test doubles.',
     );
+  }
+
+  @override
+  Future<AgreementDraft> cancelAgreement({
+    required String agreementId,
+    required String reason,
+  }) async {
+    final response = await _dio.post(
+      '${ApiEndpoints.apiVersion}/owner/agreements/$agreementId/cancel',
+      data: {'reason': reason.trim()},
+    );
+    return AgreementDraft.fromJson(response.data as Map<String, dynamic>);
   }
 }

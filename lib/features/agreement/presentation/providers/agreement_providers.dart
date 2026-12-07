@@ -109,7 +109,9 @@ class AgreementDraftNotifier
     try {
       // Check for an existing agreement on this project first (avoids 412 stale-version
       // errors when navigating here after selecting a revised v2+ quotation).
-      final existing = await repository.getAgreementByProject(params.projectId);
+      final existing = params.projectId.startsWith('agr_')
+          ? await repository.getAgreementById(params.projectId)
+          : await repository.getAgreementByProject(params.projectId);
       AgreementDraft? agreement = existing;
       if (agreement == null && params.quoteId != null) {
         agreement = await repository.createOrGetAgreementForQuotation(
@@ -151,6 +153,8 @@ class AgreementDraftNotifier
       final updated = await repository.confirmAgreementAsOwner(
         agreementId: current.id,
         expectedRevision: expectedRevision,
+        expectedFingerprint: current.fingerprint,
+        expectedRowVersion: current.rowVersion,
       );
       if (!ref.mounted) return;
       state = AsyncValue.data(updated);
@@ -160,8 +164,9 @@ class AgreementDraftNotifier
         ref.invalidate(ownerTendersListProvider);
       }
     } catch (e, st) {
-      if (!ref.mounted) return;
+      if (!ref.mounted) rethrow;
       state = AsyncValue.error(e, st);
+      rethrow;
     }
   }
 
@@ -180,8 +185,9 @@ class AgreementDraftNotifier
       if (!ref.mounted) return;
       state = AsyncValue.data(updated);
     } catch (e, st) {
-      if (!ref.mounted) return;
+      if (!ref.mounted) rethrow;
       state = AsyncValue.error(e, st);
+      rethrow;
     }
   }
 
@@ -200,8 +206,9 @@ class AgreementDraftNotifier
       if (!ref.mounted) return;
       state = AsyncValue.data(updated);
     } catch (e, st) {
-      if (!ref.mounted) return;
+      if (!ref.mounted) rethrow;
       state = AsyncValue.error(e, st);
+      rethrow;
     }
   }
 
@@ -221,8 +228,9 @@ class AgreementDraftNotifier
       if (!ref.mounted) return;
       state = AsyncValue.data(updated);
     } catch (e, st) {
-      if (!ref.mounted) return;
+      if (!ref.mounted) rethrow;
       state = AsyncValue.error(e, st);
+      rethrow;
     }
   }
 
@@ -243,8 +251,31 @@ class AgreementDraftNotifier
       if (!ref.mounted) return;
       state = AsyncValue.data(updated);
     } catch (e, st) {
-      if (!ref.mounted) return;
+      if (!ref.mounted) rethrow;
       state = AsyncValue.error(e, st);
+      rethrow;
+    }
+  }
+
+  /// Owner cancels a pending contract award before activation.
+  Future<AgreementDraft?> cancelAgreement(String reason) async {
+    final current = state.value;
+    if (current == null) return null;
+
+    final repository = ref.read(agreementRepositoryProvider);
+    state = const AsyncValue.loading();
+    try {
+      final cancelled = await repository.cancelAgreement(
+        agreementId: current.id,
+        reason: reason,
+      );
+      if (!ref.mounted) return cancelled;
+      state = AsyncValue.data(cancelled);
+      return cancelled;
+    } catch (e, st) {
+      if (!ref.mounted) rethrow;
+      state = AsyncValue.error(e, st);
+      rethrow;
     }
   }
 
@@ -292,8 +323,9 @@ class AgreementDraftNotifier
       ref.invalidate(ownerProjectsProvider);
       ref.invalidate(ownerDraftsListProvider);
     } catch (e, st) {
-      if (!ref.mounted) return;
+      if (!ref.mounted) rethrow;
       state = AsyncValue.error(e, st);
+      rethrow;
     }
   }
 }

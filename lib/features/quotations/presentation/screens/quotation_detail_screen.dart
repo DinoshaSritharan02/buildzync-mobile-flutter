@@ -34,7 +34,10 @@ class QuotationDetailScreen extends ConsumerStatefulWidget {
 
 class _QuotationDetailScreenState
     extends ConsumerState<QuotationDetailScreen> {
+  bool _isSubmittingAction = false;
+
   void _showM3AwardBoundaryDialog(OwnerQuotation quote, bool isDirect) {
+    if (_isSubmittingAction) return;
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -111,6 +114,8 @@ class _QuotationDetailScreenState
             ),
             onPressed: () async {
               Navigator.pop(ctx);
+              if (_isSubmittingAction) return;
+              setState(() => _isSubmittingAction = true);
               try {
                 // Call explicit repository selection workflow for exact quotation version
                 await ref.read(agreementRepositoryProvider).selectQuotationForAward(
@@ -120,6 +125,7 @@ class _QuotationDetailScreenState
                   contractorId: quote.contractorId,
                   tenderId: quote.tenderId,
                 );
+                ref.invalidate(quotationInboxProvider(widget.projectId));
                 if (mounted) {
                   context.push(
                     '/project/${widget.projectId}/agreement/select/${quote.id}',
@@ -134,6 +140,8 @@ class _QuotationDetailScreenState
                     ),
                   );
                 }
+              } finally {
+                if (mounted) setState(() => _isSubmittingAction = false);
               }
             },
             child: const Text(
@@ -195,6 +203,8 @@ class _QuotationDetailScreenState
     );
 
     if (confirmed == true && mounted) {
+      if (_isSubmittingAction) return;
+      setState(() => _isSubmittingAction = true);
       final reason = reasonController.text.trim().isEmpty
           ? 'Owner selected another bidder'
           : reasonController.text.trim();
@@ -203,6 +213,7 @@ class _QuotationDetailScreenState
           .rejectQuotation(reason);
 
       if (mounted) {
+        setState(() => _isSubmittingAction = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: ok ? AppColors.navy : AppColors.error,
@@ -632,40 +643,77 @@ class _QuotationDetailScreenState
                   ),
                   const SizedBox(height: 24),
 
-                  // Accept / Reject Action CTAs
-                  BuildZyncButton(
-                    onPressed: () => _showM3AwardBoundaryDialog(quote, isDirect),
-                    text: isDirect
-                        ? 'Accept Quotation & Proceed to Agreement'
-                        : 'Accept & Select ${quote.contractorName}',
-                    icon: Icons.check_circle_outline,
-                  ),
-                  const SizedBox(height: 10),
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 11,
-                      ),
-                      side: const BorderSide(color: AppColors.error, width: 1.1),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(11),
-                      ),
-                    ),
-                    onPressed: () => _handleRejectQuotation(quote, isDirect),
-                    icon: const Icon(
-                      Icons.cancel_outlined,
-                      color: AppColors.error,
-                      size: 18,
-                    ),
-                    label: const Text(
-                      'Reject Quotation',
-                      style: TextStyle(
-                        color: AppColors.error,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                      ),
-                    ),
+                  // Accept / Reject Action CTAs (hidden once a bid is already selected/awarded on this project)
+                  Builder(
+                    builder: (context) {
+                      final hasAward = quote.hasAgreement ||
+                          quote.status == QuotationStatus.awarded;
+
+                      if (hasAward) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            BuildZyncButton(
+                              onPressed: () {
+                                context.go('/project/${widget.projectId}/agreement/review');
+                              },
+                              text: 'Open Agreement Page',
+                              icon: Icons.description_outlined,
+                            ),
+                          ],
+                        );
+                      }
+
+                      if (quote.status == QuotationStatus.submitted ||
+                          quote.status == QuotationStatus.underReview) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            BuildZyncButton(
+                              onPressed: _isSubmittingAction
+                                  ? null
+                                  : () => _showM3AwardBoundaryDialog(quote, isDirect),
+                              isLoading: _isSubmittingAction,
+                              text: isDirect
+                                  ? 'Accept Quotation & Proceed to Agreement'
+                                  : 'Accept & Select ${quote.contractorName}',
+                              icon: Icons.check_circle_outline,
+                            ),
+                            const SizedBox(height: 10),
+                            OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 11,
+                                ),
+                                side: const BorderSide(color: AppColors.error, width: 1.1),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(11),
+                                ),
+                              ),
+                              onPressed: _isSubmittingAction
+                                  ? null
+                                  : () => _handleRejectQuotation(quote, isDirect),
+                              icon: const Icon(
+                                Icons.cancel_outlined,
+                                color: AppColors.error,
+                                size: 18,
+                              ),
+                              label: const Text(
+                                'Reject Quotation',
+                                style: TextStyle(
+                                  color: AppColors.error,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ),
+                          ],
+                        );
+                      }
+
+                      return const SizedBox.shrink();
+                    },
                   ),
                   const SizedBox(height: 24),
                 ],

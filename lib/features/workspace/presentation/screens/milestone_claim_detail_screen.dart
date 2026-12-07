@@ -137,6 +137,7 @@ class _MilestoneClaimDetailScreenState
                   _buildActionButtons(
                     claim: claim,
                     payments: payments,
+                    totalSentCents: totalSentCents,
                     actionState: actionState,
                   ),
                   const SizedBox(height: AppTokens.space32),
@@ -649,6 +650,7 @@ class _MilestoneClaimDetailScreenState
   Widget _buildActionButtons({
     required ProjectClaim claim,
     required List<ExternalPaymentRecord> payments,
+    required int totalSentCents,
     required FinanceActionState actionState,
   }) {
     final isLoading = actionState is FinanceActionLoading;
@@ -691,11 +693,20 @@ class _MilestoneClaimDetailScreenState
       );
     } else if (claim.status == ClaimStatus.approved ||
         claim.status == ClaimStatus.paidSent) {
+      final remainingCents = (claim.claimAmountCents - totalSentCents)
+          .clamp(0, claim.claimAmountCents);
       return BuildZyncButton(
         isLoading: isLoading,
-        onPressed: () => _openRecordPaymentModal(claim),
+        onPressed: remainingCents <= 0
+            ? null
+            : () => _openRecordPaymentModal(
+                claim,
+                maxPayableCents: remainingCents,
+              ),
         icon: Icons.payments_outlined,
-        text: 'Record External Payment Sent',
+        text: remainingCents <= 0
+            ? 'Full Claim Remittance Recorded'
+            : 'Record External Payment Sent',
       );
     }
 
@@ -823,13 +834,17 @@ class _MilestoneClaimDetailScreenState
     );
   }
 
-  void _openRecordPaymentModal(ProjectClaim claim) {
+  void _openRecordPaymentModal(
+    ProjectClaim claim, {
+    required int maxPayableCents,
+  }) {
     final refController = TextEditingController(
       text: 'TXN-${DateTime.now().millisecondsSinceEpoch % 100000}',
     );
     final amountController = TextEditingController(
-      text: FinancialUtils.minorUnitsToDecimalString(claim.claimAmountCents),
+      text: FinancialUtils.minorUnitsToDecimalString(maxPayableCents),
     );
+    final noteController = TextEditingController();
     String selectedMethod = 'Bank Transfer (Commercial Bank)';
     String? formError;
 
@@ -985,6 +1000,19 @@ class _MilestoneClaimDetailScreenState
                 ),
                 const SizedBox(height: 12),
 
+                TextField(
+                  controller: noteController,
+                  decoration: InputDecoration(
+                    labelText: 'Slip File Name or Transfer Note (Optional)',
+                    hintText: 'e.g., bank-transfer-slip.pdf',
+                    filled: true,
+                    fillColor: const Color(0xFFF8FAFC),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: AppColors.cardBorder),
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 18),
                 BuildZyncButton(
                   onPressed: () {
@@ -1015,6 +1043,15 @@ class _MilestoneClaimDetailScreenState
                       return;
                     }
 
+                    if (maxPayableCents > 0 && amountCents > maxPayableCents) {
+                      setModalState(() {
+                        formError =
+                            'Amount exceeds remaining payable balance (${FinancialUtils.formatLkr(maxPayableCents)}).';
+                      });
+                      return;
+                    }
+
+                    final receiptNote = noteController.text.trim();
                     Navigator.pop(ctx);
                     ref
                         .read(workspaceFinanceActionNotifierProvider.notifier)
@@ -1024,6 +1061,7 @@ class _MilestoneClaimDetailScreenState
                           amountSentCents: amountCents,
                           paymentMethod: selectedMethod,
                           referenceNumber: cleanRef,
+                          receiptDocumentName: receiptNote.isNotEmpty ? receiptNote : null,
                         );
                   },
                   text: 'Confirm Payment Sent Record',

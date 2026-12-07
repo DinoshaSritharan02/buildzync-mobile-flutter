@@ -34,6 +34,8 @@ class TenderTrackingScreen extends ConsumerStatefulWidget {
 class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
     with WidgetsBindingObserver {
   Timer? _livePollTimer;
+  bool _isSyncing = false;
+  bool _redirectedToAgreement = false;
 
   String get projectId => widget.projectId;
 
@@ -41,8 +43,8 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    // Live polling every 10 seconds so contractor acceptance & Quotation v1 submissions appear in real time
-    _livePollTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+    // Live polling every 25 seconds with in-flight guard so contractor acceptance & Quotation v1 submissions appear reliably
+    _livePollTimer = Timer.periodic(const Duration(seconds: 25), (_) {
       _silentRefresh();
     });
   }
@@ -54,12 +56,19 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
     }
   }
 
-  void _silentRefresh() {
-    if (!mounted) return;
+  Future<void> _silentRefresh() async {
+    if (!mounted || _isSyncing) return;
     final route = ModalRoute.of(context);
     if (route != null && !route.isCurrent) return;
-    ref.read(tenderTrackingProvider(projectId).notifier).refresh(silent: true);
-    ref.read(ownerTendersListProvider.notifier).refresh(silent: true);
+    _isSyncing = true;
+    try {
+      await Future.wait([
+        ref.read(tenderTrackingProvider(projectId).notifier).refresh(silent: true),
+        ref.read(ownerTendersListProvider.notifier).refresh(silent: true),
+      ]);
+    } finally {
+      _isSyncing = false;
+    }
   }
 
   @override
@@ -303,6 +312,26 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
             );
           }
 
+          final hasAwardedInvitation = tender.invitations.any(
+            (i) => i.status == TenderInvitationStatus.awarded,
+          );
+          final isInAgreementStage =
+              tender.hasAgreement || tender.isAwarded || hasAwardedInvitation;
+
+          if (tender.hasAgreement &&
+              !_redirectedToAgreement &&
+              GoRouter.maybeOf(context) != null) {
+            _redirectedToAgreement = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) {
+                context.pushReplacement(
+                  RoutePaths.agreementReviewByProject
+                      .replaceFirst(':projectId', tender.projectId),
+                );
+              }
+            });
+          }
+
           return RefreshIndicator(
             onRefresh: () =>
                 ref.read(tenderTrackingProvider(projectId).notifier).refresh(),
@@ -349,8 +378,13 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
                 ),
                 const SizedBox(height: 18),
 
-                if (tender.isAwarded || tender.isCancelled) ...[
-                  _buildClosedTenderNotice(tender, l10n),
+                if (isInAgreementStage || tender.isCancelled) ...[
+                  _buildClosedTenderNotice(
+                    context,
+                    tender,
+                    l10n,
+                    isInAgreementStage: isInAgreementStage,
+                  ),
                   const SizedBox(height: 16),
                 ],
 
@@ -414,8 +448,8 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
 
                 const SizedBox(height: 16),
 
-                // Primary Orange CTA: View & Compare Submitted Quotations (matches prototype 104203)
-                if (tender.hasSubmittedQuotes) ...[
+                // Primary Orange CTA: View & Compare Submitted Quotations (only before award)
+                if (tender.hasSubmittedQuotes && !isInAgreementStage) ...[
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton.icon(
@@ -535,35 +569,79 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
           _buildRoundStatusBadge(tender, AppLocalizations.of(context)!),
           const SizedBox(height: 10),
 
-          // Response Deadline row (matches prototype 104159)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Response Deadline:',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  color: AppColors.textSecondary,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  Formatters.formatDateShort(
-                    tender.createdAt.add(
-                      Duration(days: tender.submissionDeadlineDays),
+          // Visual Deadlines & Live Red Countdown Card
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFEF2F2),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFFECACA)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Response Deadline (${tender.submissionDeadlineDays} Days)',
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              color: Color(0xFF991B1B),
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Closes ${Formatters.formatDateShort(tender.effectiveResponseDeadline)}',
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.navy,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  textAlign: TextAlign.right,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.primary,
-                  ),
+                    _LiveDeadlineCountdownPill(
+                      targetAt: tender.effectiveResponseDeadline,
+                      isActiveRound: !tender.isCancelled && !tender.isAwarded,
+                    ),
+                  ],
                 ),
-              ),
-            ],
+                const SizedBox(height: 8),
+                const Divider(height: 1, color: Color(0xFFFECACA)),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Award / Acceptance Window (${tender.awardWindowDays} Days)',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: AppColors.textSecondary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Expires ${Formatters.formatDateShort(tender.effectiveAwardClosesAt)}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.navy,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 10),
 
@@ -699,8 +777,13 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
     );
   }
 
-  Widget _buildClosedTenderNotice(ProjectTender tender, AppLocalizations l10n) {
-    final awarded = tender.isAwarded;
+  Widget _buildClosedTenderNotice(
+    BuildContext context,
+    ProjectTender tender,
+    AppLocalizations l10n, {
+    bool isInAgreementStage = false,
+  }) {
+    final awarded = tender.isAwarded || isInAgreementStage;
     final cancelled = tender.isCancelled;
     final color = awarded ? AppColors.success : AppColors.textSecondary;
     return Container(
@@ -713,30 +796,63 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
           color: awarded ? const Color(0xFFA7F3D0) : AppColors.cardBorder,
         ),
       ),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            awarded ? Icons.check_circle_outline : Icons.info_outline,
-            color: color,
-            size: 20,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                awarded ? Icons.check_circle_outline : Icons.info_outline,
+                color: color,
+                size: 20,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  awarded
+                      ? l10n.tenderRoundNoticeAwarded
+                      : cancelled
+                          ? l10n.tenderRoundNoticeCancelled
+                          : l10n.tenderRoundNoticeClosed,
+                  style: TextStyle(
+                    color: awarded ? const Color(0xFF065F46) : AppColors.textSecondary,
+                    fontSize: 13,
+                    height: 1.35,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              awarded
-                  ? l10n.tenderRoundNoticeAwarded
-                  : cancelled
-                      ? l10n.tenderRoundNoticeCancelled
-                      : l10n.tenderRoundNoticeClosed,
-              style: TextStyle(
-                color: awarded ? const Color(0xFF065F46) : AppColors.textSecondary,
-                fontSize: 13,
-                height: 1.35,
-                fontWeight: FontWeight.w600,
+          if (awarded) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  context.push(
+                    RoutePaths.agreementReviewByProject
+                        .replaceFirst(':projectId', tender.projectId),
+                  );
+                },
+                icon: const Icon(Icons.description_outlined, size: 17),
+                label: const Text(
+                  'Open Agreement Page',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
               ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -924,9 +1040,14 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
                 inv.status == TenderInvitationStatus.awarded ||
                 inv.status == TenderInvitationStatus.notSelected) ...[
               const Divider(height: 18, thickness: 1, color: Color(0xFFF1F5F9)),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
                   if (inv.status == TenderInvitationStatus.invited ||
                       inv.status == TenderInvitationStatus.accepted)
                     TextButton(
@@ -950,13 +1071,11 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
                         ),
                       ),
                       child: const Text('Cancel Invitation'),
-                    )
-                  else
-                    const SizedBox.shrink(),
-                  if (inv.status == TenderInvitationStatus.accepted ||
+                    ),
+                  if ((inv.quotationId?.isNotEmpty ?? false) ||
+                      inv.status == TenderInvitationStatus.accepted ||
                       inv.status == TenderInvitationStatus.quoteSubmitted ||
-                      inv.status == TenderInvitationStatus.awarded ||
-                      inv.status == TenderInvitationStatus.notSelected)
+                      inv.status == TenderInvitationStatus.awarded)
                     ElevatedButton.icon(
                       onPressed: () {
                         ref.invalidate(quotationInboxProvider(tender.projectId));
@@ -992,6 +1111,7 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
                       ),
                     ),
                 ],
+                ),
               ),
             ],
           ],
@@ -1031,4 +1151,81 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
         TenderInvitationStatus.expired => l10n.tenderInvitationExpired,
         TenderInvitationStatus.unknown => l10n.tenderInvitationUnknown,
       };
+}
+
+class _LiveDeadlineCountdownPill extends StatefulWidget {
+  final DateTime targetAt;
+  final bool isActiveRound;
+
+  const _LiveDeadlineCountdownPill({
+    required this.targetAt,
+    required this.isActiveRound,
+  });
+
+  @override
+  State<_LiveDeadlineCountdownPill> createState() =>
+      _LiveDeadlineCountdownPillState();
+}
+
+class _LiveDeadlineCountdownPillState
+    extends State<_LiveDeadlineCountdownPill> {
+  Timer? _timer;
+  DateTime _now = DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.isActiveRound) {
+      _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() => _now = DateTime.now());
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  String _formatRemaining() {
+    final diff = widget.targetAt.difference(_now);
+    if (diff.isNegative || diff.inSeconds <= 0) {
+      return 'Expired';
+    }
+    final days = diff.inDays;
+    final hours = (diff.inHours % 24).toString().padLeft(2, '0');
+    final mins = (diff.inMinutes % 60).toString().padLeft(2, '0');
+    final secs = (diff.inSeconds % 60).toString().padLeft(2, '0');
+    return '${days}d ${hours}h ${mins}m ${secs}s';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final remaining = _formatRemaining();
+    final isExpired = remaining == 'Expired';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: isExpired ? const Color(0xFF991B1B) : const Color(0xFFDC2626),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.timer_outlined, size: 13, color: Colors.white),
+          const SizedBox(width: 4),
+          Text(
+            remaining,
+            style: const TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w800,
+              color: Colors.white,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

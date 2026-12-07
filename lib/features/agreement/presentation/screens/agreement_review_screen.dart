@@ -1,16 +1,19 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../app/routes/route_paths.dart';
 import '../../../../core/errors/exceptions.dart';
+import '../../../../core/storage/file_storage_repository.dart';
 import '../../../../core/utils/formatters.dart';
-import '../../../../shared/dialogs/modern_document_viewer_modal.dart';
 import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/widgets/app_background.dart';
 import '../../../../shared/widgets/buildzync_button.dart';
 import '../../../auth/domain/auth_state.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
+import '../../../workspace/presentation/widgets/modern_document_viewer_modal.dart';
 import '../../domain/models/agreement_draft.dart';
 import '../providers/agreement_providers.dart';
 
@@ -46,8 +49,8 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    // Live polling every 8 seconds so Contractor counter-signature activates workspace in real time
-    _liveSyncTimer = Timer.periodic(const Duration(seconds: 8), (_) {
+    // Live polling every 25 seconds so Contractor counter-signature activates workspace reliably
+    _liveSyncTimer = Timer.periodic(const Duration(seconds: 25), (_) {
       _silentSyncIfPending();
     });
   }
@@ -59,11 +62,282 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
     }
   }
 
-  void _silentSyncIfPending() {
-    if (!mounted) return;
+  bool _isSyncingAgreement = false;
+  bool _autoAdvancedInitial = false;
+
+  Future<String> _downloadAgreementPdfToDevice(AgreementDraft agreement) async {
+    if (!agreement.hasUploadedDocument) {
+      throw StateError('The contractor has not uploaded the Agreement PDF yet.');
+    }
+
+    final storage = ref.read(fileStorageRepositoryProvider);
+    final assetId = agreement.agreementDocumentFileAssetId;
+    List<int> bytes;
+    if (assetId != null && assetId.isNotEmpty) {
+      final grant = await storage.getDownloadUrl(assetId, inline: false);
+      bytes = await storage.downloadBytesFromUrl(grant.downloadUrl);
+    } else if (agreement.agreementDocumentUrl != null &&
+        agreement.agreementDocumentUrl!.isNotEmpty) {
+      bytes = await storage.downloadBytesFromUrl(agreement.agreementDocumentUrl!);
+    } else {
+      throw StateError('Agreement PDF download link is not available.');
+    }
+
+    final rawName = agreement.agreementDocumentName?.trim();
+    final safeName = (rawName != null && rawName.isNotEmpty
+            ? rawName
+            : 'Agreement-${agreement.revision}.pdf')
+        .replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+
+    Directory targetDir;
+    try {
+      if (Platform.isAndroid) {
+        final publicDir = Directory('/storage/emulated/0/Download/BuildZync');
+        await publicDir.create(recursive: true);
+        targetDir = publicDir;
+      } else {
+        targetDir = Directory('${Directory.systemTemp.path}/BuildZync/agreements');
+        await targetDir.create(recursive: true);
+      }
+    } catch (_) {
+      targetDir = Directory('${Directory.systemTemp.path}/BuildZync/agreements');
+      await targetDir.create(recursive: true);
+    }
+
+    final outFile = File('${targetDir.path}/$safeName');
+    await outFile.writeAsBytes(bytes);
+    return outFile.path;
+  }
+
+  void _openAgreementPdfPreview(BuildContext context, AgreementDraft agreement) {
+    ModernDocumentViewerModal.show(
+      context,
+      title: agreement.displayDocumentName,
+      documentType: 'Formal Contract Agreement (PDF)',
+      subtitle:
+          'Uploaded by ${agreement.contractorName} · Revision v${agreement.revision}',
+      authorOrIssuer: '${agreement.contractorName} & Project Owner',
+      publishedAt: agreement.agreementDocumentUploadedAt ?? agreement.updatedAt,
+      fileSize: agreement.formattedDocumentSize,
+      isVerified: agreement.hasUploadedDocument,
+      isDownloadPermitted: agreement.hasUploadedDocument,
+      previewType: 'pdf',
+      revisionNumber: agreement.revision,
+      onDownload: agreement.hasUploadedDocument
+          ? () => _downloadAgreementPdfToDevice(agreement)
+          : null,
+    );
+  }
+
+  Future<void> _handleDirectPdfDownload(
+    BuildContext context,
+    AgreementDraft agreement,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final path = await _downloadAgreementPdfToDevice(agreement);
+      if (!context.mounted) return;
+      messenger.showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.navy,
+          content: Text('Saved Agreement PDF to: $path'),
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      messenger.showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.error,
+          content: Text(
+            formatBuildZyncErrorMessage(
+              e,
+              fallback: 'Could not download Agreement PDF. Please try again.',
+            ),
+          ),
+        ),
+      );
+    }
+  }
+  void _showReviseAgreementDialog(
+    BuildContext context,
+    AgreementDraft agreement,
+    AgreementDraftNotifier notifier,
+  ) {
+    final amountController = TextEditingController(
+      text: (agreement.agreedAmountMinorUnits / 100).toStringAsFixed(0),
+    );
+    final reasonController = TextEditingController(
+      text: agreement.amendmentReason?.isNotEmpty == true
+          ? 'Revised terms addressing: ${agreement.amendmentReason}'
+          : '',
+    );
+    String? validationError;
+
+    showDialog<void>(
+      context: context,
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (dialogCtx, setDialogState) => AlertDialog(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Row(
+            children: [
+              const Icon(Icons.edit_document, color: AppColors.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Revise & Reissue (v${agreement.revision + 1})',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.navy,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (agreement.amendmentReason?.isNotEmpty == true) ...[
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEF2F2),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xFFFECACA)),
+                    ),
+                    child: Text(
+                      'Contractor request: ${agreement.amendmentReason}',
+                      style: const TextStyle(fontSize: 12, color: AppColors.navy),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                const Text(
+                  'Agreed Contract Sum (LKR)',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.navy,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: amountController,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(
+                    prefixText: 'LKR ',
+                    isDense: true,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Revision Note (min 5 characters)',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.navy,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: reasonController,
+                  maxLines: 3,
+                  decoration: InputDecoration(
+                    hintText: 'Describe the updated terms or schedule adjustment...',
+                    isDense: true,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+                if (validationError != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    validationError!,
+                    style: const TextStyle(fontSize: 12, color: AppColors.error),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                const Text(
+                  'Reissuing clears any prior signatures and requires fresh dual confirmation on the new revision.',
+                  style: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () async {
+                final parsedLkr = double.tryParse(amountController.text.replaceAll(',', '').trim());
+                final trimmedReason = reasonController.text.trim();
+                if (parsedLkr == null || parsedLkr <= 0) {
+                  setDialogState(() => validationError = 'Enter a valid positive contract amount in LKR.');
+                  return;
+                }
+                if (trimmedReason.length < 5) {
+                  setDialogState(() => validationError = 'Please enter at least 5 characters for the revision note.');
+                  return;
+                }
+                Navigator.of(dialogCtx).pop();
+                final messenger = ScaffoldMessenger.of(context);
+                try {
+                  await notifier.reviseAgreement(trimmedReason, (parsedLkr * 100).round());
+                  if (context.mounted) {
+                    messenger.showSnackBar(
+                      SnackBar(
+                        content: Text('Agreement reissued as v${agreement.revision + 1}.'),
+                        backgroundColor: AppColors.success,
+                      ),
+                    );
+                  }
+                } catch (e) {
+                  if (context.mounted) {
+                    messenger.showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          formatBuildZyncErrorMessage(
+                            e,
+                            fallback: 'Could not revise agreement. Please try again.',
+                          ),
+                        ),
+                        backgroundColor: AppColors.error,
+                      ),
+                    );
+                  }
+                }
+              },
+              child: const Text('Reissue Agreement'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+  Future<void> _silentSyncIfPending() async {
+    if (!mounted || _isSyncingAgreement) return;
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) return;
     final current = ref.read(agreementDraftProvider(_params)).value;
     if (current == null || !current.isAuthoritativelyActive) {
-      ref.read(agreementDraftProvider(_params).notifier).refresh(silent: true);
+      _isSyncingAgreement = true;
+      try {
+        await ref.read(agreementDraftProvider(_params).notifier).refresh(silent: true);
+      } finally {
+        _isSyncingAgreement = false;
+      }
     }
   }
 
@@ -207,9 +481,13 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
             ),
             onPressed: () async {
               Navigator.of(dialogCtx).pop();
-              await notifier.confirmAsOwner(
-                expectedRevision: agreement.revision,
-              );
+              try {
+                await notifier.confirmAsOwner(
+                  expectedRevision: agreement.revision,
+                );
+              } catch (_) {
+                // Error state is stored in agreementDraftProvider and shown below.
+              }
               if (context.mounted) {
                 final confirmationState =
                     ref.read(agreementDraftProvider(_params));
@@ -328,6 +606,20 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
               return const Center(
                 child: Text('No active agreement found for this project.'),
               );
+            }
+
+            if (!_autoAdvancedInitial &&
+                (agreement.status == AgreementStatus.returnedForAmendment ||
+                    agreement.status == AgreementStatus.cancelled ||
+                    agreement.isOwnerConfirmed ||
+                    agreement.isContractorConfirmed ||
+                    agreement.isAuthoritativelyActive)) {
+              _autoAdvancedInitial = true;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) {
+                  stepNotifier.setStep(4);
+                }
+              });
             }
 
             return RefreshIndicator(
@@ -800,157 +1092,255 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
                 ),
               ),
               const SizedBox(height: 16),
+              if (agreement.hasUploadedDocument)
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.cardBorder),
+                  ),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFEDD5),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(
+                              Icons.picture_as_pdf,
+                              color: AppColors.primary,
+                              size: 28,
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  agreement.displayDocumentName,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13,
+                                    color: AppColors.navy,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Uploaded Contract PDF · Revision v${agreement.revision} · ${agreement.formattedDocumentSize}',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(
+                            Icons.check_circle,
+                            color: AppColors.success,
+                            size: 20,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      const Divider(height: 1, color: AppColors.cardBorder),
+                      const SizedBox(height: 10),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          Flexible(
+                            child: OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(0, 36),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
+                                visualDensity: VisualDensity.compact,
+                                side: const BorderSide(
+                                  color: AppColors.primary,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                              ),
+                              onPressed: () =>
+                                  _openAgreementPdfPreview(context, agreement),
+                              icon: const Icon(
+                                Icons.visibility_outlined,
+                                size: 15,
+                                color: AppColors.primary,
+                              ),
+                              label: const Text(
+                                'Preview Agreement',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.primary,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                minimumSize: const Size(0, 36),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
+                                visualDensity: VisualDensity.compact,
+                                backgroundColor: AppColors.navy,
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                              ),
+                              onPressed: () =>
+                                  _handleDirectPdfDownload(context, agreement),
+                              icon: const Icon(
+                                Icons.download_rounded,
+                                size: 15,
+                              ),
+                              label: const Text(
+                                'Download PDF',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                )
+              else
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFFBEB),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFFDE68A)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(
+                            Icons.upload_file_rounded,
+                            color: Color(0xFFB45309),
+                            size: 20,
+                          ),
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Awaiting Contractor Agreement PDF Upload',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13,
+                                color: Color(0xFF92400E),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '${agreement.contractorName} has been notified to upload the formal Agreement PDF. Once uploaded, you can download, review, and accept it here.',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFF92400E),
+                          height: 1.35,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                        onPressed: () => ref
+                            .read(agreementDraftProvider(_params).notifier)
+                            .refresh(),
+                        icon: const Icon(Icons.refresh_rounded, size: 16),
+                        label: const Text(
+                          'Check for Uploaded PDF',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 16),
               Container(
-                padding: const EdgeInsets.all(14),
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: AppColors.cardBorder),
                 ),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFFEDD5),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: const Icon(
-                            Icons.picture_as_pdf,
-                            color: AppColors.primary,
-                            size: 28,
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                agreement.agreementDocumentName,
+                    const Text(
+                      '4-Stage Construction Milestone Schedule',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.navy,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    for (final stage in const [
+                      ('1. Mobilisation & Substructure', 25),
+                      ('2. Superstructure Frame', 35),
+                      ('3. Masonry & MEP Rough-In', 25),
+                      ('4. Finishes & Handover', 15),
+                    ])
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '${stage.$1} (${stage.$2}%)',
                                 style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 13,
-                                  color: AppColors.navy,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Standard CIDA Form of Contract · Revision v${agreement.revision} · 1.8 MB',
-                                style: const TextStyle(
-                                  fontSize: 12,
+                                  fontSize: 11.5,
                                   color: AppColors.textSecondary,
                                 ),
                               ),
-                            ],
-                          ),
-                        ),
-                        const Icon(
-                          Icons.check_circle,
-                          color: AppColors.success,
-                          size: 20,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    const Divider(height: 1, color: AppColors.cardBorder),
-                    const SizedBox(height: 10),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        Flexible(
-                          child: OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(
-                              minimumSize: const Size(0, 36),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
-                              ),
-                              visualDensity: VisualDensity.compact,
-                              side: const BorderSide(
-                                color: AppColors.primary,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8),
-                              ),
                             ),
-                            onPressed: () {
-                              ModernDocumentViewerModal.show(
-                                context,
-                                title: agreement.agreementDocumentName,
-                                documentType: 'CIDA Form of Agreement',
-                                subtitle:
-                                    'Standard ICTAD / CIDA Building Construction Agreement Revision v${agreement.revision}',
-                                authorOrIssuer:
-                                    'Project Owner & ${agreement.contractorName}',
-                              );
-                            },
-                            icon: const Icon(
-                              Icons.visibility_outlined,
-                              size: 15,
-                              color: AppColors.primary,
-                            ),
-                            label: const Text(
-                              'Preview Agreement',
-                              style: TextStyle(
-                                fontSize: 12,
+                            Text(
+                              Formatters.formatLkr(
+                                ((agreement.contractAmountMinorUnits * stage.$2) / 100).round(),
+                              ),
+                              style: const TextStyle(
+                                fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.primary,
+                                color: AppColors.navy,
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                             ),
-                          ),
+                          ],
                         ),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(
-                              minimumSize: const Size(0, 36),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
-                              ),
-                              visualDensity: VisualDensity.compact,
-                              backgroundColor: AppColors.navy,
-                              foregroundColor: Colors.white,
-                              elevation: 0,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                            ),
-                            onPressed: () {
-                              ModernDocumentViewerModal.show(
-                                context,
-                                title: agreement.agreementDocumentName,
-                                documentType: 'CIDA Form of Agreement',
-                                subtitle:
-                                    'Standard ICTAD / CIDA Building Construction Agreement Revision v${agreement.revision}',
-                              );
-                            },
-                            icon: const Icon(
-                              Icons.download_rounded,
-                              size: 15,
-                            ),
-                            label: const Text(
-                              'Download PDF',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               const Row(
                 children: [
                   Icon(
@@ -1078,19 +1468,23 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      isAuthoritativelyActive
-                          ? 'Active'
-                          : (isBothConfirmed
-                              ? 'Dual Confirmed'
-                              : 'Awaiting Confirmation'),
+                      agreement.status == AgreementStatus.cancelled
+                          ? 'Cancelled'
+                          : (isAuthoritativelyActive
+                              ? 'Active'
+                              : (isBothConfirmed
+                                  ? 'Dual Confirmed'
+                                  : 'Awaiting Confirmation')),
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: isAuthoritativelyActive
-                            ? AppColors.success
-                            : (isBothConfirmed
-                                ? const Color(0xFF1D4ED8)
-                                : AppColors.warning),
+                        color: agreement.status == AgreementStatus.cancelled
+                            ? AppColors.error
+                            : (isAuthoritativelyActive
+                                ? AppColors.success
+                                : (isBothConfirmed
+                                    ? const Color(0xFF1D4ED8)
+                                    : AppColors.warning)),
                       ),
                     ),
                   ),
@@ -1121,56 +1515,124 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
               ),
               const SizedBox(height: 16),
 
-              // Document Row
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.cardBorder),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.picture_as_pdf,
-                      color: AppColors.primary,
-                      size: 22,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        agreement.agreementDocumentName,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 12.5,
+              // Document Row (Honest uploaded state vs awaiting upload)
+              if (agreement.hasUploadedDocument)
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.cardBorder),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.picture_as_pdf,
+                        color: AppColors.primary,
+                        size: 22,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              agreement.displayDocumentName,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12.5,
+                                color: AppColors.navy,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${agreement.formattedDocumentSize} · Revision v${agreement.revision}',
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: () =>
+                            _openAgreementPdfPreview(context, agreement),
+                        icon: const Icon(Icons.visibility_outlined, size: 14),
+                        label: const Text(
+                          'View',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Download PDF',
+                        onPressed: () =>
+                            _handleDirectPdfDownload(context, agreement),
+                        icon: const Icon(
+                          Icons.download_rounded,
+                          size: 18,
                           color: AppColors.navy,
                         ),
+                        visualDensity: VisualDensity.compact,
                       ),
-                    ),
-                    TextButton.icon(
-                      onPressed: () {
-                        ModernDocumentViewerModal.show(
-                          context,
-                          title: agreement.agreementDocumentName,
-                          documentType: 'CIDA Form of Agreement',
-                          subtitle:
-                              'Mutually confirmed construction contract Revision v${agreement.revision}.',
-                          authorOrIssuer:
-                              'Project Owner & ${agreement.contractorName}',
-                        );
-                      },
-                      icon: const Icon(Icons.visibility_outlined, size: 14),
-                      label: const Text(
-                        'View',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
+                    ],
+                  ),
+                )
+              else
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFFBEB),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFFDE68A)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.upload_file_rounded,
+                        color: Color(0xFFB45309),
+                        size: 20,
+                      ),
+                      const SizedBox(width: 10),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Awaiting Contractor Agreement PDF',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12.5,
+                                color: Color(0xFF92400E),
+                              ),
+                            ),
+                            SizedBox(height: 2),
+                            Text(
+                              'Contractor must upload the formal agreement PDF before you download and accept.',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: Color(0xFF92400E),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                  ],
+                      IconButton(
+                        tooltip: 'Check for upload',
+                        onPressed: () => agreementNotifier.refresh(),
+                        icon: const Icon(
+                          Icons.refresh_rounded,
+                          size: 18,
+                          color: Color(0xFF92400E),
+                        ),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
               const SizedBox(height: 14),
 
               // Stale Confirmation Warning Banner (if revision incremented)
@@ -1316,11 +1778,11 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
                 ),
                 const SizedBox(height: 12),
                 BuildZyncButton(
-                  onPressed: () async {
-                    await agreementNotifier.reviseAgreement(
-                      'Owner revised agreement after amendment request',
-                    );
-                  },
+                  onPressed: () => _showReviseAgreementDialog(
+                    context,
+                    agreement,
+                    agreementNotifier,
+                  ),
                   text: 'Revise & Reissue Agreement (v${agreement.revision + 1})',
                   icon: Icons.refresh_rounded,
                 ),
@@ -1330,21 +1792,91 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
           const SizedBox(height: 12),
         ],
 
-        // Confirm Button (when Owner has not confirmed current revision and not returned for amendment)
-        if (!agreement.isOwnerConfirmed &&
-            agreement.status != AgreementStatus.returnedForAmendment) ...[
-          BuildZyncButton(
-            onPressed: () => _showConfirmationDialog(
-              context,
-              agreement,
-              agreementNotifier,
+        // Cancelled Agreement Banner
+        if (agreement.status == AgreementStatus.cancelled) ...[
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFEF2F2),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFFECACA)),
             ),
-            text: isStale
-                ? 'Re-Confirm Revised Agreement as Owner'
-                : 'Confirm Agreement as Owner',
-            icon: Icons.check_circle_outline,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    Icon(Icons.cancel_rounded, color: AppColors.error, size: 20),
+                    SizedBox(width: 8),
+                    Text(
+                      'Agreement Cancelled / Declined',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                        color: AppColors.error,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  agreement.amendmentReason?.isNotEmpty == true
+                      ? agreement.amendmentReason!
+                      : 'This agreement is closed. You can return to the quotation inbox to select another contractor.',
+                  style: const TextStyle(fontSize: 12.5, color: AppColors.navy, height: 1.4),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 12),
+        ],
+
+        // Confirm Button (only enabled once Contractor has uploaded & sent the Agreement PDF)
+        if (!agreement.isOwnerConfirmed &&
+            agreement.status != AgreementStatus.returnedForAmendment &&
+            agreement.status != AgreementStatus.cancelled) ...[
+          if (agreement.hasUploadedDocument) ...[
+            BuildZyncButton(
+              onPressed: () => _showConfirmationDialog(
+                context,
+                agreement,
+                agreementNotifier,
+              ),
+              text: isStale
+                  ? 'Re-Confirm Revised Agreement as Owner'
+                  : (agreement.isContractorConfirmed
+                      ? 'Confirm & Activate Project'
+                      : 'Confirm Agreement as Owner'),
+              icon: Icons.check_circle_outline,
+            ),
+            const SizedBox(height: 12),
+          ] else ...[
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.cardBorder),
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.info_outline_rounded, size: 18, color: AppColors.textMuted),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Agreement confirmation unlocks once the contractor uploads and sends the Agreement PDF for you to review and download.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                        height: 1.35,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
         ],
 
         // Awaiting Contractor Counter-Signature Banner
@@ -1423,7 +1955,12 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
           if (isOwnerAuthorized) ...[
             BuildZyncButton(
               onPressed: () {
-                context.go('/project/${widget.projectId}/workspace');
+                final resolvedProjId = agreement.projectId.isNotEmpty
+                    ? agreement.projectId
+                    : widget.projectId;
+                context.go(
+                  RoutePaths.workspace.replaceFirst(':projectId', resolvedProjId),
+                );
               },
               icon: Icons.rocket_launch_rounded,
               text: 'Open Active Project Workspace',
@@ -1483,6 +2020,9 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
             subtitle: doc.title as String,
             authorOrIssuer:
                 doc.verificationAuthority as String? ?? 'CIDA Statutory Registry',
+            fileSize: doc.fileSize as String? ?? 'PDF Document',
+            previewType: 'pdf',
+            isDownloadPermitted: false,
           );
         },
         borderRadius: BorderRadius.circular(12),
@@ -1536,6 +2076,9 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
                         subtitle: doc.title as String,
                         authorOrIssuer: doc.verificationAuthority as String? ??
                             'CIDA Statutory Registry',
+                        fileSize: doc.fileSize as String? ?? 'PDF Document',
+                        previewType: 'pdf',
+                        isDownloadPermitted: false,
                       );
                     },
                     visualDensity: VisualDensity.compact,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -12,7 +13,8 @@ import '../../domain/models/project_draft.dart';
 import '../providers/project_draft_providers.dart';
 import '../widgets/draft_step_indicator.dart';
 
-const kDurationQuickChips = [6, 9, 12, 18, 24];
+const kMinDurationMonths = 3;
+const kDurationQuickChips = [3, 6, 9, 12, 18, 24, 36];
 
 class CreateProjectFinanceScreen extends ConsumerStatefulWidget {
   const CreateProjectFinanceScreen({
@@ -32,6 +34,7 @@ class _CreateProjectFinanceScreenState
     extends ConsumerState<CreateProjectFinanceScreen> {
   final _formKey = GlobalKey<FormState>();
   final _budget = TextEditingController(text: '18500000');
+  final _durationController = TextEditingController(text: '12');
   bool _initialized = false;
   bool _discloseBudget = false;
   int _durationMonths = 12;
@@ -41,6 +44,7 @@ class _CreateProjectFinanceScreenState
   @override
   void dispose() {
     _budget.dispose();
+    _durationController.dispose();
     super.dispose();
   }
 
@@ -49,8 +53,14 @@ class _CreateProjectFinanceScreenState
     _initialized = true;
     _budgetMinorUnits = draft.budgetMinorUnits ?? _budgetMinorUnits;
     _budget.text = (_budgetMinorUnits ~/ 100).toString();
-    _durationMonths = draft.durationMonths;
+    _durationMonths = draft.durationMonths < kMinDurationMonths
+        ? kMinDurationMonths
+        : draft.durationMonths;
+    _durationController.text = _durationMonths.toString();
     _discloseBudget = draft.targetBudgetDisclosed;
+    if (draft.targetStartDate != null) {
+      _targetStart = draft.targetStartDate!;
+    }
   }
 
   void _sync() {
@@ -60,6 +70,7 @@ class _CreateProjectFinanceScreenState
     notifier.updateBudget(_budgetMinorUnits);
     notifier.updateBudgetDisclosure(_discloseBudget);
     notifier.updateDurationMonths(_durationMonths);
+    notifier.updateTargetStartDate(_targetStart);
   }
 
   void _budgetChanged(String value) {
@@ -71,10 +82,28 @@ class _CreateProjectFinanceScreenState
   }
 
   void _chooseDuration(int months) {
-    setState(() => _durationMonths = months);
+    final safeMonths =
+        months < kMinDurationMonths ? kMinDurationMonths : months;
+    setState(() => _durationMonths = safeMonths);
+    final text = safeMonths.toString();
+    if (_durationController.text != text) {
+      _durationController.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+    }
     ref
         .read(currentDraftNotifierProvider(widget.projectId).notifier)
-        .updateDurationMonths(months);
+        .updateDurationMonths(safeMonths);
+  }
+
+  void _durationTextChanged(String value) {
+    final parsed = int.tryParse(value.trim());
+    if (parsed == null || parsed < kMinDurationMonths) return;
+    setState(() => _durationMonths = parsed);
+    ref
+        .read(currentDraftNotifierProvider(widget.projectId).notifier)
+        .updateDurationMonths(parsed);
   }
 
   Future<void> _chooseDate() async {
@@ -84,10 +113,16 @@ class _CreateProjectFinanceScreenState
       firstDate: DateTime.now().subtract(const Duration(days: 1)),
       lastDate: DateTime.now().add(const Duration(days: 365 * 5)),
     );
-    if (picked != null && mounted) setState(() => _targetStart = picked);
+    if (picked != null && mounted) {
+      setState(() => _targetStart = picked);
+      ref
+          .read(currentDraftNotifierProvider(widget.projectId).notifier)
+          .updateTargetStartDate(picked);
+    }
   }
 
   Future<void> _saveAndExit() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
     _sync();
     final saved = await ref
         .read(currentDraftNotifierProvider(widget.projectId).notifier)
@@ -265,7 +300,7 @@ class _CreateProjectFinanceScreenState
                             ),
                             const SizedBox(height: 3),
                             const Text(
-                              'Specify how many months from start you expect project handover.',
+                              'Specify how many months from start you expect project handover (minimum 3 months, no maximum limit).',
                               style: TextStyle(
                                 fontSize: 12,
                                 color: AppColors.textSecondary,
@@ -294,18 +329,84 @@ class _CreateProjectFinanceScreenState
                               ],
                             ),
                             const SizedBox(height: 10),
-                            InputDecorator(
-                              decoration: _inputDecoration(
-                                'Expected Completion Duration',
-                                Icons.event_available_outlined,
-                              ),
-                              child: Text(
-                                '$_durationMonths months',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                SizedBox(
+                                  height: 48,
+                                  width: 44,
+                                  child: OutlinedButton(
+                                    style: OutlinedButton.styleFrom(
+                                      padding: EdgeInsets.zero,
+                                      side: const BorderSide(
+                                        color: AppColors.cardBorder,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(11),
+                                      ),
+                                    ),
+                                    onPressed:
+                                        _durationMonths > kMinDurationMonths
+                                            ? () => _chooseDuration(
+                                                  _durationMonths - 1,
+                                                )
+                                            : null,
+                                    child: const Icon(Icons.remove, size: 18),
+                                  ),
                                 ),
-                              ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: TextFormField(
+                                    controller: _durationController,
+                                    keyboardType: TextInputType.number,
+                                    autovalidateMode:
+                                        AutovalidateMode.onUserInteraction,
+                                    inputFormatters: [
+                                      FilteringTextInputFormatter.digitsOnly,
+                                    ],
+                                    decoration: _inputDecoration(
+                                      'Enter duration (min 3 months)',
+                                      Icons.event_available_outlined,
+                                    ).copyWith(
+                                      suffixText: 'months',
+                                      suffixStyle: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                    validator: (value) {
+                                      final parsed =
+                                          int.tryParse((value ?? '').trim());
+                                      if (parsed == null ||
+                                          parsed < kMinDurationMonths) {
+                                        return 'Minimum duration is $kMinDurationMonths months';
+                                      }
+                                      return null;
+                                    },
+                                    onChanged: _durationTextChanged,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                SizedBox(
+                                  height: 48,
+                                  width: 44,
+                                  child: OutlinedButton(
+                                    style: OutlinedButton.styleFrom(
+                                      padding: EdgeInsets.zero,
+                                      side: const BorderSide(
+                                        color: AppColors.cardBorder,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(11),
+                                      ),
+                                    ),
+                                    onPressed: () =>
+                                        _chooseDuration(_durationMonths + 1),
+                                    child: const Icon(Icons.add, size: 18),
+                                  ),
+                                ),
+                              ],
                             ),
                             const SizedBox(height: 9),
                             Container(

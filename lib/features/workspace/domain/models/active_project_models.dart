@@ -3,12 +3,14 @@ library;
 /// Domain models for Owner Active Project execution, milestones, tasks, and notices.
 class ActiveProjectModel {
   final String id;
+  final String? agreementId;
   final String title;
   final String siteLocation;
   final String contractorName;
   final String contractorGrade;
   final String status; // DRAFT, PLANNING, ACTIVE, SUSPENDED, COMPLETED, HANDOVER
   final bool isDirect;
+  final String? coverPhotoUrl;
   final int contractAmountMinorUnits;
   final int claimedAmountMinorUnits;
   final int paidAmountMinorUnits;
@@ -21,12 +23,14 @@ class ActiveProjectModel {
 
   const ActiveProjectModel({
     required this.id,
+    this.agreementId,
     required this.title,
     required this.siteLocation,
     required this.contractorName,
     required this.contractorGrade,
     required this.status,
     this.isDirect = false,
+    this.coverPhotoUrl,
     required this.contractAmountMinorUnits,
     required this.claimedAmountMinorUnits,
     required this.paidAmountMinorUnits,
@@ -57,12 +61,14 @@ class ActiveProjectModel {
 
   ActiveProjectModel copyWith({
     String? id,
+    String? agreementId,
     String? title,
     String? siteLocation,
     String? contractorName,
     String? contractorGrade,
     String? status,
     bool? isDirect,
+    String? coverPhotoUrl,
     int? contractAmountMinorUnits,
     int? claimedAmountMinorUnits,
     int? paidAmountMinorUnits,
@@ -75,12 +81,14 @@ class ActiveProjectModel {
   }) {
     return ActiveProjectModel(
       id: id ?? this.id,
+      agreementId: agreementId ?? this.agreementId,
       title: title ?? this.title,
       siteLocation: siteLocation ?? this.siteLocation,
       contractorName: contractorName ?? this.contractorName,
       contractorGrade: contractorGrade ?? this.contractorGrade,
       status: status ?? this.status,
       isDirect: isDirect ?? this.isDirect,
+      coverPhotoUrl: coverPhotoUrl ?? this.coverPhotoUrl,
       contractAmountMinorUnits: contractAmountMinorUnits ?? this.contractAmountMinorUnits,
       claimedAmountMinorUnits: claimedAmountMinorUnits ?? this.claimedAmountMinorUnits,
       paidAmountMinorUnits: paidAmountMinorUnits ?? this.paidAmountMinorUnits,

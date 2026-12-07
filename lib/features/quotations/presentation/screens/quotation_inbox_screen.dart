@@ -8,6 +8,8 @@ import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/widgets/app_background.dart';
 import '../../domain/models/owner_quotation.dart';
 import '../../../agreement/presentation/providers/agreement_providers.dart';
+import '../../../tenders/presentation/providers/tender_providers.dart';
+import '../../../workspace/presentation/providers/workspace_providers.dart';
 import '../providers/quotation_providers.dart';
 import '../widgets/ai_quotation_comparator_card.dart';
 import '../widgets/quotation_card_view.dart';
@@ -28,6 +30,8 @@ class QuotationInboxScreen extends ConsumerStatefulWidget {
 
 class _QuotationInboxScreenState extends ConsumerState<QuotationInboxScreen> {
   Timer? _livePollTimer;
+  bool _isSelectingQuotation = false;
+  bool _isPollingQuotes = false;
 
   @override
   void initState() {
@@ -37,11 +41,16 @@ class _QuotationInboxScreenState extends ConsumerState<QuotationInboxScreen> {
         ref.read(quotationInboxProvider(widget.projectId).notifier).refresh();
       }
     });
-    _livePollTimer = Timer.periodic(const Duration(seconds: 8), (_) {
-      if (!mounted) return;
+    _livePollTimer = Timer.periodic(const Duration(seconds: 25), (_) async {
+      if (!mounted || _isPollingQuotes) return;
       final route = ModalRoute.of(context);
       if (route != null && !route.isCurrent) return;
-      ref.read(quotationInboxProvider(widget.projectId).notifier).refresh();
+      _isPollingQuotes = true;
+      try {
+        await ref.read(quotationInboxProvider(widget.projectId).notifier).refresh();
+      } finally {
+        _isPollingQuotes = false;
+      }
     });
   }
 
@@ -134,7 +143,11 @@ class _QuotationInboxScreenState extends ConsumerState<QuotationInboxScreen> {
               backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
             ),
-            onPressed: () async {
+            onPressed: _isSelectingQuotation
+                ? null
+                : () async {
+              if (_isSelectingQuotation) return;
+              setState(() => _isSelectingQuotation = true);
               Navigator.pop(ctx);
               try {
                 // Call explicit repository selection workflow for exact quotation version
@@ -146,6 +159,10 @@ class _QuotationInboxScreenState extends ConsumerState<QuotationInboxScreen> {
                   tenderId: quote.tenderId,
                 );
                 if (mounted) {
+                  ref.invalidate(quotationInboxProvider(widget.projectId));
+                  ref.invalidate(tenderTrackingProvider(widget.projectId));
+                  ref.invalidate(ownerTendersListProvider);
+                  ref.invalidate(ownerProjectsProvider);
                   context.push(
                     '/project/${widget.projectId}/agreement/select/${quote.id}',
                   );
@@ -154,10 +171,19 @@ class _QuotationInboxScreenState extends ConsumerState<QuotationInboxScreen> {
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text('Failed to select quotation: $e'),
+                      content: Text(
+                        formatBuildZyncErrorMessage(
+                          e,
+                          fallback: 'Could not select quotation right now.',
+                        ),
+                      ),
                       backgroundColor: AppColors.error,
                     ),
                   );
+                }
+              } finally {
+                if (mounted) {
+                  setState(() => _isSelectingQuotation = false);
                 }
               }
             },
@@ -260,12 +286,75 @@ class _QuotationInboxScreenState extends ConsumerState<QuotationInboxScreen> {
             // Find quotes with unpriced items
             final unpricedBids =
                 quotes.where((q) => q.hasUnpricedItems).toList();
+            final hasExistingAward = quotes.any(
+              (q) => q.hasAgreement || q.status == QuotationStatus.awarded,
+            );
 
             return SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (hasExistingAward) ...[
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFECFDF5),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: const Color(0xFFA7F3D0)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Row(
+                            children: [
+                              Icon(Icons.verified_rounded, color: AppColors.success, size: 20),
+                              SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Quotation Selected · Agreement Stage',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 13.5,
+                                    color: Color(0xFF065F46),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'A contractor has already been selected for this project. Open the Agreement page to review the uploaded PDF and activate the project.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF065F46),
+                              height: 1.35,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton.icon(
+                              onPressed: () {
+                                context.go('/project/${widget.projectId}/agreement/review');
+                              },
+                              icon: const Icon(Icons.description_outlined, size: 17),
+                              label: const Text(
+                                'Open Agreement Page',
+                                style: TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primary,
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
                   // Header Row
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -455,6 +544,7 @@ class _QuotationInboxScreenState extends ConsumerState<QuotationInboxScreen> {
                   else if (isComparing)
                     QuotationComparisonTable(
                       quotes: quotes,
+                      isSelectLocked: hasExistingAward,
                       onInspectQuote: (quoteId) {
                         context.push(
                           '/project/${widget.projectId}/tenders/quotes/$quoteId',
@@ -466,6 +556,7 @@ class _QuotationInboxScreenState extends ConsumerState<QuotationInboxScreen> {
                     ...quotes.map(
                       (q) => QuotationCardView(
                         quotation: q,
+                        isSelectLocked: hasExistingAward,
                         onInspect: () {
                           context.push(
                             '/project/${widget.projectId}/tenders/quotes/${q.id}',

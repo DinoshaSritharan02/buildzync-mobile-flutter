@@ -53,7 +53,7 @@ class _BuildZyncAppState extends ConsumerState<BuildZyncApp> {
             value: AppTheme.defaultSystemOverlayStyle,
             child: Stack(
               children: [
-                ?child,
+                child ?? const SizedBox.shrink(),
                 if (topInset > 0)
                   Positioned(
                     top: 0,

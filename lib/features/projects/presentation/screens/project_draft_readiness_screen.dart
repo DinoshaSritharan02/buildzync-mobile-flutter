@@ -391,12 +391,30 @@ class ProjectDraftReadinessScreen extends ConsumerWidget {
                   text: 'Invite Contractors to Tender',
                   icon: Icons.send_outlined,
                   onPressed: ready
-                      ? () => context.push(
-                          RoutePaths.tenderComposer.replaceFirst(
-                            ':projectId',
-                            projectId,
-                          ),
-                        )
+                      ? () async {
+                          final draftNotifier = ref.read(
+                            currentDraftNotifierProvider(projectId).notifier,
+                          );
+                          if (state.hasUnsavedChanges ||
+                              draft.id.startsWith('draft_') ||
+                              draft.id.startsWith('direct_') ||
+                              draft.id == 'new' ||
+                              draft.id.isEmpty) {
+                            final saved = await draftNotifier.saveDraft();
+                            if (!saved || !context.mounted) return;
+                          }
+                          final resolvedId = ref
+                              .read(currentDraftNotifierProvider(projectId))
+                              .draft
+                              .id;
+                          final targetId = resolvedId.isNotEmpty ? resolvedId : projectId;
+                          context.push(
+                            RoutePaths.tenderComposer.replaceFirst(
+                              ':projectId',
+                              targetId,
+                            ),
+                          );
+                        }
                       : null,
                 ),
               const SizedBox(height: 8),
