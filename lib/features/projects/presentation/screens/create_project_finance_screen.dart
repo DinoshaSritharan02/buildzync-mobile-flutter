@@ -122,6 +122,7 @@ class _CreateProjectFinanceScreenState
   }
 
   Future<void> _saveAndExit() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
     _sync();
     final saved = await ref
         .read(currentDraftNotifierProvider(widget.projectId).notifier)
@@ -358,6 +359,8 @@ class _CreateProjectFinanceScreenState
                                   child: TextFormField(
                                     controller: _durationController,
                                     keyboardType: TextInputType.number,
+                                    autovalidateMode:
+                                        AutovalidateMode.onUserInteraction,
                                     inputFormatters: [
                                       FilteringTextInputFormatter.digitsOnly,
                                     ],

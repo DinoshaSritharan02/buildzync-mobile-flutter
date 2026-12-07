@@ -36,7 +36,12 @@ class _QuotationInboxScreenState extends ConsumerState<QuotationInboxScreen> {
   @override
   void initState() {
     super.initState();
-    _livePollTimer = Timer.periodic(const Duration(seconds: 25), (_) async {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref.read(quotationInboxProvider(widget.projectId).notifier).refresh();
+      }
+    });
+    _livePollTimer = Timer.periodic(const Duration(seconds: 15), (_) async {
       if (!mounted || _isPollingQuotes) return;
       final route = ModalRoute.of(context);
       if (route != null && !route.isCurrent) return;
