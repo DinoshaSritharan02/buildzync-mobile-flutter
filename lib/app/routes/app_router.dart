@@ -371,11 +371,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: RoutePaths.agreementReview,
         builder: (context, state) {
           final agreementId = state.pathParameters['agreementId'] ?? '';
-          final projectId = agreementId.contains('colombo')
-              ? 'draft_colombo_villa_01'
-              : agreementId;
           return AgreementReviewScreen(
-            projectId: projectId,
+            projectId: agreementId,
             isDirectPath: false,
           );
         },

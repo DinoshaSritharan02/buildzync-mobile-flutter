@@ -43,6 +43,8 @@ abstract class IAgreementRepository {
   Future<AgreementDraft> confirmAgreementAsOwner({
     required String agreementId,
     required int expectedRevision,
+    String? expectedFingerprint,
+    String? expectedRowVersion,
   });
 
   /// AI 06 Agreement Explainer: retrieve plain-language summary and clause analysis.
@@ -76,5 +78,11 @@ abstract class IAgreementRepository {
   Future<AgreementDraft> simulateAgreementRevision({
     required String agreementId,
     required String amendmentReason,
+  });
+
+  /// Owner cancels a pending award / agreement before activation.
+  Future<AgreementDraft> cancelAgreement({
+    required String agreementId,
+    required String reason,
   });
 }

@@ -60,9 +60,18 @@ void main() {
       expect(sent!['projectType'], 'Villa');
       expect(
         sent!.keys,
-        containsAll(['title', 'district', 'location', 'projectType']),
+        containsAll([
+          'title',
+          'district',
+          'location',
+          'projectType',
+          'requestedHandoverMonths',
+          'scopeDescription',
+          'finishTier',
+          'discloseBudget',
+        ]),
       );
-      expect(sent!.keys, hasLength(4));
+      expect(sent!.keys, hasLength(8));
       expect(saved.id, 'project_123');
       expect(saved.status, 'DRAFT');
       final reopened = await repository.getDraftById(saved.id);

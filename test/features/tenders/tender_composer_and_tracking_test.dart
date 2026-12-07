@@ -217,7 +217,7 @@ void main() {
       );
       expect(find.text('Issue Addendum'), findsNothing);
       expect(find.text('Cancel Invitation'), findsNothing);
-      expect(find.text('Inspect Quotation'), findsOneWidget);
+      expect(find.text('View Quotation'), findsOneWidget);
 
       final locales = <(Locale, String, String)>[
         (
@@ -286,7 +286,7 @@ void main() {
 
         // Verify Quoted details on submitted card
         expect(find.text('Quoted Total'), findsOneWidget);
-        expect(find.text('Inspect Quotation'), findsOneWidget);
+        expect(find.text('View Quotation'), findsOneWidget);
 
         // Verify Primary Quotes CTA
         expect(

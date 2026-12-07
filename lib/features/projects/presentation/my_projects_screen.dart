@@ -38,6 +38,7 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
   late TabController _tabController;
   Timer? _liveSyncTimer;
   final Set<String> _deletingDraftIds = <String>{};
+  bool _isSyncing = false;
 
   @override
   void initState() {
@@ -47,8 +48,8 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
     // Project statuses can change while another page is open (for example,
     // when a tender is awarded). Always fetch the latest list on entry.
     ref.invalidate(ownerProjectsProvider);
-    // Live polling every 10 seconds so Direct Requests, Tendering, and submitted Quotations update automatically
-    _liveSyncTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+    // Live polling every 30 seconds with in-flight guard so Direct Requests, Tendering, and submitted Quotations update automatically
+    _liveSyncTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       _silentSyncAll();
     });
   }
@@ -60,14 +61,29 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
     }
   }
 
-  void _silentSyncAll() {
-    if (!mounted) return;
+  Future<void> _silentSyncAll() async {
+    if (!mounted || _isSyncing) return;
     final route = ModalRoute.of(context);
     if (route != null && !route.isCurrent) return;
     final authState = ref.read(authNotifierProvider);
     if (authState.isGuest) return;
-    ref.read(ownerTendersListProvider.notifier).refresh(silent: true);
-    ref.invalidate(ownerProjectsProvider);
+    _isSyncing = true;
+    try {
+      await Future.wait([
+        ref.read(ownerTendersListProvider.notifier).refresh(silent: true),
+        _refreshOwnerProjectsSilently(),
+      ]);
+    } finally {
+      _isSyncing = false;
+    }
+  }
+
+  Future<void> _refreshOwnerProjectsSilently() async {
+    try {
+      final _ = await ref.refresh(ownerProjectsProvider.future);
+    } catch (_) {
+      // Silent background sync swallows transient errors.
+    }
   }
 
   Future<void> _manualRefreshAll() async {
@@ -617,9 +633,16 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
           borderRadius: BorderRadius.circular(16),
           onTap: () {
             if (resolvedStatus == 'AGREEMENT_PENDING') {
-              context.push(
-                RoutePaths.agreementReview.replaceFirst(':projectId', proj.id),
-              );
+              final agrId = proj.agreementId;
+              if (agrId != null && agrId.isNotEmpty) {
+                context.push(
+                  RoutePaths.agreementReview.replaceFirst(':agreementId', agrId),
+                );
+              } else {
+                context.push(
+                  RoutePaths.agreementDirect.replaceFirst(':projectId', proj.id),
+                );
+              }
             } else if (resolvedStatus == 'TENDER' ||
                 resolvedStatus == 'DIRECT_REQUEST') {
               context.push(

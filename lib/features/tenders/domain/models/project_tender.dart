@@ -55,6 +55,9 @@ class ProjectTender {
   final List<TenderAddendum> addenda;
   final bool targetBudgetDisclosed;
   final int submissionDeadlineDays;
+  final int awardWindowDays;
+  final DateTime? submissionDeadlineAt;
+  final DateTime? awardClosesAt;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -73,9 +76,19 @@ class ProjectTender {
     this.addenda = const [],
     this.targetBudgetDisclosed = false,
     this.submissionDeadlineDays = 7,
+    this.awardWindowDays = 10,
+    this.submissionDeadlineAt,
+    this.awardClosesAt,
     required this.createdAt,
     required this.updatedAt,
   });
+
+  DateTime get effectiveResponseDeadline =>
+      submissionDeadlineAt ??
+      createdAt.add(Duration(days: submissionDeadlineDays));
+
+  DateTime get effectiveAwardClosesAt =>
+      awardClosesAt ?? createdAt.add(Duration(days: awardWindowDays));
 
   bool get isAwarded => status.toLowerCase() == 'awarded';
 
@@ -122,6 +135,9 @@ class ProjectTender {
     List<TenderAddendum>? addenda,
     bool? targetBudgetDisclosed,
     int? submissionDeadlineDays,
+    int? awardWindowDays,
+    DateTime? submissionDeadlineAt,
+    DateTime? awardClosesAt,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -143,6 +159,9 @@ class ProjectTender {
           targetBudgetDisclosed ?? this.targetBudgetDisclosed,
       submissionDeadlineDays:
           submissionDeadlineDays ?? this.submissionDeadlineDays,
+      awardWindowDays: awardWindowDays ?? this.awardWindowDays,
+      submissionDeadlineAt: submissionDeadlineAt ?? this.submissionDeadlineAt,
+      awardClosesAt: awardClosesAt ?? this.awardClosesAt,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -163,6 +182,10 @@ class ProjectTender {
     'addenda': addenda.map((a) => a.toJson()).toList(),
     'targetBudgetDisclosed': targetBudgetDisclosed,
     'submissionDeadlineDays': submissionDeadlineDays,
+    'awardWindowDays': awardWindowDays,
+    if (submissionDeadlineAt != null)
+      'submissionDeadlineAt': submissionDeadlineAt!.toIso8601String(),
+    if (awardClosesAt != null) 'awardClosesAt': awardClosesAt!.toIso8601String(),
     'createdAt': createdAt.toIso8601String(),
     'updatedAt': updatedAt.toIso8601String(),
   };
@@ -200,6 +223,13 @@ class ProjectTender {
           const [],
       targetBudgetDisclosed: json['targetBudgetDisclosed'] as bool? ?? false,
       submissionDeadlineDays: json['submissionDeadlineDays'] as int? ?? 7,
+      awardWindowDays: json['awardWindowDays'] as int? ?? 10,
+      submissionDeadlineAt: json['submissionDeadlineAt'] != null
+          ? DateTime.tryParse(json['submissionDeadlineAt'].toString())
+          : null,
+      awardClosesAt: json['awardClosesAt'] != null
+          ? DateTime.tryParse(json['awardClosesAt'].toString())
+          : null,
       createdAt: DateTime.parse(json['createdAt'] as String),
       updatedAt: DateTime.parse(json['updatedAt'] as String),
     );

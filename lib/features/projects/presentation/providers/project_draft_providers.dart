@@ -238,6 +238,15 @@ class CurrentDraftNotifier extends Notifier<CurrentDraftState> {
     );
   }
 
+  void updateTargetStartDate(DateTime date) {
+    state = state.copyWith(
+      draft: state.draft.copyWith(targetStartDate: date),
+      hasUnsavedChanges: true,
+      clearError: true,
+      clearSuccess: true,
+    );
+  }
+
   void updateCoverPhoto(String assetPath) {
     state = state.copyWith(
       draft: state.draft.copyWith(coverPhotoAsset: assetPath),

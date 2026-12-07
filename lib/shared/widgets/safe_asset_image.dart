@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'dart:typed_data';
+import '../../core/constants/api_endpoints.dart';
 import '../theme/app_colors.dart';
 
 /// Safe asset image widget with bounded sizing and graceful fallback placeholder.
@@ -62,9 +63,12 @@ class SafeAssetImage extends StatelessWidget {
       }
     }
 
-    final imageWidget = path.startsWith('http')
+    final resolvedUrl = path.startsWith('/v1/')
+        ? '${ApiEndpoints.defaultBaseUrl}$path'
+        : path;
+    final imageWidget = resolvedUrl.startsWith('http')
         ? Image.network(
-            path,
+            resolvedUrl,
             width: width,
             height: height,
             fit: fit,
@@ -72,7 +76,7 @@ class SafeAssetImage extends StatelessWidget {
             errorBuilder: (context, error, stackTrace) => _buildFallback(),
           )
         : Image.asset(
-            path,
+            resolvedUrl,
             width: width,
             height: height,
             fit: fit,
