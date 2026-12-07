@@ -60,6 +60,7 @@ class ProjectTender {
   final DateTime? awardClosesAt;
   final DateTime createdAt;
   final DateTime updatedAt;
+  final bool hasAgreement;
 
   const ProjectTender({
     required this.id,
@@ -81,6 +82,7 @@ class ProjectTender {
     this.awardClosesAt,
     required this.createdAt,
     required this.updatedAt,
+    this.hasAgreement = false,
   });
 
   DateTime get effectiveResponseDeadline =>
@@ -140,6 +142,7 @@ class ProjectTender {
     DateTime? awardClosesAt,
     DateTime? createdAt,
     DateTime? updatedAt,
+    bool? hasAgreement,
   }) {
     return ProjectTender(
       id: id ?? this.id,
@@ -164,6 +167,7 @@ class ProjectTender {
       awardClosesAt: awardClosesAt ?? this.awardClosesAt,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      hasAgreement: hasAgreement ?? this.hasAgreement,
     );
   }
 
@@ -188,6 +192,7 @@ class ProjectTender {
     if (awardClosesAt != null) 'awardClosesAt': awardClosesAt!.toIso8601String(),
     'createdAt': createdAt.toIso8601String(),
     'updatedAt': updatedAt.toIso8601String(),
+    'hasAgreement': hasAgreement,
   };
 
   factory ProjectTender.fromJson(Map<String, dynamic> json) {
@@ -232,6 +237,7 @@ class ProjectTender {
           : null,
       createdAt: DateTime.parse(json['createdAt'] as String),
       updatedAt: DateTime.parse(json['updatedAt'] as String),
+      hasAgreement: json['hasAgreement'] as bool? ?? false,
     );
   }
 }

@@ -380,5 +380,65 @@ void main() {
         expect(find.text('Cancelled'), findsOneWidget);
       },
     );
+
+    testWidgets(
+      'ProjectTender.fromJson parses hasAgreement and locks TenderTrackingScreen to Open Agreement Page',
+      (tester) async {
+        final now = DateTime.now().toIso8601String();
+        final tender = ProjectTender.fromJson({
+          'id': 'tender_agreement_stage',
+          'projectId': 'project_agreement_stage',
+          'projectTitle': 'Kandy Hilltop Villa',
+          'projectDistrict': 'Kandy',
+          'isDirect': false,
+          'roundReference': 'Round 1 — Private Tender',
+          'status': 'Open',
+          'hasAgreement': true,
+          'createdAt': now,
+          'updatedAt': now,
+          'invitations': [
+            {
+              'id': 'inv_1',
+              'tenderId': 'tender_agreement_stage',
+              'projectId': 'project_agreement_stage',
+              'contractorName': 'Summit Builders',
+              'status': 'Awarded',
+              'quotationId': 'quote_winner',
+              'quotedAmountMinorUnits': 1500000,
+            },
+            {
+              'id': 'inv_2',
+              'tenderId': 'tender_agreement_stage',
+              'projectId': 'project_agreement_stage',
+              'contractorName': 'Backup Builders',
+              'status': 'QuoteSubmitted',
+              'quotationId': 'quote_loser',
+              'quotedAmountMinorUnits': 1600000,
+            },
+          ],
+        });
+
+        expect(tender.hasAgreement, isTrue);
+
+        await tester.pumpWidget(
+          _buildTestableWidget(
+            child: const TenderTrackingScreen(
+              projectId: 'project_agreement_stage',
+            ),
+            tenderRepository: FakeTenderRepository(
+              seedInitialData: false,
+              initialTenders: [tender],
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Open Agreement Page'), findsOneWidget);
+        expect(
+          find.text('View & Compare Submitted Quotations'),
+          findsNothing,
+        );
+      },
+    );
   });
 }

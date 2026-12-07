@@ -643,49 +643,78 @@ class _QuotationDetailScreenState
                   ),
                   const SizedBox(height: 24),
 
-                  // Accept / Reject Action CTAs (gated on submitted/underReview status & busy lock)
-                  if (quote.status == QuotationStatus.submitted ||
-                      quote.status == QuotationStatus.underReview) ...[
-                    BuildZyncButton(
-                      onPressed: _isSubmittingAction
-                          ? null
-                          : () => _showM3AwardBoundaryDialog(quote, isDirect),
-                      isLoading: _isSubmittingAction,
-                      text: isDirect
-                          ? 'Accept Quotation & Proceed to Agreement'
-                          : 'Accept & Select ${quote.contractorName}',
-                      icon: Icons.check_circle_outline,
-                    ),
-                    const SizedBox(height: 10),
-                    OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 11,
-                        ),
-                        side: const BorderSide(color: AppColors.error, width: 1.1),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(11),
-                        ),
-                      ),
-                      onPressed: _isSubmittingAction
-                          ? null
-                          : () => _handleRejectQuotation(quote, isDirect),
-                      icon: const Icon(
-                        Icons.cancel_outlined,
-                        color: AppColors.error,
-                        size: 18,
-                      ),
-                      label: const Text(
-                        'Reject Quotation',
-                        style: TextStyle(
-                          color: AppColors.error,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ),
-                  ],
+                  // Accept / Reject Action CTAs (hidden once a bid is already selected/awarded on this project)
+                  Builder(
+                    builder: (context) {
+                      final hasAward = quote.hasAgreement ||
+                          quote.status == QuotationStatus.awarded;
+
+                      if (hasAward) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            BuildZyncButton(
+                              onPressed: () {
+                                context.go('/project/${widget.projectId}/agreement/review');
+                              },
+                              text: 'Open Agreement Page',
+                              icon: Icons.description_outlined,
+                            ),
+                          ],
+                        );
+                      }
+
+                      if (quote.status == QuotationStatus.submitted ||
+                          quote.status == QuotationStatus.underReview) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            BuildZyncButton(
+                              onPressed: _isSubmittingAction
+                                  ? null
+                                  : () => _showM3AwardBoundaryDialog(quote, isDirect),
+                              isLoading: _isSubmittingAction,
+                              text: isDirect
+                                  ? 'Accept Quotation & Proceed to Agreement'
+                                  : 'Accept & Select ${quote.contractorName}',
+                              icon: Icons.check_circle_outline,
+                            ),
+                            const SizedBox(height: 10),
+                            OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 11,
+                                ),
+                                side: const BorderSide(color: AppColors.error, width: 1.1),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(11),
+                                ),
+                              ),
+                              onPressed: _isSubmittingAction
+                                  ? null
+                                  : () => _handleRejectQuotation(quote, isDirect),
+                              icon: const Icon(
+                                Icons.cancel_outlined,
+                                color: AppColors.error,
+                                size: 18,
+                              ),
+                              label: const Text(
+                                'Reject Quotation',
+                                style: TextStyle(
+                                  color: AppColors.error,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ),
+                          ],
+                        );
+                      }
+
+                      return const SizedBox.shrink();
+                    },
+                  ),
                   const SizedBox(height: 24),
                 ],
               ),

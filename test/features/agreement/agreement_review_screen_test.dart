@@ -1,5 +1,7 @@
 import '../../support/fake_agreement_repository.dart';
 
+import 'package:buildzync_mobile_flutter/features/agreement/domain/models/agreement_draft.dart';
+import 'package:buildzync_mobile_flutter/features/agreement/domain/models/agreement_party_confirmation.dart';
 import 'package:buildzync_mobile_flutter/features/agreement/presentation/providers/agreement_providers.dart';
 import 'package:buildzync_mobile_flutter/features/agreement/presentation/screens/agreement_review_screen.dart';
 import 'package:buildzync_mobile_flutter/features/auth/domain/auth_state.dart';
@@ -446,6 +448,77 @@ void main() {
           ),
           findsOneWidget,
         );
+      },
+    );
+
+    testWidgets(
+      'Hides Owner confirmation and displays upload notice when Contractor has not uploaded PDF yet',
+      (tester) async {
+        tester.view.physicalSize = const Size(393, 2400);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final repo = FakeAgreementRepository(seedInitialData: false);
+        final noPdfAgreement = AgreementDraft(
+          id: 'agr_no_pdf_01',
+          projectId: 'draft_no_pdf_01',
+          projectTitle: 'Kandy Ridge Residence',
+          tenderId: 'tender_kandy_01',
+          selectedQuotationId: 'quote_kandy_v1',
+          selectedQuotationVersion: 1,
+          contractorId: 'org_kandy_01',
+          contractorName: 'Kandy Builders Ltd',
+          contractorGrade: 'CIDA C2',
+          contractorLocation: 'Kandy',
+          agreedAmountMinorUnits: 950000000,
+          durationMonths: 10,
+          hasUploadedDocument: false,
+          agreementDocumentName: null,
+          agreementDocumentUrl: null,
+          revision: 1,
+          status: AgreementStatus.draft,
+          ownerConfirmation: AgreementPartyConfirmation.unconfirmed(
+            partyRole: 'Project Owner',
+            partyName: 'You (Owner)',
+          ),
+          contractorConfirmation: AgreementPartyConfirmation.unconfirmed(
+            partyRole: 'Contractor',
+            partyName: 'Kandy Builders Ltd',
+          ),
+          createdAt: DateTime(2026, 12, 1),
+          updatedAt: DateTime(2026, 12, 1),
+        );
+        final parsed = AgreementDraft.fromJson({
+          ...noPdfAgreement.toJson(),
+          'agreementDocumentUrl': 'buildzync://agreements/agr_no_pdf_01/v1',
+        });
+        expect(parsed.hasUploadedDocument, isFalse);
+        expect(parsed.agreementDocumentName, isNull);
+        repo.seedCustomAgreement(parsed);
+
+        await tester.pumpWidget(
+          _buildTestableWidget(
+            fakeRepo: repo,
+            child: const AgreementReviewScreen(
+              projectId: 'draft_no_pdf_01',
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Contract'));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Awaiting Contractor Agreement PDF Upload'),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.text('Activate'));
+        await tester.pumpAndSettle();
+        expect(find.text('Awaiting Contractor Agreement PDF'), findsOneWidget);
+        expect(find.text('Confirm Agreement as Owner'), findsNothing);
+        expect(find.text('BuildZync-Agreement.pdf'), findsNothing);
       },
     );
   });

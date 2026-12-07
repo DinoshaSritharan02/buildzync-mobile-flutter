@@ -368,6 +368,26 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(
+        path: RoutePaths.agreementReviewByProject,
+        builder: (context, state) {
+          final projectId = state.pathParameters['projectId'] ?? '';
+          return AgreementReviewScreen(
+            projectId: projectId,
+            isDirectPath: false,
+          );
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.agreementReviewByProjectAlias,
+        builder: (context, state) {
+          final projectId = state.pathParameters['projectId'] ?? '';
+          return AgreementReviewScreen(
+            projectId: projectId,
+            isDirectPath: false,
+          );
+        },
+      ),
+      GoRoute(
         path: RoutePaths.agreementReview,
         builder: (context, state) {
           final agreementId = state.pathParameters['agreementId'] ?? '';
