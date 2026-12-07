@@ -56,9 +56,26 @@ class HomeScreen extends ConsumerWidget {
     final activeList = (projectsAsync.value ?? [])
         .where((p) {
           final st = p.status.toUpperCase();
-          return st == 'ACTIVE' || st == 'HANDOVER';
+          return st == 'ACTIVE' || st == 'HANDOVER' || st == 'COMPLETED' || st == 'ONHOLD';
         })
-        .toList();
+        .toList()
+      ..sort((a, b) {
+        int rank(String status) {
+          switch (status.toUpperCase()) {
+            case 'ACTIVE':
+              return 0;
+            case 'HANDOVER':
+              return 1;
+            case 'ONHOLD':
+              return 2;
+            case 'COMPLETED':
+              return 3;
+            default:
+              return 4;
+          }
+        }
+        return rank(a.status).compareTo(rank(b.status));
+      });
     final activeProject = activeList.isNotEmpty ? activeList.first : null;
 
     return Column(

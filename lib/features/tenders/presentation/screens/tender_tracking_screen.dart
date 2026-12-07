@@ -35,6 +35,7 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
     with WidgetsBindingObserver {
   Timer? _livePollTimer;
   bool _isSyncing = false;
+  bool _redirectedToAgreement = false;
 
   String get projectId => widget.projectId;
 
@@ -311,6 +312,26 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
             );
           }
 
+          final hasAwardedInvitation = tender.invitations.any(
+            (i) => i.status == TenderInvitationStatus.awarded,
+          );
+          final isInAgreementStage =
+              tender.hasAgreement || tender.isAwarded || hasAwardedInvitation;
+
+          if (tender.hasAgreement &&
+              !_redirectedToAgreement &&
+              GoRouter.maybeOf(context) != null) {
+            _redirectedToAgreement = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) {
+                context.pushReplacement(
+                  RoutePaths.agreementReviewByProject
+                      .replaceFirst(':projectId', tender.projectId),
+                );
+              }
+            });
+          }
+
           return RefreshIndicator(
             onRefresh: () =>
                 ref.read(tenderTrackingProvider(projectId).notifier).refresh(),
@@ -357,8 +378,13 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
                 ),
                 const SizedBox(height: 18),
 
-                if (tender.isAwarded || tender.isCancelled) ...[
-                  _buildClosedTenderNotice(tender, l10n),
+                if (isInAgreementStage || tender.isCancelled) ...[
+                  _buildClosedTenderNotice(
+                    context,
+                    tender,
+                    l10n,
+                    isInAgreementStage: isInAgreementStage,
+                  ),
                   const SizedBox(height: 16),
                 ],
 
@@ -422,8 +448,8 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
 
                 const SizedBox(height: 16),
 
-                // Primary Orange CTA: View & Compare Submitted Quotations (matches prototype 104203)
-                if (tender.hasSubmittedQuotes) ...[
+                // Primary Orange CTA: View & Compare Submitted Quotations (only before award)
+                if (tender.hasSubmittedQuotes && !isInAgreementStage) ...[
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton.icon(
@@ -751,8 +777,13 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
     );
   }
 
-  Widget _buildClosedTenderNotice(ProjectTender tender, AppLocalizations l10n) {
-    final awarded = tender.isAwarded;
+  Widget _buildClosedTenderNotice(
+    BuildContext context,
+    ProjectTender tender,
+    AppLocalizations l10n, {
+    bool isInAgreementStage = false,
+  }) {
+    final awarded = tender.isAwarded || isInAgreementStage;
     final cancelled = tender.isCancelled;
     final color = awarded ? AppColors.success : AppColors.textSecondary;
     return Container(
@@ -765,30 +796,63 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
           color: awarded ? const Color(0xFFA7F3D0) : AppColors.cardBorder,
         ),
       ),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            awarded ? Icons.check_circle_outline : Icons.info_outline,
-            color: color,
-            size: 20,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                awarded ? Icons.check_circle_outline : Icons.info_outline,
+                color: color,
+                size: 20,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  awarded
+                      ? l10n.tenderRoundNoticeAwarded
+                      : cancelled
+                          ? l10n.tenderRoundNoticeCancelled
+                          : l10n.tenderRoundNoticeClosed,
+                  style: TextStyle(
+                    color: awarded ? const Color(0xFF065F46) : AppColors.textSecondary,
+                    fontSize: 13,
+                    height: 1.35,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              awarded
-                  ? l10n.tenderRoundNoticeAwarded
-                  : cancelled
-                      ? l10n.tenderRoundNoticeCancelled
-                      : l10n.tenderRoundNoticeClosed,
-              style: TextStyle(
-                color: awarded ? const Color(0xFF065F46) : AppColors.textSecondary,
-                fontSize: 13,
-                height: 1.35,
-                fontWeight: FontWeight.w600,
+          if (awarded) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  context.push(
+                    RoutePaths.agreementReviewByProject
+                        .replaceFirst(':projectId', tender.projectId),
+                  );
+                },
+                icon: const Icon(Icons.description_outlined, size: 17),
+                label: const Text(
+                  'Open Agreement Page',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
               ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -1011,8 +1075,7 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
                   if ((inv.quotationId?.isNotEmpty ?? false) ||
                       inv.status == TenderInvitationStatus.accepted ||
                       inv.status == TenderInvitationStatus.quoteSubmitted ||
-                      inv.status == TenderInvitationStatus.awarded ||
-                      inv.status == TenderInvitationStatus.notSelected)
+                      inv.status == TenderInvitationStatus.awarded)
                     ElevatedButton.icon(
                       onPressed: () {
                         ref.invalidate(quotationInboxProvider(tender.projectId));

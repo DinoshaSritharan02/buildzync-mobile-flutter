@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/api_endpoints.dart';
+import '../../../../core/network/dio_client.dart';
 import '../../../../shared/theme/app_tokens.dart';
 
 /// Unified image renderer for construction site evidence photos across Flutter.
@@ -75,7 +77,16 @@ class SitePhotoImage extends StatelessWidget {
     }
 
     if (trimmed.startsWith('/')) {
-      final resolvedUrl = '${ApiEndpoints.defaultBaseUrl}$trimmed';
+      String baseUrl = const String.fromEnvironment('API_BASE_URL', defaultValue: ApiEndpoints.defaultBaseUrl);
+      if (baseUrl.trim().isEmpty) {
+        baseUrl = ApiEndpoints.defaultBaseUrl;
+      }
+      try {
+        baseUrl = ProviderScope.containerOf(context, listen: false).read(apiBaseUrlProvider);
+      } catch (_) {
+        // Widget rendered outside ProviderScope (e.g. standalone widget tests)
+      }
+      final resolvedUrl = '$baseUrl$trimmed';
       return Image.network(
         resolvedUrl,
         fit: fit,

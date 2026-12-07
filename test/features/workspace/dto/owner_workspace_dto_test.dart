@@ -74,6 +74,18 @@ void main() {
       expect(OwnerWorkspaceOverviewDto.normalizeProgress(null), 0.0);
       expect(OwnerWorkspaceOverviewDto.normalizeProgress('45.5'), 0.455);
       expect(OwnerWorkspaceOverviewDto.normalizeProgress('invalid'), 0.0);
+
+      // Step 3: explicit reportedProgressFraction avoids 1.0% -> 100% ambiguity
+      expect(
+        OwnerWorkspaceOverviewDto.normalizeProgressFromJson(
+          {'reportedProgress': 1.0, 'reportedProgressFraction': 0.01},
+          'reportedProgressFraction',
+          'reported_progress_fraction',
+          'reportedProgress',
+          'reported_progress',
+        ),
+        0.01,
+      );
     });
 
     test('parses financial minor units accurately without floating point truncation', () {

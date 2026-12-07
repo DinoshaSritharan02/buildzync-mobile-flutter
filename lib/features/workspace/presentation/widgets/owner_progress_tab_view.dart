@@ -576,7 +576,7 @@ class OwnerProgressTabView extends ConsumerWidget {
       tagText = '${task.verificationPhotos.length} Photos · Accepted';
       tagBg = AppTokens.emeraldLight;
       tagColor = AppTokens.emeraldDark;
-    } else if (task.ownerIssueStatus == 'Open') {
+    } else if (task.hasOpenIssue) {
       icon = Icons.report_problem_rounded;
       iconColor = AppTokens.dangerRed;
       tagText = 'Issue Raised';

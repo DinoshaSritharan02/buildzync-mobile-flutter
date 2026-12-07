@@ -48,6 +48,7 @@ class OwnerQuotation {
   final List<String> exclusions;
   final List<QuotationClarificationMessage> clarificationMessages;
   final DateTime submittedAt;
+  final bool hasAgreement;
 
   const OwnerQuotation({
     required this.id,
@@ -70,6 +71,7 @@ class OwnerQuotation {
     this.exclusions = const [],
     this.clarificationMessages = const [],
     required this.submittedAt,
+    this.hasAgreement = false,
   });
 
   /// Total amount in standard LKR (converted from minor units)
@@ -110,6 +112,7 @@ class OwnerQuotation {
     List<String>? exclusions,
     List<QuotationClarificationMessage>? clarificationMessages,
     DateTime? submittedAt,
+    bool? hasAgreement,
   }) {
     return OwnerQuotation(
       id: id ?? this.id,
@@ -134,6 +137,7 @@ class OwnerQuotation {
       clarificationMessages:
           clarificationMessages ?? this.clarificationMessages,
       submittedAt: submittedAt ?? this.submittedAt,
+      hasAgreement: hasAgreement ?? this.hasAgreement,
     );
   }
 
@@ -228,6 +232,7 @@ class OwnerQuotation {
               e as Map<String, dynamic>))
           .toList(),
       submittedAt: submittedAt,
+      hasAgreement: json['hasAgreement'] as bool? ?? false,
     );
   }
 
@@ -254,6 +259,7 @@ class OwnerQuotation {
       'clarificationMessages':
           clarificationMessages.map((e) => e.toJson()).toList(),
       'submittedAt': submittedAt.toIso8601String(),
+      'hasAgreement': hasAgreement,
     };
   }
 }

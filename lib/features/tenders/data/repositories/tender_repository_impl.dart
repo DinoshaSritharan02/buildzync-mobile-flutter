@@ -82,6 +82,8 @@ class TenderRepositoryImpl implements ITenderRepository {
               'sharedAttachmentIds': data['sharedAttachmentIds'],
             if (data['sharedAttachmentNames'] != null)
               'sharedAttachmentNames': data['sharedAttachmentNames'],
+            if (data['hasAgreement'] != null)
+              'hasAgreement': data['hasAgreement'],
             ...(rawRounds.first as Map<String, dynamic>),
           };
           parsed = _mapTenderRound(
@@ -505,6 +507,7 @@ class TenderRepositoryImpl implements ITenderRepository {
       invitations: mappedInvitations,
       createdAt: parsedCreatedAt ?? fallback?.createdAt ?? now,
       updatedAt: now,
+      hasAgreement: json['hasAgreement'] as bool? ?? fallback?.hasAgreement ?? false,
     );
   }
 
@@ -516,6 +519,13 @@ class TenderRepositoryImpl implements ITenderRepository {
       case 'quote_submitted':
       case 'submitted':
         return TenderInvitationStatus.quoteSubmitted;
+      case 'awarded':
+        return TenderInvitationStatus.awarded;
+      case 'notselected':
+      case 'not_selected':
+        return TenderInvitationStatus.notSelected;
+      case 'expired':
+        return TenderInvitationStatus.expired;
       case 'declined':
         return TenderInvitationStatus.declined;
       case 'cancelled':

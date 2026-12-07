@@ -137,7 +137,11 @@ class FakeAgreementRepository implements IAgreementRepository {
       contractorLocation: 'Colombo 03, Western Province',
       agreedAmountMinorUnits: 1820000000, // LKR 18,200,000.00
       durationMonths: 12,
+      hasUploadedDocument: true,
       agreementDocumentName: 'Modern-Luxury-Villa-Building-Agreement-v1.pdf',
+      agreementDocumentUrl:
+          'https://files.buildzync.test/Modern-Luxury-Villa-Building-Agreement-v1.pdf',
+      agreementDocumentSizeBytes: 1887436,
       revision: 1,
       status: AgreementStatus.draft,
       clauses: defaultClauses,
@@ -167,6 +171,11 @@ class FakeAgreementRepository implements IAgreementRepository {
 
   /// Synchronous helper for testing and initial widget hydration.
   AgreementDraft? getAgreementByIdSync(String agreementId) => _agreementsById[agreementId];
+
+  void seedCustomAgreement(AgreementDraft draft) {
+    _agreementsById[draft.id] = draft;
+    _agreementIdByProjectId[draft.projectId] = draft.id;
+  }
 
   @override
   Future<AgreementDraft?> getAgreementById(String agreementId) async {
@@ -213,7 +222,11 @@ class FakeAgreementRepository implements IAgreementRepository {
       contractorLocation: 'Colombo 03, Western Province',
       agreedAmountMinorUnits: 1820000000,
       durationMonths: 12,
+      hasUploadedDocument: true,
       agreementDocumentName: 'Project-Building-Agreement-v$quotationVersion.pdf',
+      agreementDocumentUrl:
+          'https://files.buildzync.test/Project-Building-Agreement-v$quotationVersion.pdf',
+      agreementDocumentSizeBytes: 1500000,
       revision: 1,
       status: AgreementStatus.draft,
       clauses: _agreementsById.values.firstOrNull?.clauses ?? [],
@@ -533,10 +546,12 @@ class FakeAgreementRepository implements IAgreementRepository {
     // Increment revision. Notice: ownerConfirmation and contractorConfirmation
     // retain their historical confirmedRevision, which is now < newRevision!
     // This renders them stale until explicitly re-confirmed for newRevision!
+    final currentName = existing.agreementDocumentName ??
+        'Project-Building-Agreement-v${existing.revision}.pdf';
     final updated = existing.copyWith(
       revision: newRevision,
       agreementDocumentName:
-          existing.agreementDocumentName.replaceAll('v${existing.revision}', 'v$newRevision'),
+          currentName.replaceAll('v${existing.revision}', 'v$newRevision'),
       amendmentReason: amendmentReason,
       status: AgreementStatus.draft,
       updatedAt: now,

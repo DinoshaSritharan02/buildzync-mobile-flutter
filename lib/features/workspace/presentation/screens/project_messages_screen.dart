@@ -37,6 +37,8 @@ class _ProjectMessagesScreenState extends ConsumerState<ProjectMessagesScreen>
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   List<MessageAttachment> _pendingAttachments = [];
+  final Map<String, String> _liveTranslations = {};
+  final Set<String> _pendingTranslations = {};
 
   @override
   void initState() {
@@ -139,6 +141,19 @@ class _ProjectMessagesScreenState extends ConsumerState<ProjectMessagesScreen>
                 activeLanguage: readLanguage,
                 onLanguageChanged: (lang) {
                   ref.read(workspaceChatReadLanguageProvider.notifier).setLanguage(lang);
+                  if (lang != 'original') {
+                    final currentMessages = ref
+                        .read(workspaceChatMessagesProvider(
+                          ChatQueryKey(projectId: widget.projectId, threadId: thread.id),
+                        ))
+                        .asData
+                        ?.value;
+                    if (currentMessages != null) {
+                      for (final msg in currentMessages) {
+                        _ensureTranslationLoaded(msg, lang);
+                      }
+                    }
+                  }
                 },
               ),
               const Divider(height: 1, color: AppTokens.borderLight),
@@ -324,10 +339,11 @@ class _ProjectMessagesScreenState extends ConsumerState<ProjectMessagesScreen>
     final isOwner = msg.isFromOwner;
     final formattedTime = '${msg.createdAt.hour.toString().padLeft(2, '0')}:${msg.createdAt.minute.toString().padLeft(2, '0')}';
 
-    // Trilingual translation preview lookup
+    // Trilingual translation preview lookup (cached or dynamically fetched via AI endpoint)
     String? translationPreview;
     if (readLanguage != 'original') {
-      translationPreview = msg.translations[readLanguage];
+      translationPreview =
+          msg.translations[readLanguage] ?? _liveTranslations['${msg.id}:$readLanguage'];
     }
 
     return Padding(
@@ -616,6 +632,34 @@ class _ProjectMessagesScreenState extends ConsumerState<ProjectMessagesScreen>
           idempotencyKey: msg.idempotencyKey ?? 'idemp-${msg.id}',
           attachments: msg.attachments.isNotEmpty ? msg.attachments : null,
         );
+  }
+
+  Future<void> _ensureTranslationLoaded(ProjectChatMessage msg, String targetLanguage) async {
+    if (targetLanguage == 'original') return;
+    final key = '${msg.id}:$targetLanguage';
+    if (msg.translations.containsKey(targetLanguage) ||
+        _liveTranslations.containsKey(key) ||
+        _pendingTranslations.contains(key)) {
+      return;
+    }
+    _pendingTranslations.add(key);
+    try {
+      final translated = await ref
+          .read(workspaceChatActionNotifierProvider.notifier)
+          .translateMessage(
+            projectId: widget.projectId,
+            threadId: msg.threadId,
+            messageId: msg.id,
+            targetLanguage: targetLanguage,
+          );
+      if (translated != null && translated.isNotEmpty && mounted) {
+        setState(() {
+          _liveTranslations[key] = translated;
+        });
+      }
+    } finally {
+      _pendingTranslations.remove(key);
+    }
   }
 
   void _openVoiceNoteSheet() {

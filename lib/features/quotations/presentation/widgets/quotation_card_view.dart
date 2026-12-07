@@ -9,12 +9,14 @@ class QuotationCardView extends StatelessWidget {
   final OwnerQuotation quotation;
   final VoidCallback onInspect;
   final VoidCallback onSelect;
+  final bool isSelectLocked;
 
   const QuotationCardView({
     super.key,
     required this.quotation,
     required this.onInspect,
     required this.onSelect,
+    this.isSelectLocked = false,
   });
 
   @override
@@ -196,27 +198,29 @@ class QuotationCardView extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    minimumSize: const Size(0, 42),
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+              if (!isSelectLocked && quotation.status != QuotationStatus.rejected) ...[
+                const SizedBox(width: 10),
+                Expanded(
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      minimumSize: const Size(0, 42),
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                     ),
-                  ),
-                  onPressed: onSelect,
-                  child: const Text(
-                    'Select Bid',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
+                    onPressed: onSelect,
+                    child: const Text(
+                      'Select Bid',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),
-              ),
+              ],
             ],
           ),
         ],

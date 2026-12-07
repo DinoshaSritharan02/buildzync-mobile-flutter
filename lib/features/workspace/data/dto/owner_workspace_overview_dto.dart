@@ -43,7 +43,7 @@ class OwnerWorkspaceOverviewDto {
   });
 
   /// Normalizes progress numbers to a double fraction between 0.0 and 1.0.
-  /// If the backend sends 42.0 or 75, it converts to 0.42 or 0.75.
+  /// If explicit fraction field is supplied, clamps directly; otherwise converts percentage (>1.0) or fraction.
   static double normalizeProgress(dynamic value) {
     if (value == null) return 0.0;
     final numVal = value is num ? value.toDouble() : double.tryParse(value.toString()) ?? 0.0;
@@ -51,6 +51,21 @@ class OwnerWorkspaceOverviewDto {
       return (numVal / 100.0).clamp(0.0, 1.0);
     }
     return numVal.clamp(0.0, 1.0);
+  }
+
+  static double normalizeProgressFromJson(
+    Map<String, dynamic> json,
+    String fractionKey,
+    String fractionSnakeKey,
+    String valueKey,
+    String valueSnakeKey,
+  ) {
+    final frac = json[fractionKey] ?? json[fractionSnakeKey];
+    if (frac != null) {
+      final fracVal = frac is num ? frac.toDouble() : double.tryParse(frac.toString()) ?? 0.0;
+      return fracVal.clamp(0.0, 1.0);
+    }
+    return normalizeProgress(json[valueKey] ?? json[valueSnakeKey]);
   }
 
   /// Parses monetary amounts into integer minor units (cents).
@@ -103,8 +118,14 @@ class OwnerWorkspaceOverviewDto {
           json['paid_amount'],
     );
 
-    final reportedProgress = normalizeProgress(json['reportedProgress'] ?? json['reported_progress']);
-    final acceptedProgress = normalizeProgress(json['acceptedProgress'] ?? json['accepted_progress']);
+    final reportedFrac = json['reportedProgressFraction'] ?? json['reported_progress_fraction'];
+    final acceptedFrac = json['acceptedProgressFraction'] ?? json['accepted_progress_fraction'];
+    final reportedProgress = reportedFrac != null
+        ? (reportedFrac is num ? reportedFrac.toDouble() : double.tryParse(reportedFrac.toString()) ?? 0.0).clamp(0.0, 1.0)
+        : normalizeProgress(json['reportedProgress'] ?? json['reported_progress']);
+    final acceptedProgress = acceptedFrac != null
+        ? (acceptedFrac is num ? acceptedFrac.toDouble() : double.tryParse(acceptedFrac.toString()) ?? 0.0).clamp(0.0, 1.0)
+        : normalizeProgress(json['acceptedProgress'] ?? json['accepted_progress']);
 
     final startDateStr = json['startDate'] ?? json['start_date'];
     final startDate = startDateStr != null ? DateTime.tryParse(startDateStr.toString()) ?? DateTime.now() : DateTime.now();

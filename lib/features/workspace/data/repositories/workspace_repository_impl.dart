@@ -320,14 +320,19 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
   Future<List<ProjectDocument>> getProjectDocuments(String projectId, {String? category}) async {
     final snapshot = await _fetchWorkspaceSnapshot(projectId);
     final raw = (snapshot['documents'] as List? ?? const []).whereType<Map<String, dynamic>>();
-    final docs = raw.map((d) => ProjectDocument(
-          id: d['id']?.toString() ?? '',
-          projectId: projectId,
-          title: d['title']?.toString() ?? '',
-          category: d['category']?.toString() ?? 'General',
-          documentCode: d['docCode']?.toString() ?? '',
-          currentRevisionNumber: 1,
-          currentVersionLabel: d['currentRevision']?.toString() ?? 'v1.0',
+    final docs = raw.map((d) {
+      final revLabel = d['currentRevision']?.toString() ?? 'v1.0';
+      final explicitRev = (d['currentRevisionNumber'] as num?)?.toInt();
+      final match = RegExp(r'(\d+)').firstMatch(revLabel);
+      final parsedRev = explicitRev ?? (match != null ? int.tryParse(match.group(1)!) ?? 1 : 1);
+      return ProjectDocument(
+        id: d['id']?.toString() ?? '',
+        projectId: projectId,
+        title: d['title']?.toString() ?? '',
+        category: d['category']?.toString() ?? 'General',
+        documentCode: d['docCode']?.toString() ?? '',
+        currentRevisionNumber: parsedRev > 0 ? parsedRev : 1,
+        currentVersionLabel: revLabel,
           status: 'CurrentPublished',
           publishedToOwner: true,
           requiresAcknowledgment: d['requiresOwnerAcknowledgement'] == true,
@@ -338,7 +343,8 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
           fileSize: '1.0 MB',
           isDownloadPermitted: true,
           previewType: 'pdf',
-        ));
+        );
+      });
     return category == null || category == 'All'
         ? docs.toList()
         : docs.where((d) => d.category == category).toList();
@@ -514,10 +520,10 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
     final payments = (snapshot['payments'] as List? ?? const []).whereType<Map<String, dynamic>>();
 
     final approvedVarCents = variations
-        .where((v) => v['status'] == 'Approved')
+        .where((v) => v['appliedToContract'] == true || v['status'] == 'Approved')
         .fold<int>(0, (sum, v) => sum + ((v['costImpactMinorUnits'] as num?)?.toInt() ?? 0));
     final pendingPayCents = payments
-        .where((r) => r['pmVerificationStatus'] != 'Verified')
+        .where((r) => r['pmVerificationStatus'] != 'Verified' && r['pmVerificationStatus'] != 'Disputed')
         .fold<int>(0, (sum, r) => sum + ((r['amountPaidMinorUnits'] as num?)?.toInt() ?? 0));
 
     final contractMinor = (p['contractAmountMinorUnits'] as num?)?.toInt() ?? 0;
@@ -586,6 +592,9 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
         'bankName': paymentMethod,
         'amountPaidMinorUnits': amountSentCents,
         'paymentDate': DateTime.now().toIso8601String().split('T').first,
+        if (receiptAssetPath != null && receiptAssetPath.isNotEmpty && !receiptAssetPath.startsWith('file://'))
+          'slipImageUrl': receiptAssetPath,
+        if (receiptDocumentName != null && receiptDocumentName.isNotEmpty) 'notes': receiptDocumentName,
       },
     );
     return _mapPayment(Map<String, dynamic>.from(res.data as Map));
@@ -711,13 +720,21 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
     final items = raw.map((entry) {
       final d = Map<String, dynamic>.from(entry['decision'] as Map);
       final opts = (entry['options'] as List? ?? const []).whereType<Map<String, dynamic>>();
+      final decisionTypeRaw = d['decisionType']?.toString().toLowerCase() ?? '';
+      final categoryRaw = d['category']?.toString() ?? 'Finishes';
+      final decisionType = (decisionTypeRaw == 'materialadvance' ||
+              decisionTypeRaw == 'standardmaterialspec' ||
+              categoryRaw.toLowerCase().contains('advance') ||
+              categoryRaw.toLowerCase().contains('material'))
+          ? DecisionType.standardMaterialSpec
+          : DecisionType.curatedFinishPackage;
       return OwnerDecisionItem(
         id: d['id']?.toString() ?? '',
         projectId: projectId,
         title: d['title']?.toString() ?? '',
         workItem: d['decisionCode']?.toString() ?? '',
-        category: d['category']?.toString() ?? 'Finishes',
-        decisionType: DecisionType.curatedFinishPackage,
+        category: categoryRaw,
+        decisionType: decisionType,
         status: _mapDecisionStatus(d['status']?.toString()),
         version: (d['rowVersion'] as num?)?.toInt() ?? 1,
         dueDate: DateTime.tryParse(d['dueDate']?.toString() ?? '') ?? DateTime.now(),
@@ -734,7 +751,10 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
                   name: o['optionName']?.toString() ?? '',
                   brand: o['brand']?.toString() ?? '',
                   details: o['description']?.toString() ?? '',
-                  unitPriceCents: 0,
+                  unitPriceCents: (o['unitPriceMinorUnits'] as num?)?.toInt() ??
+                      (o['allowanceMinorUnits'] as num?)?.toInt() ??
+                      (o['unitCostImpactMinorUnits'] as num?)?.toInt() ??
+                      0,
                   costVarianceCents: (o['unitCostImpactMinorUnits'] as num?)?.toInt() ?? 0,
                   isRecommended: o['isRecommended'] == true,
                   imageUrl: o['imageUrl']?.toString(),
@@ -1116,8 +1136,12 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
       throw UnsupportedError('Simulation methods are disabled outside test doubles.');
 
   ActiveProjectModel _mapProjectSummary(Map<String, dynamic> p) {
+    final reportedFraction = (p['reportedProgressFraction'] as num?)?.toDouble();
+    final acceptedFraction = (p['acceptedProgressFraction'] as num?)?.toDouble();
     final reportedRaw = (p['reportedProgress'] as num?)?.toDouble() ?? 0.0;
     final acceptedRaw = (p['acceptedProgress'] as num?)?.toDouble() ?? 0.0;
+    final reported = (reportedFraction ?? (reportedRaw > 1.0 ? reportedRaw / 100.0 : reportedRaw)).clamp(0.0, 1.0);
+    final accepted = (acceptedFraction ?? (acceptedRaw > 1.0 ? acceptedRaw / 100.0 : acceptedRaw)).clamp(0.0, 1.0);
     return ActiveProjectModel(
       id: p['id']?.toString() ?? '',
       agreementId: p['agreementId']?.toString(),
@@ -1133,8 +1157,8 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
       contractAmountMinorUnits: (p['contractAmountMinorUnits'] as num?)?.toInt() ?? 0,
       claimedAmountMinorUnits: (p['claimedAmountMinorUnits'] as num?)?.toInt() ?? 0,
       paidAmountMinorUnits: (p['paidAmountMinorUnits'] as num?)?.toInt() ?? 0,
-      reportedProgress: reportedRaw > 1.0 ? reportedRaw / 100.0 : reportedRaw,
-      acceptedProgress: acceptedRaw > 1.0 ? acceptedRaw / 100.0 : acceptedRaw,
+      reportedProgress: reported,
+      acceptedProgress: accepted,
       startDate: DateTime.tryParse(p['startDate']?.toString() ?? '') ?? DateTime.now(),
       targetCompletionDate: DateTime.tryParse(p['targetCompletionDate']?.toString() ?? '') ?? DateTime.now().add(const Duration(days: 180)),
       milestones: const [],
@@ -1185,12 +1209,17 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
         ? _mapAiCheck(aiRaw)
         : (aiRaw is Map ? _mapAiCheck(Map<String, dynamic>.from(aiRaw)) : null);
 
+    final msReportedFrac = (m['reportedProgressFraction'] as num?)?.toDouble();
+    final msAcceptedFrac = (m['acceptedProgressFraction'] as num?)?.toDouble();
+    final fallbackReported = tasks.isEmpty ? 0.0 : tasks.map((t) => t.reportedProgress).reduce((a, b) => a + b) / tasks.length;
+    final fallbackAccepted = tasks.isEmpty ? 0.0 : tasks.map((t) => t.acceptedProgress).reduce((a, b) => a + b) / tasks.length;
+
     return ActiveMilestoneModel(
       id: m['id']?.toString() ?? '',
       title: m['title']?.toString() ?? '',
       order: (m['order'] as num?)?.toInt() ?? 1,
-      reportedProgress: tasks.isEmpty ? 0.0 : tasks.map((t) => t.reportedProgress).reduce((a, b) => a + b) / tasks.length,
-      acceptedProgress: tasks.isEmpty ? 0.0 : tasks.map((t) => t.acceptedProgress).reduce((a, b) => a + b) / tasks.length,
+      reportedProgress: (msReportedFrac ?? fallbackReported).clamp(0.0, 1.0),
+      acceptedProgress: (msAcceptedFrac ?? fallbackAccepted).clamp(0.0, 1.0),
       status: m['status']?.toString() ?? 'InProgress',
       targetAmountMinorUnits: (m['plannedAmountMinorUnits'] as num?)?.toInt() ?? 0,
       targetDate: DateTime.tryParse(m['targetDate']?.toString() ?? ''),
