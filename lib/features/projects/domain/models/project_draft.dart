@@ -214,7 +214,9 @@ class ProjectDraft {
         durationMonths: (json['durationMonths'] as num?)?.toInt() ??
             (json['requestedHandoverMonths'] as num?)?.toInt() ??
             12,
-        coverPhotoAsset: json['coverPhotoAsset'] as String?,
+        coverPhotoAsset: (json['coverPhotoAsset'] ??
+            json['coverPhotoUrl'] ??
+            json['coverImageUrl']) as String?,
         attachments: (json['attachments'] as List<dynamic>?)
                 ?.map((e) => ProjectAttachment.fromJson(e as Map<String, dynamic>))
                 .toList() ??
