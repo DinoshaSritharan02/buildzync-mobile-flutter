@@ -1,8 +1,12 @@
+import 'dart:io';
+
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/errors/exceptions.dart';
+import '../../../../core/network/dio_client.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/theme/app_tokens.dart';
 import '../../../../shared/widgets/bz_app_bar.dart';
@@ -33,6 +37,29 @@ class DigitalHandoverScreen extends ConsumerStatefulWidget {
 
 class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
   bool _isActionInProgress = false;
+
+  Future<String> _downloadHandoverDocument(String title, String downloadUrl) async {
+    final trimmed = downloadUrl.trim();
+    if (trimmed.isEmpty) {
+      throw StateError('No download URL is attached to this handover document.');
+    }
+    final dio = ref.read(dioProvider);
+    final resolvedUrl = trimmed.startsWith('http://') || trimmed.startsWith('https://')
+        ? trimmed
+        : '${dio.options.baseUrl.replaceFirst(RegExp(r'/+$'), '')}/${trimmed.replaceFirst(RegExp(r'^/+'), '')}';
+    final response = await dio.get<List<int>>(
+      resolvedUrl,
+      options: Options(responseType: ResponseType.bytes),
+    );
+    final bytes = response.data;
+    if (bytes == null || bytes.isEmpty) {
+      throw StateError('Downloaded file was empty.');
+    }
+    final safeName = title.replaceAll(RegExp(r'[^a-zA-Z0-9._-]+'), '_');
+    final file = File('${Directory.systemTemp.path}/$safeName');
+    await file.writeAsBytes(bytes, flush: true);
+    return file.path;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -398,6 +425,7 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
                             'Official verified certificate and engineering sign-off for ${item.title}.',
                         authorOrIssuer: item.authorOrIssuer ??
                             'Municipal Council & Chartered Lead Engineer',
+                        isDownloadPermitted: false,
                       );
                     }
                   : null,
@@ -546,6 +574,8 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
                 ),
                 child: InkWell(
                   onTap: () {
+                    final hasDownloadUrl =
+                        doc.downloadUrl != null && doc.downloadUrl!.trim().isNotEmpty;
                     ModernDocumentViewerModal.show(
                       context,
                       title: doc.title,
@@ -553,6 +583,10 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
                       subtitle: doc.subtitle ?? 'Published official handover document.',
                       authorOrIssuer: doc.authorOrIssuer,
                       fileSize: doc.fileSize ?? '2.4 MB',
+                      isDownloadPermitted: hasDownloadUrl,
+                      onDownload: hasDownloadUrl
+                          ? () => _downloadHandoverDocument(doc.title, doc.downloadUrl!)
+                          : null,
                     );
                   },
                   borderRadius: BorderRadius.circular(AppTokens.radiusMd),
@@ -589,12 +623,18 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
                           tooltip: 'Preview or download ${doc.title}',
                           icon: Icon(Icons.download_outlined, size: 18, color: iconColor),
                           onPressed: () {
+                            final hasDownloadUrl =
+                                doc.downloadUrl != null && doc.downloadUrl!.trim().isNotEmpty;
                             ModernDocumentViewerModal.show(
                               context,
                               title: doc.title,
                               documentType: doc.documentType,
                               authorOrIssuer: doc.authorOrIssuer,
                               fileSize: doc.fileSize ?? '2.4 MB',
+                              isDownloadPermitted: hasDownloadUrl,
+                              onDownload: hasDownloadUrl
+                                  ? () => _downloadHandoverDocument(doc.title, doc.downloadUrl!)
+                                  : null,
                             );
                           },
                         ),
