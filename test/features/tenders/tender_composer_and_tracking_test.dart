@@ -284,9 +284,9 @@ void main() {
         expect(find.text('PENDING'), findsOneWidget);
         expect(find.text('Invited · Pending Response'), findsOneWidget);
 
-        // Verify Quoted details on submitted card
+        // Verify View Quotation button renders on both submitted and accepted cards (#56)
         expect(find.text('Quoted Total'), findsOneWidget);
-        expect(find.text('View Quotation'), findsOneWidget);
+        expect(find.text('View Quotation'), findsNWidgets(2));
 
         // Verify Primary Quotes CTA
         expect(
