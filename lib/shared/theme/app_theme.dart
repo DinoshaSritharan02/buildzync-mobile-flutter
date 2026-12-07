@@ -7,6 +7,13 @@ import 'app_typography.dart';
 /// Integrates [AppTypography] and [AppTokens] to deliver balanced, legible typography
 /// optimized for Android mobile displays and projector mirroring during viva presentations.
 abstract final class AppTheme {
+  static const SystemUiOverlayStyle defaultSystemOverlayStyle =
+      SystemUiOverlayStyle(
+        statusBarColor: AppTokens.statusBarBackground,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      );
+
   static ThemeData get light {
     final colorScheme = ColorScheme.light(
       primary: AppTokens.navyPrimary,
@@ -54,10 +61,7 @@ abstract final class AppTheme {
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(bottom: Radius.circular(22)),
         ),
-        systemOverlayStyle: const SystemUiOverlayStyle(
-          statusBarColor: Colors.transparent,
-          statusBarIconBrightness: Brightness.light,
-        ),
+        systemOverlayStyle: defaultSystemOverlayStyle,
         titleTextStyle: AppTypography.sectionHeading.copyWith(
           color: AppTokens.textOnNavy,
           fontWeight: FontWeight.w700,

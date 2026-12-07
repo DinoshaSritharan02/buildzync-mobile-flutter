@@ -156,6 +156,7 @@ class AuthNotifier extends Notifier<AuthState> {
     required String district,
     required String consentVersion,
     String preferredLanguage = 'en',
+    String? password,
   }) async {
     state = const AuthAuthenticating(message: 'Creating Owner account...');
     final result = await _repository.completeOnboarding(
@@ -165,17 +166,17 @@ class AuthNotifier extends Notifier<AuthState> {
       district: district,
       consentVersion: consentVersion,
       preferredLanguage: preferredLanguage,
+      password: password,
     );
     state = result;
   }
 
-  /// Signs out and clears credentials.
+  /// Signs out and clears credentials immediately.
   Future<void> signOut() async {
-    state = const AuthAuthenticating(message: 'Signing out...');
     try {
-      await _repository.signOut().timeout(const Duration(seconds: 5));
+      await _repository.signOut().timeout(const Duration(seconds: 2));
     } catch (_) {
-      // Always leave the authenticated UI, even if remote/session cleanup fails or times out.
+      // Always leave the authenticated UI, even if cleanup fails or times out.
     } finally {
       ref.invalidate(profileNotifierProvider);
       state = const AuthUnauthenticated();

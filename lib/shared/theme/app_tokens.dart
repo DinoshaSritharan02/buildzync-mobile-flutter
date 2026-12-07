@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 /// across the Owner Mobile Application per BZ-RULE-FLUTTER-001.
 abstract final class AppTokens {
   // Brand Colors
+  static const Color statusBarBackground = Color(0xFF0A101D);
   static const Color navyPrimary = Color(0xFF1E293B);
   static const Color navyDark = Color(0xFF0F172A);
   static const Color navyLight = Color(0xFF334155);

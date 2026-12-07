@@ -58,6 +58,9 @@ class _CreateProjectFinanceScreenState
         : draft.durationMonths;
     _durationController.text = _durationMonths.toString();
     _discloseBudget = draft.targetBudgetDisclosed;
+    if (draft.targetStartDate != null) {
+      _targetStart = draft.targetStartDate!;
+    }
   }
 
   void _sync() {
@@ -67,6 +70,7 @@ class _CreateProjectFinanceScreenState
     notifier.updateBudget(_budgetMinorUnits);
     notifier.updateBudgetDisclosure(_discloseBudget);
     notifier.updateDurationMonths(_durationMonths);
+    notifier.updateTargetStartDate(_targetStart);
   }
 
   void _budgetChanged(String value) {
@@ -109,7 +113,12 @@ class _CreateProjectFinanceScreenState
       firstDate: DateTime.now().subtract(const Duration(days: 1)),
       lastDate: DateTime.now().add(const Duration(days: 365 * 5)),
     );
-    if (picked != null && mounted) setState(() => _targetStart = picked);
+    if (picked != null && mounted) {
+      setState(() => _targetStart = picked);
+      ref
+          .read(currentDraftNotifierProvider(widget.projectId).notifier)
+          .updateTargetStartDate(picked);
+    }
   }
 
   Future<void> _saveAndExit() async {
@@ -129,7 +138,14 @@ class _CreateProjectFinanceScreenState
         context.go(RoutePaths.myProjects);
       }
     } else {
-      _message('Could not save this draft. Please try again.');
+      final err = ref
+          .read(currentDraftNotifierProvider(widget.projectId))
+          .errorMessage;
+      _message(
+        (err != null && err.trim().isNotEmpty)
+            ? err
+            : 'Could not save this draft. Please try again.',
+      );
     }
   }
 

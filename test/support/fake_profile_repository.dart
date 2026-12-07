@@ -24,12 +24,14 @@ class FakeProfileRepository implements ProfileRepository {
     String? phone,
     String? district,
     String? preferredLocale,
+    String? avatarAssetId,
   }) async {
     _profile = _profile.copyWith(
       name: name,
       phone: phone,
       district: district,
       preferredLocale: preferredLocale,
+      avatarUrl: avatarAssetId != null ? 'https://r2.example.test/$avatarAssetId.jpg' : null,
     );
     return _profile;
   }

@@ -9,6 +9,7 @@ enum AgreementStatus {
   dualConfirmed,
   returnedForAmendment,
   active,
+  cancelled,
 }
 
 /// Central domain model for an authorized Construction Contract Agreement.
@@ -34,6 +35,8 @@ class AgreementDraft {
   final AgreementPartyConfirmation ownerConfirmation;
   final AgreementPartyConfirmation contractorConfirmation;
   final String? amendmentReason;
+  final String? fingerprint;
+  final String? rowVersion;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -58,6 +61,8 @@ class AgreementDraft {
     required this.ownerConfirmation,
     required this.contractorConfirmation,
     this.amendmentReason,
+    this.fingerprint,
+    this.rowVersion,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -116,6 +121,8 @@ class AgreementDraft {
     AgreementPartyConfirmation? ownerConfirmation,
     AgreementPartyConfirmation? contractorConfirmation,
     String? amendmentReason,
+    String? fingerprint,
+    String? rowVersion,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -144,6 +151,8 @@ class AgreementDraft {
       contractorConfirmation:
           contractorConfirmation ?? this.contractorConfirmation,
       amendmentReason: amendmentReason ?? this.amendmentReason,
+      fingerprint: fingerprint ?? this.fingerprint,
+      rowVersion: rowVersion ?? this.rowVersion,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -170,6 +179,8 @@ class AgreementDraft {
         'ownerConfirmation': ownerConfirmation.toJson(),
         'contractorConfirmation': contractorConfirmation.toJson(),
         'amendmentReason': amendmentReason,
+        if (fingerprint != null) 'fingerprint': fingerprint,
+        if (rowVersion != null) 'rowVersion': rowVersion,
         'createdAt': createdAt.toIso8601String(),
         'updatedAt': updatedAt.toIso8601String(),
       };
@@ -188,6 +199,9 @@ class AgreementDraft {
         json['contractorName'] as String? ?? 'Verified Contractor';
 
     AgreementStatus parseStatus() {
+      if (rawStatus == 'cancelled' || rawStatus == 'declined') {
+        return AgreementStatus.cancelled;
+      }
       if (isActivated ||
           rawStatus == 'active' ||
           rawStatus == 'activeconfirmed') {
@@ -309,6 +323,8 @@ class AgreementDraft {
         partyName: contractorName,
       ),
       amendmentReason: json['amendmentReason'] as String?,
+      fingerprint: json['fingerprint']?.toString(),
+      rowVersion: json['rowVersion']?.toString(),
       createdAt:
           DateTime.tryParse(json['createdAt']?.toString() ?? '') ?? now,
       updatedAt:

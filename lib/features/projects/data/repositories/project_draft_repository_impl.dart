@@ -129,18 +129,50 @@ class ProjectDraftRepositoryImpl implements IProjectDraftRepository {
     }
   }
 
+  String? _sanitizeRowVersion(String? raw) {
+    if (raw == null) return null;
+    final clean = raw
+        .trim()
+        .replaceFirst(RegExp(r'^[Ww]/'), '')
+        .replaceAll('"', '')
+        .trim();
+    return RegExp(r'^\d+$').hasMatch(clean) ? clean : null;
+  }
+
+  String _clamp(String value, int maxLen) =>
+      value.length <= maxLen ? value : value.substring(0, maxLen).trim();
+
   @override
   Future<ProjectDraft> saveDraft(ProjectDraft draft) async {
-    final payload = {
-      'title': draft.title.trim(),
-      'district': draft.district.trim(),
-      'location': draft.detailedLocation.trim().isNotEmpty
+    final cleanTitle = _clamp(draft.title.trim(), 200);
+    final cleanDistrict = _clamp(
+      draft.district.trim().isNotEmpty ? draft.district.trim() : 'Colombo',
+      64,
+    );
+    final cleanLocation = _clamp(
+      draft.detailedLocation.trim().isNotEmpty
           ? draft.detailedLocation.trim()
-          : draft.district.trim(),
+          : cleanDistrict,
+      150,
+    );
+    final payload = <String, dynamic>{
+      'title': cleanTitle,
+      'district': cleanDistrict,
+      'location': cleanLocation,
       'projectType': _serverProjectType(draft.buildingType),
-      // The approved draft write endpoint rejects budget, duration, scope,
-      // media and attachment fields with `field-not-persisted`. Documents and
-      // the scope brief use the dedicated private upload endpoints instead.
+      if (draft.budgetMinorUnits != null && draft.budgetMinorUnits! >= 0)
+        'budgetMinorUnits': draft.budgetMinorUnits.toString(),
+      'requestedHandoverMonths': draft.durationMonths.clamp(1, 120),
+      if (draft.targetStartDate != null)
+        'targetStartDate':
+            draft.targetStartDate!.toIso8601String().split('T').first,
+      if (draft.scopeDescription.trim().isNotEmpty)
+        'scopeDescription': draft.scopeDescription.trim(),
+      if (draft.estimatedAreaSqFt != null)
+        'estimatedAreaSqFt': draft.estimatedAreaSqFt,
+      if (draft.finishTier.trim().isNotEmpty)
+        'finishTier': draft.finishTier.trim(),
+      'discloseBudget': draft.targetBudgetDisclosed,
     };
 
     try {
@@ -153,19 +185,35 @@ class ProjectDraftRepositoryImpl implements IProjectDraftRepository {
       if (isUnsavedLocal) {
         response = await _dio.post(ApiEndpoints.ownerProjects, data: payload);
       } else {
+        final version = _sanitizeRowVersion(draft.rowVersion) ?? '1';
         try {
           response = await _dio.patch(
             ApiEndpoints.ownerProject(draft.id),
             data: payload,
-            options: Options(
-              headers: {'If-Match': '"${draft.rowVersion ?? '1'}"'},
-            ),
+            options: Options(headers: {'If-Match': '"$version"'}),
           );
         } on DioException catch (e) {
-          if (e.response?.statusCode == 404) {
+          final status = e.response?.statusCode;
+          if (status == 404) {
             response = await _dio.post(
               ApiEndpoints.ownerProjects,
               data: payload,
+            );
+          } else if (status == 412 || status == 400) {
+            // Recover automatically if proxy weakened ETag (W/"1") or rowVersion changed on server.
+            final latest = await _dio.get(ApiEndpoints.ownerProject(draft.id));
+            String? freshVersion;
+            if (latest.data is Map<String, dynamic>) {
+              freshVersion = _sanitizeRowVersion(
+                (latest.data as Map<String, dynamic>)['rowVersion']?.toString(),
+              );
+            }
+            freshVersion ??=
+                _sanitizeRowVersion(latest.headers.value('etag')) ?? version;
+            response = await _dio.patch(
+              ApiEndpoints.ownerProject(draft.id),
+              data: payload,
+              options: Options(headers: {'If-Match': '"$freshVersion"'}),
             );
           } else {
             rethrow;
@@ -255,12 +303,11 @@ class ProjectDraftRepositoryImpl implements IProjectDraftRepository {
   }
 
   ProjectDraft _mergeDraftMetadata(ProjectDraft draft, Response response) {
-    final etag = response.headers.value('etag');
-    if (etag != null && etag.isNotEmpty) {
-      final cleanVersion = etag.replaceAll('"', '').trim();
-      if (cleanVersion.isNotEmpty) {
-        return draft.copyWith(rowVersion: cleanVersion);
-      }
+    final cleanFromHeader = _sanitizeRowVersion(response.headers.value('etag'));
+    final cleanFromBody = _sanitizeRowVersion(draft.rowVersion);
+    final resolved = cleanFromBody ?? cleanFromHeader;
+    if (resolved != null && resolved != draft.rowVersion) {
+      return draft.copyWith(rowVersion: resolved);
     }
     return draft;
   }

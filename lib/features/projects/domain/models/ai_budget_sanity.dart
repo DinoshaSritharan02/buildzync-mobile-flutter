@@ -4,6 +4,7 @@ enum BudgetSanityStatus {
   withinMarket,
   belowMarket,
   aboveMarket,
+  insufficientEvidence,
 }
 
 /// AI Budget Sanity Advisory Model (AI 03: Budget Sanity Check).
@@ -43,6 +44,8 @@ class AiBudgetSanity {
         return 'Below Regional Baseline';
       case BudgetSanityStatus.aboveMarket:
         return 'Above Premium Range';
+      case BudgetSanityStatus.insufficientEvidence:
+        return 'Insufficient Benchmark Data';
     }
   }
 
@@ -62,22 +65,22 @@ class AiBudgetSanity {
   factory AiBudgetSanity.fromJson(Map<String, dynamic> json) => AiBudgetSanity(
         status: BudgetSanityStatus.values.firstWhere(
           (e) => e.name == json['status'],
-          orElse: () => BudgetSanityStatus.withinMarket,
+          orElse: () => BudgetSanityStatus.insufficientEvidence,
         ),
         benchmarkMinPerSqFtLkr:
-            (json['benchmarkMinPerSqFtLkr'] as num?)?.toDouble() ?? 7000.0,
+            (json['benchmarkMinPerSqFtLkr'] as num?)?.toDouble() ?? 0.0,
         benchmarkMaxPerSqFtLkr:
-            (json['benchmarkMaxPerSqFtLkr'] as num?)?.toDouble() ?? 8500.0,
+            (json['benchmarkMaxPerSqFtLkr'] as num?)?.toDouble() ?? 0.0,
         calculatedMinBudgetMinorUnits:
-            json['calculatedMinBudgetMinorUnits'] as int? ?? 1750000000,
+            (json['calculatedMinBudgetMinorUnits'] as num?)?.toInt() ?? 0,
         calculatedMaxBudgetMinorUnits:
-            json['calculatedMaxBudgetMinorUnits'] as int? ?? 2125000000,
+            (json['calculatedMaxBudgetMinorUnits'] as num?)?.toInt() ?? 0,
         variancePercentage:
             (json['variancePercentage'] as num?)?.toDouble() ?? 0.0,
         advisoryMessage: json['advisoryMessage'] as String? ?? '',
-        confidence: json['confidence'] as String? ?? 'High (CIDA Q4 2026 Index)',
+        confidence: json['confidence'] as String? ?? 'Insufficient Reference Data',
         provenance: json['provenance'] as String? ??
-            'Sri Lankan CIDA Grade Residential Cost Indices',
+            'No Verified Regional Benchmark Available',
         analyzedAt: DateTime.tryParse(json['analyzedAt'] as String? ?? '') ??
             DateTime.now(),
       );

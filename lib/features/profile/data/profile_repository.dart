@@ -12,6 +12,7 @@ abstract interface class ProfileRepository {
     String? phone,
     String? district,
     String? preferredLocale,
+    String? avatarAssetId,
   });
 }
 
@@ -24,8 +25,15 @@ class ProfileRepositoryImpl implements ProfileRepository {
   @override
   Future<UserProfile> getProfile() async {
     try {
-      final response = await _dio.get(ApiEndpoints.me);
-      return UserProfile.fromJson(response.data as Map<String, dynamic>);
+      final response = await _dio.get(
+        ApiEndpoints.me,
+        options: Options(
+          sendTimeout: const Duration(seconds: 10),
+          receiveTimeout: const Duration(seconds: 10),
+        ),
+      );
+      final profile = UserProfile.fromJson(response.data as Map<String, dynamic>);
+      return await _resolveAvatarUrl(profile);
     } on DioException catch (e) {
       throw _mapDioError(e);
     }
@@ -37,6 +45,7 @@ class ProfileRepositoryImpl implements ProfileRepository {
     String? phone,
     String? district,
     String? preferredLocale,
+    String? avatarAssetId,
   }) async {
     try {
       final response = await _dio.patch(
@@ -46,24 +55,62 @@ class ProfileRepositoryImpl implements ProfileRepository {
           'phone': ?phone,
           'district': ?district,
           'preferredLocale': ?preferredLocale,
+          'avatarAssetId': ?avatarAssetId,
         },
       );
-      return UserProfile.fromJson(response.data as Map<String, dynamic>);
+      final profile = UserProfile.fromJson(response.data as Map<String, dynamic>);
+      return await _resolveAvatarUrl(profile);
     } on DioException catch (e) {
       throw _mapDioError(e);
     }
   }
 
-  ApiException _mapDioError(DioException e) {
-    if (e.error is ApiException) {
-      return e.error as ApiException;
+  Future<UserProfile> _resolveAvatarUrl(UserProfile profile) async {
+    final raw = profile.avatarUrl?.trim();
+    if (raw == null || raw.isEmpty) return profile;
+    if (raw.startsWith('/v1/files/') && raw.endsWith('/download-url')) {
+      try {
+        final res = await _dio.get(raw);
+        final data = res.data;
+        if (data is Map && data['downloadUrl'] != null) {
+          final resolved = data['downloadUrl'].toString().trim();
+          if (resolved.isNotEmpty) {
+            return profile.copyWith(avatarUrl: resolved);
+          }
+        }
+      } catch (_) {
+        // Non-fatal: keep profile loaded even if avatar URL resolution fails
+      }
     }
+    return profile;
+  }
+
+  BuildZyncException _mapDioError(DioException e) {
+    final unwrapped = unwrapBuildZyncError(e);
+    if (unwrapped is BuildZyncException) {
+      return unwrapped;
+    }
+
+    final status = e.response?.statusCode;
+    final data = e.response?.data;
+    if (data is Map<String, dynamic>) {
+      return ApiException(
+        ProblemDetails.fromJson(data, fallbackStatusCode: status),
+      );
+    }
+
+    if (status == 401) {
+      return const UnauthorizedException();
+    }
+
     return ApiException(
       ProblemDetails(
         type: 'urn:buildzync:error:profile',
         title: 'Profile Error',
-        status: e.response?.statusCode ?? 500,
-        detail: e.message ?? 'Failed to complete profile request.',
+        status: status ?? 500,
+        detail: status != null && status >= 500
+            ? 'The service is temporarily unavailable. Please try again shortly.'
+            : 'Unable to load your profile right now. Please try again.',
       ),
     );
   }

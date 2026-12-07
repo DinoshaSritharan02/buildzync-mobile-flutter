@@ -56,6 +56,7 @@ abstract interface class AuthRepository {
     required String district,
     required String consentVersion,
     String preferredLanguage = 'en',
+    String? password,
   });
 
   /// Restores session from secure storage and validates expiry/refresh.

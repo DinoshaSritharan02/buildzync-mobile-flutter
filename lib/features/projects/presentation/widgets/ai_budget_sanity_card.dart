@@ -33,6 +33,8 @@ class AiBudgetSanityCard extends ConsumerWidget {
         return l10n?.projectAiBudgetSanityBelowMarket ?? fallback;
       case BudgetSanityStatus.aboveMarket:
         return l10n?.projectAiBudgetSanityAboveMarket ?? fallback;
+      case BudgetSanityStatus.insufficientEvidence:
+        return fallback;
     }
   }
 
@@ -169,6 +171,11 @@ class AiBudgetSanityCard extends ConsumerWidget {
         badgeColor = const Color(0xFFE0E7FF);
         badgeTextColor = const Color(0xFF4338CA);
         badgeIcon = Icons.info_outline;
+        break;
+      case BudgetSanityStatus.insufficientEvidence:
+        badgeColor = const Color(0xFFF1F5F9);
+        badgeTextColor = const Color(0xFF475569);
+        badgeIcon = Icons.help_outline;
         break;
     }
 

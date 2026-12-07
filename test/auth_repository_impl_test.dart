@@ -93,6 +93,7 @@ class _RecordingAuthRemoteDataSource extends AuthRemoteDataSource {
     required String userCategory,
     required Map<String, dynamic> profile,
     required String consentVersion,
+    String? password,
   }) async => onboardingResult;
 
   @override
@@ -622,6 +623,30 @@ void main() {
         expect(remote.refreshCalls, 1);
         expect(result, isA<AuthUnauthenticated>());
         expect(await storage.read('buildzync_owner_session'), isNull);
+      },
+    );
+    test(
+      'signOut purges local storage immediately without waiting on hung remote revocation',
+      () async {
+        await storage.write(
+          'buildzync_owner_session',
+          jsonEncode({
+            'userId': 'usr_hung_signout',
+            'email': 'owner.hung@example.test',
+            'accessToken': 'expired-access-token',
+            'expiresAt': DateTime.now()
+                .add(const Duration(hours: 1))
+                .toUtc()
+                .toIso8601String(),
+          }),
+        );
+
+        final stopwatch = Stopwatch()..start();
+        await repository.signOut();
+        stopwatch.stop();
+
+        expect(await storage.read('buildzync_owner_session'), isNull);
+        expect(stopwatch.elapsedMilliseconds, lessThan(500));
       },
     );
   });

@@ -8,6 +8,8 @@ import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/widgets/app_background.dart';
 import '../../domain/models/owner_quotation.dart';
 import '../../../agreement/presentation/providers/agreement_providers.dart';
+import '../../../tenders/presentation/providers/tender_providers.dart';
+import '../../../workspace/presentation/providers/workspace_providers.dart';
 import '../providers/quotation_providers.dart';
 import '../widgets/ai_quotation_comparator_card.dart';
 import '../widgets/quotation_card_view.dart';
@@ -28,6 +30,8 @@ class QuotationInboxScreen extends ConsumerStatefulWidget {
 
 class _QuotationInboxScreenState extends ConsumerState<QuotationInboxScreen> {
   Timer? _livePollTimer;
+  bool _isSelectingQuotation = false;
+  bool _isPollingQuotes = false;
 
   @override
   void initState() {
@@ -37,11 +41,16 @@ class _QuotationInboxScreenState extends ConsumerState<QuotationInboxScreen> {
         ref.read(quotationInboxProvider(widget.projectId).notifier).refresh();
       }
     });
-    _livePollTimer = Timer.periodic(const Duration(seconds: 8), (_) {
-      if (!mounted) return;
+    _livePollTimer = Timer.periodic(const Duration(seconds: 15), (_) async {
+      if (!mounted || _isPollingQuotes) return;
       final route = ModalRoute.of(context);
       if (route != null && !route.isCurrent) return;
-      ref.read(quotationInboxProvider(widget.projectId).notifier).refresh();
+      _isPollingQuotes = true;
+      try {
+        await ref.read(quotationInboxProvider(widget.projectId).notifier).refresh();
+      } finally {
+        _isPollingQuotes = false;
+      }
     });
   }
 
@@ -134,7 +143,11 @@ class _QuotationInboxScreenState extends ConsumerState<QuotationInboxScreen> {
               backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
             ),
-            onPressed: () async {
+            onPressed: _isSelectingQuotation
+                ? null
+                : () async {
+              if (_isSelectingQuotation) return;
+              setState(() => _isSelectingQuotation = true);
               Navigator.pop(ctx);
               try {
                 // Call explicit repository selection workflow for exact quotation version
@@ -146,6 +159,10 @@ class _QuotationInboxScreenState extends ConsumerState<QuotationInboxScreen> {
                   tenderId: quote.tenderId,
                 );
                 if (mounted) {
+                  ref.invalidate(quotationInboxProvider(widget.projectId));
+                  ref.invalidate(tenderTrackingProvider(widget.projectId));
+                  ref.invalidate(ownerTendersListProvider);
+                  ref.invalidate(ownerProjectsProvider);
                   context.push(
                     '/project/${widget.projectId}/agreement/select/${quote.id}',
                   );
@@ -154,10 +171,19 @@ class _QuotationInboxScreenState extends ConsumerState<QuotationInboxScreen> {
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text('Failed to select quotation: $e'),
+                      content: Text(
+                        formatBuildZyncErrorMessage(
+                          e,
+                          fallback: 'Could not select quotation right now.',
+                        ),
+                      ),
                       backgroundColor: AppColors.error,
                     ),
                   );
+                }
+              } finally {
+                if (mounted) {
+                  setState(() => _isSelectingQuotation = false);
                 }
               }
             },

@@ -102,9 +102,9 @@ class TenderTrackingNotifier extends Notifier<AsyncValue<ProjectTender?>> {
         state = AsyncValue.data(refreshed);
       }
       return true;
-    } catch (e, st) {
+    } catch (e) {
       if (!ref.mounted) return false;
-      state = AsyncValue.error(e, st);
+      state = AsyncValue.data(currentTender);
       return false;
     }
   }
@@ -126,9 +126,9 @@ class TenderTrackingNotifier extends Notifier<AsyncValue<ProjectTender?>> {
         state = AsyncValue.data(refreshed);
       }
       return true;
-    } catch (e, st) {
+    } catch (e) {
       if (!ref.mounted) return false;
-      state = AsyncValue.error(e, st);
+      state = AsyncValue.data(currentTender);
       return false;
     }
   }
@@ -146,9 +146,9 @@ class TenderTrackingNotifier extends Notifier<AsyncValue<ProjectTender?>> {
         state = AsyncValue.data(refreshed);
       }
       return true;
-    } catch (e, st) {
+    } catch (e) {
       if (!ref.mounted) return false;
-      state = AsyncValue.error(e, st);
+      state = AsyncValue.data(currentTender);
       return false;
     }
   }
@@ -363,6 +363,11 @@ class TenderComposerNotifier extends Notifier<TenderComposerState> {
         addendumVersion: 1,
         targetBudgetDisclosed: false,
         submissionDeadlineDays: state.submissionDeadlineDays,
+        awardWindowDays: state.awardWindowDays,
+        submissionDeadlineAt: now.add(
+          Duration(days: state.submissionDeadlineDays),
+        ),
+        awardClosesAt: now.add(Duration(days: state.awardWindowDays)),
         sharedAttachmentIds: sharedAttachments.map((a) => a.id).toList(),
         sharedAttachmentNames: sharedAttNames,
         invitations: invitations,
@@ -441,6 +446,11 @@ class TenderComposerNotifier extends Notifier<TenderComposerState> {
       case 'not-owner':
       case 'firm-not-found':
         return 'The project or a selected contractor could not be found.';
+      case 'precondition-malformed':
+      case 'stale-version':
+        return 'Draft version was out of date. Please tap Send again to refresh and submit.';
+      case 'invalid-metadata':
+        return 'Please check your project title, district, location, and deadline details.';
       default:
         return null;
     }
@@ -602,6 +612,10 @@ class DirectIntakeNotifier extends Notifier<DirectIntakeState> {
         status: 'INVITATIONS_SENT',
         addendumVersion: 1,
         targetBudgetDisclosed: false,
+        submissionDeadlineDays: 5,
+        awardWindowDays: 10,
+        submissionDeadlineAt: now.add(const Duration(days: 5)),
+        awardClosesAt: now.add(const Duration(days: 10)),
         sharedAttachmentIds: sharedAttachments.map((a) => a.id).toList(),
         sharedAttachmentNames: sharedAttNames,
         invitations: [singleInvitation],
