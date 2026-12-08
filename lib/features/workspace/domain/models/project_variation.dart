@@ -122,6 +122,8 @@ class ProjectVariation {
   /// Supporting documentation/photos
   final String? supportingAttachmentName;
   final String? supportingAttachmentPath;
+  final String? relatedMilestoneId;
+  final String? relatedMilestoneTitle;
 
   const ProjectVariation({
     required this.id,
@@ -147,6 +149,8 @@ class ProjectVariation {
     this.proposedScope,
     this.supportingAttachmentName,
     this.supportingAttachmentPath,
+    this.relatedMilestoneId,
+    this.relatedMilestoneTitle,
   });
 
   /// True if eligible for Owner decision (must be in assessed status).
@@ -203,6 +207,8 @@ class ProjectVariation {
     String? proposedScope,
     String? supportingAttachmentName,
     String? supportingAttachmentPath,
+    String? relatedMilestoneId,
+    String? relatedMilestoneTitle,
   }) {
     return ProjectVariation(
       id: id ?? this.id,
@@ -232,6 +238,9 @@ class ProjectVariation {
           supportingAttachmentName ?? this.supportingAttachmentName,
       supportingAttachmentPath:
           supportingAttachmentPath ?? this.supportingAttachmentPath,
+      relatedMilestoneId: relatedMilestoneId ?? this.relatedMilestoneId,
+      relatedMilestoneTitle:
+          relatedMilestoneTitle ?? this.relatedMilestoneTitle,
     );
   }
 }

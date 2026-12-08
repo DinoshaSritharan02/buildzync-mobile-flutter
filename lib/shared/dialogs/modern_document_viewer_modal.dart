@@ -529,7 +529,7 @@ class _ModernDocumentViewerModalState extends State<ModernDocumentViewerModal> {
                                     const Text(
                                       'Verified Owner',
                                       style: TextStyle(
-                                        fontSize: 7.5,
+                                        fontSize: 12,
                                         color: AppColors.textSecondary,
                                       ),
                                     ),
@@ -557,7 +557,7 @@ class _ModernDocumentViewerModalState extends State<ModernDocumentViewerModal> {
                                     const Text(
                                       'Authorized Signatory',
                                       style: TextStyle(
-                                        fontSize: 7.5,
+                                        fontSize: 12,
                                         color: AppColors.textSecondary,
                                       ),
                                     ),
@@ -582,16 +582,16 @@ class _ModernDocumentViewerModalState extends State<ModernDocumentViewerModal> {
                               children: [
                                 Icon(
                                   Icons.lock_outline,
-                                  size: 10,
+                                  size: 13,
                                   color: AppColors.textMuted,
                                 ),
-                                SizedBox(width: 4),
+                                SizedBox(width: 6),
                                 Expanded(
                                   child: Text(
                                     'SHA256: 8f9b23...e4c1 · Tamper-evident ledger logged',
                                     style: TextStyle(
                                       fontFamily: 'monospace',
-                                      fontSize: 7.5,
+                                      fontSize: 12,
                                       color: AppColors.textMuted,
                                     ),
                                   ),

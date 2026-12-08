@@ -79,12 +79,15 @@ class QuotationCardView extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Text(
-                Formatters.formatLkr(quotation.totalAmountMinorUnits),
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.primary,
+              Flexible(
+                flex: 0,
+                child: Text(
+                  Formatters.formatLkr(quotation.totalAmountMinorUnits),
+                  style: const TextStyle(
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.primary,
+                  ),
                 ),
               ),
             ],

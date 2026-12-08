@@ -206,8 +206,9 @@ class _QuotationInboxScreenState extends ConsumerState<QuotationInboxScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: AppColors.navy,
+        backgroundColor: const Color(0xFF1E293B),
         elevation: 0,
+        scrolledUnderElevation: 0,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(bottom: Radius.circular(22)),
         ),
@@ -386,44 +387,52 @@ class _QuotationInboxScreenState extends ConsumerState<QuotationInboxScreen> {
                       ),
                       const SizedBox(width: 8),
                       if (quotes.isNotEmpty)
-                        InkWell(
-                          onTap: () {
-                            ref
-                                .read(quotationComparisonViewModeProvider.notifier)
-                                .toggle();
-                          },
-                          borderRadius: BorderRadius.circular(10),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: AppColors.cardBorder),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  isComparing
-                                      ? Icons.view_agenda_outlined
-                                      : Icons.compare_arrows_rounded,
-                                  size: 16,
-                                  color: AppColors.primary,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  isComparing
-                                      ? 'Card View'
-                                      : 'Compare ${quotes.length} Bids',
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
+                        Flexible(
+                          flex: 0,
+                          child: InkWell(
+                            onTap: () {
+                              ref
+                                  .read(quotationComparisonViewModeProvider.notifier)
+                                  .toggle();
+                            },
+                            borderRadius: BorderRadius.circular(10),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 7,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: AppColors.cardBorder),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    isComparing
+                                        ? Icons.view_agenda_outlined
+                                        : Icons.compare_arrows_rounded,
+                                    size: 16,
                                     color: AppColors.primary,
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(width: 4),
+                                  Flexible(
+                                    child: Text(
+                                      isComparing
+                                          ? 'Card View'
+                                          : 'Compare ${quotes.length} Bids',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.primary,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),

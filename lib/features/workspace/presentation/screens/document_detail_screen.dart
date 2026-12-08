@@ -5,6 +5,8 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../shared/theme/app_tokens.dart';
 import '../../../../shared/widgets/app_background.dart';
 import '../../../../shared/widgets/buildzync_button.dart';
+import '../../../../shared/widgets/bz_app_bar.dart';
+import '../../../../shared/widgets/owner_ui_kit.dart';
 import '../../domain/models/project_document.dart';
 import '../providers/workspace_providers.dart';
 import '../widgets/modern_document_viewer_modal.dart';
@@ -63,12 +65,11 @@ class _DocumentDetailScreenState extends ConsumerState<DocumentDetailScreen> {
           showDialog(
             context: context,
             builder: (ctx) => AlertDialog(
-              title: const Row(
-                children: [
-                  Icon(Icons.warning_amber_rounded, color: AppTokens.dangerRed),
-                  SizedBox(width: 8),
-                  Text('Revision Conflict (409)'),
-                ],
+              title: const BzDialogHeader(
+                title: 'Revision Conflict (409)',
+                icon: Icons.warning_amber_rounded,
+                iconColor: AppTokens.dangerRed,
+                badgeColor: AppTokens.dangerRedLight,
               ),
               content: Text(actionState.message),
               actions: [
@@ -142,18 +143,12 @@ class _DocumentDetailScreenState extends ConsumerState<DocumentDetailScreen> {
     final actionState = ref.watch(workspaceDocumentActionNotifierProvider);
 
     return docAsync.when(
-      loading: () => Scaffold(
-        appBar: AppBar(
-          backgroundColor: AppTokens.navyDark,
-          title: const Text('Loading Document...'),
-        ),
-        body: const WorkspaceLoadingView(),
+      loading: () => const Scaffold(
+        appBar: BzAppBar(title: 'Loading Document...'),
+        body: WorkspaceLoadingView(),
       ),
       error: (err, stack) => Scaffold(
-        appBar: AppBar(
-          backgroundColor: AppTokens.navyDark,
-          title: const Text('Document Unavailable'),
-        ),
+        appBar: const BzAppBar(title: 'Document Unavailable'),
         body: WorkspaceErrorView(
           title: 'Document Not Found',
           message: err,
@@ -166,30 +161,15 @@ class _DocumentDetailScreenState extends ConsumerState<DocumentDetailScreen> {
 
         return Scaffold(
           backgroundColor: AppTokens.backgroundLight,
-          appBar: AppBar(
-            backgroundColor: AppTokens.navyDark,
-            elevation: 0,
-            title: Text(
-              doc.title,
-              style: const TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            leading: IconButton(
-              tooltip: 'Back',
-              icon: const Icon(Icons.arrow_back, color: Colors.white),
-              onPressed: () {
-                if (context.canPop()) {
-                  context.pop();
-                } else {
-                  context.go('/workspace/${widget.projectId}/documents');
-                }
-              },
-            ),
+          appBar: BzAppBar(
+            title: doc.title,
+            onBackPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go('/workspace/${widget.projectId}/documents');
+              }
+            },
           ),
           body: AppBackground(
             child: SingleChildScrollView(
@@ -395,12 +375,14 @@ class _DocumentDetailScreenState extends ConsumerState<DocumentDetailScreen> {
                                 size: 20,
                               ),
                               SizedBox(width: 8),
-                              Text(
-                                'Revision Acknowledgment Required',
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFFB45309),
+                              Expanded(
+                                child: Text(
+                                  'Revision Acknowledgment Required',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFFB45309),
+                                  ),
                                 ),
                               ),
                             ],
@@ -527,41 +509,49 @@ class _DocumentDetailScreenState extends ConsumerState<DocumentDetailScreen> {
                                     Row(
                                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                       children: [
-                                        Row(
-                                          children: [
-                                            Icon(
-                                              isCurrent
-                                                  ? Icons.check_circle
-                                                  : (isWithdrawn
-                                                      ? Icons.cancel_outlined
-                                                      : Icons.history),
-                                              size: 16,
-                                              color: isCurrent
-                                                  ? AppTokens.emerald
-                                                  : (isWithdrawn
-                                                      ? AppTokens.dangerRed
-                                                      : AppTokens.textMuted),
-                                            ),
-                                            const SizedBox(width: 8),
-                                            Text(
-                                              'Revision ${rev.versionLabel} ${isCurrent ? "(Current Active)" : (isWithdrawn ? "(Withdrawn)" : "(Superseded)")}',
-                                              style: TextStyle(
-                                                fontWeight: isCurrent
-                                                    ? FontWeight.bold
-                                                    : FontWeight.w500,
+                                        Expanded(
+                                          child: Row(
+                                            children: [
+                                              Icon(
+                                                isCurrent
+                                                    ? Icons.check_circle
+                                                    : (isWithdrawn
+                                                        ? Icons.cancel_outlined
+                                                        : Icons.history),
+                                                size: 16,
                                                 color: isCurrent
-                                                    ? AppTokens.navyPrimary
-                                                    : AppTokens.textMuted,
-                                                fontSize: 13,
+                                                    ? AppTokens.emerald
+                                                    : (isWithdrawn
+                                                        ? AppTokens.dangerRed
+                                                        : AppTokens.textMuted),
                                               ),
-                                            ),
-                                          ],
+                                              const SizedBox(width: 8),
+                                              Expanded(
+                                                child: Text(
+                                                  'Revision ${rev.versionLabel} ${isCurrent ? "(Current Active)" : (isWithdrawn ? "(Withdrawn)" : "(Superseded)")}',
+                                                  style: TextStyle(
+                                                    fontWeight: isCurrent
+                                                        ? FontWeight.bold
+                                                        : FontWeight.w500,
+                                                    color: isCurrent
+                                                        ? AppTokens.navyPrimary
+                                                        : AppTokens.textMuted,
+                                                    fontSize: 13,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
                                         ),
-                                        Text(
-                                          Formatters.formatDateShort(rev.publishedAt),
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            color: AppTokens.textSecondary,
+                                        const SizedBox(width: 8),
+                                        Flexible(
+                                          flex: 0,
+                                          child: Text(
+                                            Formatters.formatDateShort(rev.publishedAt),
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              color: AppTokens.textSecondary,
+                                            ),
                                           ),
                                         ),
                                       ],
@@ -611,14 +601,17 @@ class _DocumentDetailScreenState extends ConsumerState<DocumentDetailScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text(
-                              'Document Q&A Thread',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: AppTokens.navyPrimary,
+                            const Expanded(
+                              child: Text(
+                                'Document Q&A Thread',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTokens.navyPrimary,
+                                ),
                               ),
                             ),
+                            const SizedBox(width: 8),
                             commentsAsync.when(
                               data: (comments) => Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -700,19 +693,27 @@ class _DocumentDetailScreenState extends ConsumerState<DocumentDetailScreen> {
                                       Row(
                                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                         children: [
-                                          Text(
-                                            '${c.authorName} (${c.authorRole})',
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 12,
-                                              color: AppTokens.navyPrimary,
+                                          Expanded(
+                                            child: Text(
+                                              '${c.authorName} (${c.authorRole})',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 12,
+                                                color: AppTokens.navyPrimary,
+                                              ),
                                             ),
                                           ),
-                                          Text(
-                                            Formatters.formatDateTime(c.createdAt),
-                                            style: const TextStyle(
-                                              fontSize: 12,
-                                              color: AppTokens.textMuted,
+                                          const SizedBox(width: 8),
+                                          Flexible(
+                                            flex: 0,
+                                            child: Text(
+                                              Formatters.formatDateTime(c.createdAt),
+                                              style: const TextStyle(
+                                                fontSize: 12,
+                                                color: AppTokens.textMuted,
+                                              ),
                                             ),
                                           ),
                                         ],

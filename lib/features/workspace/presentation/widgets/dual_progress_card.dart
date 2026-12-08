@@ -123,12 +123,13 @@ class DualProgressCard extends StatelessWidget {
                     children: [
                       const Text(
                         'Contractor Reported',
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 12.5,
                           color: AppTokens.textSecondary,
                           fontWeight: FontWeight.w500,
+                          height: 1.25,
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -161,12 +162,13 @@ class DualProgressCard extends StatelessWidget {
                     children: [
                       const Text(
                         'Owner Accepted',
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 12.5,
                           color: AppTokens.emeraldDark,
                           fontWeight: FontWeight.w500,
+                          height: 1.25,
                         ),
                       ),
                       const SizedBox(height: 6),

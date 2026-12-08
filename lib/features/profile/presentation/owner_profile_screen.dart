@@ -10,9 +10,11 @@ import '../../../core/localization/locale_provider.dart';
 import '../../../core/update/app_update_dialog.dart';
 import '../../../core/update/app_update_service.dart';
 import '../../../shared/theme/app_colors.dart';
+import '../../../shared/theme/app_tokens.dart';
 import '../../../shared/theme/app_typography.dart';
 import '../../../shared/widgets/app_background.dart';
 import '../../../shared/widgets/buildzync_button.dart';
+import '../../../shared/widgets/owner_ui_kit.dart';
 import '../../auth/presentation/owner_onboarding_screen.dart';
 import '../../auth/presentation/providers/auth_providers.dart';
 import '../domain/user_profile.dart';
@@ -39,8 +41,9 @@ class OwnerProfileScreen extends ConsumerWidget {
       child: Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppBar(
-          backgroundColor: AppColors.navy,
+          backgroundColor: AppTokens.navyPrimary,
           elevation: 0,
+          scrolledUnderElevation: 0,
           shape: const RoundedRectangleBorder(
             borderRadius: BorderRadius.vertical(bottom: Radius.circular(22)),
           ),
@@ -142,12 +145,11 @@ class OwnerProfileScreen extends ConsumerWidget {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
         ),
-        title: const Text(
-          'Sign Out',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: AppColors.navy,
-          ),
+        title: const BzDialogHeader(
+          title: 'Sign Out',
+          icon: Icons.logout_rounded,
+          iconColor: AppTokens.dangerRed,
+          badgeColor: AppTokens.dangerRedLight,
         ),
         content: const Text(
           'Are you sure you want to sign out of BuildZync?',
@@ -341,9 +343,12 @@ class _AuthenticatedProfileContentState
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppTokens.sheetRadius),
+        ),
       ),
       builder: (sheetContext) {
         return StatefulBuilder(
@@ -352,7 +357,7 @@ class _AuthenticatedProfileContentState
               padding: EdgeInsets.only(
                 left: 20,
                 right: 20,
-                top: 24,
+                top: 12,
                 bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
               ),
               child: Form(
@@ -361,19 +366,36 @@ class _AuthenticatedProfileContentState
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    Center(
+                      child: Container(
+                        width: 42,
+                        height: 4,
+                        margin: const EdgeInsets.only(bottom: 14),
+                        decoration: BoxDecoration(
+                          color: AppTokens.borderMedium,
+                          borderRadius:
+                              BorderRadius.circular(AppTokens.radiusFull),
+                        ),
+                      ),
+                    ),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'Edit Profile Details',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.navy,
+                        const Expanded(
+                          child: Text(
+                            'Edit Profile Details',
+                            style: TextStyle(
+                              fontFamily: AppTypography.fontFamily,
+                              fontFamilyFallback:
+                                  AppTypography.fontFamilyFallback,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                              color: AppTokens.navyDark,
+                            ),
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.close, size: 20),
+                          icon: const Icon(Icons.close_rounded, size: 22),
                           onPressed: () => Navigator.of(ctx).pop(),
                         ),
                       ],
@@ -933,31 +955,40 @@ class _AuthenticatedProfileContentState
                               children: [
                                 Row(
                                   children: [
-                                    const Text(
-                                      'App Updates',
-                                      style: TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w800,
-                                        color: AppColors.navy,
+                                    const Flexible(
+                                      child: Text(
+                                        'App Updates',
+                                        style: TextStyle(
+                                          fontFamily: AppTypography.fontFamily,
+                                          fontFamilyFallback:
+                                              AppTypography.fontFamilyFallback,
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w800,
+                                          color: AppTokens.navyDark,
+                                        ),
                                       ),
                                     ),
                                     if (hasUpdate) ...[
                                       const SizedBox(width: 8),
                                       Container(
                                         padding: const EdgeInsets.symmetric(
-                                          horizontal: 7,
+                                          horizontal: 8,
                                           vertical: 2,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: AppColors.primary,
+                                          color: AppTokens.accentOrange,
                                           borderRadius:
                                               BorderRadius.circular(8),
                                         ),
                                         child: const Text(
                                           'NEW',
                                           style: TextStyle(
+                                            fontFamily:
+                                                AppTypography.fontFamily,
+                                            fontFamilyFallback: AppTypography
+                                                .fontFamilyFallback,
                                             color: Colors.white,
-                                            fontSize: 10,
+                                            fontSize: 12,
                                             fontWeight: FontWeight.w800,
                                           ),
                                         ),
@@ -1016,29 +1047,47 @@ class _AuthenticatedProfileContentState
   void _showSupportSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
+      useSafeArea: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppTokens.sheetRadius),
+        ),
       ),
       builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Center(
+              child: Container(
+                width: 42,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 14),
+                decoration: BoxDecoration(
+                  color: AppTokens.borderMedium,
+                  borderRadius: BorderRadius.circular(AppTokens.radiusFull),
+                ),
+              ),
+            ),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Help & Customer Support',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.navy,
+                const Expanded(
+                  child: Text(
+                    'Help & Customer Support',
+                    style: TextStyle(
+                      fontFamily: AppTypography.fontFamily,
+                      fontFamilyFallback: AppTypography.fontFamilyFallback,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: AppTokens.navyDark,
+                    ),
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close, size: 20),
+                  icon: const Icon(Icons.close_rounded, size: 22),
                   onPressed: () => Navigator.of(ctx).pop(),
                 ),
               ],

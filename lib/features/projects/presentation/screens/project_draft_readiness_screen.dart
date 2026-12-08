@@ -6,6 +6,8 @@ import 'package:intl/intl.dart';
 import '../../../../app/routes/route_paths.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/theme/app_colors.dart';
+import '../../../../shared/theme/app_tokens.dart';
+import '../../../../shared/theme/app_typography.dart';
 import '../../../../shared/widgets/app_background.dart';
 import '../../../../shared/widgets/buildzync_button.dart';
 import '../../../../shared/widgets/safe_asset_image.dart';
@@ -324,13 +326,19 @@ class ProjectDraftReadinessScreen extends ConsumerWidget {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.red.shade50,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.red.shade200),
+                    color: AppTokens.dangerRedLight,
+                    borderRadius: BorderRadius.circular(AppTokens.innerRadius),
+                    border: Border.all(
+                      color: AppTokens.dangerRed.withValues(alpha: 0.3),
+                    ),
                   ),
                   child: Text(
                     directState!.errorMessage!,
-                    style: const TextStyle(color: AppColors.error),
+                    style: const TextStyle(
+                      fontFamily: AppTypography.fontFamily,
+                      fontFamilyFallback: AppTypography.fontFamilyFallback,
+                      color: AppTokens.dangerRed,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 12),

@@ -41,13 +41,13 @@ class _WorkspaceNotificationsScreenState
           if (unreadCount > 0)
             TextButton.icon(
               onPressed: () => _markAllAsRead(context),
-              icon: const Icon(Icons.done_all, size: 16, color: AppTokens.infoBlue),
+              icon: const Icon(Icons.done_all, size: 16, color: Colors.white),
               label: const Text(
                 'Mark Read',
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 12.5,
                   fontWeight: FontWeight.bold,
-                  color: AppTokens.infoBlue,
+                  color: Colors.white,
                 ),
               ),
             ),

@@ -21,6 +21,14 @@ abstract final class AppTokens {
   static const Color constructionOrange = Color(0xFFF97316);
   static const Color constructionOrangeLight = Color(0xFFFFEDD5);
 
+  // Unified Authenticated Brand & AI Accents (additive tokens — keeps auth/ untouched)
+  static const Color accentOrange = Color(0xFFFF7A00);
+  static const Color accentOrangeDark = Color(0xFFE06900);
+  static const Color accentOrangeLight = Color(0xFFFFEEDB);
+  static const Color aiAccent = Color(0xFF4F46E5);
+  static const Color aiSurface = Color(0xFFEEF2FF);
+  static const Color aiBorder = Color(0xFFC7D2FE);
+
   static const Color infoBlue = Color(0xFF0284C7);
   static const Color infoBlueLight = Color(0xFFE0F2FE);
 
@@ -106,6 +114,31 @@ abstract final class AppTokens {
   // Token Aliases
   static const double radius8 = radiusMd;
   static const double radius12 = radiusLg;
+  static const double cardRadius = radiusXl; // 16.0
+  static const double innerRadius = radiusLg; // 12.0
+  static const double sheetRadius = radius2Xl; // 24.0
+  static const double minTouchTarget = space48; // 48.0
   static const Color successGreen = emerald;
   static const Color slateNeutral = Color(0xFF64748B);
+
+  static const List<BoxShadow> shadowCard = [
+    BoxShadow(
+      color: Color(0x0A0F172A),
+      offset: Offset(0, 4),
+      blurRadius: 12,
+    ),
+    BoxShadow(
+      color: Color(0x050F172A),
+      offset: Offset(0, 1),
+      blurRadius: 3,
+    ),
+  ];
+
+  static const List<BoxShadow> shadowFloating = [
+    BoxShadow(
+      color: Color(0x280F172A),
+      offset: Offset(0, 6),
+      blurRadius: 18,
+    ),
+  ];
 }

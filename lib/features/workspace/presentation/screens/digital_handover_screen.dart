@@ -382,30 +382,36 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Completion & Closeout Checklist',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                  color: AppTokens.navyPrimary,
+              const Expanded(
+                child: Text(
+                  'Completion & Closeout Checklist',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: AppTokens.navyPrimary,
+                  ),
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: completedCount == totalCount
-                      ? AppTokens.successGreen.withValues(alpha: 0.12)
-                      : AppTokens.amberLight,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  '$completedCount/$totalCount Complete',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
+              const SizedBox(width: 8),
+              Flexible(
+                flex: 0,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
                     color: completedCount == totalCount
-                        ? AppTokens.successGreen
-                        : AppTokens.amberDark,
+                        ? AppTokens.successGreen.withValues(alpha: 0.12)
+                        : AppTokens.amberLight,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    '$completedCount/$totalCount Complete',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: completedCount == totalCount
+                          ? AppTokens.successGreen
+                          : AppTokens.amberDark,
+                    ),
                   ),
                 ),
               ),
@@ -528,26 +534,32 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                  color: AppTokens.navyPrimary,
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: AppTokens.navyPrimary,
+                  ),
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: iconColor.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  '$count Documents',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: iconColor,
+              const SizedBox(width: 8),
+              Flexible(
+                flex: 0,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: iconColor.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    '$count Documents',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: iconColor,
+                    ),
                   ),
                 ),
               ),
@@ -1068,26 +1080,32 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Handover & Completion History',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                  color: AppTokens.navyPrimary,
+              const Expanded(
+                child: Text(
+                  'Handover & Completion History',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: AppTokens.navyPrimary,
+                  ),
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: AppTokens.navyPrimary.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  '${history.length} Events',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: AppTokens.navyPrimary,
+              const SizedBox(width: 8),
+              Flexible(
+                flex: 0,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: AppTokens.navyPrimary.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    '${history.length} Events',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: AppTokens.navyPrimary,
+                    ),
                   ),
                 ),
               ),
@@ -1305,7 +1323,9 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
           children: [
             const Icon(Icons.verified_user_outlined, color: AppTokens.successGreen, size: 22),
             const SizedBox(width: AppTokens.space8),
-            Text('Acknowledge Package v${package.version}'),
+            Expanded(
+              child: Text('Acknowledge Package v${package.version}'),
+            ),
           ],
         ),
         content: Column(

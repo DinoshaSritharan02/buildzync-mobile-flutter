@@ -722,10 +722,12 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
       final opts = (entry['options'] as List? ?? const []).whereType<Map<String, dynamic>>();
       final decisionTypeRaw = d['decisionType']?.toString().toLowerCase() ?? '';
       final categoryRaw = d['category']?.toString() ?? 'Finishes';
-      final decisionType = (decisionTypeRaw == 'materialadvance' ||
-              decisionTypeRaw == 'standardmaterialspec' ||
-              categoryRaw.toLowerCase().contains('advance') ||
-              categoryRaw.toLowerCase().contains('material'))
+      final hasCuratedChoices = opts.length >= 2 && decisionTypeRaw != 'materialadvance';
+      final decisionType = (!hasCuratedChoices &&
+              (decisionTypeRaw == 'materialadvance' ||
+                  decisionTypeRaw == 'standardmaterialspec' ||
+                  categoryRaw.toLowerCase().contains('advance') ||
+                  categoryRaw.toLowerCase().contains('material')))
           ? DecisionType.standardMaterialSpec
           : DecisionType.curatedFinishPackage;
       return OwnerDecisionItem(
@@ -1337,6 +1339,8 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
       createdAt: DateTime.tryParse(v['createdAt']?.toString() ?? '') ?? DateTime.now(),
       assessedCostImpactCents: (v['costImpactMinorUnits'] as num?)?.toInt(),
       assessedScheduleDays: (v['timeImpactDays'] as num?)?.toInt() ?? (v['assessedScheduleDays'] as num?)?.toInt(),
+      relatedMilestoneId: v['relatedMilestoneId']?.toString(),
+      relatedMilestoneTitle: v['relatedMilestoneTitle']?.toString(),
       ownerClarificationNotes: status == VariationStatus.clarificationRequested ? v['rejectionReason']?.toString() : null,
       rejectionReason: status == VariationStatus.rejected ? v['rejectionReason']?.toString() : null,
       appliedToContract: v['appliedToContract'] == true,

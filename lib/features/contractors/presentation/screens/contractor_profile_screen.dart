@@ -171,13 +171,14 @@ class _ContractorProfileScreenState
     Contractor? contractor,
   }) {
     return AppBar(
-      backgroundColor: AppColors.navy,
+      backgroundColor: AppTokens.navyPrimary,
       elevation: 0,
+      scrolledUnderElevation: 0,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(22)),
       ),
       leading: IconButton(
-        icon: const Icon(Icons.arrow_back, color: Colors.white),
+        icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
         onPressed: () {
           if (context.canPop()) {
             context.pop();
@@ -189,6 +190,8 @@ class _ContractorProfileScreenState
       title: Text(
         title,
         style: const TextStyle(
+          fontFamily: AppTypography.fontFamily,
+          fontFamilyFallback: AppTypography.fontFamilyFallback,
           fontSize: AppTypography.fontSizeSectionHeading,
           fontWeight: FontWeight.w700,
           color: Colors.white,
@@ -635,18 +638,21 @@ class _ContractorProfileScreenState
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.cardBorder),
+        color: AppTokens.surfaceWhite,
+        borderRadius: BorderRadius.circular(AppTokens.cardRadius),
+        border: Border.all(color: AppTokens.borderLight),
+        boxShadow: AppTokens.shadowCard,
       ),
       child: Column(
         children: [
           Text(
             value,
             style: const TextStyle(
+              fontFamily: AppTypography.fontFamily,
+              fontFamilyFallback: AppTypography.fontFamilyFallback,
               fontSize: 16,
               fontWeight: FontWeight.w800,
-              color: AppColors.navy,
+              color: AppTokens.navyDark,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -656,8 +662,10 @@ class _ContractorProfileScreenState
             label,
             textAlign: TextAlign.center,
             style: const TextStyle(
+              fontFamily: AppTypography.fontFamily,
+              fontFamilyFallback: AppTypography.fontFamilyFallback,
               fontSize: 12,
-              color: AppColors.textSecondary,
+              color: AppTokens.textSecondary,
               fontWeight: FontWeight.w500,
             ),
             maxLines: 2,

@@ -85,16 +85,19 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppTokens.sheetRadius),
+        ),
       ),
       builder: (sheetCtx) {
         return Padding(
           padding: EdgeInsets.only(
             left: 20,
             right: 20,
-            top: 20,
+            top: 12,
             bottom: MediaQuery.of(sheetCtx).viewInsets.bottom + 20,
           ),
           child: Form(
@@ -590,7 +593,7 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
                           Text(
                             'Response Deadline (${tender.submissionDeadlineDays} Days)',
                             style: const TextStyle(
-                              fontSize: 11.5,
+                              fontSize: 12,
                               color: Color(0xFF991B1B),
                               fontWeight: FontWeight.w700,
                             ),
@@ -601,15 +604,19 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
                             style: const TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w800,
-                              color: AppColors.navy,
+                              color: AppTokens.navyDark,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    _LiveDeadlineCountdownPill(
-                      targetAt: tender.effectiveResponseDeadline,
-                      isActiveRound: !tender.isCancelled && !tender.isAwarded,
+                    const SizedBox(width: 8),
+                    Flexible(
+                      flex: 0,
+                      child: _LiveDeadlineCountdownPill(
+                        targetAt: tender.effectiveResponseDeadline,
+                        isActiveRound: !tender.isCancelled && !tender.isAwarded,
+                      ),
                     ),
                   ],
                 ),
@@ -623,19 +630,22 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
                       child: Text(
                         'Award / Acceptance Window (${tender.awardWindowDays} Days)',
                         style: const TextStyle(
-                          fontSize: 11.5,
-                          color: AppColors.textSecondary,
+                          fontSize: 12,
+                          color: AppTokens.textSecondary,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Text(
-                      'Expires ${Formatters.formatDateShort(tender.effectiveAwardClosesAt)}',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.navy,
+                    Flexible(
+                      flex: 0,
+                      child: Text(
+                        'Expires ${Formatters.formatDateShort(tender.effectiveAwardClosesAt)}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: AppTokens.navyDark,
+                        ),
                       ),
                     ),
                   ],
@@ -1008,11 +1018,15 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
                         ],
                       ),
                     ),
-                    Text(
-                      '${inv.attachedQuoteDocsCount} BOQ Docs',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
+                    const SizedBox(width: 8),
+                    Flexible(
+                      flex: 0,
+                      child: Text(
+                        '${inv.attachedQuoteDocsCount} BOQ Docs',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                   ],
@@ -1218,7 +1232,7 @@ class _LiveDeadlineCountdownPillState
           Text(
             remaining,
             style: const TextStyle(
-              fontSize: 11.5,
+              fontSize: 12,
               fontWeight: FontWeight.w800,
               color: Colors.white,
               fontFeatures: [FontFeature.tabularFigures()],

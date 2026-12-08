@@ -8,8 +8,11 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/routes/route_paths.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../shared/theme/app_colors.dart';
+import '../../../../shared/theme/app_tokens.dart';
+import '../../../../shared/theme/app_typography.dart';
 import '../../../../shared/widgets/app_background.dart';
 import '../../../../shared/widgets/buildzync_button.dart';
+import '../../../../shared/widgets/owner_ui_kit.dart';
 import '../../../../shared/widgets/safe_asset_image.dart';
 import '../../data/services/project_file_upload_service.dart';
 import '../../domain/models/project_draft.dart';
@@ -576,17 +579,17 @@ class _CreateProjectBasicScreenState
                                 OutlinedButton.icon(
                                   onPressed: _openAiScope,
                                   style: OutlinedButton.styleFrom(
-                                    backgroundColor: const Color(0xFFEEF2FF),
-                                    foregroundColor: const Color(0xFF4F46E5),
+                                    backgroundColor: AppTokens.aiSurface,
+                                    foregroundColor: AppTokens.aiAccent,
                                     side: const BorderSide(
-                                      color: Color(0xFFC7D2FE),
+                                      color: AppTokens.aiBorder,
                                     ),
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 14,
                                       vertical: 10,
                                     ),
                                     shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
+                                      borderRadius: BorderRadius.circular(AppTokens.innerRadius),
                                     ),
                                   ),
                                   icon: const Icon(
@@ -627,8 +630,8 @@ class _CreateProjectBasicScreenState
                           children: [
                             Row(
                               children: [
-                                _heading('Project Cover Photo'),
-                                const Spacer(),
+                                Expanded(child: _heading('Project Cover Photo')),
+                                const SizedBox(width: 8),
                                 _badge('OPTIONAL'),
                               ],
                             ),
@@ -753,8 +756,8 @@ class _CreateProjectBasicScreenState
                           children: [
                             Row(
                               children: [
-                                _heading('Supporting Documents'),
-                                const Spacer(),
+                                Expanded(child: _heading('Supporting Documents')),
+                                const SizedBox(width: 8),
                                 _badge('PRIVATE'),
                               ],
                             ),
@@ -980,20 +983,8 @@ class _CreateProjectBasicScreenState
     );
   }
 
-  Widget _card({required List<Widget> children}) => Container(
+  Widget _card({required List<Widget> children}) => BzSurfaceCard(
     padding: const EdgeInsets.all(18),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: AppColors.cardBorder),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x08000000),
-          blurRadius: 10,
-          offset: Offset(0, 3),
-        ),
-      ],
-    ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: children,
@@ -1003,35 +994,29 @@ class _CreateProjectBasicScreenState
   Widget _heading(String text) => Text(
     text,
     style: const TextStyle(
-      fontSize: 18,
+      fontFamily: AppTypography.fontFamily,
+      fontFamilyFallback: AppTypography.fontFamilyFallback,
+      fontSize: 17.5,
       fontWeight: FontWeight.w800,
-      color: AppColors.navy,
+      color: AppTokens.navyDark,
       letterSpacing: -0.2,
     ),
   );
   Widget _hint(String text) => Text(
     text,
     style: const TextStyle(
+      fontFamily: AppTypography.fontFamily,
+      fontFamilyFallback: AppTypography.fontFamilyFallback,
       fontSize: 13.5,
       height: 1.4,
-      color: AppColors.textSecondary,
+      color: AppTokens.textSecondary,
     ),
   );
-  Widget _badge(String text) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-    decoration: BoxDecoration(
-      color: const Color(0xFFF1F5F9),
-      borderRadius: BorderRadius.circular(8),
-    ),
-    child: Text(
-      text,
-      style: const TextStyle(
-        fontSize: 12,
-        fontWeight: FontWeight.w700,
-        color: AppColors.textSecondary,
-        letterSpacing: 0.4,
-      ),
-    ),
+  Widget _badge(String text) => BzBadgePill(
+    label: text,
+    backgroundColor: AppTokens.surfaceSecondary,
+    foregroundColor: AppTokens.textSecondary,
+    borderColor: Colors.transparent,
   );
 
   InputDecoration _decoration(

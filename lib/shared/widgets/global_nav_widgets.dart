@@ -4,7 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/routes/route_paths.dart';
 import '../../features/auth/presentation/providers/auth_providers.dart';
-import '../theme/app_colors.dart';
+import '../theme/app_tokens.dart';
+import '../theme/app_typography.dart';
 
 /// Global 3-Tab Bottom Navigation Bar matching BuildZync Project Owner Prototype:
 /// - Floating curved pill with dark navy gradient (height 66, radius 33)
@@ -43,14 +44,13 @@ class GlobalBottomBar extends StatelessWidget {
               ),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF0F172A).withValues(alpha: 0.30),
-                  blurRadius: 22,
-                  offset: const Offset(0, 8),
-                  spreadRadius: 1,
+                  color: AppTokens.navyDark.withValues(alpha: 0.28),
+                  blurRadius: 20,
+                  offset: const Offset(0, 6),
                 ),
                 BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.16),
-                  blurRadius: 16,
+                  color: AppTokens.accentOrange.withValues(alpha: 0.14),
+                  blurRadius: 14,
                   offset: const Offset(0, 2),
                 ),
               ],
@@ -144,10 +144,11 @@ class GlobalBottomBar extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   maxLines: 1,
                   style: TextStyle(
-                    color: isSelected ? Colors.white : const Color(0xFF94A3B8),
-                    fontSize: 12,
+                    color: isSelected ? Colors.white : AppTokens.textMuted,
+                    fontSize: AppTokens.fontSizeMicro,
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                    fontFamily: 'Inter',
+                    fontFamily: AppTypography.fontFamily,
+                    fontFamilyFallback: AppTypography.fontFamilyFallback,
                   ),
                 ),
               ),
@@ -174,18 +175,18 @@ class GlobalAppHeader extends ConsumerWidget implements PreferredSizeWidget {
     final authState = ref.watch(authNotifierProvider);
 
     return AppBar(
-      backgroundColor: AppColors.navy,
+      backgroundColor: AppTokens.navyPrimary,
       elevation: 0,
       automaticallyImplyLeading: false,
       titleSpacing: 16,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(22)),
       ),
       title: Row(
         children: [
           if (showBack) ...[
             IconButton(
-              icon: const Icon(Icons.arrow_back, color: Colors.white),
+              icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
               onPressed:
                   onBack ??
                   () {
@@ -207,6 +208,8 @@ class GlobalAppHeader extends ConsumerWidget implements PreferredSizeWidget {
             errorBuilder: (context, error, stackTrace) => const Text(
               'BuildZync',
               style: TextStyle(
+                fontFamily: AppTypography.fontFamily,
+                fontFamilyFallback: AppTypography.fontFamilyFallback,
                 color: Colors.white,
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
@@ -217,10 +220,17 @@ class GlobalAppHeader extends ConsumerWidget implements PreferredSizeWidget {
       ),
       actions: [
         IconButton(
-          icon: const Icon(
-            Icons.notifications_none,
-            color: Colors.white,
-            size: 24,
+          icon: Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.08),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.notifications_none_rounded,
+              color: Colors.white,
+              size: 20,
+            ),
           ),
           tooltip: 'Notifications',
           onPressed: () => context.push('/notifications'),
@@ -234,10 +244,17 @@ class GlobalAppHeader extends ConsumerWidget implements PreferredSizeWidget {
           ),
         ),
         IconButton(
-          icon: const Icon(
-            Icons.account_circle_outlined,
-            color: Colors.white,
-            size: 24,
+          icon: Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.08),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.account_circle_outlined,
+              color: Colors.white,
+              size: 20,
+            ),
           ),
           tooltip: 'Profile & Settings',
           onPressed: () {
@@ -291,7 +308,7 @@ class GlobalShellScaffold extends StatelessWidget {
     final selectedIndex = _calculateSelectedIndex(context);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppTokens.backgroundLight,
       appBar: const GlobalAppHeader(),
       body: child,
       bottomNavigationBar: GlobalBottomBar(
