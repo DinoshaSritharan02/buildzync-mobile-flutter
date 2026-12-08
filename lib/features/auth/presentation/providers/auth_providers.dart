@@ -80,6 +80,29 @@ class AuthNotifier extends Notifier<AuthState> {
     state = result;
   }
 
+  /// Prepares a Google OAuth attempt for Flutter Web GIS rendered button.
+  Future<GoogleWebAttemptResult> prepareGoogleWebAttempt({
+    String? returnRoute,
+  }) =>
+      _repository.prepareGoogleWebAttempt(returnRoute: returnRoute);
+
+  /// Completes Google sign-in on Flutter Web using an ID token returned by GIS.
+  Future<void> completeGoogleWebSignIn({
+    required String attemptId,
+    required String state,
+    required String idToken,
+    bool replaceOldestSession = false,
+  }) async {
+    this.state = const AuthAuthenticating(message: 'Verifying Google account...');
+    final result = await _repository.completeGoogleWebProof(
+      attemptId: attemptId,
+      state: state,
+      idToken: idToken,
+      replaceOldestSession: replaceOldestSession,
+    );
+    this.state = result;
+  }
+
   /// Signs in using registered email & password credentials.
   Future<void> signInWithEmail(
     String email,

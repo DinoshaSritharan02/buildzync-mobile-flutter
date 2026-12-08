@@ -1,16 +1,20 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/routes/route_paths.dart';
+import '../../../core/utils/gmail_validator.dart';
 import '../../../shared/theme/app_colors.dart';
 import '../../../shared/theme/app_typography.dart';
 import '../../../shared/widgets/app_background.dart';
 import '../../../shared/widgets/buildzync_button.dart';
 import '../../../shared/widgets/google_sign_in_button.dart';
+import '../data/auth_repository.dart';
 import '../domain/auth_state.dart';
 import 'providers/auth_providers.dart';
+import 'widgets/web_google_sign_in_button.dart';
 
 /// OWN-SCR-004: Authentication Workspace (AuthWorkspaceScreen)
 /// Authentic BuildZync Project Owner Prototype layout:
@@ -51,11 +55,18 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   bool _actionBusy = false;
   bool _obscurePassword = true;
   String _lastSignInMethod = 'email';
+  GoogleWebAttempt? _webGoogleAttempt;
+  String? _webGoogleInitError;
+  bool _webGoogleLoading = false;
+  String? _lastWebIdToken;
 
   @override
   void initState() {
     super.initState();
     _currentMode = widget.initialMode;
+    if (kIsWeb) {
+      Future.microtask(_loadWebGoogleAttempt);
+    }
   }
 
   @override
@@ -79,7 +90,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   String? _validateEmail(
     String? value, {
     String emptyMessage = 'Please enter your email',
+    bool gmailOnly = false,
   }) {
+    if (gmailOnly) {
+      return validateStrictGmailAddress(value, emptyMessage: emptyMessage);
+    }
     final trimmed = value?.trim() ?? '';
     if (trimmed.isEmpty) {
       return emptyMessage;
@@ -223,6 +238,45 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     }
   }
 
+  Future<void> _loadWebGoogleAttempt() async {
+    if (!kIsWeb || _webGoogleLoading) return;
+    setState(() {
+      _webGoogleLoading = true;
+      _webGoogleInitError = null;
+    });
+    String? intendedRoute;
+    try {
+      intendedRoute = GoRouterState.of(context).uri.queryParameters['intendedRoute'];
+    } catch (_) {}
+
+    final result = await ref
+        .read(authNotifierProvider.notifier)
+        .prepareGoogleWebAttempt(returnRoute: intendedRoute);
+    if (!mounted) return;
+    setState(() {
+      _webGoogleLoading = false;
+      _webGoogleAttempt = result.attempt;
+      _webGoogleInitError = result.error;
+    });
+  }
+
+  void _onWebGoogleCredential(String idToken, {bool replaceOldestSession = false}) {
+    final attempt = _webGoogleAttempt;
+    if (attempt == null) return;
+    setState(() {
+      _localError = null;
+      _infoMessage = null;
+      _lastSignInMethod = 'google';
+      _lastWebIdToken = idToken;
+    });
+    ref.read(authNotifierProvider.notifier).completeGoogleWebSignIn(
+          attemptId: attempt.attemptId,
+          state: attempt.state,
+          idToken: idToken,
+          replaceOldestSession: replaceOldestSession,
+        );
+  }
+
   void _onSignInWithGoogle({bool replaceOldestSession = false}) {
     _lastSignInMethod = 'google';
     String? intendedRoute;
@@ -241,7 +295,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
   void _onReplaceOldestSessionAndSignIn() {
     if (_lastSignInMethod == 'google') {
-      _onSignInWithGoogle(replaceOldestSession: true);
+      if (kIsWeb && _lastWebIdToken != null && _webGoogleAttempt != null) {
+        _onWebGoogleCredential(_lastWebIdToken!, replaceOldestSession: true);
+      } else {
+        _onSignInWithGoogle(replaceOldestSession: true);
+      }
     } else {
       _onSignInWithEmail(replaceOldestSession: true);
     }
@@ -291,6 +349,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 'Enter the 6-digit verification code sent to ${next.email}.';
           });
         }
+      } else if (next is AuthError &&
+          kIsWeb &&
+          _lastSignInMethod == 'google' &&
+          next.error.status != 409) {
+        _loadWebGoogleAttempt();
       }
     });
 
@@ -515,13 +578,73 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               ],
 
                               if (isLogin || isRegister) ...[
-                                // Primary: Authentic Google Sign In Button
-                                GoogleSignInButton(
-                                  key: const Key('btn_google_signin'),
-                                  text: 'Continue with Google',
-                                  isLoading: isLoading,
-                                  onPressed: _onSignInWithGoogle,
-                                ),
+                                // Primary: Authentic Google Sign In Button (GIS rendered button on Web, native SDK on Android/iOS)
+                                if (kIsWeb) ...[
+                                  if (_webGoogleAttempt != null)
+                                    WebGoogleSignInButton(
+                                      key: ValueKey(
+                                        'web_gis_${_webGoogleAttempt!.nonce}',
+                                      ),
+                                      clientId: _webGoogleAttempt!.clientId,
+                                      nonce: _webGoogleAttempt!.nonce,
+                                      onCredential: _onWebGoogleCredential,
+                                      onError: (msg) {
+                                        if (mounted) {
+                                          setState(() => _localError = msg);
+                                        }
+                                      },
+                                    )
+                                  else if (_webGoogleLoading)
+                                    Container(
+                                      height: 48,
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(
+                                          color: AppColors.cardBorder,
+                                        ),
+                                      ),
+                                      child: const SizedBox(
+                                        width: 20,
+                                        height: 20,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: AppColors.navy,
+                                        ),
+                                      ),
+                                    )
+                                  else
+                                    GoogleSignInButton(
+                                      key: const Key('btn_google_signin'),
+                                      text: _webGoogleInitError != null
+                                          ? 'Retry Google Sign-In'
+                                          : 'Continue with Google',
+                                      isLoading: isLoading,
+                                      onPressed: () {
+                                        if (_webGoogleInitError != null) {
+                                          _loadWebGoogleAttempt();
+                                        }
+                                      },
+                                    ),
+                                  if (_webGoogleInitError != null) ...[
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      _webGoogleInitError!,
+                                      style: const TextStyle(
+                                        fontSize: 11.5,
+                                        color: AppColors.textMuted,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ],
+                                ] else
+                                  GoogleSignInButton(
+                                    key: const Key('btn_google_signin'),
+                                    text: 'Continue with Google',
+                                    isLoading: isLoading,
+                                    onPressed: _onSignInWithGoogle,
+                                  ),
                                 const SizedBox(height: 18),
 
                                 // Divider
@@ -892,9 +1015,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                   key: const Key('input_auth_email'),
                                   controller: _emailController,
                                   keyboardType: TextInputType.emailAddress,
+                                  autovalidateMode: isRegister
+                                      ? AutovalidateMode.onUserInteraction
+                                      : AutovalidateMode.disabled,
                                   decoration: InputDecoration(
                                     labelText: 'Email Address',
-                                    hintText: 'e.g. charan.owner@buildzync.com',
+                                    hintText: isRegister
+                                        ? 'e.g. charan.owner@gmail.com'
+                                        : 'e.g. charan.owner@buildzync.com',
                                     prefixIcon: const Icon(
                                       Icons.mail_outline_rounded,
                                       color: AppColors.textMuted,
@@ -922,7 +1050,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                       ),
                                     ),
                                   ),
-                                  validator: _validateEmail,
+                                  validator: (value) => _validateEmail(
+                                    value,
+                                    gmailOnly: isRegister,
+                                  ),
                                 ),
                                 const SizedBox(height: 14),
 

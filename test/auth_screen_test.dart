@@ -196,6 +196,18 @@ void main() {
         await tester.tap(find.byKey(const Key('btn_email_signin')));
         await tester.pumpAndSettle();
 
+        expect(
+          find.text('Only @gmail.com email addresses are allowed'),
+          findsOneWidget,
+        );
+
+        await tester.enterText(
+          find.byKey(const Key('input_auth_email')),
+          'charan.perera@gmail.com',
+        );
+        await tester.tap(find.byKey(const Key('btn_email_signin')));
+        await tester.pumpAndSettle();
+
         expect(find.text('Verify Your Email'), findsOneWidget);
         expect(find.byKey(const Key('input_auth_otp')), findsOneWidget);
 
