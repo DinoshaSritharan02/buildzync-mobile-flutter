@@ -30,7 +30,8 @@ class OwnerTendersNotifier extends AsyncNotifier<List<ProjectTender>> {
   @override
   Future<List<ProjectTender>> build() async {
     final repository = ref.watch(tenderRepositoryProvider);
-    return repository.getTenders();
+    final tenders = await repository.getTenders();
+    return tenders.where((t) => !t.isExpired).toList();
   }
 
   Future<void> refresh({bool silent = false}) async {
@@ -41,12 +42,21 @@ class OwnerTendersNotifier extends AsyncNotifier<List<ProjectTender>> {
       final repository = ref.read(tenderRepositoryProvider);
       final tenders = await repository.getTenders();
       if (!ref.mounted) return;
-      state = AsyncValue.data(tenders);
+      state = AsyncValue.data(tenders.where((t) => !t.isExpired).toList());
     } catch (e, st) {
       if (!ref.mounted) return;
       if (!silent || !state.hasValue) {
         state = AsyncValue.error(e, st);
       }
+    }
+  }
+
+  void removeExpired() {
+    final current = state.value;
+    if (current == null) return;
+    final active = current.where((t) => !t.isExpired).toList();
+    if (active.length != current.length) {
+      state = AsyncValue.data(active);
     }
   }
 }
@@ -73,6 +83,11 @@ class TenderTrackingNotifier extends Notifier<AsyncValue<ProjectTender?>> {
     try {
       final tender = await repository.getTenderByProjectId(projectId);
       if (!ref.mounted) return;
+      if (tender != null && tender.isExpired) {
+        state = const AsyncValue.data(null);
+        ref.read(ownerTendersListProvider.notifier).removeExpired();
+        return;
+      }
       state = AsyncValue.data(tender);
     } catch (e, st) {
       if (!ref.mounted) return;

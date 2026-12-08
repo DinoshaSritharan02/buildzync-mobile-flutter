@@ -1,5 +1,8 @@
 import 'package:buildzync_mobile_flutter/features/profile/domain/user_profile.dart';
+import 'package:buildzync_mobile_flutter/features/projects/presentation/providers/project_draft_providers.dart';
+import 'package:buildzync_mobile_flutter/features/projects/presentation/screens/create_project_finance_screen.dart';
 import '../support/fake_profile_repository.dart';
+import '../support/fake_project_draft_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -364,5 +367,51 @@ void main() {
       expect(find.text('Sunil Perera'), findsAtLeastNWidgets(1));
       expect(find.text('Verified Project Owner'), findsOneWidget);
     });
+
+    testWidgets(
+      'CreateProjectFinanceScreen maintains uniform form label typography across all fields',
+      (tester) async {
+        tester.view.physicalSize = const Size(393, 1400);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              projectDraftRepositoryProvider.overrideWith(
+                (_) => FakeProjectDraftRepository(seedInitialData: true),
+              ),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.light,
+              home: const CreateProjectFinanceScreen(
+                projectId: 'draft_colombo_villa_01',
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        for (final label in [
+          'Owner Target Budget (LKR) *',
+          'Target Ground-Breaking Date *',
+          'Requested Handover Duration (Months) *',
+          'Disclose budget to bidders?',
+        ]) {
+          final widget = tester.widget<Text>(find.text(label));
+          expect(
+            widget.style?.fontSize,
+            AppTypography.fontSizeFormLabel,
+            reason: 'Label "$label" should match AppTypography.fontSizeFormLabel',
+          );
+          expect(
+            widget.style?.color,
+            AppTokens.navyDark,
+            reason: 'Label "$label" should use AppTokens.navyDark',
+          );
+        }
+      },
+    );
   });
 }

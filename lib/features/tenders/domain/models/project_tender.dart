@@ -103,6 +103,29 @@ class ProjectTender {
 
   bool get isClosed => !isOpen;
 
+  bool isExpiredAt(DateTime nowUtc) {
+    final normalizedStatus = status.toLowerCase();
+    final hasAwardedInvitation = invitations.any(
+      (i) => i.status == TenderInvitationStatus.awarded,
+    );
+    if (isAwarded || hasAgreement || isCancelled || hasAwardedInvitation) {
+      return false;
+    }
+    if (normalizedStatus == 'expired') {
+      return true;
+    }
+    if (!hasSubmittedQuotes &&
+        nowUtc.isAfter(effectiveResponseDeadline.toUtc())) {
+      return true;
+    }
+    if (hasSubmittedQuotes && nowUtc.isAfter(effectiveAwardClosesAt.toUtc())) {
+      return true;
+    }
+    return false;
+  }
+
+  bool get isExpired => isExpiredAt(DateTime.now().toUtc());
+
   bool get hasSubmittedQuotes => invitations.any(_hasSubmittedQuote);
 
   int get quoteSubmittedCount => invitations.where(_hasSubmittedQuote).length;

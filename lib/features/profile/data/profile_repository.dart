@@ -18,7 +18,7 @@ abstract interface class ProfileRepository {
     String? currentPassword,
     required String newPassword,
   });
-  Future<void> deleteAccount({
+  Future<void> deactivateAccount({
     String? currentPassword,
     String? confirmationText,
   });
@@ -93,13 +93,13 @@ class ProfileRepositoryImpl implements ProfileRepository {
   }
 
   @override
-  Future<void> deleteAccount({
+  Future<void> deactivateAccount({
     String? currentPassword,
     String? confirmationText,
   }) async {
     try {
       await _dio.post(
-        ApiEndpoints.meDeleteAccount,
+        ApiEndpoints.meDeactivateAccount,
         data: {
           if (currentPassword != null && currentPassword.isNotEmpty)
             'currentPassword': currentPassword,

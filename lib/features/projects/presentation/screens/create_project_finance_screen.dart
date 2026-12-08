@@ -166,6 +166,22 @@ class _CreateProjectFinanceScreenState
     context.push(target);
   }
 
+  static const TextStyle _formLabelStyle = TextStyle(
+    fontFamily: AppTypography.fontFamily,
+    fontFamilyFallback: AppTypography.fontFamilyFallback,
+    fontSize: AppTypography.fontSizeFormLabel,
+    fontWeight: FontWeight.w700,
+    color: AppTokens.navyDark,
+  );
+
+  static const TextStyle _helperTextStyle = TextStyle(
+    fontFamily: AppTypography.fontFamily,
+    fontFamilyFallback: AppTypography.fontFamilyFallback,
+    fontSize: AppTypography.fontSizeCaption,
+    height: 1.4,
+    color: AppTokens.textSecondary,
+  );
+
   void _message(String value) =>
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(value)));
@@ -218,14 +234,7 @@ class _CreateProjectFinanceScreenState
                             const SizedBox(height: 16),
                             const Text(
                               'Owner Target Budget (LKR) *',
-                              style: TextStyle(
-                                fontFamily: AppTypography.fontFamily,
-                                fontFamilyFallback:
-                                    AppTypography.fontFamilyFallback,
-                                fontSize: AppTypography.fontSizeFormLabel,
-                                fontWeight: FontWeight.w700,
-                                color: AppTokens.navyDark,
-                              ),
+                              style: _formLabelStyle,
                             ),
                             const SizedBox(height: 6),
                             TextFormField(
@@ -256,14 +265,7 @@ class _CreateProjectFinanceScreenState
                             const SizedBox(height: 16),
                             const Text(
                               'Target Ground-Breaking Date *',
-                              style: TextStyle(
-                                fontFamily: AppTypography.fontFamily,
-                                fontFamilyFallback:
-                                    AppTypography.fontFamilyFallback,
-                                fontSize: AppTypography.fontSizeFormLabel,
-                                fontWeight: FontWeight.w700,
-                                color: AppTokens.navyDark,
-                              ),
+                              style: _formLabelStyle,
                             ),
                             const SizedBox(height: 6),
                             InkWell(
@@ -302,18 +304,12 @@ class _CreateProjectFinanceScreenState
                             const SizedBox(height: 16),
                             const Text(
                               'Requested Handover Duration (Months) *',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                              ),
+                              style: _formLabelStyle,
                             ),
-                            const SizedBox(height: 3),
+                            const SizedBox(height: 4),
                             const Text(
                               'Specify how many months from start you expect project handover (minimum 3 months, no maximum limit).',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textSecondary,
-                              ),
+                              style: _helperTextStyle,
                             ),
                             const SizedBox(height: 8),
                             Wrap(
@@ -327,7 +323,10 @@ class _CreateProjectFinanceScreenState
                                     showCheckmark: false,
                                     selectedColor: const Color(0xFFFFE9D2),
                                     labelStyle: TextStyle(
-                                      fontSize: 12,
+                                      fontFamily: AppTypography.fontFamily,
+                                      fontFamilyFallback:
+                                          AppTypography.fontFamilyFallback,
+                                      fontSize: AppTypography.fontSizeCaption,
                                       fontWeight: FontWeight.w700,
                                       color: _durationMonths == months
                                           ? AppColors.primary
@@ -379,9 +378,12 @@ class _CreateProjectFinanceScreenState
                                     ).copyWith(
                                       suffixText: 'months',
                                       suffixStyle: const TextStyle(
-                                        fontSize: 12,
+                                        fontFamily: AppTypography.fontFamily,
+                                        fontFamilyFallback:
+                                            AppTypography.fontFamilyFallback,
+                                        fontSize: AppTypography.fontSizeCaption,
                                         fontWeight: FontWeight.w600,
-                                        color: AppColors.textSecondary,
+                                        color: AppTokens.textSecondary,
                                       ),
                                     ),
                                     validator: (value) {
@@ -430,7 +432,10 @@ class _CreateProjectFinanceScreenState
                               child: Text(
                                 'Target Handover: ${DateFormat('dd MMM yyyy').format(targetHandover)} ($_durationMonths months)',
                                 style: const TextStyle(
-                                  fontSize: 12,
+                                  fontFamily: AppTypography.fontFamily,
+                                  fontFamilyFallback:
+                                      AppTypography.fontFamilyFallback,
+                                  fontSize: AppTypography.fontSizeCaption,
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.primary,
                                 ),
@@ -446,17 +451,12 @@ class _CreateProjectFinanceScreenState
                                     children: [
                                       Text(
                                         'Disclose budget to bidders?',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w700,
-                                        ),
+                                        style: _formLabelStyle,
                                       ),
+                                      SizedBox(height: 3),
                                       Text(
                                         'Blind tender: Contractors submit independent quotations without seeing your budget.',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: AppColors.textSecondary,
-                                        ),
+                                        style: _helperTextStyle,
                                       ),
                                     ],
                                   ),

@@ -813,7 +813,7 @@ class _AuthenticatedProfileContentState
           ),
           const SizedBox(height: 14),
 
-          // 3b. Account Security & Lifecycle Card (Change Password / Delete Account)
+          // 3b. Account Security & Lifecycle Card (Change Password / Deactivate Account)
           Container(
             decoration: BoxDecoration(
               color: Colors.white,
@@ -869,7 +869,7 @@ class _AuthenticatedProfileContentState
                 ),
                 const Divider(height: 1, indent: 72, endIndent: 16),
                 ListTile(
-                  key: const Key('btn_profile_delete_account'),
+                  key: const Key('btn_profile_deactivate_account'),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                   leading: Container(
                     width: 42,
@@ -879,13 +879,13 @@ class _AuthenticatedProfileContentState
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
-                      Icons.delete_forever_rounded,
+                      Icons.person_off_rounded,
                       color: AppColors.error,
                       size: 20,
                     ),
                   ),
                   title: const Text(
-                    'Delete Account',
+                    'Deactivate Account',
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
@@ -893,14 +893,14 @@ class _AuthenticatedProfileContentState
                     ),
                   ),
                   subtitle: const Text(
-                    'Permanent deletion (accounts inactive 6 months auto-delete)',
+                    'Deactivate account when no active project is in progress',
                     style: TextStyle(
                       fontSize: 12.5,
                       color: AppColors.textSecondary,
                     ),
                   ),
                   trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.error),
-                  onTap: () => _showDeleteAccountSheet(context),
+                  onTap: () => _showDeactivateAccountSheet(context),
                 ),
                 ],
               ),
@@ -1290,7 +1290,7 @@ class _AuthenticatedProfileContentState
     );
   }
 
-  void _showDeleteAccountSheet(BuildContext context) {
+  void _showDeactivateAccountSheet(BuildContext context) {
     final passwordController = TextEditingController();
     final confirmTextController = TextEditingController();
     bool busy = false;
@@ -1316,7 +1316,7 @@ class _AuthenticatedProfileContentState
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Text(
-                      'Delete Account',
+                      'Deactivate Account',
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
@@ -1331,7 +1331,7 @@ class _AuthenticatedProfileContentState
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'This permanently deactivates and anonymizes your account (also happens automatically after 6 months of inactivity). Deletion is blocked if you have an active project in progress.',
+                  'Deactivating your account signs you out across all devices and blocks sign-in while preserving project records. Deactivation is blocked if you have an active project in progress.',
                   style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary, height: 1.4),
                 ),
                 const SizedBox(height: 14),
@@ -1365,8 +1365,8 @@ class _AuthenticatedProfileContentState
                   controller: confirmTextController,
                   enabled: !busy,
                   decoration: const InputDecoration(
-                    labelText: 'Or type DELETE (for Google-only accounts)',
-                    hintText: 'DELETE',
+                    labelText: 'Or type DEACTIVATE (for Google-only accounts)',
+                    hintText: 'DEACTIVATE',
                     prefixIcon: Icon(Icons.warning_amber_rounded),
                   ),
                 ),
@@ -1387,10 +1387,10 @@ class _AuthenticatedProfileContentState
                         : () async {
                             final pw = passwordController.text;
                             final txt = confirmTextController.text.trim();
-                            if (pw.isEmpty && txt.toUpperCase() != 'DELETE') {
+                            if (pw.isEmpty && txt.toUpperCase() != 'DEACTIVATE') {
                               setSheetState(() {
                                 sheetError =
-                                    'Enter your password (or type DELETE if you signed in with Google).';
+                                    'Enter your password (or type DEACTIVATE if you signed in with Google).';
                               });
                               return;
                             }
@@ -1402,7 +1402,7 @@ class _AuthenticatedProfileContentState
                             final router = GoRouter.maybeOf(context);
                             final err = await ref
                                 .read(profileNotifierProvider.notifier)
-                                .deleteAccount(
+                                .deactivateAccount(
                                   currentPassword: pw,
                                   confirmationText: txt,
                                 );
@@ -1421,7 +1421,7 @@ class _AuthenticatedProfileContentState
                             }
                           },
                     child: Text(
-                      busy ? 'Deleting Account...' : 'Permanently Delete Account',
+                      busy ? 'Deactivating Account...' : 'Deactivate Account',
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),

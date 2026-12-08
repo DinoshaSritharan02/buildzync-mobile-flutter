@@ -43,7 +43,7 @@ class FakeProfileRepository implements ProfileRepository {
   }) async {}
 
   @override
-  Future<void> deleteAccount({
+  Future<void> deactivateAccount({
     String? currentPassword,
     String? confirmationText,
   }) async {}
