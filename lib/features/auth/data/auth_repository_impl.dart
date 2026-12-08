@@ -87,78 +87,14 @@ class AuthRepositoryImpl implements AuthRepository {
         nonce: nonce,
       );
 
-      final exchange = await _remoteDataSource.exchangeGoogleProof(
+      return await _exchangeGoogleProofAndBuildState(
         attemptId: attemptId,
         state: state,
-        clientPlatform: 'FlutterOwner',
-        proof: {'idToken': credential.idToken},
+        idToken: credential.idToken,
+        fallbackEmail: credential.email,
+        fallbackDisplayName: credential.displayName,
         replaceOldestSession: replaceOldestSession,
       );
-
-      final outcome = (exchange['outcome'] as String?)?.trim() ?? '';
-      if (outcome == 'OnboardingRequired') {
-        final ticketId = (exchange['onboardingTicket'] as String?)?.trim() ?? '';
-        if (ticketId.isEmpty) {
-          return const AuthError(
-            ProblemDetails(
-              type: 'urn:buildzync:error:google-missing-onboarding-ticket',
-              title: 'Onboarding Ticket Missing',
-              status: 502,
-              detail: 'Google proof verification did not include an onboarding ticket.',
-            ),
-          );
-        }
-        final responseEmail = (exchange['email'] as String?)?.trim();
-        final responseName = (exchange['fullName'] as String?)?.trim();
-        final expiresAtRaw = exchange['expiresAt'];
-        return AuthOnboardingRequired(
-          OnboardingTicket(
-            ticketId: ticketId,
-            email: (responseEmail != null && responseEmail.isNotEmpty)
-                ? responseEmail
-                : credential.email,
-            suggestedName: (responseName != null && responseName.isNotEmpty)
-                ? responseName
-                : credential.displayName,
-            expiresAt: expiresAtRaw is String ? DateTime.tryParse(expiresAtRaw) : null,
-          ),
-        );
-      }
-
-      if (outcome == 'AccountLinkRequired') {
-        final reason = (exchange['reason'] as String?)?.trim();
-        return AuthError(
-          ProblemDetails(
-            type: 'urn:buildzync:error:google-account-link-required',
-            title: 'Account Linking Required',
-            status: 409,
-            detail: (reason != null && reason.isNotEmpty)
-                ? reason
-                : 'Sign in with your existing BuildZync email & password to link your Google account.',
-          ),
-        );
-      }
-
-      if (outcome != 'Authenticated') {
-        final reason = (exchange['reason'] as String?)?.trim();
-        return AuthError(
-          ProblemDetails(
-            type: 'urn:buildzync:error:google-auth-failed',
-            title: 'Google Sign-In Failed',
-            status: 401,
-            detail: (reason != null && reason.isNotEmpty)
-                ? reason
-                : 'Google sign-in could not be verified.',
-          ),
-        );
-      }
-
-      final rawSession = exchange['session'];
-      final sessionJson =
-          rawSession is Map<String, dynamic> ? rawSession : exchange;
-      final session = _requireSession(sessionJson);
-      await _persistSession(session);
-      return AuthAuthenticated(session);
     } on ApiException catch (e) {
       return AuthError(e.problemDetails);
     } catch (e) {
@@ -171,6 +107,167 @@ class AuthRepositoryImpl implements AuthRepository {
         ),
       );
     }
+  }
+
+  @override
+  Future<GoogleWebAttemptResult> prepareGoogleWebAttempt({
+    String? returnRoute,
+  }) async {
+    try {
+      final config = await _remoteDataSource.fetchGoogleClientConfig();
+      final enabled = config['enabled'] == true;
+      final ownerClientId = (config['ownerClientId'] as String?)?.trim() ?? '';
+      if (!enabled || ownerClientId.isEmpty) {
+        return const GoogleWebAttemptResult(
+          error:
+              'Google Sign-In is not configured on the server yet. Use email sign-in.',
+        );
+      }
+
+      final attempt = await _remoteDataSource.createGoogleAttempt(
+        clientPlatform: 'FlutterOwner',
+        returnRoute: returnRoute,
+        requestedCategory: 'OWNER',
+      );
+      final attemptId = (attempt['attemptId'] as String?)?.trim() ?? '';
+      final state = (attempt['state'] as String?)?.trim() ?? '';
+      final nonce = (attempt['nonce'] as String?)?.trim() ?? '';
+      if (attemptId.isEmpty || state.isEmpty || nonce.isEmpty) {
+        return const GoogleWebAttemptResult(
+          error:
+              'Identity service returned an incomplete Google authentication challenge.',
+        );
+      }
+
+      return GoogleWebAttemptResult(
+        attempt: GoogleWebAttempt(
+          clientId: ownerClientId,
+          attemptId: attemptId,
+          state: state,
+          nonce: nonce,
+        ),
+      );
+    } on ApiException catch (e) {
+      return GoogleWebAttemptResult(
+        error: e.problemDetails.detail ?? e.problemDetails.title,
+      );
+    } catch (_) {
+      return const GoogleWebAttemptResult(
+        error: 'Could not initialize Google Sign-In. Check your connection.',
+      );
+    }
+  }
+
+  @override
+  Future<AuthState> completeGoogleWebProof({
+    required String attemptId,
+    required String state,
+    required String idToken,
+    bool replaceOldestSession = false,
+  }) async {
+    try {
+      return await _exchangeGoogleProofAndBuildState(
+        attemptId: attemptId,
+        state: state,
+        idToken: idToken,
+        replaceOldestSession: replaceOldestSession,
+      );
+    } on ApiException catch (e) {
+      return AuthError(e.problemDetails);
+    } catch (e) {
+      return AuthError(
+        ProblemDetails(
+          type: 'urn:buildzync:error:google-auth-failed',
+          title: 'Google Sign-In Failed',
+          status: 400,
+          detail: e.toString(),
+        ),
+      );
+    }
+  }
+
+  Future<AuthState> _exchangeGoogleProofAndBuildState({
+    required String attemptId,
+    required String state,
+    required String idToken,
+    String? fallbackEmail,
+    String? fallbackDisplayName,
+    bool replaceOldestSession = false,
+  }) async {
+    final exchange = await _remoteDataSource.exchangeGoogleProof(
+      attemptId: attemptId,
+      state: state,
+      clientPlatform: 'FlutterOwner',
+      proof: {'idToken': idToken},
+      replaceOldestSession: replaceOldestSession,
+    );
+
+    final outcome = (exchange['outcome'] as String?)?.trim() ?? '';
+    if (outcome == 'OnboardingRequired') {
+      final ticketId = (exchange['onboardingTicket'] as String?)?.trim() ?? '';
+      if (ticketId.isEmpty) {
+        return const AuthError(
+          ProblemDetails(
+            type: 'urn:buildzync:error:google-missing-onboarding-ticket',
+            title: 'Onboarding Ticket Missing',
+            status: 502,
+            detail:
+                'Google proof verification did not include an onboarding ticket.',
+          ),
+        );
+      }
+      final responseEmail = (exchange['email'] as String?)?.trim();
+      final responseName = (exchange['fullName'] as String?)?.trim();
+      final expiresAtRaw = exchange['expiresAt'];
+      return AuthOnboardingRequired(
+        OnboardingTicket(
+          ticketId: ticketId,
+          email: (responseEmail != null && responseEmail.isNotEmpty)
+              ? responseEmail
+              : (fallbackEmail ?? ''),
+          suggestedName: (responseName != null && responseName.isNotEmpty)
+              ? responseName
+              : fallbackDisplayName,
+          expiresAt:
+              expiresAtRaw is String ? DateTime.tryParse(expiresAtRaw) : null,
+        ),
+      );
+    }
+
+    if (outcome == 'AccountLinkRequired') {
+      final reason = (exchange['reason'] as String?)?.trim();
+      return AuthError(
+        ProblemDetails(
+          type: 'urn:buildzync:error:google-account-link-required',
+          title: 'Account Linking Required',
+          status: 409,
+          detail: (reason != null && reason.isNotEmpty)
+              ? reason
+              : 'Sign in with your existing BuildZync email & password to link your Google account.',
+        ),
+      );
+    }
+
+    if (outcome != 'Authenticated') {
+      final reason = (exchange['reason'] as String?)?.trim();
+      return AuthError(
+        ProblemDetails(
+          type: 'urn:buildzync:error:google-auth-failed',
+          title: 'Google Sign-In Failed',
+          status: 401,
+          detail: (reason != null && reason.isNotEmpty)
+              ? reason
+              : 'Google sign-in could not be verified.',
+        ),
+      );
+    }
+
+    final rawSession = exchange['session'];
+    final sessionJson =
+        rawSession is Map<String, dynamic> ? rawSession : exchange;
+    final session = _requireSession(sessionJson);
+    await _persistSession(session);
+    return AuthAuthenticated(session);
   }
 
   @override

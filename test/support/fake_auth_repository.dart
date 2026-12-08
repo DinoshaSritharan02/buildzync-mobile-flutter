@@ -28,6 +28,28 @@ class FakeAuthRepository implements AuthRepository {
   });
 
   @override
+  Future<GoogleWebAttemptResult> prepareGoogleWebAttempt({
+    String? returnRoute,
+  }) async =>
+      const GoogleWebAttemptResult(
+        attempt: GoogleWebAttempt(
+          clientId: 'fake-client-id',
+          attemptId: 'fake-attempt-id',
+          state: 'fake-state',
+          nonce: 'fake-nonce',
+        ),
+      );
+
+  @override
+  Future<AuthState> completeGoogleWebProof({
+    required String attemptId,
+    required String state,
+    required String idToken,
+    bool replaceOldestSession = false,
+  }) =>
+      initiateGoogleAuth(replaceOldestSession: replaceOldestSession);
+
+  @override
   Future<AuthState> initiateGoogleAuth({
     String? returnRoute,
     bool replaceOldestSession = false,

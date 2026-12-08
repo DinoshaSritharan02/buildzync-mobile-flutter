@@ -149,7 +149,14 @@ class AppUpdateService {
     final remoteName = data['versionName']?.toString().trim() ?? '';
     final downloadUrl = data['downloadUrl']?.toString().trim() ?? '';
 
-    if (remoteCode <= installed.versionCode || remoteName.isEmpty || downloadUrl.isEmpty) {
+    if (remoteName.isEmpty ||
+        downloadUrl.isEmpty ||
+        !_isRemoteNewer(
+          remoteCode,
+          remoteName,
+          installed.versionCode,
+          installed.versionName,
+        )) {
       return null;
     }
 
@@ -162,6 +169,45 @@ class AppUpdateService {
       sha256: data['sha256']?.toString(),
       mandatory: data['mandatory'] == true,
     );
+  }
+
+  static bool _isRemoteNewer(
+    int remoteCode,
+    String remoteName,
+    int installedCode,
+    String installedName,
+  ) {
+    if (remoteCode > installedCode) {
+      return true;
+    }
+    final remoteParts = _parseSemverParts(remoteName);
+    final installedParts = _parseSemverParts(installedName);
+    if (remoteParts == null || installedParts == null) {
+      return false;
+    }
+    final maxLen = remoteParts.length > installedParts.length
+        ? remoteParts.length
+        : installedParts.length;
+    for (var i = 0; i < maxLen; i++) {
+      final r = i < remoteParts.length ? remoteParts[i] : 0;
+      final inst = i < installedParts.length ? installedParts[i] : 0;
+      if (r > inst) return true;
+      if (r < inst) return false;
+    }
+    return false;
+  }
+
+  static List<int>? _parseSemverParts(String versionName) {
+    final core = versionName.trim().split('+').first.split('-').first;
+    if (core.isEmpty) return null;
+    final segments = core.split('.');
+    final parsed = <int>[];
+    for (final s in segments) {
+      final n = int.tryParse(s.trim());
+      if (n == null) return null;
+      parsed.add(n);
+    }
+    return parsed;
   }
 
   Future<bool> canInstallPackages() => _bridge.canInstallPackages();

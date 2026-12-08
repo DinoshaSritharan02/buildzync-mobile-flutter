@@ -791,6 +791,96 @@ class _AuthenticatedProfileContentState
           ),
           const SizedBox(height: 14),
 
+          // 3b. Account Security & Lifecycle Card (Change Password / Delete Account)
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AppColors.cardBorder, width: 1.2),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x06000000),
+                  blurRadius: 10,
+                  offset: Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Column(
+              children: [
+                ListTile(
+                  key: const Key('btn_profile_change_password'),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  leading: Container(
+                    width: 42,
+                    height: 42,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFFFF7ED),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.lock_reset_rounded,
+                      color: AppColors.primaryDark,
+                      size: 20,
+                    ),
+                  ),
+                  title: const Text(
+                    'Change Password',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.navy,
+                    ),
+                  ),
+                  subtitle: const Text(
+                    'Update password & sign out other devices',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+                  onTap: () => _showChangePasswordSheet(context),
+                ),
+                const Divider(height: 1, indent: 72, endIndent: 16),
+                ListTile(
+                  key: const Key('btn_profile_delete_account'),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  leading: Container(
+                    width: 42,
+                    height: 42,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFFEF2F2),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.delete_forever_rounded,
+                      color: AppColors.error,
+                      size: 20,
+                    ),
+                  ),
+                  title: const Text(
+                    'Delete Account',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.error,
+                    ),
+                  ),
+                  subtitle: const Text(
+                    'Permanent deletion (accounts inactive 6 months auto-delete)',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.error),
+                  onTap: () => _showDeleteAccountSheet(context),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+
           // 4. Help & Customer Support Card (matches prototype 103932 & 103935)
           Container(
             decoration: BoxDecoration(
@@ -1009,6 +1099,301 @@ class _AuthenticatedProfileContentState
           ),
           const SizedBox(height: 16),
         ],
+      ),
+    );
+  }
+
+  void _showChangePasswordSheet(BuildContext context) {
+    final formKey = GlobalKey<FormState>();
+    final currentPwController = TextEditingController();
+    final newPwController = TextEditingController();
+    final confirmPwController = TextEditingController();
+    bool busy = false;
+    String? sheetError;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final bottomInset = MediaQuery.of(ctx).viewInsets.bottom;
+          return SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(20, 20, 20, 24 + bottomInset),
+            child: Form(
+              key: formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Change Password',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.navy,
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close, size: 20),
+                        onPressed: busy ? null : () => Navigator.of(ctx).pop(),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Updating your password signs out all other active devices.',
+                    style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
+                  ),
+                  const SizedBox(height: 14),
+                  if (sheetError != null) ...[
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFEF2F2),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFFECACA)),
+                      ),
+                      child: Text(
+                        sheetError!,
+                        style: const TextStyle(fontSize: 12.5, color: AppColors.error),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  TextFormField(
+                    controller: currentPwController,
+                    enabled: !busy,
+                    obscureText: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Current Password (blank if Google-only)',
+                      prefixIcon: Icon(Icons.lock_outline_rounded),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: newPwController,
+                    enabled: !busy,
+                    obscureText: true,
+                    decoration: const InputDecoration(
+                      labelText: 'New Password (min 8 characters)',
+                      prefixIcon: Icon(Icons.lock_reset_rounded),
+                    ),
+                    validator: (val) {
+                      if ((val ?? '').length < 8) {
+                        return 'Password must be at least 8 characters';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: confirmPwController,
+                    enabled: !busy,
+                    obscureText: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Confirm New Password',
+                      prefixIcon: Icon(Icons.check_circle_outline_rounded),
+                    ),
+                    validator: (val) {
+                      if (val != newPwController.text) {
+                        return 'Passwords do not match';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 18),
+                  BuildZyncButton(
+                    text: busy ? 'Updating...' : 'Update Password',
+                    onPressed: busy
+                        ? null
+                        : () async {
+                            if (!(formKey.currentState?.validate() ?? false)) return;
+                            setSheetState(() {
+                              busy = true;
+                              sheetError = null;
+                            });
+                            final err = await ref
+                                .read(profileNotifierProvider.notifier)
+                                .changePassword(
+                                  currentPassword: currentPwController.text,
+                                  newPassword: newPwController.text,
+                                );
+                            if (!ctx.mounted) return;
+                            if (err != null) {
+                              setSheetState(() {
+                                busy = false;
+                                sheetError = err;
+                              });
+                              return;
+                            }
+                            Navigator.of(ctx).pop();
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Password updated successfully.'),
+                                  backgroundColor: AppColors.success,
+                                ),
+                              );
+                            }
+                          },
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _showDeleteAccountSheet(BuildContext context) {
+    final passwordController = TextEditingController();
+    final confirmTextController = TextEditingController();
+    bool busy = false;
+    String? sheetError;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final bottomInset = MediaQuery.of(ctx).viewInsets.bottom;
+          return SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(20, 20, 20, 24 + bottomInset),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Delete Account',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.error,
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close, size: 20),
+                      onPressed: busy ? null : () => Navigator.of(ctx).pop(),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'This permanently deactivates and anonymizes your account (also happens automatically after 6 months of inactivity). Deletion is blocked if you have an active project in progress.',
+                  style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary, height: 1.4),
+                ),
+                const SizedBox(height: 14),
+                if (sheetError != null) ...[
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEF2F2),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFFECACA)),
+                    ),
+                    child: Text(
+                      sheetError!,
+                      style: const TextStyle(fontSize: 12.5, color: AppColors.error),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                TextField(
+                  controller: passwordController,
+                  enabled: !busy,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Current Password (blank if Google-only)',
+                    prefixIcon: Icon(Icons.lock_outline_rounded),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: confirmTextController,
+                  enabled: !busy,
+                  decoration: const InputDecoration(
+                    labelText: 'Or type DELETE (for Google-only accounts)',
+                    hintText: 'DELETE',
+                    prefixIcon: Icon(Icons.warning_amber_rounded),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.error,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: busy
+                        ? null
+                        : () async {
+                            final pw = passwordController.text;
+                            final txt = confirmTextController.text.trim();
+                            if (pw.isEmpty && txt.toUpperCase() != 'DELETE') {
+                              setSheetState(() {
+                                sheetError =
+                                    'Enter your password (or type DELETE if you signed in with Google).';
+                              });
+                              return;
+                            }
+                            setSheetState(() {
+                              busy = true;
+                              sheetError = null;
+                            });
+                            final authNotifier = ref.read(authNotifierProvider.notifier);
+                            final router = GoRouter.maybeOf(context);
+                            final err = await ref
+                                .read(profileNotifierProvider.notifier)
+                                .deleteAccount(
+                                  currentPassword: pw,
+                                  confirmationText: txt,
+                                );
+                            if (!ctx.mounted) return;
+                            if (err != null) {
+                              setSheetState(() {
+                                busy = false;
+                                sheetError = err;
+                              });
+                              return;
+                            }
+                            Navigator.of(ctx).pop();
+                            await authNotifier.signOut();
+                            if (context.mounted) {
+                              router?.go(RoutePaths.auth);
+                            }
+                          },
+                    child: Text(
+                      busy ? 'Deleting Account...' : 'Permanently Delete Account',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
