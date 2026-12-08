@@ -183,8 +183,9 @@ void main() {
         await tester.tap(find.text('Activate'));
         await tester.pumpAndSettle();
 
-        // Agreement header & status
-        expect(find.text('Agreement agr_colombo_villa_01'), findsOneWidget);
+        // Agreement header & status (human-readable title, never raw agr_ ID)
+        expect(find.text('Modern Luxury Villa Colombo 07'), findsOneWidget);
+        expect(find.textContaining('agr_'), findsNothing);
         expect(find.text('Active Revision: v1'), findsOneWidget);
         expect(find.text('Awaiting Confirmation'), findsOneWidget);
 
@@ -203,7 +204,7 @@ void main() {
         expect(find.text('Confirm Construction Agreement'), findsOneWidget);
         expect(
           find.textContaining(
-            'You are confirming Agreement agr_colombo_villa_01 (Revision v1)',
+            'You are confirming the Modern Luxury Villa Colombo 07 Agreement (Revision v1)',
           ),
           findsOneWidget,
         );

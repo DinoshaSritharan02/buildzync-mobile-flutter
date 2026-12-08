@@ -106,11 +106,15 @@ class TenderRepositoryImpl implements ITenderRepository {
           );
         }
       } catch (_) {}
-      return await _enrichTender(
+      final enriched = await _enrichTender(
         parsed,
         projectsById: projectsById,
         orgsById: orgsById,
       );
+      if (enriched.isExpired) {
+        return null;
+      }
+      return enriched;
     } on DioException catch (e) {
       if (e.response?.statusCode == 404) {
         return null;
@@ -148,7 +152,7 @@ class TenderRepositoryImpl implements ITenderRepository {
               _enrichTender(t, projectsById: projectsById, orgsById: orgsById),
         ),
       );
-      return enriched;
+      return enriched.where((t) => !t.isExpired).toList();
     } on DioException catch (e) {
       throw unwrapBuildZyncError(e);
     }

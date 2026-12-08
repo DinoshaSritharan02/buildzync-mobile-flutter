@@ -276,7 +276,9 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
     final latestOpenByProject = <String, ProjectTender>{};
     for (final t in allTenders) {
       final st = t.status.toUpperCase();
-      if (st == 'CANCELLED' || st == 'CLOSED') continue;
+      if (st == 'CANCELLED' || st == 'CLOSED' || st == 'EXPIRED' || t.isExpired) {
+        continue;
+      }
       if (activeOrDoneIds.contains(t.projectId)) continue;
       latestOpenByProject.putIfAbsent(t.projectId, () => t);
     }

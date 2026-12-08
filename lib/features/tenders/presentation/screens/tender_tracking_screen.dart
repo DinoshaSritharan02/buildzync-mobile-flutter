@@ -62,6 +62,7 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
     if (route != null && !route.isCurrent) return;
     _isSyncing = true;
     try {
+      ref.read(ownerTendersListProvider.notifier).removeExpired();
       await Future.wait([
         ref.read(tenderTrackingProvider(projectId).notifier).refresh(silent: true),
         ref.read(ownerTendersListProvider.notifier).refresh(silent: true),
@@ -286,7 +287,7 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
       ),
       body: tenderAsync.when(
         data: (tender) {
-          if (tender == null) {
+          if (tender == null || tender.isExpired) {
             return Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,

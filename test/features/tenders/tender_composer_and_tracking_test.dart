@@ -440,5 +440,121 @@ void main() {
         );
       },
     );
+
+    testWidgets(
+      'Expired unquoted or lapsed-award tenders are automatically removed everywhere',
+      (tester) async {
+        final now = DateTime.now().toUtc();
+        final expiredUnquoted = ProjectTender.fromJson({
+          'id': 'tender_expired_unquoted',
+          'projectId': 'project_expired_unquoted',
+          'projectTitle': 'Expired Direct Request',
+          'projectDistrict': 'Colombo',
+          'isDirect': true,
+          'status': 'INVITATIONS_SENT',
+          'roundReference': 'Round 1 — Direct Request',
+          'submissionDeadlineAt':
+              now.subtract(const Duration(hours: 2)).toIso8601String(),
+          'awardClosesAt':
+              now.add(const Duration(days: 5)).toIso8601String(),
+          'createdAt': now.subtract(const Duration(days: 8)).toIso8601String(),
+          'updatedAt': now.subtract(const Duration(days: 8)).toIso8601String(),
+          'invitations': [
+            {
+              'id': 'inv_exp_1',
+              'tenderId': 'tender_expired_unquoted',
+              'projectId': 'project_expired_unquoted',
+              'contractorName': 'Apex Builders',
+              'status': 'Invited',
+            },
+          ],
+        });
+
+        final lapsedAward = ProjectTender.fromJson({
+          'id': 'tender_lapsed_award',
+          'projectId': 'project_lapsed_award',
+          'projectTitle': 'Lapsed Award Tender',
+          'projectDistrict': 'Galle',
+          'status': 'INVITATIONS_SENT',
+          'roundReference': 'Round 1 — Private Tender',
+          'submissionDeadlineAt':
+              now.subtract(const Duration(days: 12)).toIso8601String(),
+          'awardClosesAt':
+              now.subtract(const Duration(minutes: 30)).toIso8601String(),
+          'createdAt': now.subtract(const Duration(days: 20)).toIso8601String(),
+          'updatedAt': now.subtract(const Duration(days: 12)).toIso8601String(),
+          'invitations': [
+            {
+              'id': 'inv_lapsed_1',
+              'tenderId': 'tender_lapsed_award',
+              'projectId': 'project_lapsed_award',
+              'contractorName': 'Southern Builders',
+              'status': 'QuoteSubmitted',
+              'quotationId': 'qte_lapsed',
+              'quotedAmountMinorUnits': 2500000,
+            },
+          ],
+        });
+
+        final awardedOld = ProjectTender.fromJson({
+          'id': 'tender_awarded_keep',
+          'projectId': 'project_awarded_keep',
+          'projectTitle': 'Awarded Build',
+          'projectDistrict': 'Kandy',
+          'status': 'Awarded',
+          'hasAgreement': true,
+          'roundReference': 'Round 1',
+          'submissionDeadlineAt':
+              now.subtract(const Duration(days: 30)).toIso8601String(),
+          'awardClosesAt':
+              now.subtract(const Duration(days: 15)).toIso8601String(),
+          'createdAt': now.subtract(const Duration(days: 40)).toIso8601String(),
+          'updatedAt': now.subtract(const Duration(days: 15)).toIso8601String(),
+          'invitations': [
+            {
+              'id': 'inv_awarded_keep',
+              'tenderId': 'tender_awarded_keep',
+              'projectId': 'project_awarded_keep',
+              'contractorName': 'Peak Builders',
+              'status': 'Awarded',
+              'quotationId': 'qte_awarded',
+              'quotedAmountMinorUnits': 3000000,
+            },
+          ],
+        });
+
+        expect(expiredUnquoted.isExpired, isTrue);
+        expect(lapsedAward.isExpired, isTrue);
+        expect(awardedOld.isExpired, isFalse);
+
+        final repo = FakeTenderRepository(
+          seedInitialData: false,
+          initialTenders: [expiredUnquoted, lapsedAward, awardedOld],
+        );
+
+        final container = ProviderContainer(
+          overrides: [tenderRepositoryProvider.overrideWithValue(repo)],
+        );
+        addTearDown(container.dispose);
+
+        final list = await container.read(ownerTendersListProvider.future);
+        expect(list.map((t) => t.id), equals(['tender_awarded_keep']));
+
+        await tester.pumpWidget(
+          _buildTestableWidget(
+            child: const TenderTrackingScreen(
+              projectId: 'project_expired_unquoted',
+            ),
+            tenderRepository: repo,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('No active tender found for this project.'),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }
