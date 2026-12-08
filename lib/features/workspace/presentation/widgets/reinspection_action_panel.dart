@@ -63,18 +63,24 @@ class ReinspectionActionPanel extends StatelessWidget {
             ),
             const SizedBox(height: AppTokens.space8),
             SizedBox(
-              height: 36,
+              width: double.infinity,
               child: ElevatedButton.icon(
                 onPressed: onRefreshStale,
-                icon: const Icon(Icons.refresh, size: 16, color: Colors.white),
+                icon: const Icon(Icons.refresh, size: 17, color: Colors.white),
                 label: const Text(
                   'Refresh to Latest Revision',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
                 ),
                 style: ElevatedButton.styleFrom(
+                  minimumSize: const Size(0, 44),
                   backgroundColor: AppTokens.amberDark,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                    borderRadius: BorderRadius.circular(AppTokens.radiusMd + 2),
                   ),
                 ),
               ),
@@ -137,34 +143,40 @@ class ReinspectionActionPanel extends StatelessWidget {
           const SizedBox(height: AppTokens.space12),
 
           // Compare Evidence Button
-          OutlinedButton.icon(
-            onPressed: isLoading ? null : onCompareEvidence,
-            icon: const Icon(Icons.compare, size: 16, color: AppTokens.navyPrimary),
-            label: const Text(
-              'Compare with Previous Evidence',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: AppTokens.navyPrimary,
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: isLoading ? null : onCompareEvidence,
+              icon: const Icon(Icons.compare, size: 17, color: AppTokens.navyPrimary),
+              label: const Text(
+                'Compare with Previous Evidence',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppTokens.navyPrimary,
+                ),
               ),
-            ),
-            style: OutlinedButton.styleFrom(
-              side: const BorderSide(color: AppTokens.navyPrimary),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, 44),
+                side: const BorderSide(color: AppTokens.navyPrimary),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppTokens.radiusMd + 2),
+                ),
               ),
             ),
           ),
           const SizedBox(height: AppTokens.space8),
 
           // Decision Actions Row
-          Row(
-            children: [
-              // Accept Work Button
-              Expanded(
-                flex: 3,
-                child: SizedBox(
-                  height: 38,
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Accept Work Button
+                Expanded(
+                  flex: 3,
                   child: ElevatedButton.icon(
                     onPressed: isLoading ? null : onAcceptReinspection,
                     icon: isLoading
@@ -176,52 +188,59 @@ class ReinspectionActionPanel extends StatelessWidget {
                               color: Colors.white,
                             ),
                           )
-                        : const Icon(Icons.check_circle_outline, size: 16, color: Colors.white),
+                        : const Icon(Icons.check_circle_outline, size: 17, color: Colors.white),
                     label: Text(
                       isLoading ? 'Processing...' : 'Accept Corrected Work',
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 12,
+                        fontSize: 12.5,
                         fontWeight: FontWeight.bold,
                         color: Colors.white,
                       ),
                     ),
                     style: ElevatedButton.styleFrom(
+                      minimumSize: const Size(0, 46),
                       backgroundColor: AppTokens.emeraldDark,
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                        borderRadius: BorderRadius.circular(AppTokens.radiusMd + 2),
                       ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: AppTokens.space8),
+                const SizedBox(width: AppTokens.space8),
 
-              // Flag Further Issue Button
-              Expanded(
-                flex: 2,
-                child: SizedBox(
-                  height: 38,
+                // Flag Further Issue Button
+                Expanded(
+                  flex: 2,
                   child: OutlinedButton.icon(
                     onPressed: isLoading ? null : onFlagFurtherIssue,
-                    icon: const Icon(Icons.flag_outlined, size: 16, color: AppTokens.dangerRed),
+                    icon: const Icon(Icons.flag_outlined, size: 17, color: AppTokens.dangerRed),
                     label: const Text(
                       'Flag Issue',
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 12.5,
                         fontWeight: FontWeight.bold,
                         color: AppTokens.dangerRed,
                       ),
                     ),
                     style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 46),
                       side: const BorderSide(color: AppTokens.dangerRed),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
+                        borderRadius: BorderRadius.circular(AppTokens.radiusMd + 2),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),

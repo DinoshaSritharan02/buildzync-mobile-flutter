@@ -525,9 +525,12 @@ class _ProjectMessagesScreenState extends ConsumerState<ProjectMessagesScreen>
 
   Widget _buildPendingAttachmentsStrip() {
     return Container(
+      width: double.infinity,
       color: AppTokens.surfaceWhite,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      child: Row(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 6,
         children: _pendingAttachments.map((att) {
           return Chip(
             avatar: const Icon(Icons.attachment, size: 14),

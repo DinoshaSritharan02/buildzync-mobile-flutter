@@ -71,8 +71,12 @@ class _MilestoneClaimDetailScreenState
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: AppColors.navy,
+        backgroundColor: AppTokens.navyPrimary,
         elevation: 0,
+        scrolledUnderElevation: 0,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(22)),
+        ),
         title: const Text(
           'Milestone Claim & Payment',
           style: TextStyle(
@@ -83,7 +87,7 @@ class _MilestoneClaimDetailScreenState
         ),
         leading: IconButton(
           tooltip: 'Back',
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
           onPressed: () => context.pop(),
         ),
       ),
@@ -851,6 +855,7 @@ class _MilestoneClaimDetailScreenState
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -860,7 +865,7 @@ class _MilestoneClaimDetailScreenState
           padding: EdgeInsets.only(
             left: 20,
             right: 20,
-            top: 24,
+            top: 12,
             bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
           ),
           child: SingleChildScrollView(
@@ -868,6 +873,17 @@ class _MilestoneClaimDetailScreenState
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                Center(
+                  child: Container(
+                    width: 42,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 14),
+                    decoration: BoxDecoration(
+                      color: AppTokens.borderMedium,
+                      borderRadius: BorderRadius.circular(AppTokens.radiusFull),
+                    ),
+                  ),
+                ),
                 Row(
                   children: [
                     const Expanded(

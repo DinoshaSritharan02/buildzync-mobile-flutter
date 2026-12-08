@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../../shared/theme/app_colors.dart';
+import '../../../../shared/theme/app_tokens.dart';
+import '../../../../shared/theme/app_typography.dart';
+import '../../../../shared/widgets/owner_ui_kit.dart';
 
 /// The intake has two editable steps; readiness is its own summary page.
 class DraftStepIndicator extends StatelessWidget {
@@ -10,24 +12,24 @@ class DraftStepIndicator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (currentStep > 2) return const SizedBox.shrink();
-    return Container(
+    return BzSurfaceCard(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: AppColors.cardBorder),
-        borderRadius: BorderRadius.circular(16),
-      ),
       child: Row(
         children: [
-          _step(1, 'Basic Details'),
+          Flexible(child: _step(1, 'Basic Details')),
           Expanded(
             child: Container(
               height: 2,
               margin: const EdgeInsets.symmetric(horizontal: 10),
-              color: AppColors.primary,
+              decoration: BoxDecoration(
+                color: currentStep > 1
+                    ? AppTokens.accentOrange
+                    : AppTokens.borderLight,
+                borderRadius: BorderRadius.circular(AppTokens.radiusFull),
+              ),
             ),
           ),
-          _step(2, 'Financials'),
+          Flexible(child: _step(2, 'Financials')),
         ],
       ),
     );
@@ -44,27 +46,37 @@ class DraftStepIndicator extends StatelessWidget {
           height: 26,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: active || done ? AppColors.primary : const Color(0xFFE2E8F0),
+            color: active || done
+                ? AppTokens.accentOrange
+                : AppTokens.borderLight,
             shape: BoxShape.circle,
           ),
           child: done
-              ? const Icon(Icons.check, size: 15, color: Colors.white)
+              ? const Icon(Icons.check_rounded, size: 15, color: Colors.white)
               : Text(
                   '$step',
                   style: TextStyle(
+                    fontFamily: AppTypography.fontFamily,
+                    fontFamilyFallback: AppTypography.fontFamilyFallback,
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
-                    color: active ? Colors.white : AppColors.textSecondary,
+                    color: active ? Colors.white : AppTokens.textSecondary,
                   ),
                 ),
         ),
         const SizedBox(width: 8),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-            color: active ? AppColors.navy : AppColors.textSecondary,
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: AppTypography.fontFamily,
+              fontFamilyFallback: AppTypography.fontFamilyFallback,
+              fontSize: 14,
+              fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+              color: active ? AppTokens.navyDark : AppTokens.textSecondary,
+            ),
           ),
         ),
       ],

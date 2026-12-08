@@ -9,8 +9,11 @@ import '../../../core/errors/exceptions.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/theme/app_colors.dart';
+import '../../../shared/theme/app_tokens.dart';
+import '../../../shared/theme/app_typography.dart';
 import '../../../shared/widgets/app_background.dart';
 import '../../../shared/widgets/buildzync_button.dart';
+import '../../../shared/widgets/owner_ui_kit.dart';
 import '../../../shared/widgets/safe_asset_image.dart';
 import '../../../shared/widgets/status_badge.dart';
 import '../../auth/presentation/providers/auth_providers.dart';
@@ -298,9 +301,9 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
             // Top Header Bar
             Container(
               decoration: const BoxDecoration(
-                color: Colors.white,
+                color: AppTokens.surfaceWhite,
                 border: Border(
-                  bottom: BorderSide(color: AppColors.cardBorder, width: 1),
+                  bottom: BorderSide(color: AppTokens.borderLight, width: 1),
                 ),
               ),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -314,86 +317,76 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.primaryLight,
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                l10n?.myProjectsEyebrow ??
-                                    'PORTFOLIO DASHBOARD',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.primary,
-                                  letterSpacing: 0.8,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
+                            BzBadgePill(
+                              label: l10n?.myProjectsEyebrow ??
+                                  'PORTFOLIO DASHBOARD',
+                              backgroundColor: AppTokens.accentOrangeLight,
+                              foregroundColor: AppTokens.accentOrangeDark,
+                              borderColor: Colors.transparent,
                             ),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: 6),
                             Text(
                               l10n?.myProjectsTitle ?? 'My Projects',
                               style: const TextStyle(
+                                fontFamily: AppTypography.fontFamily,
+                                fontFamilyFallback:
+                                    AppTypography.fontFamilyFallback,
                                 fontSize: 24,
                                 fontWeight: FontWeight.w800,
-                                color: AppColors.navy,
+                                color: AppTokens.navyDark,
                                 letterSpacing: -0.3,
                               ),
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ],
                         ),
                       ),
                       const SizedBox(width: 10),
-                      BuildZyncButton(
-                        text: l10n?.myProjectsNewProjectButton ?? 'New Project',
-                        icon: Icons.add,
-                        height: 38,
-                        shrinkWrap: true,
-                        onPressed: () => _createNewDraft(context),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 164),
+                        child: BuildZyncButton(
+                          text: l10n?.myProjectsNewProjectButton ?? 'New Project',
+                          icon: Icons.add,
+                          height: 40,
+                          shrinkWrap: true,
+                          onPressed: () => _createNewDraft(context),
+                        ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 12),
                   // Segmented Tabs with Pill Indicator
                   Container(
-                    height: 44,
+                    height: 46,
+                    padding: const EdgeInsets.all(3),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
-                      borderRadius: BorderRadius.circular(12),
+                      color: AppTokens.surfaceSecondary,
+                      borderRadius: BorderRadius.circular(AppTokens.innerRadius),
+                      border: Border.all(color: AppTokens.borderLight),
                     ),
                     child: TabBar(
                       controller: _tabController,
+                      dividerColor: Colors.transparent,
                       indicator: BoxDecoration(
-                        color: Colors.white,
+                        color: AppTokens.surfaceWhite,
                         borderRadius: BorderRadius.circular(10),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x12000000),
-                            blurRadius: 4,
-                            offset: Offset(0, 1),
-                          ),
-                        ],
+                        boxShadow: AppTokens.shadowSm,
                       ),
                       indicatorSize: TabBarIndicatorSize.tab,
-                      labelColor: AppColors.navy,
-                      unselectedLabelColor: AppColors.textSecondary,
+                      labelColor: AppTokens.navyDark,
+                      unselectedLabelColor: AppTokens.textSecondary,
                       labelStyle: const TextStyle(
+                        fontFamily: AppTypography.fontFamily,
+                        fontFamilyFallback: AppTypography.fontFamilyFallback,
                         fontWeight: FontWeight.w700,
                         fontSize: 12.5,
-                        fontFamily: 'Inter',
                       ),
                       unselectedLabelStyle: const TextStyle(
+                        fontFamily: AppTypography.fontFamily,
+                        fontFamilyFallback: AppTypography.fontFamilyFallback,
                         fontWeight: FontWeight.w500,
                         fontSize: 12.5,
-                        fontFamily: 'Inter',
                       ),
                       isScrollable: true,
                       tabAlignment: TabAlignment.start,
@@ -692,9 +685,12 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                                 child: Text(
                                   proj.title,
                                   style: const TextStyle(
+                                    fontFamily: AppTypography.fontFamily,
+                                    fontFamilyFallback:
+                                        AppTypography.fontFamilyFallback,
                                     fontSize: 17,
                                     fontWeight: FontWeight.w800,
-                                    color: AppColors.navy,
+                                    color: AppTokens.navyDark,
                                     letterSpacing: -0.2,
                                   ),
                                   maxLines: 1,
@@ -702,11 +698,14 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                                 ),
                               ),
                               const SizedBox(width: 8),
-                              StatusBadge(
-                                status: resolvedStatus,
-                                label: _localizedProjectStatus(
-                                  l10n,
-                                  resolvedStatus,
+                              Flexible(
+                                flex: 0,
+                                child: StatusBadge(
+                                  status: resolvedStatus,
+                                  label: _localizedProjectStatus(
+                                    l10n,
+                                    resolvedStatus,
+                                  ),
                                 ),
                               ),
                             ],
@@ -1365,10 +1364,19 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        icon: const Icon(Icons.delete_outline, color: AppColors.error),
-        title: Text(l10n?.myProjectsDeleteDraftTitle ?? 'Delete this draft?'),
+        title: BzDialogHeader(
+          title: l10n?.myProjectsDeleteDraftTitle ?? 'Delete this draft?',
+          icon: Icons.delete_outline_rounded,
+          iconColor: AppTokens.dangerRed,
+          badgeColor: AppTokens.dangerRedLight,
+        ),
         content: Text(
-          l10n?.myProjectsDeleteDraftMessage ?? 'This draft project will be permanently deleted. You can\'t undo this action.',
+          l10n?.myProjectsDeleteDraftMessage ??
+              'This draft project will be permanently deleted. You can\'t undo this action.',
+          style: const TextStyle(
+            fontFamily: AppTypography.fontFamily,
+            fontFamilyFallback: AppTypography.fontFamilyFallback,
+          ),
         ),
         actions: [
           TextButton(

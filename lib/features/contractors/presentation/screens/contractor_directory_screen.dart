@@ -105,8 +105,12 @@ class _ContractorDirectoryScreenState
               104,
             ),
             children: [
-              // Directory heading matching prototype screenshot exactly
-              Row(
+              // Directory heading matching prototype screenshot (Wrap avoids 360dp overflow)
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 6,
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -127,17 +131,14 @@ class _ContractorDirectoryScreenState
                       ),
                     ),
                   ),
-                  const Spacer(),
-                  Flexible(
-                    child: Text(
-                      '${contractorsAsync.value?.length ?? 0} Verified Firms',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.textSecondary,
-                      ),
+                  Text(
+                    '${contractorsAsync.value?.length ?? 0} Verified Firms',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textSecondary,
                     ),
                   ),
                 ],
@@ -147,9 +148,10 @@ class _ContractorDirectoryScreenState
                 'Explore Contractors',
                 style: TextStyle(
                   fontFamily: AppTypography.fontFamily,
+                  fontFamilyFallback: AppTypography.fontFamilyFallback,
                   fontSize: 25,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.navy,
+                  color: AppTokens.navyDark,
                   letterSpacing: -0.3,
                 ),
               ),
@@ -337,13 +339,13 @@ class _ContractorDirectoryScreenState
                     padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
                       color: isEndpointUnavailable
-                          ? Colors.white
-                          : Colors.red.shade50,
-                      borderRadius: BorderRadius.circular(16),
+                          ? AppTokens.surfaceWhite
+                          : AppTokens.dangerRedLight,
+                      borderRadius: BorderRadius.circular(AppTokens.cardRadius),
                       border: Border.all(
                         color: isEndpointUnavailable
-                            ? AppColors.cardBorder
-                            : Colors.red.shade200,
+                            ? AppTokens.borderLight
+                            : AppTokens.dangerRed.withValues(alpha: 0.35),
                       ),
                     ),
                     child: Column(

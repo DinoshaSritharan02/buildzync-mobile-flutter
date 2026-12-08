@@ -421,8 +421,11 @@ class _FinishDecisionDetailScreenState
               // Financial Variance Strip & Photo Preview Button
               Padding(
                 padding: const EdgeInsets.only(left: 32),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppTokens.space12,
+                  runSpacing: AppTokens.space6,
                   children: [
                     // Unit Price & Delta
                     Column(
@@ -518,12 +521,14 @@ class _FinishDecisionDetailScreenState
             children: [
               Icon(Icons.engineering_outlined, size: 18, color: AppTokens.navyPrimary),
               SizedBox(width: AppTokens.space8),
-              Text(
-                'Technical Engineering Specification',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                  color: AppTokens.navyPrimary,
+              Expanded(
+                child: Text(
+                  'Technical Engineering Specification',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: AppTokens.navyPrimary,
+                  ),
                 ),
               ),
             ],
@@ -604,26 +609,34 @@ class _FinishDecisionDetailScreenState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Row(
-                children: [
-                  Icon(Icons.payments_outlined, size: 18, color: AppTokens.navyPrimary),
-                  SizedBox(width: AppTokens.space8),
-                  Text(
-                    'Material Advance Payment',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      color: AppTokens.navyPrimary,
+              const Expanded(
+                child: Row(
+                  children: [
+                    Icon(Icons.payments_outlined, size: 18, color: AppTokens.navyPrimary),
+                    SizedBox(width: AppTokens.space8),
+                    Expanded(
+                      child: Text(
+                        'Material Advance Payment',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: AppTokens.navyPrimary,
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-              Text(
-                FinancialUtils.formatLkrMinor(decision.advanceAmountCents),
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                  color: AppTokens.navyPrimary,
+              const SizedBox(width: AppTokens.space8),
+              Flexible(
+                flex: 0,
+                child: Text(
+                  FinancialUtils.formatLkrMinor(decision.advanceAmountCents),
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: AppTokens.navyPrimary,
+                  ),
                 ),
               ),
             ],

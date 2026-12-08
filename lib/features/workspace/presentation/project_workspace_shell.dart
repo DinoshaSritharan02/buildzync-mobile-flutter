@@ -6,6 +6,7 @@ import '../../../app/routes/route_paths.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/models/active_project_models.dart';
 import '../../../shared/theme/app_tokens.dart';
+import '../../../shared/theme/app_typography.dart';
 import '../../../shared/widgets/app_background.dart';
 import '../../../shared/widgets/bz_app_bar.dart';
 import 'providers/workspace_providers.dart';
@@ -349,10 +350,11 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 12.5,
+                fontSize: 12,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                 color: isSelected ? Colors.white : const Color(0xFF94A3B8),
-                fontFamily: 'Inter',
+                fontFamily: AppTypography.fontFamily,
+                fontFamilyFallback: AppTypography.fontFamilyFallback,
               ),
             ),
             const SizedBox(height: 4),

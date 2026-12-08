@@ -40,6 +40,7 @@ class _VariationListScreenState extends ConsumerState<VariationListScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -50,7 +51,7 @@ class _VariationListScreenState extends ConsumerState<VariationListScreen> {
             padding: EdgeInsets.only(
               left: 20,
               right: 20,
-              top: 24,
+              top: 12,
               bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
             ),
             child: SingleChildScrollView(
@@ -58,15 +59,28 @@ class _VariationListScreenState extends ConsumerState<VariationListScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  Center(
+                    child: Container(
+                      width: 42,
+                      height: 4,
+                      margin: const EdgeInsets.only(bottom: 14),
+                      decoration: BoxDecoration(
+                        color: AppTokens.borderMedium,
+                        borderRadius: BorderRadius.circular(AppTokens.radiusFull),
+                      ),
+                    ),
+                  ),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'Submit Change Request',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.navy,
+                      const Expanded(
+                        child: Text(
+                          'Submit Change Request',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: AppTokens.navyDark,
+                          ),
                         ),
                       ),
                       IconButton(
@@ -313,8 +327,12 @@ class _VariationListScreenState extends ConsumerState<VariationListScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: AppColors.navy,
+        backgroundColor: AppTokens.navyPrimary,
         elevation: 0,
+        scrolledUnderElevation: 0,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(22)),
+        ),
         title: const Text(
           'Scope Variations',
           style: TextStyle(
@@ -325,7 +343,7 @@ class _VariationListScreenState extends ConsumerState<VariationListScreen> {
         ),
         leading: IconButton(
           tooltip: 'Back',
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
           onPressed: () => context.pop(),
         ),
       ),
@@ -349,64 +367,75 @@ class _VariationListScreenState extends ConsumerState<VariationListScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        const Text(
-                          'Change Requests',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.navy,
-                            letterSpacing: -0.2,
-                          ),
-                        ),
-                        const SizedBox(width: AppTokens.space8),
-                        variationsAsync.when(
-                          data: (items) => Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: AppColors.navy.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
+                    Expanded(
+                      child: Row(
+                        children: [
+                          const Flexible(
                             child: Text(
-                              '${items.length}',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.navy,
+                              'Change Requests',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                color: AppTokens.navyDark,
+                                letterSpacing: -0.2,
                               ),
                             ),
                           ),
-                          loading: () => const SizedBox.shrink(),
-                          error: (_, _) => const SizedBox.shrink(),
-                        ),
-                      ],
-                    ),
-                    InkWell(
-                      onTap: () => _openNewVariationModal(context),
-                      borderRadius: BorderRadius.circular(10),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.primary,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Row(
-                          children: [
-                            Icon(Icons.add, size: 16, color: Colors.white),
-                            SizedBox(width: 4),
-                            Text(
-                              'New Request',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
+                          const SizedBox(width: AppTokens.space8),
+                          variationsAsync.when(
+                            data: (items) => Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: AppTokens.navyPrimary.withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                '${items.length}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppTokens.navyPrimary,
+                                ),
                               ),
                             ),
-                          ],
+                            loading: () => const SizedBox.shrink(),
+                            error: (_, _) => const SizedBox.shrink(),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: AppTokens.space8),
+                    Flexible(
+                      flex: 0,
+                      child: InkWell(
+                        onTap: () => _openNewVariationModal(context),
+                        borderRadius: BorderRadius.circular(10),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.add, size: 16, color: Colors.white),
+                              SizedBox(width: 4),
+                              Text(
+                                'New Request',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -609,48 +638,45 @@ class _VariationListScreenState extends ConsumerState<VariationListScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Top row: Ref number & Status Badge
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              // Top row: Ref number & Status Badge (Wrap prevents overflow on 360dp / TA / SI)
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: AppColors.navy.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          v.variationNumber,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.navy,
-                          ),
-                        ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: AppColors.navy.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      v.variationNumber,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.navy,
                       ),
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: isInitiatorOwner
-                              ? const Color(0xFFEEF2FF)
-                              : const Color(0xFFF3E8FF),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          v.initiator.displayTitle,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: isInitiatorOwner
-                                ? const Color(0xFF3730A3)
-                                : const Color(0xFF6B21A8),
-                          ),
-                        ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: isInitiatorOwner
+                          ? const Color(0xFFEEF2FF)
+                          : const Color(0xFFF3E8FF),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      v.initiator.displayTitle,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: isInitiatorOwner
+                            ? const Color(0xFF3730A3)
+                            : const Color(0xFF6B21A8),
                       ),
-                    ],
+                    ),
                   ),
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -692,6 +718,17 @@ class _VariationListScreenState extends ConsumerState<VariationListScreen> {
                   color: AppColors.textMuted,
                 ),
               ),
+              if (v.relatedMilestoneTitle != null && v.relatedMilestoneTitle!.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  'Stage: ${v.relatedMilestoneTitle}',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF92400E),
+                  ),
+                ),
+              ],
               const SizedBox(height: 6),
 
               // Description
@@ -709,8 +746,11 @@ class _VariationListScreenState extends ConsumerState<VariationListScreen> {
 
               // Bottom Impact Summary Row
               if (v.assessedCostImpactCents != null) ...[
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 12,
+                  runSpacing: 4,
                   children: [
                     Text(
                       'Cost Impact: ${v.formattedCostImpact}',

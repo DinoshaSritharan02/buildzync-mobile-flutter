@@ -8,6 +8,7 @@ class BzCard extends StatelessWidget {
   final VoidCallback? onTap;
   final Color? backgroundColor;
   final Border? border;
+  final double borderRadius;
 
   const BzCard({
     super.key,
@@ -16,23 +17,25 @@ class BzCard extends StatelessWidget {
     this.onTap,
     this.backgroundColor,
     this.border,
+    this.borderRadius = AppTokens.cardRadius,
   });
 
   @override
   Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(borderRadius);
     return Container(
       decoration: BoxDecoration(
         color: backgroundColor ?? AppTokens.surfaceWhite,
-        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        borderRadius: radius,
         border: border ?? Border.all(color: AppTokens.borderLight, width: 1),
-        boxShadow: AppTokens.shadowSm,
+        boxShadow: AppTokens.shadowCard,
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        borderRadius: radius,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+          borderRadius: radius,
           child: Padding(
             padding: padding,
             child: child,
