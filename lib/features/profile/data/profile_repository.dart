@@ -14,6 +14,14 @@ abstract interface class ProfileRepository {
     String? preferredLocale,
     String? avatarAssetId,
   });
+  Future<void> changePassword({
+    String? currentPassword,
+    required String newPassword,
+  });
+  Future<void> deleteAccount({
+    String? currentPassword,
+    String? confirmationText,
+  });
 }
 
 /// Remote implementation of [ProfileRepository] calling BuildZync backend API v2.4.
@@ -60,6 +68,45 @@ class ProfileRepositoryImpl implements ProfileRepository {
       );
       final profile = UserProfile.fromJson(response.data as Map<String, dynamic>);
       return await _resolveAvatarUrl(profile);
+    } on DioException catch (e) {
+      throw _mapDioError(e);
+    }
+  }
+
+  @override
+  Future<void> changePassword({
+    String? currentPassword,
+    required String newPassword,
+  }) async {
+    try {
+      await _dio.post(
+        ApiEndpoints.meChangePassword,
+        data: {
+          if (currentPassword != null && currentPassword.isNotEmpty)
+            'currentPassword': currentPassword,
+          'newPassword': newPassword,
+        },
+      );
+    } on DioException catch (e) {
+      throw _mapDioError(e);
+    }
+  }
+
+  @override
+  Future<void> deleteAccount({
+    String? currentPassword,
+    String? confirmationText,
+  }) async {
+    try {
+      await _dio.post(
+        ApiEndpoints.meDeleteAccount,
+        data: {
+          if (currentPassword != null && currentPassword.isNotEmpty)
+            'currentPassword': currentPassword,
+          if (confirmationText != null && confirmationText.trim().isNotEmpty)
+            'confirmationText': confirmationText.trim(),
+        },
+      );
     } on DioException catch (e) {
       throw _mapDioError(e);
     }

@@ -35,4 +35,16 @@ class FakeProfileRepository implements ProfileRepository {
     );
     return _profile;
   }
+
+  @override
+  Future<void> changePassword({
+    String? currentPassword,
+    required String newPassword,
+  }) async {}
+
+  @override
+  Future<void> deleteAccount({
+    String? currentPassword,
+    String? confirmationText,
+  }) async {}
 }

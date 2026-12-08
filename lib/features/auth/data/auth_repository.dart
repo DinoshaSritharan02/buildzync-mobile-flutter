@@ -1,6 +1,28 @@
 import '../../../core/errors/problem_details.dart';
 import '../domain/auth_state.dart';
 
+/// Prepared Google OAuth attempt metadata for Flutter Web GIS rendered button sign-in.
+class GoogleWebAttempt {
+  final String clientId;
+  final String attemptId;
+  final String state;
+  final String nonce;
+
+  const GoogleWebAttempt({
+    required this.clientId,
+    required this.attemptId,
+    required this.state,
+    required this.nonce,
+  });
+}
+
+class GoogleWebAttemptResult {
+  final GoogleWebAttempt? attempt;
+  final String? error;
+
+  const GoogleWebAttemptResult({this.attempt, this.error});
+}
+
 /// Repository contract for Owner authentication and session management
 /// adhering to BZ-CONTRACT-AUTH-001 and API v2.4.
 abstract interface class AuthRepository {
@@ -10,6 +32,17 @@ abstract interface class AuthRepository {
   /// If cancelled or network failure, resolves to [AuthError].
   Future<AuthState> initiateGoogleAuth({
     String? returnRoute,
+    bool replaceOldestSession = false,
+  });
+
+  /// Prepares a Google OAuth attempt for Flutter Web rendered GIS button.
+  Future<GoogleWebAttemptResult> prepareGoogleWebAttempt({String? returnRoute});
+
+  /// Exchanges a Web GIS `idToken` against a prepared attempt.
+  Future<AuthState> completeGoogleWebProof({
+    required String attemptId,
+    required String state,
+    required String idToken,
     bool replaceOldestSession = false,
   });
 

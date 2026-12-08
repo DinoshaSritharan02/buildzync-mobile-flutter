@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/errors/exceptions.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/storage/file_storage_repository.dart';
 import '../../data/profile_repository.dart';
@@ -82,6 +83,45 @@ class ProfileNotifier extends AsyncNotifier<UserProfile> {
     } catch (e) {
       return 'Could not upload profile photo. Please try again.';
     }
+  }
+
+  Future<String?> changePassword({
+    String? currentPassword,
+    required String newPassword,
+  }) async {
+    try {
+      final repo = ref.read(profileRepositoryProvider);
+      await repo.changePassword(
+        currentPassword: currentPassword,
+        newPassword: newPassword,
+      );
+      return null;
+    } catch (e) {
+      return _extractError(e, 'Could not update password.');
+    }
+  }
+
+  Future<String?> deleteAccount({
+    String? currentPassword,
+    String? confirmationText,
+  }) async {
+    try {
+      final repo = ref.read(profileRepositoryProvider);
+      await repo.deleteAccount(
+        currentPassword: currentPassword,
+        confirmationText: confirmationText,
+      );
+      return null;
+    } catch (e) {
+      return _extractError(e, 'Could not delete account right now.');
+    }
+  }
+
+  String _extractError(Object error, String fallback) {
+    if (error is BuildZyncException) {
+      return error.message;
+    }
+    return fallback;
   }
 }
 
