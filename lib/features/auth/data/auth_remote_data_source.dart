@@ -208,6 +208,22 @@ class AuthRemoteDataSource {
     }
   }
 
+  /// POST /v1/auth/recovery/verify
+  Future<Map<String, dynamic>> verifyPasswordRecovery({
+    required String email,
+    required String code,
+  }) async {
+    try {
+      final response = await _dio.post(
+        ApiEndpoints.authRecoveryVerify,
+        data: {'email': email, 'code': code},
+      );
+      return response.data as Map<String, dynamic>;
+    } on DioException catch (e) {
+      throw _mapDioError(e);
+    }
+  }
+
   /// POST /v1/auth/recovery/complete
   Future<Map<String, dynamic>> completePasswordRecovery({
     required String email,

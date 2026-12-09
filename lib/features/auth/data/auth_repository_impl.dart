@@ -397,6 +397,20 @@ class AuthRepositoryImpl implements AuthRepository {
       );
 
   @override
+  Future<ProblemDetails?> verifyPasswordRecovery({
+    required String email,
+    required String code,
+  }) =>
+      _executeAction(
+        () => _remoteDataSource.verifyPasswordRecovery(
+          email: email,
+          code: code,
+        ),
+        fallbackTitle: 'Recovery Verification Failed',
+        fallbackType: 'urn:buildzync:error:recovery-verify-failed',
+      );
+
+  @override
   Future<ProblemDetails?> completePasswordRecovery({
     required String email,
     required String code,
