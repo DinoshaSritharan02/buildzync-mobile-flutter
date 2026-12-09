@@ -208,6 +208,7 @@ class OwnerWorkspaceTaskDto {
   final DateTime? completedAt;
   final String? completionNote;
   final List<String> verificationPhotos;
+  final List<TaskEvidenceDocumentModel> evidenceDocuments;
   final int version;
   final String? parentTaskId;
   final bool isEligibleForDecision;
@@ -230,6 +231,7 @@ class OwnerWorkspaceTaskDto {
     this.completedAt,
     this.completionNote,
     this.verificationPhotos = const [],
+    this.evidenceDocuments = const [],
     this.version = 1,
     this.parentTaskId,
     this.isEligibleForDecision = true,
@@ -273,6 +275,21 @@ class OwnerWorkspaceTaskDto {
       }
     }
 
+    final rawDocs = json['evidenceDocuments'] ?? json['evidence_documents'];
+    final List<TaskEvidenceDocumentModel> docs = [];
+    if (rawDocs is List) {
+      for (final d in rawDocs) {
+        if (d is Map) {
+          docs.add(TaskEvidenceDocumentModel(
+            url: d['url']?.toString() ?? '',
+            fileName: d['fileName']?.toString() ?? d['name']?.toString() ?? 'document.pdf',
+            mimeType: d['mimeType']?.toString() ?? 'application/pdf',
+            fileAssetId: d['fileAssetId']?.toString(),
+          ));
+        }
+      }
+    }
+
     return OwnerWorkspaceTaskDto(
       id: id.toString(),
       title: title.toString(),
@@ -288,6 +305,7 @@ class OwnerWorkspaceTaskDto {
       ownerIssueNote: ownerIssueNote?.toString(),
       ownerIssueStatus: ownerIssueStatus?.toString(),
       verificationPhotos: photos,
+      evidenceDocuments: docs,
       version: version is int ? version : int.tryParse(version.toString()) ?? 1,
       parentTaskId: parentTaskId?.toString(),
       isEligibleForDecision: eligible == true,
@@ -335,6 +353,7 @@ class OwnerWorkspaceTaskDto {
       completedAt: completedAt,
       completionNote: completionNote,
       verificationPhotos: verificationPhotos,
+      evidenceDocuments: evidenceDocuments,
       version: version,
       parentTaskId: parentTaskId,
       isEligibleForDecision: isEligibleForDecision,

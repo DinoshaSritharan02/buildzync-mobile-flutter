@@ -920,8 +920,12 @@ class WorkspaceFinanceActionNotifier extends Notifier<FinanceActionState> {
     required int amountSentCents,
     required String paymentMethod,
     required String referenceNumber,
+    String? bankName,
+    DateTime? paymentDate,
     String? receiptDocumentName,
     String? receiptAssetPath,
+    String? slipFileAssetId,
+    String? receiptMimeType,
   }) async {
     state = const FinanceActionLoading();
     try {
@@ -932,8 +936,12 @@ class WorkspaceFinanceActionNotifier extends Notifier<FinanceActionState> {
         amountSentCents: amountSentCents,
         paymentMethod: paymentMethod,
         referenceNumber: referenceNumber,
+        bankName: bankName,
+        paymentDate: paymentDate,
         receiptDocumentName: receiptDocumentName,
         receiptAssetPath: receiptAssetPath,
+        slipFileAssetId: slipFileAssetId,
+        receiptMimeType: receiptMimeType,
       );
 
       _invalidateFinance(projectId, claimId);

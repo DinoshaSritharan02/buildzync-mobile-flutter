@@ -1,7 +1,11 @@
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/storage/file_storage_repository.dart';
 import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/theme/app_tokens.dart';
 import '../../../../shared/widgets/app_background.dart';
@@ -10,6 +14,7 @@ import '../../domain/models/external_payment_record.dart';
 import '../../domain/models/project_claim.dart';
 import '../../domain/utils/financial_utils.dart';
 import '../providers/workspace_providers.dart';
+import '../widgets/payment_receipt_viewer.dart';
 import '../widgets/workspace_error_view.dart';
 import '../widgets/workspace_loading_view.dart';
 
@@ -257,10 +262,41 @@ class _MilestoneClaimDetailScreenState
               color: AppColors.textSecondary,
             ),
           ),
-          const SizedBox(height: 14),
-          const Text(
-            'Claim Amount Payable',
-            style: TextStyle(
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: claim.claimType == 'MaterialAdvance'
+                  ? const Color(0xFFFFF7ED)
+                  : const Color(0xFFF1F5F9),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: claim.claimType == 'MaterialAdvance'
+                    ? const Color(0xFFFED7AA)
+                    : AppColors.cardBorder,
+              ),
+            ),
+            child: Text(
+              claim.claimType == 'MaterialAdvance'
+                  ? 'Material Full Payment · 100% Direct Settlement (No Advance Split)'
+                  : claim.claimType == 'LabourSalary'
+                      ? 'Labour Salary Settlement Claim'
+                      : 'Milestone Progress Valuation',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: claim.claimType == 'MaterialAdvance'
+                    ? const Color(0xFFC2410C)
+                    : AppColors.navy,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            claim.claimType == 'MaterialAdvance'
+                ? 'Full Material Payment Due'
+                : 'Claim Amount Payable',
+            style: const TextStyle(
               fontSize: 12,
               color: AppColors.textMuted,
               fontWeight: FontWeight.w600,
@@ -529,6 +565,126 @@ class _MilestoneClaimDetailScreenState
           const Divider(height: 1, color: AppColors.cardBorder),
           const SizedBox(height: 12),
           const Text(
+            'Logged Remittances & Receipts:',
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: 13,
+              color: AppColors.navy,
+            ),
+          ),
+          const SizedBox(height: 8),
+          for (final p in payments)
+            Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.cardBorder),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          FinancialUtils.formatLkr(p.amountSentCents),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14,
+                            color: AppColors.navy,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: p.contractorAcknowledged
+                              ? const Color(0xFFDCFCE7)
+                              : const Color(0xFFFEF3C7),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          p.contractorAcknowledged ? 'PM Verified' : 'Pending PM Check',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: p.contractorAcknowledged
+                                ? const Color(0xFF166534)
+                                : const Color(0xFF92400E),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${(p.bankName != null && p.bankName!.isNotEmpty) ? p.bankName! : p.paymentMethod} · ${_formatDate(p.dateSent)}${p.referenceNumber.isNotEmpty ? ' · Ref: ${p.referenceNumber}' : ''}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  if (hasPaymentReceiptAttachment(p)) ...[
+                    const SizedBox(height: 8),
+                    InkWell(
+                      onTap: () => openPaymentReceiptViewer(context, ref, p),
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: const Color(0xFFCBD5E1)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              isPdfPaymentReceipt(p)
+                                  ? Icons.picture_as_pdf_rounded
+                                  : Icons.receipt_long_rounded,
+                              size: 16,
+                              color: AppColors.primary,
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                p.receiptDocumentName?.isNotEmpty == true
+                                    ? 'View Receipt: ${p.receiptDocumentName}'
+                                    : 'View Uploaded Receipt',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.primary,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            const Icon(
+                              Icons.open_in_new_rounded,
+                              size: 14,
+                              color: AppColors.primary,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          const SizedBox(height: 6),
+          const Text(
             'Audit Trail Timeline:',
             style: TextStyle(
               fontWeight: FontWeight.w700,
@@ -538,7 +694,9 @@ class _MilestoneClaimDetailScreenState
           ),
           const SizedBox(height: 8),
           _buildTimelineItem(
-            'Owner recorded payment sent (${latestPayment.referenceNumber})',
+            latestPayment.referenceNumber.isNotEmpty
+                ? 'Owner recorded payment sent (${latestPayment.referenceNumber})'
+                : 'Owner uploaded payment receipt (${latestPayment.receiptDocumentName ?? "Attached Slip"})',
             _formatDateTime(latestPayment.dateSent),
             true,
           ),
@@ -842,15 +1000,64 @@ class _MilestoneClaimDetailScreenState
     ProjectClaim claim, {
     required int maxPayableCents,
   }) {
-    final refController = TextEditingController(
-      text: 'TXN-${DateTime.now().millisecondsSinceEpoch % 100000}',
-    );
+    final refController = TextEditingController();
     final amountController = TextEditingController(
       text: FinancialUtils.minorUnitsToDecimalString(maxPayableCents),
     );
     final noteController = TextEditingController();
-    String selectedMethod = 'Bank Transfer (Commercial Bank)';
+    String selectedBank = 'Commercial Bank';
+    String selectedMethod = 'Bank Transfer (CEFT / SLIPS)';
+    DateTime selectedPaymentDate = DateTime.now();
+    Uint8List? pickedReceiptBytes;
+    String? pickedReceiptName;
+    String? pickedReceiptMime;
+    bool isUploading = false;
     String? formError;
+
+    String resolveMime(String fileName, {required bool isPdf}) {
+      final lower = fileName.toLowerCase();
+      if (lower.endsWith('.pdf') || isPdf) return 'application/pdf';
+      if (lower.endsWith('.png')) return 'image/png';
+      if (lower.endsWith('.webp')) return 'image/webp';
+      return 'image/jpeg';
+    }
+
+    Future<void> pickReceipt(
+      StateSetter setModalState, {
+      required bool pdfMode,
+    }) async {
+      try {
+        final picked = await FilePicker.pickFile(
+          type: pdfMode ? FileType.custom : FileType.image,
+          allowedExtensions: pdfMode ? const ['pdf'] : null,
+        );
+        if (picked == null) return;
+        final bytes = await picked.readAsBytes();
+        if (bytes.isEmpty) {
+          setModalState(() {
+            formError = 'Selected receipt file is empty.';
+          });
+          return;
+        }
+        if (bytes.length > 10 * 1024 * 1024) {
+          setModalState(() {
+            formError = 'Receipt file must be smaller than 10 MB.';
+          });
+          return;
+        }
+        final mime = resolveMime(picked.name, isPdf: pdfMode);
+        setModalState(() {
+          pickedReceiptBytes = bytes;
+          pickedReceiptName = picked.name;
+          pickedReceiptMime = mime;
+          formError = null;
+        });
+      } catch (e) {
+        setModalState(() {
+          formError = 'Could not read selected file: $e';
+        });
+      }
+    }
 
     showModalBottomSheet(
       context: context,
@@ -901,7 +1108,7 @@ class _MilestoneClaimDetailScreenState
                     IconButton(
                       tooltip: 'Close',
                       icon: const Icon(Icons.close, color: AppColors.textMuted),
-                      onPressed: () => Navigator.pop(ctx),
+                      onPressed: isUploading ? null : () => Navigator.pop(ctx),
                     ),
                   ],
                 ),
@@ -942,7 +1149,7 @@ class _MilestoneClaimDetailScreenState
 
                 if (formError != null) ...[
                   Container(
-                    padding: const EdgeInsets.all(8),
+                    padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
                       color: const Color(0xFFFEE2E2),
                       borderRadius: BorderRadius.circular(8),
@@ -955,13 +1162,19 @@ class _MilestoneClaimDetailScreenState
                   const SizedBox(height: 10),
                 ],
 
-                // Amount field (allows partial payments)
+                // Amount field
                 TextField(
                   controller: amountController,
+                  readOnly: claim.claimType == 'MaterialAdvance',
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   decoration: InputDecoration(
-                    labelText: 'Remitted Amount (LKR) *',
-                    hintText: 'e.g., 4000000.00',
+                    labelText: claim.claimType == 'MaterialAdvance'
+                        ? 'Full Material Payment Amount (LKR) *'
+                        : 'Remitted Amount (LKR) *',
+                    hintText: 'e.g., 400000.00',
+                    helperText: claim.claimType == 'MaterialAdvance'
+                        ? 'Full approved material amount must be settled in full.'
+                        : null,
                     filled: true,
                     fillColor: const Color(0xFFF8FAFC),
                     border: OutlineInputBorder(
@@ -973,9 +1186,9 @@ class _MilestoneClaimDetailScreenState
                 const SizedBox(height: 12),
 
                 DropdownButtonFormField<String>(
-                  initialValue: selectedMethod,
+                  initialValue: selectedBank,
                   decoration: InputDecoration(
-                    labelText: 'Payment Method *',
+                    labelText: 'Bank / Institution *',
                     filled: true,
                     fillColor: const Color(0xFFF8FAFC),
                     border: OutlineInputBorder(
@@ -983,12 +1196,16 @@ class _MilestoneClaimDetailScreenState
                       borderSide: const BorderSide(color: AppColors.cardBorder),
                     ),
                   ),
-                  items: [
-                    'Bank Transfer (Commercial Bank)',
-                    'Bank Transfer (Sampath Bank)',
-                    'Bank Transfer (HNB)',
-                    'Bank Transfer (BOC)',
-                    'Bank Cheque Deposit',
+                  items: const [
+                    'Commercial Bank',
+                    'Sampath Bank',
+                    'Hatton National Bank (HNB)',
+                    'Bank of Ceylon (BOC)',
+                    "People's Bank",
+                    'Nations Trust Bank',
+                    'Seylan Bank',
+                    'DFCC Bank',
+                    'Other Bank',
                   ]
                       .map(
                         (m) => DropdownMenuItem(
@@ -997,15 +1214,77 @@ class _MilestoneClaimDetailScreenState
                         ),
                       )
                       .toList(),
-                  onChanged: (val) => selectedMethod = val!,
+                  onChanged: (val) => setModalState(() => selectedBank = val!),
+                ),
+                const SizedBox(height: 12),
+
+                DropdownButtonFormField<String>(
+                  initialValue: selectedMethod,
+                  decoration: InputDecoration(
+                    labelText: 'Transfer Method *',
+                    filled: true,
+                    fillColor: const Color(0xFFF8FAFC),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: AppColors.cardBorder),
+                    ),
+                  ),
+                  items: const [
+                    'Bank Transfer (CEFT / SLIPS)',
+                    'Online / Mobile Banking',
+                    'Bank Counter Cash Deposit',
+                    'Cheque Deposit',
+                  ]
+                      .map(
+                        (m) => DropdownMenuItem(
+                          value: m,
+                          child: Text(m, style: const TextStyle(fontSize: 13)),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (val) => setModalState(() => selectedMethod = val!),
+                ),
+                const SizedBox(height: 12),
+
+                InkWell(
+                  onTap: isUploading
+                      ? null
+                      : () async {
+                          final chosen = await showDatePicker(
+                            context: modalCtx,
+                            initialDate: selectedPaymentDate,
+                            firstDate: DateTime(2020),
+                            lastDate: DateTime.now().add(const Duration(days: 1)),
+                          );
+                          if (chosen != null) {
+                            setModalState(() => selectedPaymentDate = chosen);
+                          }
+                        },
+                  borderRadius: BorderRadius.circular(12),
+                  child: InputDecorator(
+                    decoration: InputDecoration(
+                      labelText: 'Transfer Date *',
+                      filled: true,
+                      fillColor: const Color(0xFFF8FAFC),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: AppColors.cardBorder),
+                      ),
+                      suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
+                    ),
+                    child: Text(
+                      _formatDate(selectedPaymentDate),
+                      style: const TextStyle(fontSize: 14, color: AppColors.navy),
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 12),
 
                 TextField(
                   controller: refController,
                   decoration: InputDecoration(
-                    labelText: 'Bank Reference / Slip Number *',
-                    hintText: 'e.g., TXN-9847291',
+                    labelText: 'Bank Reference / Slip # (or attach receipt below)',
+                    hintText: 'e.g., CEFT-20261209-8841',
                     filled: true,
                     fillColor: const Color(0xFFF8FAFC),
                     border: OutlineInputBorder(
@@ -1014,13 +1293,145 @@ class _MilestoneClaimDetailScreenState
                     ),
                   ),
                 ),
+                const SizedBox(height: 14),
+
+                // Receipt Upload Section (Photo or PDF)
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.cardBorder),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Upload Payment Receipt (Photo or PDF)',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.navy,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Attach your bank slip photo or PDF advice so Contractor PM can verify and save it in Payment History.',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: isUploading
+                                  ? null
+                                  : () => pickReceipt(setModalState, pdfMode: false),
+                              icon: const Icon(Icons.photo_camera_outlined, size: 18),
+                              label: const Text('Receipt Photo'),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: isUploading
+                                  ? null
+                                  : () => pickReceipt(setModalState, pdfMode: true),
+                              icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                              label: const Text('PDF Document'),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (pickedReceiptBytes != null && pickedReceiptName != null) ...[
+                        const SizedBox(height: 10),
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: const Color(0xFFBBF7D0)),
+                          ),
+                          child: Row(
+                            children: [
+                              if (pickedReceiptMime?.startsWith('image/') == true)
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(6),
+                                  child: Image.memory(
+                                    pickedReceiptBytes!,
+                                    width: 44,
+                                    height: 44,
+                                    fit: BoxFit.cover,
+                                  ),
+                                )
+                              else
+                                Container(
+                                  width: 44,
+                                  height: 44,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFEF2F2),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: const Icon(
+                                    Icons.picture_as_pdf_rounded,
+                                    color: Color(0xFFDC2626),
+                                  ),
+                                ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      pickedReceiptName!,
+                                      style: const TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.navy,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    Text(
+                                      '${(pickedReceiptBytes!.length / 1024).toStringAsFixed(0)} KB · Ready to upload',
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        color: Color(0xFF166534),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: 'Remove Receipt',
+                                icon: const Icon(Icons.close, size: 18),
+                                onPressed: isUploading
+                                    ? null
+                                    : () {
+                                        setModalState(() {
+                                          pickedReceiptBytes = null;
+                                          pickedReceiptName = null;
+                                          pickedReceiptMime = null;
+                                        });
+                                      },
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 12),
 
                 TextField(
                   controller: noteController,
                   decoration: InputDecoration(
-                    labelText: 'Slip File Name or Transfer Note (Optional)',
-                    hintText: 'e.g., bank-transfer-slip.pdf',
+                    labelText: 'Transfer Note (Optional)',
+                    hintText: 'e.g., Paid in full via CEFT online transfer',
                     filled: true,
                     fillColor: const Color(0xFFF8FAFC),
                     border: OutlineInputBorder(
@@ -1031,11 +1442,13 @@ class _MilestoneClaimDetailScreenState
                 ),
                 const SizedBox(height: 18),
                 BuildZyncButton(
-                  onPressed: () {
+                  isLoading: isUploading,
+                  onPressed: () async {
                     final cleanRef = refController.text.trim();
-                    if (cleanRef.isEmpty) {
+                    if (cleanRef.isEmpty && pickedReceiptBytes == null) {
                       setModalState(() {
-                        formError = 'Bank Reference Number is required.';
+                        formError =
+                            'Please enter a Bank Reference Number or upload a receipt photo/PDF.';
                       });
                       return;
                     }
@@ -1067,7 +1480,40 @@ class _MilestoneClaimDetailScreenState
                       return;
                     }
 
+                    String? uploadedAssetId;
+                    if (pickedReceiptBytes != null &&
+                        pickedReceiptName != null &&
+                        pickedReceiptMime != null) {
+                      setModalState(() {
+                        isUploading = true;
+                        formError = null;
+                      });
+                      try {
+                        final uploaded = await ref
+                            .read(fileStorageRepositoryProvider)
+                            .uploadBytes(
+                              bytes: pickedReceiptBytes!,
+                              fileName: pickedReceiptName!,
+                              mimeType: pickedReceiptMime!,
+                              category: 'PaymentSlip',
+                              projectId: widget.projectId,
+                              accessClass: 'OwnerShared',
+                            );
+                        uploadedAssetId = uploaded.fileAssetId;
+                      } catch (e) {
+                        setModalState(() {
+                          isUploading = false;
+                          formError = 'Receipt upload failed: $e';
+                        });
+                        return;
+                      }
+                    }
+
                     final receiptNote = noteController.text.trim();
+                    final resolvedDocName = pickedReceiptName ??
+                        (receiptNote.isNotEmpty ? receiptNote : null);
+
+                    if (!ctx.mounted) return;
                     Navigator.pop(ctx);
                     ref
                         .read(workspaceFinanceActionNotifierProvider.notifier)
@@ -1077,7 +1523,11 @@ class _MilestoneClaimDetailScreenState
                           amountSentCents: amountCents,
                           paymentMethod: selectedMethod,
                           referenceNumber: cleanRef,
-                          receiptDocumentName: receiptNote.isNotEmpty ? receiptNote : null,
+                          bankName: selectedBank,
+                          paymentDate: selectedPaymentDate,
+                          receiptDocumentName: resolvedDocName,
+                          slipFileAssetId: uploadedAssetId,
+                          receiptMimeType: pickedReceiptMime,
                         );
                   },
                   text: 'Confirm Payment Sent Record',

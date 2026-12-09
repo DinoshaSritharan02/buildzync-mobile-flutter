@@ -171,10 +171,27 @@ void main() {
       // Modal content
       expect(find.text('Record bank transfer or slip reference for funds moved outside BuildZync.'), findsOneWidget);
       expect(find.textContaining('Notice: This action records an external bank transfer'), findsOneWidget);
+      expect(find.text('Upload Payment Receipt (Photo or PDF)'), findsOneWidget);
+      expect(find.text('Receipt Photo'), findsOneWidget);
+      expect(find.text('PDF Document'), findsOneWidget);
       expect(find.text('Confirm Payment Sent Record'), findsOneWidget);
       expect(find.text('Attach Bank Transfer Slip (PDF/Photo)'), findsNothing);
 
-      // Confirm payment sent record
+      // Submitting without reference or receipt shows validation message
+      await tester.tap(find.text('Confirm Payment Sent Record'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Please enter a Bank Reference Number or upload a receipt photo/PDF.'),
+        findsOneWidget,
+      );
+
+      // Enter realistic bank transfer reference & confirm
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Bank Reference / Slip # (or attach receipt below)'),
+        'CEFT-88412',
+      );
+      await tester.pumpAndSettle();
+
       await tester.tap(find.text('Confirm Payment Sent Record'));
       await tester.pumpAndSettle();
 

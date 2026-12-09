@@ -153,7 +153,7 @@ void main() {
       expect(find.text('Approved'), findsOneWidget);
     });
 
-    testWidgets('renders material advance payment section and records payment sent', (tester) async {
+    testWidgets('renders material full payment section and records payment sent', (tester) async {
       tester.view.physicalSize = const Size(800, 2000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -161,18 +161,18 @@ void main() {
       await tester.pumpWidget(buildDecisionDetailTestWidget(decisionId: 'dec-04'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Material Advance Payment'), findsOneWidget);
+      expect(find.text('Material Full Payment'), findsOneWidget);
       expect(find.text('Record Bank Transfer Reference (Form F13)'), findsOneWidget);
 
       // Fill in transaction ref
       await tester.enterText(
         find.widgetWithText(TextField, 'Bank Transaction / Ref Number *'),
-        'TXN-ADV-AUTO-11',
+        'CEFT-FULL-AUTO-11',
       );
       await tester.pumpAndSettle();
 
-      // Tap Record Advance Payment Sent
-      await tester.tap(find.text('Record Advance Payment Sent'));
+      // Tap Record Full Payment Sent
+      await tester.tap(find.text('Record Full Payment Sent'));
       await tester.pumpAndSettle();
 
       expect(find.text('Payment Sent · Awaiting PM Bank Verification'), findsOneWidget);

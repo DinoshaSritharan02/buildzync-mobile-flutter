@@ -9,6 +9,7 @@ import '../../domain/models/external_payment_record.dart';
 import '../../domain/models/project_claim.dart';
 import '../../domain/utils/financial_utils.dart';
 import '../providers/workspace_providers.dart';
+import 'payment_receipt_viewer.dart';
 import 'workspace_error_view.dart';
 import 'workspace_loading_view.dart';
 
@@ -378,32 +379,34 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.start,
+                  spacing: 8,
+                  runSpacing: 6,
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            ms.title,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.navy,
-                            ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          ms.title,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.navy,
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Accepted & Paid Claims: ${FinancialUtils.formatLkr(acceptedTotal)}',
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              color: Color(0xFF047857),
-                              fontWeight: FontWeight.w600,
-                            ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Accepted & Paid Claims: ${FinancialUtils.formatLkr(acceptedTotal)}',
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            color: Color(0xFF047857),
+                            fontWeight: FontWeight.w600,
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(
@@ -1130,6 +1133,27 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
+                        if (claim.claimType.toLowerCase() == 'materialadvance')
+                          Container(
+                            margin: const EdgeInsets.only(top: 5),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFF7ED),
+                              borderRadius: BorderRadius.circular(5),
+                              border: Border.all(color: const Color(0xFFFED7AA)),
+                            ),
+                            child: const Text(
+                              'Material Full Payment',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFFC2410C),
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -1252,49 +1276,87 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
         ),
         const SizedBox(height: 10),
         ...payments.map((payment) {
+          final hasReceipt = hasPaymentReceiptAttachment(payment);
+          final refLabel = payment.referenceNumber.isNotEmpty
+              ? payment.referenceNumber
+              : (payment.receiptDocumentName ?? 'Uploaded Receipt');
+          final displayTitle = payment.claimTitle
+              .replaceAll('Material Advance', 'Material Full Payment');
+          final bankMethodLabel = (payment.bankName != null &&
+                  payment.bankName!.isNotEmpty &&
+                  payment.bankName != payment.paymentMethod)
+              ? '${payment.bankName} · ${payment.paymentMethod}'
+              : payment.paymentMethod;
+
           return Container(
-            margin: const EdgeInsets.only(bottom: 8),
-            padding: const EdgeInsets.all(12),
+            margin: const EdgeInsets.only(bottom: 10),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(14),
               border: Border.all(color: AppColors.cardBorder),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: payment.contractorAcknowledged
-                        ? const Color(0xFFDCFCE7)
-                        : const Color(0xFFFFFBEB),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Icon(
-                    payment.contractorAcknowledged
-                        ? Icons.check_circle_outline
-                        : Icons.hourglass_top_rounded,
-                    size: 18,
-                    color: payment.contractorAcknowledged
-                        ? const Color(0xFF166534)
-                        : const Color(0xFFB45309),
-                  ),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x05000000),
+                  blurRadius: 6,
+                  offset: Offset(0, 2),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Column(
+              ],
+            ),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: payment.claimId.isEmpty
+                  ? null
+                  : () => context.push(
+                        '/project/${widget.projectId}/finance/claim/${payment.claimId}',
+                      ),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(9),
+                      decoration: BoxDecoration(
+                        color: payment.contractorAcknowledged
+                            ? const Color(0xFFDCFCE7)
+                            : const Color(0xFFFFFBEB),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(
+                        payment.contractorAcknowledged
+                            ? Icons.check_circle_outline
+                            : Icons.hourglass_top_rounded,
+                        size: 20,
+                        color: payment.contractorAcknowledged
+                            ? const Color(0xFF166534)
+                            : const Color(0xFFB45309),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            payment.referenceNumber,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.navy,
-                            ),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  refLabel,
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.navy,
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                _formatShortDate(payment.dateSent),
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  color: AppColors.textMuted,
+                                ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 4),
                           Text(
@@ -1305,38 +1367,121 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
                               color: AppColors.primary,
                             ),
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
+                          const SizedBox(height: 3),
                           Text(
-                            payment.claimTitle,
+                            displayTitle,
                             style: const TextStyle(
                               fontSize: 13,
+                              fontWeight: FontWeight.w600,
                               color: AppColors.textSecondary,
                             ),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 2),
                           Text(
-                            payment.contractorAcknowledged
-                                ? 'Reconciled'
-                                : 'Awaiting PM Verification',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w700,
-                              color: payment.contractorAcknowledged
-                                  ? const Color(0xFF166534)
-                                  : const Color(0xFFB45309),
+                            bankMethodLabel,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textMuted,
                             ),
+                          ),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: payment.contractorAcknowledged
+                                      ? const Color(0xFFDCFCE7)
+                                      : const Color(0xFFFFFBEB),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  payment.contractorAcknowledged
+                                      ? 'Reconciled'
+                                      : 'Awaiting PM Verification',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: payment.contractorAcknowledged
+                                        ? const Color(0xFF166534)
+                                        : const Color(0xFFB45309),
+                                  ),
+                                ),
+                              ),
+                              if (payment.officialReceiptNumber != null &&
+                                  payment.officialReceiptNumber!.isNotEmpty)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF1F5F9),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    'Receipt #${payment.officialReceiptNumber}',
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.navy,
+                                    ),
+                                  ),
+                                ),
+                              if (hasReceipt)
+                                InkWell(
+                                  onTap: () =>
+                                      openPaymentReceiptViewer(context, ref, payment),
+                                  borderRadius: BorderRadius.circular(6),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFFFF7ED),
+                                      borderRadius: BorderRadius.circular(6),
+                                      border: Border.all(
+                                        color: const Color(0xFFFED7AA),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          isPdfPaymentReceipt(payment)
+                                              ? Icons.picture_as_pdf_rounded
+                                              : Icons.receipt_long_rounded,
+                                          size: 13,
+                                          color: AppColors.primary,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        const Text(
+                                          'View Receipt',
+                                          style: TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.primary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
                         ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           );
         }),

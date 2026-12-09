@@ -1,6 +1,7 @@
 // ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/exceptions.dart';
 import '../../../../shared/theme/app_tokens.dart';
@@ -13,10 +14,10 @@ import '../widgets/workspace_error_view.dart';
 import '../widgets/workspace_loading_view.dart';
 import 'access_denied_screen.dart';
 
-/// Screen implementing OWN-SCR-027: Finish & Material Decision Detail & Advance Settlement.
+/// Screen implementing OWN-SCR-027: Finish & Material Decision Detail & Full Material Settlement.
 /// Supports comparing 2–4 curated finish options with photo viewer, selecting an option,
 /// rejecting options with mandatory reason, approving/rejecting standard material specs,
-/// and recording external material advance payment proof.
+/// and navigating to the linked full material payment claim or recording direct payment proof.
 class FinishDecisionDetailScreen extends ConsumerStatefulWidget {
   final String projectId;
   final String decisionId;
@@ -180,8 +181,13 @@ class _FinishDecisionDetailScreenState
                   const SizedBox(height: AppTokens.space16),
                 ],
 
-                // 6. Material Advance Payment Section (if required)
-                if (decision.requiresAdvancePayment) ...[
+                // 6. Linked Full Material Payment Claim (Unified Payment Pipeline)
+                if (decision.linkedClaimId != null &&
+                    decision.linkedClaimId!.isNotEmpty) ...[
+                  _buildLinkedFullClaimCard(decision),
+                  const SizedBox(height: AppTokens.space16),
+                ] else if (decision.requiresAdvancePayment) ...[
+                  // Legacy single-step fallback when no separate Claim row is linked yet
                   _buildAdvancePaymentSection(decision),
                   const SizedBox(height: AppTokens.space16),
                 ],
@@ -588,6 +594,85 @@ class _FinishDecisionDetailScreenState
     );
   }
 
+  Widget _buildLinkedFullClaimCard(OwnerDecisionItem decision) {
+    final amountCents = decision.linkedClaimAmountCents ?? decision.advanceAmountCents;
+    final statusLabel = decision.linkedClaimStatus ?? 'Submitted';
+    return Container(
+      padding: const EdgeInsets.all(AppTokens.space16),
+      decoration: BoxDecoration(
+        color: AppTokens.surfaceWhite,
+        borderRadius: BorderRadius.circular(AppTokens.radius12),
+        border: Border.all(color: const Color(0xFFFED7AA)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Expanded(
+                child: Row(
+                  children: [
+                    Icon(Icons.payments_outlined, size: 18, color: AppTokens.navyPrimary),
+                    SizedBox(width: AppTokens.space8),
+                    Expanded(
+                      child: Text(
+                        'Material Full Payment',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: AppTokens.navyPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (amountCents > 0)
+                Text(
+                  FinancialUtils.formatLkrMinor(amountCents),
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: AppTokens.navyPrimary,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Linked Claim Status: $statusLabel · Full 100% material payment is managed in Finance & Claims with receipt upload & Payment History tracking.',
+            style: const TextStyle(
+              fontSize: 12,
+              color: AppTokens.textSecondary,
+              height: 1.35,
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: () {
+                context.push(
+                  '/project/${widget.projectId}/finance/claim/${decision.linkedClaimId}',
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTokens.navyPrimary,
+                foregroundColor: AppTokens.surfaceWhite,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppTokens.radius8),
+                ),
+              ),
+              icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+              label: const Text('Review & Pay Full Amount'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildAdvancePaymentSection(OwnerDecisionItem decision) {
     final isVerified = decision.contractorBankVerified;
     final isSent = decision.status.isPaymentSent;
@@ -616,7 +701,7 @@ class _FinishDecisionDetailScreenState
                     SizedBox(width: AppTokens.space8),
                     Expanded(
                       child: Text(
-                        'Material Advance Payment',
+                        'Material Full Payment',
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
@@ -762,7 +847,7 @@ class _FinishDecisionDetailScreenState
                   ),
                 ),
                 icon: const Icon(Icons.upload_file, size: 16),
-                label: const Text('Record Advance Payment Sent'),
+                label: const Text('Record Full Payment Sent'),
               ),
             ),
           ],
@@ -1096,7 +1181,7 @@ class _FinishDecisionDetailScreenState
     if (success && mounted) {
       messenger.showSnackBar(
         const SnackBar(
-          content: Text('Advance payment recorded. Awaiting Contractor bank verification.'),
+          content: Text('Full material payment recorded. Awaiting Contractor bank verification.'),
           backgroundColor: AppTokens.successGreen,
         ),
       );

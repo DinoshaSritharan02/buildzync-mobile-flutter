@@ -52,9 +52,11 @@ class PlatformSecureStorageService implements SecureStorageService {
   final FlutterSecureStorage _storage;
   final bool _useHeadlessTestStore;
   final Map<String, String> _headlessStore = {};
+  final Map<String, String?> _memoryCache = {};
 
   @override
   Future<void> write(String key, String value) async {
+    _memoryCache[key] = value;
     if (_useHeadlessTestStore) {
       _headlessStore[key] = value;
       return;
@@ -68,18 +70,28 @@ class PlatformSecureStorageService implements SecureStorageService {
 
   @override
   Future<String?> read(String key) async {
+    if (_memoryCache.containsKey(key)) {
+      return _memoryCache[key];
+    }
     if (_useHeadlessTestStore) {
-      return _headlessStore[key];
+      final value = _headlessStore[key];
+      _memoryCache[key] = value;
+      return value;
     }
     try {
-      return await _storage.read(key: key);
+      final value = await _storage.read(key: key);
+      _memoryCache[key] = value;
+      return value;
     } on MissingPluginException {
-      return _headlessStore[key];
+      final value = _headlessStore[key];
+      _memoryCache[key] = value;
+      return value;
     }
   }
 
   @override
   Future<void> delete(String key) async {
+    _memoryCache.remove(key);
     if (_useHeadlessTestStore) {
       _headlessStore.remove(key);
       return;
@@ -93,6 +105,7 @@ class PlatformSecureStorageService implements SecureStorageService {
 
   @override
   Future<void> deleteAll() async {
+    _memoryCache.clear();
     if (_useHeadlessTestStore) {
       _headlessStore.clear();
       return;

@@ -59,6 +59,7 @@ class WelcomeScreen extends ConsumerWidget {
                         Image.asset(
                           'assets/brand/buildzync_logo.png',
                           height: 32,
+                          cacheHeight: 96,
                           fit: BoxFit.contain,
                           errorBuilder: (context, error, stackTrace) =>
                               Text(

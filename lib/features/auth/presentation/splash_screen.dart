@@ -160,6 +160,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                             'assets/brand/buildzync_logo.png',
                             key: const Key('splash_logo'),
                             width: 210,
+                            cacheWidth: 630,
                             fit: BoxFit.contain,
                             filterQuality: FilterQuality.high,
                             semanticLabel: 'BuildZync',
