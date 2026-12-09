@@ -684,8 +684,13 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
 
   Widget _buildContent(ActiveMilestoneModel ms) {
     final publishedTasks = ms.tasks.where((t) => t.publishedToOwner).toList();
-    final acceptedCount = publishedTasks.where((t) => t.ownerAccepted).length;
-    final isMilestoneAccepted = ms.status == 'Accepted';
+    final publishedIds = publishedTasks.map((t) => t.id).toSet();
+    final scheduleOnlyTasks =
+        ms.wbsTasks.where((t) => !t.publishedToOwner && !publishedIds.contains(t.id)).toList();
+    final acceptedCount = ms.displayAcceptedTasksCount;
+    final totalTasksCount = ms.displayTotalTasksCount;
+    final isMilestoneAccepted = ms.status == 'Accepted' ||
+        (totalTasksCount > 0 && acceptedCount >= totalTasksCount);
     final isEligibleForSignOff = ms.isEligibleForQualitySignOff;
 
     return RefreshIndicator(
@@ -751,14 +756,20 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
           _buildTasksSectionHeader(
             acceptedCount: acceptedCount,
             publishedCount: publishedTasks.length,
-            totalCount: ms.tasks.length,
+            totalCount: totalTasksCount,
           ),
           const SizedBox(height: AppTokens.space12),
 
-          if (publishedTasks.isEmpty)
+          if (publishedTasks.isEmpty && scheduleOnlyTasks.isEmpty)
             _buildEmptyTasksCard()
-          else
-            ...publishedTasks.map((task) => _buildTaskCard(task, ms)),
+          else ...[
+            if (publishedTasks.isNotEmpty)
+              ...publishedTasks.map((task) => _buildTaskCard(task, ms)),
+            if (scheduleOnlyTasks.isNotEmpty) ...[
+              const SizedBox(height: AppTokens.space8),
+              _buildScheduleTasksCard(scheduleOnlyTasks),
+            ],
+          ],
 
           const SizedBox(height: AppTokens.space20),
 
@@ -768,7 +779,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
             isMilestoneAccepted: isMilestoneAccepted,
             isEligible: isEligibleForSignOff,
             acceptedCount: acceptedCount,
-            totalCount: publishedTasks.length,
+            totalCount: totalTasksCount,
           ),
           const SizedBox(height: AppTokens.space32),
         ],
@@ -948,7 +959,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
               borderRadius: BorderRadius.circular(AppTokens.radiusFull),
             ),
             child: Text(
-              '$acceptedCount / $publishedCount Accepted',
+              '$acceptedCount / $totalCount Accepted',
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -958,6 +969,106 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildScheduleTasksCard(List<WbsTaskStatusItem> pendingTasks) {
+    return Container(
+      padding: const EdgeInsets.all(14.0),
+      decoration: BoxDecoration(
+        color: AppTokens.surfaceWhite,
+        borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+        border: Border.all(color: AppTokens.borderLight),
+        boxShadow: AppTokens.shadowSm,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.playlist_add_check_rounded, size: 17, color: AppTokens.navyPrimary),
+              SizedBox(width: AppTokens.space6),
+              Expanded(
+                child: Text(
+                  'Work-in-Progress & Upcoming Tasks',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.bold,
+                    color: AppTokens.navyPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Tasks below become inspectable here once site completion evidence is verified by Contractor PM.',
+            style: TextStyle(fontSize: 11.5, color: AppTokens.textSecondary),
+          ),
+          const SizedBox(height: 10.0),
+          ...pendingTasks.map((t) {
+            final (label, bg, fg, icon) = switch (t.status) {
+              'PendingPMVerification' => (
+                  'PM Verifying',
+                  const Color(0xFFE0E7FF),
+                  const Color(0xFF3730A3),
+                  Icons.fact_check_outlined,
+                ),
+              'InProgress' => (
+                  'In Progress',
+                  const Color(0xFFFEF3C7),
+                  AppTokens.amberDark,
+                  Icons.engineering_outlined,
+                ),
+              _ => (
+                  'Pending',
+                  AppTokens.surfaceSecondary,
+                  AppTokens.textSecondary,
+                  Icons.schedule_rounded,
+                ),
+            };
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8.0),
+              child: Row(
+                children: [
+                  Icon(icon, size: 15, color: fg),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          t.title,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppTokens.navyPrimary,
+                          ),
+                        ),
+                        Text(
+                          t.assigneeName,
+                          style: const TextStyle(fontSize: 11, color: AppTokens.textMuted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: bg,
+                      borderRadius: BorderRadius.circular(AppTokens.radiusFull),
+                    ),
+                    child: Text(
+                      label,
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: fg),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+        ],
+      ),
     );
   }
 
@@ -1533,7 +1644,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
                 const SizedBox(width: AppTokens.space8),
                 Expanded(
                   child: Text(
-                    'All published tasks in this milestone must be inspected and accepted ($acceptedCount/$totalCount completed) before formal stage quality sign-off.',
+                    'All tasks in this milestone must be completed by the site team, verified by PM, and accepted by you ($acceptedCount/$totalCount completed) before formal stage quality sign-off.',
                     style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
                   ),
                 ),

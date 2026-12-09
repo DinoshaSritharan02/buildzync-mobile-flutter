@@ -266,9 +266,16 @@ class OwnerProgressTabView extends ConsumerWidget {
   }
 
   Widget _buildMilestoneCard(BuildContext context, ActiveMilestoneModel ms) {
-    final publishedTasks = ms.tasks.where((t) => t.publishedToOwner).toList();
+    final allDisplayTasks = ms.displayAllTasks;
+    final totalTasksCount = ms.displayTotalTasksCount;
+    final acceptedTasksCount = ms.displayAcceptedTasksCount;
     final pendingReviewCount = ms.pendingOwnerReviewCount;
     final totalPhotos = ms.totalPhotosCount;
+    final acceptedPct = (ms.acceptedProgress * 100).round();
+    final isFullyCompleted =
+        ms.status == 'Accepted' ||
+        (totalTasksCount > 0 && acceptedTasksCount >= totalTasksCount) ||
+        ms.acceptedProgress >= 1.0;
     final phaseLabel =
         ms.phase ?? 'PHASE ${ms.order.toString().padLeft(2, '0')}';
     final targetDateStr = ms.targetDate != null
@@ -280,32 +287,33 @@ class OwnerProgressTabView extends ConsumerWidget {
     String statusTitle;
     IconData statusIcon;
 
-    switch (ms.status) {
-      case 'Accepted':
-        badgeBg = AppTokens.emeraldLight;
-        badgeColor = AppTokens.emeraldDark;
-        statusTitle = 'Accepted';
-        statusIcon = Icons.check_circle_rounded;
-        break;
-      case 'Reported':
-        badgeBg = AppTokens.infoBlueLight;
-        badgeColor = AppTokens.infoBlue;
-        statusTitle = 'Pending Verification';
-        statusIcon = Icons.pending_actions_rounded;
-        break;
-      case 'Blocked':
-        badgeBg = AppTokens.dangerRedLight;
-        badgeColor = AppTokens.dangerRed;
-        statusTitle = 'Delay Notice';
-        statusIcon = Icons.warning_amber_rounded;
-        break;
-      case 'InProgress':
-      default:
-        badgeBg = AppTokens.surfaceSecondary;
-        badgeColor = AppTokens.navyPrimary;
-        statusTitle = 'Planned Stage';
-        statusIcon = Icons.schedule;
-        break;
+    if (isFullyCompleted) {
+      badgeBg = AppTokens.emeraldLight;
+      badgeColor = AppTokens.emeraldDark;
+      statusTitle = '100% Completed';
+      statusIcon = Icons.check_circle_rounded;
+    } else if (ms.status == 'Blocked') {
+      badgeBg = AppTokens.dangerRedLight;
+      badgeColor = AppTokens.dangerRed;
+      statusTitle = 'Delay Notice';
+      statusIcon = Icons.warning_amber_rounded;
+    } else if (ms.status == 'Reported' || pendingReviewCount > 0) {
+      badgeBg = AppTokens.infoBlueLight;
+      badgeColor = AppTokens.infoBlue;
+      statusTitle = 'Pending Owner Review';
+      statusIcon = Icons.pending_actions_rounded;
+    } else if (ms.status == 'Pending' ||
+        (totalTasksCount > 0 &&
+            allDisplayTasks.every((t) => t.status == 'Pending'))) {
+      badgeBg = AppTokens.surfaceSecondary;
+      badgeColor = AppTokens.textSecondary;
+      statusTitle = 'Pending';
+      statusIcon = Icons.schedule;
+    } else {
+      badgeBg = const Color(0xFFFEF3C7);
+      badgeColor = AppTokens.amberDark;
+      statusTitle = 'In Progress';
+      statusIcon = Icons.engineering_outlined;
     }
 
     return Container(
@@ -422,14 +430,14 @@ class OwnerProgressTabView extends ConsumerWidget {
               ),
               const SizedBox(height: 10.0),
 
-              // Progress Bar
+              // Progress Bar (Owner-accepted progress determines real milestone completion %)
               ClipRRect(
                 borderRadius: BorderRadius.circular(AppTokens.radiusSm),
                 child: LinearProgressIndicator(
-                  value: ms.reportedProgress.clamp(0.0, 1.0),
+                  value: (isFullyCompleted ? 1.0 : ms.acceptedProgress).clamp(0.0, 1.0),
                   backgroundColor: AppTokens.surfaceSecondary,
                   valueColor: AlwaysStoppedAnimation<Color>(
-                    ms.status == 'Accepted'
+                    isFullyCompleted
                         ? AppTokens.emeraldDark
                         : AppTokens.constructionOrange,
                   ),
@@ -438,12 +446,14 @@ class OwnerProgressTabView extends ConsumerWidget {
               ),
               const SizedBox(height: AppTokens.space8),
 
-              // Progress percentage & Published Tasks
+              // Accepted Progress & Task Count
               Row(
                 children: [
                   Expanded(
                     child: Text(
-                      '${(ms.reportedProgress * 100).toInt()}% Complete · ${publishedTasks.length}/${ms.tasks.length} Tasks Published',
+                      totalTasksCount == 0
+                          ? '${isFullyCompleted ? 100 : acceptedPct}% Complete · 0 Tasks Scheduled'
+                          : '${isFullyCompleted ? 100 : acceptedPct}% Complete · $acceptedTasksCount/$totalTasksCount Tasks Accepted',
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 12,
@@ -479,42 +489,6 @@ class OwnerProgressTabView extends ConsumerWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: AppTokens.space8),
-
-              // AI Photo Check Badge
-              if (ms.aiCheck != null)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppTokens.space8,
-                    vertical: AppTokens.space4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppTokens.infoBlueLight,
-                    borderRadius: BorderRadius.circular(AppTokens.radiusFull),
-                    border: Border.all(
-                      color: AppTokens.infoBlue.withValues(alpha: 0.25),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.auto_awesome_rounded,
-                        size: 11,
-                        color: AppTokens.infoBlue,
-                      ),
-                      const SizedBox(width: AppTokens.space4),
-                      Text(
-                        'AI Photo Check: ${ms.aiCheck!.readinessScore}% Readiness',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: AppTokens.infoBlue,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
 
               // Pending Review Alert Banner
               if (pendingReviewCount > 0) ...[
@@ -555,14 +529,26 @@ class OwnerProgressTabView extends ConsumerWidget {
                 ),
               ],
 
-              // Compact Task Preview Rows
-              if (publishedTasks.isNotEmpty) ...[
+              // Task Preview Rows (shows ALL tasks in milestone with real live statuses)
+              if (allDisplayTasks.isNotEmpty) ...[
                 const SizedBox(height: 10.0),
                 const Divider(height: 1, color: AppTokens.borderLight),
                 const SizedBox(height: AppTokens.space8),
-                ...publishedTasks
-                    .take(3)
+                ...allDisplayTasks
+                    .take(5)
                     .map((task) => _buildCompactTaskPreviewRow(task)),
+                if (allDisplayTasks.length > 5)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      '+${allDisplayTasks.length - 5} more tasks — tap milestone to view all',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: AppTokens.textSecondary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
               ],
             ],
           ),
@@ -571,17 +557,17 @@ class OwnerProgressTabView extends ConsumerWidget {
     );
   }
 
-  Widget _buildCompactTaskPreviewRow(ActiveTaskModel task) {
+  Widget _buildCompactTaskPreviewRow(WbsTaskStatusItem task) {
     IconData icon;
     Color iconColor;
     String tagText;
     Color tagBg;
     Color tagColor;
 
-    if (task.ownerAccepted) {
+    if (task.ownerAccepted || task.status == 'Accepted') {
       icon = Icons.check_circle_rounded;
       iconColor = AppTokens.emeraldDark;
-      tagText = '${task.verificationPhotos.length} Photos · Accepted';
+      tagText = task.photoCount > 0 ? '${task.photoCount} Photos · Accepted' : 'Accepted';
       tagBg = AppTokens.emeraldLight;
       tagColor = AppTokens.emeraldDark;
     } else if (task.hasOpenIssue) {
@@ -590,16 +576,34 @@ class OwnerProgressTabView extends ConsumerWidget {
       tagText = 'Issue Raised';
       tagBg = AppTokens.dangerRedLight;
       tagColor = AppTokens.dangerRed;
-    } else if (task.verificationPhotos.isNotEmpty) {
+    } else if (task.status == 'ReinspectionRequired') {
+      icon = Icons.refresh_rounded;
+      iconColor = AppTokens.constructionOrange;
+      tagText = 'Reinspect';
+      tagBg = AppTokens.constructionOrangeLight;
+      tagColor = AppTokens.constructionOrange;
+    } else if (task.publishedToOwner) {
       icon = Icons.photo_library_outlined;
       iconColor = AppTokens.infoBlue;
-      tagText = '${task.verificationPhotos.length} Photos · Review';
+      tagText = task.photoCount > 0 ? '${task.photoCount} Photos · Review' : 'Awaiting Review';
       tagBg = AppTokens.infoBlueLight;
       tagColor = AppTokens.infoBlue;
+    } else if (task.status == 'PendingPMVerification') {
+      icon = Icons.fact_check_outlined;
+      iconColor = AppTokens.navyPrimary;
+      tagText = 'PM Reviewing';
+      tagBg = const Color(0xFFE0E7FF);
+      tagColor = const Color(0xFF3730A3);
+    } else if (task.status == 'InProgress') {
+      icon = Icons.engineering_outlined;
+      iconColor = AppTokens.amberDark;
+      tagText = 'In Progress';
+      tagBg = const Color(0xFFFEF3C7);
+      tagColor = AppTokens.amberDark;
     } else {
       icon = Icons.schedule_rounded;
       iconColor = AppTokens.textMuted;
-      tagText = 'Planned';
+      tagText = 'Pending';
       tagBg = AppTokens.surfaceSecondary;
       tagColor = AppTokens.textSecondary;
     }

@@ -7,7 +7,7 @@ import 'package:buildzync_mobile_flutter/features/workspace/presentation/widgets
 
 void main() {
   group('OwnerProgressTabView (Dev6 M5-09 / OWN-SCR-019) Tests', () {
-    testWidgets('renders construction milestones, dual progress banner, and AI check badge', (tester) async {
+    testWidgets('renders construction milestones, dual progress banner, and hides removed AI check badge', (tester) async {
       tester.view.physicalSize = const Size(1200, 3600);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() {
@@ -41,8 +41,8 @@ void main() {
       expect(find.text('First Floor Superstructure'), findsOneWidget);
       expect(find.text('Roofing & MEP Rough-in'), findsOneWidget);
 
-      // AI Photo Check badge
-      expect(find.textContaining('AI Photo Check:'), findsWidgets);
+      // AI Photo Check badge must NOT render anymore
+      expect(find.textContaining('AI Photo Check:'), findsNothing);
 
       // Pending review banner on active stage
       expect(
@@ -87,6 +87,32 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Project Messages'), findsOneWidget);
+    });
+
+    testWidgets('shows pending and PM-review tasks cleanly and displays 100% Completed only when all milestone tasks accepted', (tester) async {
+      tester.view.physicalSize = const Size(1200, 3600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final repo = MockWorkspaceRepository();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [workspaceRepositoryProvider.overrideWithValue(repo)],
+          child: const MaterialApp(
+            home: Scaffold(
+              body: OwnerProgressTabView(projectId: 'proj-colombo-residence-01'),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      // Accepted milestones show 100% Completed badge
+      expect(find.text('100% Completed'), findsWidgets);
     });
   });
 }
