@@ -237,8 +237,12 @@ abstract class IWorkspaceRepository {
     required int amountSentCents,
     required String paymentMethod,
     required String referenceNumber,
+    String? bankName,
+    DateTime? paymentDate,
     String? receiptDocumentName,
     String? receiptAssetPath,
+    String? slipFileAssetId,
+    String? receiptMimeType,
   });
 
   /// M6-11: Retrieve payment history ledger for a project or specific claim.

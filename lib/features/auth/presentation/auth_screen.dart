@@ -379,6 +379,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
               Image.asset(
                 'assets/brand/buildzync_logo.png',
                 height: 28,
+                cacheHeight: 84,
                 fit: BoxFit.contain,
                 errorBuilder: (context, error, stackTrace) => const Text(
                   'BuildZync',

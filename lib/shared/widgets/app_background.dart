@@ -23,19 +23,20 @@ class AppBackground extends StatelessWidget {
       children: [
         // Solid light background
         Container(color: AppColors.background),
-        // Subtle architectural blueprint watermark
+        // Subtle architectural blueprint watermark (uses Image opacity directly to avoid saveLayer)
         if (showBlueprint)
           Positioned.fill(
             child: IgnorePointer(
-              child: Opacity(
-                opacity: blueprintOpacity,
-                child: Image.asset(
-                  'assets/images/blueprint_bg.jpg',
-                  fit: BoxFit.cover,
-                  alignment: Alignment.topCenter,
-                  errorBuilder: (context, error, stackTrace) =>
-                      const SizedBox.shrink(),
+              child: Image.asset(
+                'assets/images/blueprint_bg.jpg',
+                opacity: AlwaysStoppedAnimation<double>(
+                  blueprintOpacity.clamp(0.0, 1.0),
                 ),
+                fit: BoxFit.cover,
+                alignment: Alignment.topCenter,
+                cacheWidth: 720,
+                errorBuilder: (context, error, stackTrace) =>
+                    const SizedBox.shrink(),
               ),
             ),
           ),

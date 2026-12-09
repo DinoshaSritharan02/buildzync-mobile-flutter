@@ -228,6 +228,20 @@ class ActiveMilestoneModel {
   }
 }
 
+class TaskEvidenceDocumentModel {
+  final String url;
+  final String fileName;
+  final String mimeType;
+  final String? fileAssetId;
+
+  const TaskEvidenceDocumentModel({
+    required this.url,
+    required this.fileName,
+    required this.mimeType,
+    this.fileAssetId,
+  });
+}
+
 class ActiveTaskModel {
   final String id;
   final String title;
@@ -246,6 +260,7 @@ class ActiveTaskModel {
   final DateTime? completedAt;
   final String? completionNote;
   final List<String> verificationPhotos;
+  final List<TaskEvidenceDocumentModel> evidenceDocuments;
   final int version;
   final String? parentTaskId;
   final bool isEligibleForDecision;
@@ -268,6 +283,7 @@ class ActiveTaskModel {
     this.completedAt,
     this.completionNote,
     this.verificationPhotos = const [],
+    this.evidenceDocuments = const [],
     this.version = 1,
     this.parentTaskId,
     this.isEligibleForDecision = true,
@@ -296,6 +312,7 @@ class ActiveTaskModel {
     DateTime? completedAt,
     String? completionNote,
     List<String>? verificationPhotos,
+    List<TaskEvidenceDocumentModel>? evidenceDocuments,
     int? version,
     String? parentTaskId,
     bool? isEligibleForDecision,
@@ -318,6 +335,7 @@ class ActiveTaskModel {
       completedAt: completedAt ?? this.completedAt,
       completionNote: completionNote ?? this.completionNote,
       verificationPhotos: verificationPhotos ?? this.verificationPhotos,
+      evidenceDocuments: evidenceDocuments ?? this.evidenceDocuments,
       version: version ?? this.version,
       parentTaskId: parentTaskId ?? this.parentTaskId,
       isEligibleForDecision: isEligibleForDecision ?? this.isEligibleForDecision,

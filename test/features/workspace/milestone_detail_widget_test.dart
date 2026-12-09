@@ -8,7 +8,7 @@ import 'package:buildzync_mobile_flutter/features/workspace/presentation/widgets
 
 void main() {
   group('MilestoneDetailScreen (Dev6 M5-09 / OWN-SCR-020) Widget Tests', () {
-    testWidgets('renders milestone header, published tasks, and AI pre-check card', (tester) async {
+    testWidgets('renders milestone header, published tasks, and hides AI visual pre-check card', (tester) async {
       tester.view.physicalSize = const Size(1200, 4000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() {
@@ -43,14 +43,9 @@ void main() {
       // Verification photos count label
       expect(find.textContaining('Site Verification Photos'), findsWidgets);
 
-      // AI Visual Photo Pre-Check Card & Mandatory Disclaimer
-      expect(find.text('AI Visual Photo Pre-Check'), findsOneWidget);
-      expect(find.text('88% Readiness'), findsOneWidget);
-      expect(find.text('VISUAL CHECK CATEGORIES (ADVISORY)'), findsOneWidget);
-      expect(
-        find.textContaining('Visual photo aid only — not structural certification'),
-        findsOneWidget,
-      );
+      // AI Visual Photo Pre-Check Card is hidden for now
+      expect(find.text('AI Visual Photo Pre-Check'), findsNothing);
+      expect(find.text('88% Readiness'), findsNothing);
     });
 
     testWidgets('CRITICAL: Private / unpublished supervisor draft tasks are strictly shielded and absent',

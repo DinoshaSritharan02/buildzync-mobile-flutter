@@ -27,16 +27,48 @@ import '../../domain/repositories/i_workspace_repository.dart';
 class WorkspaceRepositoryImpl implements IWorkspaceRepository {
   final Dio _dio;
   final Dio? _directHttpClient;
+  final Map<String, Future<Map<String, dynamic>>> _inFlightSnapshots = {};
+  final Map<String, ({DateTime fetchedAt, Map<String, dynamic> data})> _snapshotCache = {};
+  static const Duration _snapshotCacheTtl = Duration(seconds: 3);
 
   WorkspaceRepositoryImpl(this._dio, [this._directHttpClient]);
 
-  Future<Map<String, dynamic>> _fetchWorkspaceSnapshot(String projectId) async {
-    try {
-      final res = await _dio.get('${ApiEndpoints.apiVersion}/owner/projects/$projectId/workspace');
-      return Map<String, dynamic>.from(res.data as Map);
-    } on DioException catch (e) {
-      throw _mapError(e);
+  void _invalidateProjectSnapshot(String projectId) {
+    _snapshotCache.remove(projectId);
+    _inFlightSnapshots.remove(projectId);
+  }
+
+  Future<Map<String, dynamic>> _fetchWorkspaceSnapshot(
+    String projectId, {
+    bool forceRefresh = false,
+  }) async {
+    if (!forceRefresh) {
+      final cached = _snapshotCache[projectId];
+      if (cached != null && DateTime.now().difference(cached.fetchedAt) < _snapshotCacheTtl) {
+        return cached.data;
+      }
+      final existing = _inFlightSnapshots[projectId];
+      if (existing != null) {
+        return existing;
+      }
     }
+
+    Future<Map<String, dynamic>> load() async {
+      try {
+        final res = await _dio.get('${ApiEndpoints.apiVersion}/owner/projects/$projectId/workspace');
+        final data = Map<String, dynamic>.from(res.data as Map);
+        _snapshotCache[projectId] = (fetchedAt: DateTime.now(), data: data);
+        return data;
+      } on DioException catch (e) {
+        throw _mapError(e);
+      } finally {
+        _inFlightSnapshots.remove(projectId);
+      }
+    }
+
+    final future = load();
+    _inFlightSnapshots[projectId] = future;
+    return future;
   }
 
   /// List Owner's projects across Draft, Tender, Active, Handover, and Completed states.
@@ -117,6 +149,7 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
         '${ApiEndpoints.apiVersion}/owner/projects/$projectId/tasks/$taskId/accept',
         data: {'version': version},
       );
+      _invalidateProjectSnapshot(projectId);
       return await getTaskDetail(projectId, taskId);
     } on DioException catch (e) {
       throw _mapError(e);
@@ -137,6 +170,7 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
         '${ApiEndpoints.apiVersion}/owner/projects/$projectId/tasks/$taskId/flag-issue',
         data: {'version': version, 'issueNote': issueNote, 'issueTitle': issueTitle},
       );
+      _invalidateProjectSnapshot(projectId);
       return await getTaskDetail(projectId, taskId);
     } on DioException catch (e) {
       throw _mapError(e);
@@ -150,6 +184,7 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
   }) async {
     try {
       await _dio.post('${ApiEndpoints.apiVersion}/owner/projects/$projectId/milestones/$milestoneId/accept-quality');
+      _invalidateProjectSnapshot(projectId);
       return await getMilestoneDetail(projectId, milestoneId);
     } on DioException catch (e) {
       throw _mapError(e);
@@ -167,6 +202,7 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
         '${ApiEndpoints.apiVersion}/owner/projects/$projectId/milestones/$milestoneId/reject-quality',
         data: {'reason': reason},
       );
+      _invalidateProjectSnapshot(projectId);
       return await getMilestoneDetail(projectId, milestoneId);
     } on DioException catch (e) {
       throw _mapError(e);
@@ -325,6 +361,24 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
       final explicitRev = (d['currentRevisionNumber'] as num?)?.toInt();
       final match = RegExp(r'(\d+)').firstMatch(revLabel);
       final parsedRev = explicitRev ?? (match != null ? int.tryParse(match.group(1)!) ?? 1 : 1);
+      final mimeType = d['mimeType']?.toString() ?? '';
+      final rawFileType = d['fileType']?.toString() ??
+          (mimeType.toLowerCase().startsWith('image/') ? 'IMAGE' : 'PDF');
+      final rawFileSize = d['fileSize']?.toString();
+      final resolvedFileSize = (rawFileSize != null && rawFileSize.trim().isNotEmpty)
+          ? rawFileSize
+          : '1.0 MB';
+      final upperType = rawFileType.toUpperCase();
+      final resolvedPreviewType = mimeType.toLowerCase().startsWith('image/') ||
+              upperType == 'IMAGE' ||
+              upperType == 'PNG' ||
+              upperType == 'JPG' ||
+              upperType == 'JPEG' ||
+              upperType == 'WEBP'
+          ? 'image'
+          : (upperType == 'DWG' || upperType == 'DXF' || upperType == 'RVT' || upperType == 'IFC')
+              ? 'unsupported'
+              : 'pdf';
       return ProjectDocument(
         id: d['id']?.toString() ?? '',
         projectId: projectId,
@@ -333,17 +387,17 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
         documentCode: d['docCode']?.toString() ?? '',
         currentRevisionNumber: parsedRev > 0 ? parsedRev : 1,
         currentVersionLabel: revLabel,
-          status: 'CurrentPublished',
-          publishedToOwner: true,
-          requiresAcknowledgment: d['requiresOwnerAcknowledgement'] == true,
-          isAcknowledged: d['acknowledgedByOwnerAt'] != null,
-          publishedAt: DateTime.tryParse(d['updatedAt']?.toString() ?? '') ?? DateTime.now(),
-          uploaderRole: 'Contractor PM',
-          fileType: 'PDF',
-          fileSize: '1.0 MB',
-          isDownloadPermitted: true,
-          previewType: 'pdf',
-        );
+        status: 'CurrentPublished',
+        publishedToOwner: true,
+        requiresAcknowledgment: d['requiresOwnerAcknowledgement'] == true,
+        isAcknowledged: d['acknowledgedByOwnerAt'] != null,
+        publishedAt: DateTime.tryParse(d['updatedAt']?.toString() ?? '') ?? DateTime.now(),
+        uploaderRole: 'Contractor PM',
+        fileType: rawFileType,
+        fileSize: resolvedFileSize,
+        isDownloadPermitted: true,
+        previewType: resolvedPreviewType,
+      );
       });
     return category == null || category == 'All'
         ? docs.toList()
@@ -451,6 +505,7 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
       await _dio.post(
         '${ApiEndpoints.apiVersion}/owner/projects/$projectId/documents/$documentId/revisions/${target.id}/acknowledge',
       );
+      _invalidateProjectSnapshot(projectId);
       return await getDocumentDetail(projectId, documentId);
     } on DioException catch (e) {
       throw _mapError(e);
@@ -557,6 +612,7 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
   @override
   Future<ProjectClaim> approveClaim({required String projectId, required String claimId, required int version}) async {
     await _dio.post('${ApiEndpoints.apiVersion}/owner/projects/$projectId/claims/$claimId/approve');
+    _invalidateProjectSnapshot(projectId);
     return await getClaimDetail(projectId, claimId);
   }
 
@@ -567,6 +623,7 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
         '${ApiEndpoints.apiVersion}/owner/projects/$projectId/claims/$claimId/reject',
         data: {'reason': reason, 'rejectionReason': reason},
       );
+      _invalidateProjectSnapshot(projectId);
       return await getClaimDetail(projectId, claimId);
     } on DioException catch (e) {
       throw _mapError(e);
@@ -580,23 +637,40 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
     required int amountSentCents,
     required String paymentMethod,
     required String referenceNumber,
+    String? bankName,
+    DateTime? paymentDate,
     String? receiptDocumentName,
     String? receiptAssetPath,
+    String? slipFileAssetId,
+    String? receiptMimeType,
   }) async {
+    final cleanRef = referenceNumber.trim();
     final res = await _dio.post(
       '${ApiEndpoints.apiVersion}/owner/projects/$projectId/payments',
       data: {
         'claimId': claimId,
-        'paymentRef': referenceNumber,
+        'paymentRef': cleanRef,
         'paymentMethod': paymentMethod,
-        'bankName': paymentMethod,
+        'bankName': (bankName != null && bankName.trim().isNotEmpty)
+            ? bankName.trim()
+            : paymentMethod,
         'amountPaidMinorUnits': amountSentCents,
-        'paymentDate': DateTime.now().toIso8601String().split('T').first,
-        if (receiptAssetPath != null && receiptAssetPath.isNotEmpty && !receiptAssetPath.startsWith('file://'))
+        'paymentDate': (paymentDate ?? DateTime.now()).toIso8601String().split('T').first,
+        if (slipFileAssetId != null && slipFileAssetId.isNotEmpty)
+          'slipFileAssetId': slipFileAssetId,
+        if (receiptAssetPath != null &&
+            receiptAssetPath.isNotEmpty &&
+            !receiptAssetPath.startsWith('file://'))
           'slipImageUrl': receiptAssetPath,
-        if (receiptDocumentName != null && receiptDocumentName.isNotEmpty) 'notes': receiptDocumentName,
+        if (receiptDocumentName != null && receiptDocumentName.isNotEmpty)
+          'receiptFileName': receiptDocumentName,
+        if (receiptMimeType != null && receiptMimeType.isNotEmpty)
+          'receiptMimeType': receiptMimeType,
+        if (receiptDocumentName != null && receiptDocumentName.isNotEmpty)
+          'notes': receiptDocumentName,
       },
     );
+    _invalidateProjectSnapshot(projectId);
     return _mapPayment(Map<String, dynamic>.from(res.data as Map));
   }
 
@@ -647,6 +721,7 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
           'desiredScheduleShiftDays': estimatedDays ?? 0,
         },
       );
+      _invalidateProjectSnapshot(projectId);
       return _mapVariation(Map<String, dynamic>.from(res.data as Map));
     } on DioException catch (e) {
       throw _mapError(e);
@@ -659,6 +734,7 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
       '${ApiEndpoints.apiVersion}/owner/projects/$projectId/variations/$variationId/decide',
       data: {'approved': true},
     );
+    _invalidateProjectSnapshot(projectId);
     return await getVariationDetail(projectId, variationId);
   }
 
@@ -668,6 +744,7 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
       '${ApiEndpoints.apiVersion}/owner/projects/$projectId/variations/$variationId/decide',
       data: {'approved': false, 'reason': reason},
     );
+    _invalidateProjectSnapshot(projectId);
     return await getVariationDetail(projectId, variationId);
   }
 
@@ -678,6 +755,7 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
         '${ApiEndpoints.apiVersion}/owner/projects/$projectId/variations/$variationId/clarify',
         data: {'clarificationNote': clarificationNote},
       );
+      _invalidateProjectSnapshot(projectId);
       return await getVariationDetail(projectId, variationId);
     } on DioException catch (e) {
       throw _mapError(e);
@@ -690,6 +768,7 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
       await _dio.post(
         '${ApiEndpoints.apiVersion}/owner/projects/$projectId/variations/$variationId/withdraw',
       );
+      _invalidateProjectSnapshot(projectId);
       return await getVariationDetail(projectId, variationId);
     } on DioException catch (e) {
       throw _mapError(e);
@@ -747,20 +826,46 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
         rejectionReason: d['status']?.toString().toLowerCase() == 'rejected'
             ? d['ownerChoiceNote']?.toString()
             : null,
+        standardSpecDescription: d['standardSpecDescription']?.toString(),
+        productReference: d['productReference']?.toString(),
+        technicalComplianceNotes: d['technicalComplianceNotes']?.toString(),
+        linkedClaimId: entry['linkedClaimId']?.toString(),
+        linkedClaimStatus: entry['linkedClaimStatus']?.toString(),
+        linkedClaimAmountCents:
+            (entry['linkedClaimAmountMinorUnits'] as num?)?.toInt(),
+        requiresAdvancePayment: d['requiresAdvancePayment'] == true,
+        advanceAmountCents: (d['advanceAmountMinorUnits'] as num?)?.toInt() ?? 0,
+        advanceReferenceNumber: d['advanceReferenceNumber']?.toString(),
+        advanceDateSent: DateTime.tryParse(d['advanceDateSent']?.toString() ?? ''),
+        advanceReceiptName: d['advanceReceiptName']?.toString(),
+        contractorBankVerified: d['contractorBankVerified'] == true,
+        contractorReceiptNumber: d['contractorReceiptNumber']?.toString(),
         options: opts
-            .map((o) => DecisionOption(
-                  id: o['id']?.toString() ?? '',
-                  name: o['optionName']?.toString() ?? '',
-                  brand: o['brand']?.toString() ?? '',
-                  details: o['description']?.toString() ?? '',
-                  unitPriceCents: (o['unitPriceMinorUnits'] as num?)?.toInt() ??
-                      (o['allowanceMinorUnits'] as num?)?.toInt() ??
-                      (o['unitCostImpactMinorUnits'] as num?)?.toInt() ??
-                      0,
-                  costVarianceCents: (o['unitCostImpactMinorUnits'] as num?)?.toInt() ?? 0,
-                  isRecommended: o['isRecommended'] == true,
-                  imageUrl: o['imageUrl']?.toString(),
-                ))
+            .map((o) {
+              final supplier = o['supplierName']?.toString().trim() ?? '';
+              final desc = o['description']?.toString().trim() ?? '';
+              final combinedDetails = supplier.isNotEmpty
+                  ? (desc.isNotEmpty ? 'Supplier: $supplier · $desc' : 'Supplier: $supplier')
+                  : desc;
+              final rawImg = o['imageUrl']?.toString().trim() ?? '';
+              final cleanImg = (rawImg.isNotEmpty &&
+                      rawImg != '/assets/images/material-sample.jpg')
+                  ? rawImg
+                  : null;
+              return DecisionOption(
+                id: o['id']?.toString() ?? '',
+                name: o['optionName']?.toString() ?? '',
+                brand: o['brand']?.toString() ?? '',
+                details: combinedDetails,
+                unitPriceCents: (o['unitPriceMinorUnits'] as num?)?.toInt() ??
+                    (o['allowanceMinorUnits'] as num?)?.toInt() ??
+                    (o['unitCostImpactMinorUnits'] as num?)?.toInt() ??
+                    0,
+                costVarianceCents: (o['unitCostImpactMinorUnits'] as num?)?.toInt() ?? 0,
+                isRecommended: o['isRecommended'] == true,
+                imageUrl: cleanImg,
+              );
+            })
             .toList(),
       );
     }).toList();
@@ -785,6 +890,7 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
       '${ApiEndpoints.apiVersion}/owner/projects/$projectId/decisions/$decisionId/select',
       data: {'selectedOptionId': optionId, 'choiceNote': notes},
     );
+    _invalidateProjectSnapshot(projectId);
     return await getDecisionDetail(projectId, decisionId);
   }
 
@@ -795,6 +901,7 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
         '${ApiEndpoints.apiVersion}/owner/projects/$projectId/decisions/$decisionId/reject',
         data: {'reason': reason, 'rejectionReason': reason},
       );
+      _invalidateProjectSnapshot(projectId);
       return await getDecisionDetail(projectId, decisionId);
     } on DioException catch (e) {
       throw _mapError(e);
@@ -812,6 +919,7 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
           'reason': rejectionReason,
         },
       );
+      _invalidateProjectSnapshot(projectId);
       return await getDecisionDetail(projectId, decisionId);
     } on DioException catch (e) {
       throw _mapError(e);
@@ -829,6 +937,7 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
           'amountMinorUnits': amountCents,
         },
       );
+      _invalidateProjectSnapshot(projectId);
       return await getDecisionDetail(projectId, decisionId);
     } on DioException catch (e) {
       throw _mapError(e);
@@ -855,7 +964,10 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
 
   @override
   Future<List<ProjectChatMessage>> getChatMessages(String projectId, String threadId, {int limit = 50, String? beforeMessageId}) async {
-    final snapshot = await _fetchWorkspaceSnapshot(projectId);
+    final cached = _snapshotCache[projectId];
+    final shouldRefresh = cached == null ||
+        DateTime.now().difference(cached.fetchedAt) > const Duration(milliseconds: 750);
+    final snapshot = await _fetchWorkspaceSnapshot(projectId, forceRefresh: shouldRefresh);
     final ownerUserId = (snapshot['project'] as Map?)?['ownerUserId']?.toString();
     final msgs = (snapshot['chatMessages'] as List? ?? const []).whereType<Map<String, dynamic>>();
     return msgs.map((m) {
@@ -887,6 +999,7 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
       '${ApiEndpoints.apiVersion}/owner/projects/$projectId/chat/messages',
       data: {'bodyText': text, 'threadId': threadId},
     );
+    _invalidateProjectSnapshot(projectId);
     final m = Map<String, dynamic>.from(res.data as Map);
     return ProjectChatMessage(
       id: m['id']?.toString() ?? '',
@@ -1172,6 +1285,15 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
         .whereType<Map<String, dynamic>>()
         .map((t) {
           final photos = _decodeStringList(t['evidencePhotosJson']?.toString());
+          final rawDocs = t['evidenceDocuments'] as List? ?? const [];
+          final docs = rawDocs.whereType<Map>().map((d) {
+            return TaskEvidenceDocumentModel(
+              url: d['url']?.toString() ?? '',
+              fileName: d['fileName']?.toString() ?? d['name']?.toString() ?? 'document.pdf',
+              mimeType: d['mimeType']?.toString() ?? 'application/pdf',
+              fileAssetId: d['fileAssetId']?.toString(),
+            );
+          }).toList();
           final pct = ((t['completionPct'] as num?)?.toDouble() ?? 0.0) / 100.0;
           final accepted = t['ownerAccepted'] == true;
           final issueStatus = t['ownerIssueStatus']?.toString();
@@ -1201,6 +1323,7 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
             completionNote: t['completionNote']?.toString(),
             completedAt: DateTime.tryParse(t['completedAt']?.toString() ?? ''),
             verificationPhotos: photos,
+            evidenceDocuments: docs,
             version: (t['version'] as num?)?.toInt() ?? 1,
           );
         })
@@ -1313,22 +1436,41 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
 
   ExternalPaymentRecord _mapPayment(Map<String, dynamic> p) {
     final pmVerStatus = p['pmVerificationStatus']?.toString() ?? '';
+    final claimId = p['claimId']?.toString() ?? '';
+    final claimTitleRaw = p['claimTitle']?.toString();
+    final slipFileAssetId = p['slipFileAssetId']?.toString();
+    final receiptFileName = p['receiptFileName']?.toString();
+    final slipImageUrl = p['slipImageUrl']?.toString();
+    final notes = p['notes']?.toString();
     return ExternalPaymentRecord(
       id: p['id']?.toString() ?? '',
       projectId: p['projectId']?.toString() ?? '',
-      claimId: p['claimId']?.toString() ?? '',
-      claimTitle: 'Claim ${p['claimId'] ?? ''}',
+      claimId: claimId,
+      claimTitle: (claimTitleRaw != null && claimTitleRaw.isNotEmpty)
+          ? claimTitleRaw
+          : 'Claim $claimId',
       amountSentCents: (p['amountPaidMinorUnits'] as num?)?.toInt() ?? 0,
       amountAcknowledgedCents: (p['receivedAmountMinorUnits'] as num?)?.toInt(),
       dateSent: DateTime.tryParse(p['paymentDate']?.toString() ?? '') ?? DateTime.now(),
       paymentMethod: p['paymentMethod']?.toString() ?? 'BankTransfer',
+      bankName: p['bankName']?.toString(),
       referenceNumber: p['paymentRef']?.toString() ?? '',
+      receiptDocumentName: (receiptFileName != null && receiptFileName.isNotEmpty)
+          ? receiptFileName
+          : (notes != null && notes.isNotEmpty ? notes : null),
+      receiptAssetPath: (slipImageUrl != null && slipImageUrl.isNotEmpty)
+          ? slipImageUrl
+          : null,
+      slipFileAssetId: (slipFileAssetId != null && slipFileAssetId.isNotEmpty)
+          ? slipFileAssetId
+          : null,
+      receiptMimeType: p['receiptMimeType']?.toString(),
       contractorAcknowledged: pmVerStatus == 'Verified',
       acknowledgedAt: DateTime.tryParse(p['verifiedAt']?.toString() ?? ''),
       officialReceiptNumber:
           p['officialReceiptNumber']?.toString() ?? p['receiptNumber']?.toString(),
       isDiscrepancy: pmVerStatus == 'Disputed',
-      pmNotes: p['notes']?.toString(),
+      pmNotes: notes,
     );
   }
 
