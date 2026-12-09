@@ -159,6 +159,13 @@ class AuthNotifier extends Notifier<AuthState> {
   Future<ProblemDetails?> startPasswordRecovery({required String email}) =>
       _repository.startPasswordRecovery(email: email);
 
+  /// Verifies the recovery OTP without consuming it (unlocks password step).
+  Future<ProblemDetails?> verifyPasswordRecovery({
+    required String email,
+    required String code,
+  }) =>
+      _repository.verifyPasswordRecovery(email: email, code: code);
+
   /// Completes password recovery with the 6-digit OTP and new password.
   Future<ProblemDetails?> completePasswordRecovery({
     required String email,

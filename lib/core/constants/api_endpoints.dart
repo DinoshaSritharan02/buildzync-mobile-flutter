@@ -14,6 +14,7 @@ abstract final class ApiEndpoints {
   static const String authOwnerResendOtp = '$apiVersion/auth/owner/resend-otp';
   static const String authMfaVerify = '$apiVersion/auth/mfa/verify';
   static const String authRecoveryStart = '$apiVersion/auth/recovery/start';
+  static const String authRecoveryVerify = '$apiVersion/auth/recovery/verify';
   static const String authRecoveryComplete = '$apiVersion/auth/recovery/complete';
   static const String authSessionRefresh = '$apiVersion/auth/session/refresh';
   static const String authSignOut = '$apiVersion/auth/sign-out';

@@ -1146,6 +1146,9 @@ class _AuthenticatedProfileContentState
     final confirmPwController = TextEditingController();
     bool busy = false;
     String? sheetError;
+    var obscureCurrent = true;
+    var obscureNew = true;
+    var obscureConfirm = true;
 
     showModalBottomSheet(
       context: context,
@@ -1207,20 +1210,46 @@ class _AuthenticatedProfileContentState
                   TextFormField(
                     controller: currentPwController,
                     enabled: !busy,
-                    obscureText: true,
-                    decoration: const InputDecoration(
+                    obscureText: obscureCurrent,
+                    decoration: InputDecoration(
                       labelText: 'Current Password (blank if Google-only)',
-                      prefixIcon: Icon(Icons.lock_outline_rounded),
+                      prefixIcon: const Icon(Icons.lock_outline_rounded),
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                          obscureCurrent
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                          color: AppColors.textMuted,
+                          size: 20,
+                        ),
+                        onPressed: busy
+                            ? null
+                            : () => setSheetState(
+                                  () => obscureCurrent = !obscureCurrent,
+                                ),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: newPwController,
                     enabled: !busy,
-                    obscureText: true,
-                    decoration: const InputDecoration(
+                    obscureText: obscureNew,
+                    decoration: InputDecoration(
                       labelText: 'New Password (min 8 characters)',
-                      prefixIcon: Icon(Icons.lock_reset_rounded),
+                      prefixIcon: const Icon(Icons.lock_reset_rounded),
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                          obscureNew
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                          color: AppColors.textMuted,
+                          size: 20,
+                        ),
+                        onPressed: busy
+                            ? null
+                            : () => setSheetState(() => obscureNew = !obscureNew),
+                      ),
                     ),
                     validator: (val) {
                       if ((val ?? '').length < 8) {
@@ -1233,10 +1262,24 @@ class _AuthenticatedProfileContentState
                   TextFormField(
                     controller: confirmPwController,
                     enabled: !busy,
-                    obscureText: true,
-                    decoration: const InputDecoration(
+                    obscureText: obscureConfirm,
+                    decoration: InputDecoration(
                       labelText: 'Confirm New Password',
-                      prefixIcon: Icon(Icons.check_circle_outline_rounded),
+                      prefixIcon: const Icon(Icons.check_circle_outline_rounded),
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                          obscureConfirm
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                          color: AppColors.textMuted,
+                          size: 20,
+                        ),
+                        onPressed: busy
+                            ? null
+                            : () => setSheetState(
+                                  () => obscureConfirm = !obscureConfirm,
+                                ),
+                      ),
                     ),
                     validator: (val) {
                       if (val != newPwController.text) {

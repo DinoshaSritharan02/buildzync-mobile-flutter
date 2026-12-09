@@ -115,15 +115,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         return null;
       }
 
-      // 3. If authenticated, prevent landing on splash, auth, onboarding, or welcome landing page
+      // 3. If authenticated, always land on Home from splash, auth, onboarding, or welcome
       if (isAuthenticated) {
         if (isSplashRoute || isAuthRoute || isOnboardingRoute || isWelcomeRoute) {
-          final intendedRoute = state.uri.queryParameters['intendedRoute'];
-          if (intendedRoute != null &&
-              intendedRoute.isNotEmpty &&
-              intendedRoute.startsWith('/')) {
-            return intendedRoute;
-          }
           return RoutePaths.home;
         }
       }
