@@ -4,8 +4,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/routes/route_paths.dart';
 import '../../../shared/theme/app_colors.dart';
+import '../../../shared/theme/app_tokens.dart';
+import '../../../shared/theme/app_typography.dart';
 import '../../../shared/widgets/app_background.dart';
 import '../../../shared/widgets/buildzync_button.dart';
+import '../../../shared/widgets/owner_ui_kit.dart';
 import '../../../shared/widgets/safe_asset_image.dart';
 import '../../../shared/widgets/status_badge.dart';
 import '../../auth/presentation/providers/auth_providers.dart';
@@ -195,16 +198,20 @@ class HomeScreen extends ConsumerWidget {
                       RoutePaths.projectIntakeBasic.replaceFirst(':projectId', newDraftId),
                     );
                   },
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(AppTokens.cardRadius),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                    padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
                     decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(16),
+                      gradient: const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFFFF8514), AppColors.primary],
+                      ),
+                      borderRadius: BorderRadius.circular(AppTokens.cardRadius),
                       boxShadow: [
                         BoxShadow(
-                          color: AppColors.primary.withValues(alpha: 0.25),
-                          blurRadius: 10,
+                          color: AppColors.primary.withValues(alpha: 0.28),
+                          blurRadius: 12,
                           offset: const Offset(0, 4),
                         ),
                       ],
@@ -216,25 +223,25 @@ class HomeScreen extends ConsumerWidget {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Container(
-                              padding: const EdgeInsets.all(6),
+                              padding: const EdgeInsets.all(7),
                               decoration: BoxDecoration(
                                 color: Colors.white.withValues(alpha: 0.22),
-                                shape: BoxShape.circle,
+                                borderRadius: BorderRadius.circular(AppTokens.radiusMd + 2),
                               ),
                               child: const Icon(
-                                Icons.add,
+                                Icons.add_rounded,
                                 color: Colors.white,
                                 size: 18,
                               ),
                             ),
                             Container(
-                              padding: const EdgeInsets.all(4),
+                              padding: const EdgeInsets.all(5),
                               decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.25),
+                                color: Colors.white.withValues(alpha: 0.22),
                                 shape: BoxShape.circle,
                               ),
                               child: const Icon(
-                                Icons.arrow_forward,
+                                Icons.arrow_forward_rounded,
                                 color: Colors.white,
                                 size: 14,
                               ),
@@ -245,21 +252,25 @@ class HomeScreen extends ConsumerWidget {
                         const Text(
                           'Create Project',
                           style: TextStyle(
+                            fontFamily: AppTypography.fontFamily,
+                            fontFamilyFallback: AppTypography.fontFamilyFallback,
                             fontSize: 15,
                             fontWeight: FontWeight.w800,
                             color: Colors.white,
-                            height: 1.15,
+                            height: 1.2,
                           ),
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 4),
                         const Text(
                           'Start a new construction project',
                           style: TextStyle(
+                            fontFamily: AppTypography.fontFamily,
+                            fontFamilyFallback: AppTypography.fontFamilyFallback,
                             fontSize: 12,
                             color: Colors.white,
-                            height: 1.25,
+                            height: 1.3,
                           ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -271,80 +282,69 @@ class HomeScreen extends ConsumerWidget {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: InkWell(
+                child: BzSurfaceCard(
+                  padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
                   onTap: () => context.go(RoutePaths.contractorDirectory),
-                  borderRadius: BorderRadius.circular(16),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.cardBorder),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x06000000),
-                          blurRadius: 8,
-                          offset: Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: const BoxDecoration(
-                                color: AppColors.infoLight,
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.person_search_outlined,
-                                color: AppColors.info,
-                                size: 18,
-                              ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(7),
+                            decoration: BoxDecoration(
+                              color: AppTokens.infoBlueLight,
+                              borderRadius: BorderRadius.circular(AppTokens.radiusMd + 2),
                             ),
-                            Container(
-                              padding: const EdgeInsets.all(4),
-                              decoration: const BoxDecoration(
-                                color: AppColors.infoLight,
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.arrow_forward,
-                                color: AppColors.info,
-                                size: 14,
-                              ),
+                            child: const Icon(
+                              Icons.person_search_outlined,
+                              color: AppTokens.infoBlue,
+                              size: 18,
                             ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        const Text(
-                          'Explore Contractors',
-                          style: TextStyle(
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.navy,
-                            height: 1.15,
                           ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 4),
-                        const Text(
-                          'Find & compare verified builders',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textSecondary,
-                            height: 1.25,
+                          Container(
+                            padding: const EdgeInsets.all(5),
+                            decoration: const BoxDecoration(
+                              color: AppTokens.infoBlueLight,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.arrow_forward_rounded,
+                              color: AppTokens.infoBlue,
+                              size: 14,
+                            ),
                           ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Explore Contractors',
+                        style: TextStyle(
+                          fontFamily: AppTypography.fontFamily,
+                          fontFamilyFallback: AppTypography.fontFamilyFallback,
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w800,
+                          color: AppTokens.navyDark,
+                          height: 1.2,
                         ),
-                      ],
-                    ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Find & compare verified builders',
+                        style: TextStyle(
+                          fontFamily: AppTypography.fontFamily,
+                          fontFamilyFallback: AppTypography.fontFamilyFallback,
+                          fontSize: 12,
+                          color: AppTokens.textSecondary,
+                          height: 1.3,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -354,276 +354,238 @@ class HomeScreen extends ConsumerWidget {
         const SizedBox(height: 20),
 
         // My Projects Section
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Flexible(
-              child: Text(
-                'My Projects',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.navy,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+        BzSectionHeader(
+          title: 'My Projects',
+          trailing: TextButton(
+            onPressed: () => context.go(RoutePaths.myProjects),
+            style: TextButton.styleFrom(
+              foregroundColor: AppTokens.accentOrange,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            ),
+            child: const Text(
+              'View All →',
+              style: TextStyle(
+                fontFamily: AppTypography.fontFamily,
+                fontFamilyFallback: AppTypography.fontFamilyFallback,
+                fontWeight: FontWeight.w700,
+                color: AppTokens.accentOrange,
+                fontSize: 13,
               ),
             ),
-            TextButton(
-              onPressed: () => context.go(RoutePaths.myProjects),
-              child: const Text(
-                'View All →',
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
-                  fontSize: 13,
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
 
         // Active Project Card
         if (projectsAsync.isLoading)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 28),
-            child: Center(child: CircularProgressIndicator(color: AppColors.primary)),
+            child: Center(child: CircularProgressIndicator(color: AppTokens.accentOrange)),
           )
         else if (activeProject == null)
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.cardBorder),
-            ),
-            child: Column(
-              children: [
-                const Icon(Icons.home_work_outlined, size: 36, color: AppColors.textMuted),
-                const SizedBox(height: 10),
-                const Text(
-                  'No Active Builds Yet',
-                  style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.navy, fontSize: 15),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Create a project draft or accept a quotation to activate live workspace tracking.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
-                ),
-              ],
-            ),
+          const BzEmptyStateCard(
+            icon: Icons.home_work_outlined,
+            title: 'No Active Builds Yet',
+            subtitle:
+                'Create a project draft or accept a quotation to activate live workspace tracking.',
+            accentColor: AppTokens.navyPrimary,
           )
         else
-          Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.cardBorder),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x08000000),
-                blurRadius: 8,
-                offset: Offset(0, 2),
-              ),
-            ],
-          ),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: () {
-                context.go(
-                  RoutePaths.workspace.replaceFirst(':projectId', activeProject.id),
-                );
-              },
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
+          BzSurfaceCard(
+            padding: const EdgeInsets.all(16),
+            onTap: () {
+              context.go(
+                RoutePaths.workspace.replaceFirst(':projectId', activeProject.id),
+              );
+            },
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SafeAssetImage(
-                          assetPath: 'assets/images/phase1/hero_villa.png',
-                          width: 76,
-                          height: 76,
-                          fit: BoxFit.cover,
-                          borderRadius: 12,
-                          fallbackIcon: Icons.home_work_outlined,
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                    const SafeAssetImage(
+                      assetPath: 'assets/images/phase1/hero_villa.png',
+                      width: 76,
+                      height: 76,
+                      fit: BoxFit.cover,
+                      borderRadius: 12,
+                      fallbackIcon: Icons.home_work_outlined,
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      activeProject.title,
-                                      style: const TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w800,
-                                        color: AppColors.navy,
-                                        letterSpacing: -0.2,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
+                              Expanded(
+                                child: Text(
+                                  activeProject.title,
+                                  style: const TextStyle(
+                                    fontFamily: AppTypography.fontFamily,
+                                    fontFamilyFallback:
+                                        AppTypography.fontFamilyFallback,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppTokens.navyDark,
+                                    letterSpacing: -0.2,
                                   ),
-                                  StatusBadge(status: activeProject.status),
-                                ],
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
-                              const SizedBox(height: 4),
-                              Row(
-                                children: [
-                                  const Icon(
-                                    Icons.location_on_outlined,
-                                    size: 13,
-                                    color: AppColors.textMuted,
-                                  ),
-                                  const SizedBox(width: 3),
-                                  Expanded(
-                                    child: Text(
-                                      activeProject.siteLocation,
-                                      style: const TextStyle(
-                                        color: AppColors.textSecondary,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: ClipRRect(
-                                      borderRadius: BorderRadius.circular(4),
-                                      child: LinearProgressIndicator(
-                                        value: activeProject.reportedProgress,
-                                        minHeight: 6,
-                                        backgroundColor: const Color(0xFFE2E8F0),
-                                        valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Text(
-                                    '${(activeProject.reportedProgress * 100).toInt()}%',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 13,
-                                      color: AppColors.navy,
-                                    ),
-                                  ),
-                                ],
+                              const SizedBox(width: 8),
+                              Flexible(
+                                flex: 0,
+                                child: StatusBadge(status: activeProject.status),
                               ),
                             ],
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: _buildCompactProjectMetric(
-                              label: 'Contract',
-                              value: _formatCompactLkr(
-                                activeProject.contractAmountMinorUnits,
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.location_on_outlined,
+                                size: 14,
+                                color: AppTokens.textSecondary,
                               ),
-                            ),
-                          ),
-                          Container(
-                            width: 1,
-                            height: 26,
-                            color: const Color(0xFFE2E8F0),
-                          ),
-                          Expanded(
-                            child: _buildCompactProjectMetric(
-                              label: 'Certified',
-                              value: _formatCompactLkr(
-                                activeProject.paidAmountMinorUnits > 0
-                                    ? activeProject.paidAmountMinorUnits
-                                    : activeProject.claimedAmountMinorUnits,
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  activeProject.siteLocation,
+                                  style: const TextStyle(
+                                    fontFamily: AppTypography.fontFamily,
+                                    fontFamilyFallback:
+                                        AppTypography.fontFamilyFallback,
+                                    color: AppTokens.textSecondary,
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
-                            ),
+                            ],
                           ),
-                          Container(
-                            width: 1,
-                            height: 26,
-                            color: const Color(0xFFE2E8F0),
-                          ),
-                          Expanded(
-                            child: _buildCompactProjectMetric(
-                              label: 'Contractor',
-                              value: activeProject.contractorName.split(' ').first,
-                            ),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(AppTokens.radiusFull),
+                                  child: LinearProgressIndicator(
+                                    value: activeProject.reportedProgress,
+                                    minHeight: 7,
+                                    backgroundColor: AppTokens.borderLight,
+                                    valueColor: const AlwaysStoppedAnimation<Color>(
+                                      AppTokens.accentOrange,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Text(
+                                '${(activeProject.reportedProgress * 100).toInt()}%',
+                                style: const TextStyle(
+                                  fontFamily: AppTypography.fontFamily,
+                                  fontFamilyFallback:
+                                      AppTypography.fontFamilyFallback,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 13,
+                                  color: AppTokens.navyDark,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
                     ),
                   ],
                 ),
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: AppTokens.backgroundLight,
+                    borderRadius: BorderRadius.circular(AppTokens.innerRadius),
+                    border: Border.all(color: AppTokens.borderLight),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _buildCompactProjectMetric(
+                          label: 'Contract',
+                          value: _formatCompactLkr(
+                            activeProject.contractAmountMinorUnits,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        width: 1,
+                        height: 26,
+                        color: AppTokens.borderLight,
+                      ),
+                      Expanded(
+                        child: _buildCompactProjectMetric(
+                          label: 'Certified',
+                          value: _formatCompactLkr(
+                            activeProject.paidAmountMinorUnits > 0
+                                ? activeProject.paidAmountMinorUnits
+                                : activeProject.claimedAmountMinorUnits,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        width: 1,
+                        height: 26,
+                        color: AppTokens.borderLight,
+                      ),
+                      Expanded(
+                        child: _buildCompactProjectMetric(
+                          label: 'Contractor',
+                          value: activeProject.contractorName.split(' ').first,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        const SizedBox(height: 20),
+
+        // Pending Owner Actions Section
+        BzSectionHeader(
+          title: 'Pending Owner Actions',
+          trailing: TextButton(
+            onPressed: () {
+              if (activeProject != null) {
+                context.go(
+                  RoutePaths.workspace.replaceFirst(':projectId', activeProject.id),
+                );
+              } else {
+                context.go(RoutePaths.myProjects);
+              }
+            },
+            style: TextButton.styleFrom(
+              foregroundColor: AppTokens.accentOrange,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            ),
+            child: const Text(
+              'View All →',
+              style: TextStyle(
+                fontFamily: AppTypography.fontFamily,
+                fontFamilyFallback: AppTypography.fontFamilyFallback,
+                fontWeight: FontWeight.w700,
+                color: AppTokens.accentOrange,
+                fontSize: 13,
               ),
             ),
           ),
         ),
-        const SizedBox(height: 20),
-
-        // Pending Owner Actions Section
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Flexible(
-              child: Text(
-                'Pending Owner Actions',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.navy,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            TextButton(
-              onPressed: () {
-                if (activeProject != null) {
-                  context.go(
-                    RoutePaths.workspace.replaceFirst(':projectId', activeProject.id),
-                  );
-                } else {
-                  context.go(RoutePaths.myProjects);
-                }
-              },
-              child: const Text(
-                'View All →',
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
-                  fontSize: 13,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
 
         if (activeProject != null)
           _buildActionTile(
@@ -1188,11 +1150,11 @@ class HomeScreen extends ConsumerWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
-                          vertical: 3,
+                          vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFECFDF5),
-                          borderRadius: BorderRadius.circular(8),
+                          color: AppTokens.emeraldLight,
+                          borderRadius: BorderRadius.circular(AppTokens.radiusFull),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -1200,15 +1162,22 @@ class HomeScreen extends ConsumerWidget {
                             const Icon(
                               Icons.verified_rounded,
                               size: 13,
-                              color: Color(0xFF059669),
+                              color: AppTokens.emeraldDark,
                             ),
                             const SizedBox(width: 4),
-                            Text(
-                              isVerified ? 'Verified Scope' : 'Declared Details',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF059669),
+                            Flexible(
+                              child: Text(
+                                isVerified ? 'Verified Scope' : 'Declared Details',
+                                style: const TextStyle(
+                                  fontFamily: AppTypography.fontFamily,
+                                  fontFamilyFallback:
+                                      AppTypography.fontFamilyFallback,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppTokens.emeraldDark,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
                           ],
@@ -1240,73 +1209,59 @@ class HomeScreen extends ConsumerWidget {
     required Color iconBg,
     required VoidCallback onTap,
   }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.cardBorder),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x05000000),
-            blurRadius: 6,
-            offset: Offset(0, 2),
+    return BzSurfaceCard(
+      borderRadius: AppTokens.cardRadius,
+      padding: const EdgeInsets.all(14),
+      onTap: onTap,
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: iconBg,
+              borderRadius: BorderRadius.circular(AppTokens.innerRadius),
+            ),
+            child: Icon(icon, color: iconColor, size: 20),
           ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: iconBg,
-                    borderRadius: BorderRadius.circular(10),
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontFamily: AppTypography.fontFamily,
+                    fontFamilyFallback: AppTypography.fontFamilyFallback,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: AppTokens.navyDark,
                   ),
-                  child: Icon(icon, color: iconColor, size: 20),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.navy,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        subtitle,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
+                const SizedBox(height: 3),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    fontFamily: AppTypography.fontFamily,
+                    fontFamilyFallback: AppTypography.fontFamilyFallback,
+                    fontSize: 12.5,
+                    color: AppTokens.textSecondary,
                   ),
-                ),
-                const Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  size: 13,
-                  color: AppColors.textMuted,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
           ),
-        ),
+          const SizedBox(width: 8),
+          const Icon(
+            Icons.arrow_forward_ios_rounded,
+            size: 14,
+            color: AppTokens.textMuted,
+          ),
+        ],
       ),
     );
   }

@@ -249,6 +249,7 @@ class _AiScopeWriterModalState extends ConsumerState<AiScopeWriterModal> {
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
+                    runSpacing: 8,
                     children: [
                       _buildTierChip('Standard Economy', l10n),
                       _buildTierChip('Semi-Luxury', l10n),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_tokens.dart';
+import '../theme/app_typography.dart';
 
 /// Semantic Status Badge for BuildZync project entities.
 class StatusBadge extends StatelessWidget {
@@ -19,11 +20,15 @@ class StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (backgroundColor, textColor, borderColor) = _resolveColors(status);
+    final effectiveSize =
+        (fontSize ?? AppTokens.fontSizeBadge) < AppTokens.fontSizeMicro
+            ? AppTokens.fontSizeMicro
+            : (fontSize ?? AppTokens.fontSizeBadge);
 
     return Container(
       padding: padding ??
           const EdgeInsets.symmetric(
-            horizontal: AppTokens.space8,
+            horizontal: 10,
             vertical: AppTokens.space4,
           ),
       decoration: BoxDecoration(
@@ -33,11 +38,16 @@ class StatusBadge extends StatelessWidget {
       ),
       child: Text(
         label ?? _formatStatus(status),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(
+          fontFamily: AppTypography.fontFamily,
+          fontFamilyFallback: AppTypography.fontFamilyFallback,
           color: textColor,
-          fontSize: fontSize ?? AppTokens.fontSizeBadge,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.2,
+          fontSize: effectiveSize,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.15,
+          height: 1.2,
         ),
       ),
     );

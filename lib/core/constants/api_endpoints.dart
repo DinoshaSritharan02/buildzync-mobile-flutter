@@ -20,7 +20,7 @@ abstract final class ApiEndpoints {
   static const String me = '$apiVersion/me';
   static const String meSessions = '$apiVersion/me/sessions';
   static const String meChangePassword = '$apiVersion/me/change-password';
-  static const String meDeleteAccount = '$apiVersion/me/delete-account';
+  static const String meDeactivateAccount = '$apiVersion/me/deactivate-account';
 
   // Owner Projects & Drafts (Dev1)
   static const String ownerProjects = '$apiVersion/owner/projects';

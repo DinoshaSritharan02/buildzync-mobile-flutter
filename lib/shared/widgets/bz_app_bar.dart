@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/routes/route_paths.dart';
 import '../theme/app_tokens.dart';
+import '../theme/app_typography.dart';
 
 /// Standard branded AppBar for BuildZync Mobile
 class BzAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -13,6 +14,7 @@ class BzAppBar extends StatelessWidget implements PreferredSizeWidget {
   final bool showBackButton;
   final VoidCallback? onBackPressed;
   final bool flatBottom;
+  final PreferredSizeWidget? bottom;
 
   const BzAppBar({
     super.key,
@@ -23,6 +25,7 @@ class BzAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.showBackButton = true,
     this.onBackPressed,
     this.flatBottom = false,
+    this.bottom,
   });
 
   @override
@@ -30,7 +33,7 @@ class BzAppBar extends StatelessWidget implements PreferredSizeWidget {
     Widget? backButton;
     if (showBackButton) {
       backButton = IconButton(
-        icon: const Icon(Icons.arrow_back, size: 20),
+        icon: const Icon(Icons.arrow_back_rounded, size: 22),
         tooltip: 'Back',
         onPressed:
             onBackPressed ??
@@ -49,9 +52,13 @@ class BzAppBar extends StatelessWidget implements PreferredSizeWidget {
           titleWidget ??
           Text(
             title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style:
                 Theme.of(context).appBarTheme.titleTextStyle ??
                 const TextStyle(
+                  fontFamily: AppTypography.fontFamily,
+                  fontFamilyFallback: AppTypography.fontFamilyFallback,
                   color: AppTokens.textOnNavy,
                   fontSize: AppTokens.fontSizeSectionHeading,
                   fontWeight: FontWeight.w700,
@@ -60,6 +67,7 @@ class BzAppBar extends StatelessWidget implements PreferredSizeWidget {
       backgroundColor: AppTokens.navyPrimary,
       foregroundColor: AppTokens.textOnNavy,
       elevation: 0,
+      scrolledUnderElevation: 0,
       shape: flatBottom
           ? const RoundedRectangleBorder()
           : const RoundedRectangleBorder(
@@ -68,9 +76,12 @@ class BzAppBar extends StatelessWidget implements PreferredSizeWidget {
       centerTitle: false,
       leading: leading ?? backButton,
       actions: actions,
+      bottom: bottom,
     );
   }
 
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+  Size get preferredSize => Size.fromHeight(
+        kToolbarHeight + (bottom?.preferredSize.height ?? 0),
+      );
 }

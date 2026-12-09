@@ -101,19 +101,19 @@ class ProfileNotifier extends AsyncNotifier<UserProfile> {
     }
   }
 
-  Future<String?> deleteAccount({
+  Future<String?> deactivateAccount({
     String? currentPassword,
     String? confirmationText,
   }) async {
     try {
       final repo = ref.read(profileRepositoryProvider);
-      await repo.deleteAccount(
+      await repo.deactivateAccount(
         currentPassword: currentPassword,
         confirmationText: confirmationText,
       );
       return null;
     } catch (e) {
-      return _extractError(e, 'Could not delete account right now.');
+      return _extractError(e, 'Could not deactivate account right now.');
     }
   }
 

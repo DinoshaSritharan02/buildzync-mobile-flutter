@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_tokens.dart';
+import '../theme/app_typography.dart';
 
 /// Dual Progress Bar component displaying:
 /// 1. PM-Published Progress (reported site work)
@@ -98,6 +99,8 @@ class DualProgressBar extends StatelessWidget {
         Text(
           '$title: ',
           style: const TextStyle(
+            fontFamily: AppTypography.fontFamily,
+            fontFamilyFallback: AppTypography.fontFamilyFallback,
             fontSize: AppTokens.fontSizeCaption,
             color: AppTokens.textSecondary,
             fontWeight: FontWeight.w500,
@@ -106,6 +109,8 @@ class DualProgressBar extends StatelessWidget {
         Text(
           value,
           style: TextStyle(
+            fontFamily: AppTypography.fontFamily,
+            fontFamilyFallback: AppTypography.fontFamilyFallback,
             fontSize: AppTokens.fontSizeCaption,
             color: indicatorColor,
             fontWeight: FontWeight.w700,

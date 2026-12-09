@@ -265,7 +265,7 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
                 const SizedBox(height: 8),
                 const Text(
                   'Reissuing clears any prior signatures and requires fresh dual confirmation on the new revision.',
-                  style: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
+                  style: TextStyle(fontSize: 12, color: AppColors.textMuted),
                 ),
               ],
             ),
@@ -348,16 +348,22 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
     super.dispose();
   }
 
+  String _displayAgreementTitle(AgreementDraft agreement) {
+    final title = agreement.projectTitle.trim();
+    return title.isNotEmpty ? title : 'Construction Agreement';
+  }
+
   void _showConfirmationDialog(
     BuildContext context,
     AgreementDraft agreement,
     AgreementDraftNotifier notifier,
   ) {
+    final agreementTitle = _displayAgreementTitle(agreement);
     showDialog<void>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
         backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: Row(
           children: [
             Container(
@@ -390,7 +396,7 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'You are confirming Agreement ${agreement.id} (Revision v${agreement.revision}) with ${agreement.contractorName}.',
+              'You are confirming the $agreementTitle Agreement (Revision v${agreement.revision}) with ${agreement.contractorName}.',
               style: const TextStyle(
                 fontSize: 13,
                 color: AppColors.textPrimary,
@@ -528,8 +534,9 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: AppColors.navy,
+        backgroundColor: const Color(0xFF1E293B),
         elevation: 0,
+        scrolledUnderElevation: 0,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(bottom: Radius.circular(22)),
         ),
@@ -635,43 +642,54 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
-                      vertical: 12,
+                      vertical: 14,
                     ),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(18),
                       border: Border.all(
                         color: AppColors.cardBorder,
-                        width: 1.2,
+                        width: 1.1,
                       ),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x060F172A),
+                          blurRadius: 12,
+                          offset: Offset(0, 3),
+                        ),
+                      ],
                     ),
                     child: Row(
                       children: [
                         _buildStepperItem(
                           1,
                           'Select',
-                          step >= 1,
+                          isCompleted: step > 1,
+                          isCurrent: step == 1,
                           onTap: () => stepNotifier.setStep(1),
                         ),
-                        _buildStepperDivider(step >= 2),
+                        _buildStepperDivider(step > 1),
                         _buildStepperItem(
                           2,
                           'Docs',
-                          step >= 2,
+                          isCompleted: step > 2,
+                          isCurrent: step == 2,
                           onTap: () => stepNotifier.setStep(2),
                         ),
-                        _buildStepperDivider(step >= 3),
+                        _buildStepperDivider(step > 2),
                         _buildStepperItem(
                           3,
                           'Contract',
-                          step >= 3,
+                          isCompleted: step > 3,
+                          isCurrent: step == 3,
                           onTap: () => stepNotifier.setStep(3),
                         ),
-                        _buildStepperDivider(step >= 4),
+                        _buildStepperDivider(step > 3),
                         _buildStepperItem(
                           4,
                           'Activate',
-                          step >= 4,
+                          isCompleted: step > 4 || agreement.isAuthoritativelyActive,
+                          isCurrent: step == 4 && !agreement.isAuthoritativelyActive,
                           onTap: () => stepNotifier.setStep(4),
                         ),
                       ],
@@ -834,12 +852,15 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    Formatters.formatLkr(agreement.contractAmountMinorUnits),
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.primary,
+                  Flexible(
+                    flex: 0,
+                    child: Text(
+                      Formatters.formatLkr(agreement.contractAmountMinorUnits),
+                      style: const TextStyle(
+                        fontSize: 17.5,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.primary,
+                      ),
                     ),
                   ),
                 ],
@@ -1150,75 +1171,68 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
                       const SizedBox(height: 12),
                       const Divider(height: 1, color: AppColors.cardBorder),
                       const SizedBox(height: 10),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
+                      Wrap(
+                        alignment: WrapAlignment.end,
+                        spacing: 8,
+                        runSpacing: 8,
                         children: [
-                          Flexible(
-                            child: OutlinedButton.icon(
-                              style: OutlinedButton.styleFrom(
-                                minimumSize: const Size(0, 36),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 8,
-                                ),
-                                visualDensity: VisualDensity.compact,
-                                side: const BorderSide(
-                                  color: AppColors.primary,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
+                          OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 40),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 8,
                               ),
-                              onPressed: () =>
-                                  _openAgreementPdfPreview(context, agreement),
-                              icon: const Icon(
-                                Icons.visibility_outlined,
-                                size: 15,
+                              visualDensity: VisualDensity.compact,
+                              side: const BorderSide(
                                 color: AppColors.primary,
                               ),
-                              label: const Text(
-                                'Preview Agreement',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.primary,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                            onPressed: () =>
+                                _openAgreementPdfPreview(context, agreement),
+                            icon: const Icon(
+                              Icons.visibility_outlined,
+                              size: 16,
+                              color: AppColors.primary,
+                            ),
+                            label: const Text(
+                              'Preview Agreement',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primary,
                               ),
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: ElevatedButton.icon(
-                              style: ElevatedButton.styleFrom(
-                                minimumSize: const Size(0, 36),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 8,
-                                ),
-                                visualDensity: VisualDensity.compact,
-                                backgroundColor: AppColors.navy,
-                                foregroundColor: Colors.white,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
+                          ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              minimumSize: const Size(0, 40),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 8,
                               ),
-                              onPressed: () =>
-                                  _handleDirectPdfDownload(context, agreement),
-                              icon: const Icon(
-                                Icons.download_rounded,
-                                size: 15,
+                              visualDensity: VisualDensity.compact,
+                              backgroundColor: const Color(0xFF1E293B),
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
                               ),
-                              label: const Text(
-                                'Download PDF',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                            ),
+                            onPressed: () =>
+                                _handleDirectPdfDownload(context, agreement),
+                            icon: const Icon(
+                              Icons.download_rounded,
+                              size: 16,
+                            ),
+                            label: const Text(
+                              'Download PDF',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
@@ -1319,19 +1333,23 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
                               child: Text(
                                 '${stage.$1} (${stage.$2}%)',
                                 style: const TextStyle(
-                                  fontSize: 11.5,
+                                  fontSize: 12,
                                   color: AppColors.textSecondary,
                                 ),
                               ),
                             ),
-                            Text(
-                              Formatters.formatLkr(
-                                ((agreement.contractAmountMinorUnits * stage.$2) / 100).round(),
-                              ),
-                              style: const TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.navy,
+                            const SizedBox(width: 8),
+                            Flexible(
+                              flex: 0,
+                              child: Text(
+                                Formatters.formatLkr(
+                                  ((agreement.contractAmountMinorUnits * stage.$2) / 100).round(),
+                                ),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.navy,
+                                ),
                               ),
                             ),
                           ],
@@ -1405,19 +1423,39 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
       _ => false,
     };
 
+    final statusBgColor = agreement.status == AgreementStatus.cancelled
+        ? AppColors.errorLight
+        : (isAuthoritativelyActive
+            ? AppColors.successLight
+            : (isBothConfirmed
+                ? const Color(0xFFEFF6FF)
+                : AppColors.warningLight));
+    final statusTextColor = agreement.status == AgreementStatus.cancelled
+        ? AppColors.error
+        : (isAuthoritativelyActive
+            ? AppColors.success
+            : (isBothConfirmed
+                ? const Color(0xFF1D4ED8)
+                : AppColors.warning));
+    final statusLabel = agreement.status == AgreementStatus.cancelled
+        ? 'Cancelled'
+        : (isAuthoritativelyActive
+            ? 'Active'
+            : (isBothConfirmed ? 'Dual Confirmed' : 'Awaiting Confirmation'));
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: AppColors.cardBorder, width: 1.2),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.cardBorder, width: 1.1),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x06000000),
-                blurRadius: 10,
-                offset: Offset(0, 3),
+                color: Color(0x0A0F172A),
+                blurRadius: 16,
+                offset: Offset(0, 4),
               ),
             ],
           ),
@@ -1426,71 +1464,148 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        const Text(
+                          'CONSTRUCTION AGREEMENT',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.9,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
                         Text(
-                          'Agreement ${agreement.id}',
+                          _displayAgreementTitle(agreement),
                           style: const TextStyle(
                             fontWeight: FontWeight.w800,
-                            fontSize: 16,
+                            fontSize: 17,
+                            height: 1.25,
                             color: AppColors.navy,
                           ),
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        const SizedBox(height: 2),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: statusBgColor,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: statusTextColor,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
                         Text(
-                          'Active Revision: v${agreement.revision}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.primary,
+                          statusLabel,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: statusTextColor,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 8),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
-                      vertical: 4,
+                      vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: isAuthoritativelyActive
-                          ? AppColors.successLight
-                          : (isBothConfirmed
-                              ? const Color(0xFFEFF6FF)
-                              : AppColors.warningLight),
+                      color: const Color(0xFFFFF7ED),
                       borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xFFFED7AA)),
                     ),
                     child: Text(
-                      agreement.status == AgreementStatus.cancelled
-                          ? 'Cancelled'
-                          : (isAuthoritativelyActive
-                              ? 'Active'
-                              : (isBothConfirmed
-                                  ? 'Dual Confirmed'
-                                  : 'Awaiting Confirmation')),
-                      style: TextStyle(
+                      'Active Revision: v${agreement.revision}',
+                      style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: agreement.status == AgreementStatus.cancelled
-                            ? AppColors.error
-                            : (isAuthoritativelyActive
-                                ? AppColors.success
-                                : (isBothConfirmed
-                                    ? const Color(0xFF1D4ED8)
-                                    : AppColors.warning)),
+                        color: AppColors.primaryDark,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: AppColors.cardBorder),
+                    ),
+                    child: Text(
+                      Formatters.formatLkr(agreement.contractAmountMinorUnits),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.navy,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: AppColors.cardBorder),
+                    ),
+                    child: Text(
+                      '${agreement.durationMonths} Months',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textSecondary,
                       ),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 16),
+              const Divider(height: 1, color: AppColors.cardBorder),
+              const SizedBox(height: 14),
+              const Text(
+                'SIGNATORY STATUS',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.8,
+                  color: AppColors.textMuted,
+                ),
+              ),
+              const SizedBox(height: 10),
 
               // Owner Confirmation Status Tile
               _buildConfirmationStatusTile(
@@ -1515,21 +1630,28 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
               ),
               const SizedBox(height: 16),
 
-              // Document Row (Honest uploaded state vs awaiting upload)
+              // Document Row (Honest uploaded state vs single clean awaiting upload card)
               if (agreement.hasUploadedDocument)
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: const Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: AppColors.cardBorder),
                   ),
                   child: Row(
                     children: [
-                      const Icon(
-                        Icons.picture_as_pdf,
-                        color: AppColors.primary,
-                        size: 22,
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFEDD5),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.picture_as_pdf_rounded,
+                          color: AppColors.primary,
+                          size: 20,
+                        ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
@@ -1543,12 +1665,14 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
                                 fontSize: 12.5,
                                 color: AppColors.navy,
                               ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                             const SizedBox(height: 2),
                             Text(
                               '${agreement.formattedDocumentSize} · Revision v${agreement.revision}',
                               style: const TextStyle(
-                                fontSize: 11.5,
+                                fontSize: 12,
                                 color: AppColors.textSecondary,
                               ),
                             ),
@@ -1583,20 +1707,28 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
                 )
               else
                 Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
                     color: const Color(0xFFFFFBEB),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: const Color(0xFFFDE68A)),
                   ),
                   child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
-                        Icons.upload_file_rounded,
-                        color: Color(0xFFB45309),
-                        size: 20,
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFEF3C7),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.upload_file_rounded,
+                          color: Color(0xFFB45309),
+                          size: 18,
+                        ),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 12),
                       const Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1605,15 +1737,16 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
                               'Awaiting Contractor Agreement PDF',
                               style: TextStyle(
                                 fontWeight: FontWeight.w700,
-                                fontSize: 12.5,
+                                fontSize: 13,
                                 color: Color(0xFF92400E),
                               ),
                             ),
-                            SizedBox(height: 2),
+                            SizedBox(height: 3),
                             Text(
-                              'Contractor must upload the formal agreement PDF before you download and accept.',
+                              'Confirmation unlocks once the contractor uploads the formal agreement PDF for you to review and download.',
                               style: TextStyle(
-                                fontSize: 11.5,
+                                fontSize: 12,
+                                height: 1.4,
                                 color: Color(0xFF92400E),
                               ),
                             ),
@@ -1623,6 +1756,9 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
                       IconButton(
                         tooltip: 'Check for upload',
                         onPressed: () => agreementNotifier.refresh(),
+                        style: IconButton.styleFrom(
+                          backgroundColor: Colors.white.withValues(alpha: 0.7),
+                        ),
                         icon: const Icon(
                           Icons.refresh_rounded,
                           size: 18,
@@ -1633,10 +1769,10 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
                     ],
                   ),
                 ),
-              const SizedBox(height: 14),
 
               // Stale Confirmation Warning Banner (if revision incremented)
               if (isStale) ...[
+                const SizedBox(height: 12),
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
@@ -1680,68 +1816,72 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
                     ],
                   ),
                 ),
-                const SizedBox(height: 12),
               ],
 
-              // Dual Confirmation / Active Status Banner
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: isAuthoritativelyActive
-                      ? AppColors.successLight
-                      : (isBothConfirmed
-                          ? const Color(0xFFEFF6FF)
-                          : const Color(0xFFFFFBEB)),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
+              // Dual Confirmation / Active Status Banner (only when PDF uploaded or already confirmed/active)
+              if (agreement.hasUploadedDocument ||
+                  isAuthoritativelyActive ||
+                  isBothConfirmed) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
                     color: isAuthoritativelyActive
-                        ? const Color(0xFFBBF7D0)
+                        ? AppColors.successLight
                         : (isBothConfirmed
-                            ? const Color(0xFFBFDBFE)
-                            : const Color(0xFFFDE68A)),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      isAuthoritativelyActive
-                          ? Icons.check_circle
-                          : (isBothConfirmed
-                              ? Icons.verified_outlined
-                              : Icons.info_outline),
+                            ? const Color(0xFFEFF6FF)
+                            : const Color(0xFFFFFBEB)),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
                       color: isAuthoritativelyActive
-                          ? AppColors.success
+                          ? const Color(0xFFBBF7D0)
                           : (isBothConfirmed
-                              ? const Color(0xFF1D4ED8)
-                              : const Color(0xFFD97706)),
-                      size: 20,
+                              ? const Color(0xFFBFDBFE)
+                              : const Color(0xFFFDE68A)),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
                         isAuthoritativelyActive
-                            ? 'Both parties confirmed identical agreement version. The active project workspace is open.'
+                            ? Icons.check_circle
                             : (isBothConfirmed
-                                ? 'Both parties confirmed Revision v${agreement.revision}. Preparing the project workspace...'
-                                : 'Project is pending dual confirmation. The workspace opens once both parties sign.'),
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: isAuthoritativelyActive
-                              ? const Color(0xFF166534)
+                                ? Icons.verified_outlined
+                                : Icons.info_outline),
+                        color: isAuthoritativelyActive
+                            ? AppColors.success
+                            : (isBothConfirmed
+                                ? const Color(0xFF1D4ED8)
+                                : const Color(0xFFD97706)),
+                        size: 20,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          isAuthoritativelyActive
+                              ? 'Both parties confirmed identical agreement version. The active project workspace is open.'
                               : (isBothConfirmed
-                                  ? const Color(0xFF1E40AF)
-                                  : const Color(0xFF92400E)),
+                                  ? 'Both parties confirmed Revision v${agreement.revision}. Preparing the project workspace...'
+                                  : 'Project is pending dual confirmation. The workspace opens once both parties sign.'),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: isAuthoritativelyActive
+                                ? const Color(0xFF166534)
+                                : (isBothConfirmed
+                                    ? const Color(0xFF1E40AF)
+                                    : const Color(0xFF92400E)),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 16),
 
         // Returned for Amendment Banner + Owner Revise CTA
         if (agreement.status == AgreementStatus.returnedForAmendment) ...[
@@ -1759,12 +1899,14 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
                   children: [
                     Icon(Icons.edit_note_rounded, color: AppColors.error, size: 20),
                     SizedBox(width: 8),
-                    Text(
-                      'Agreement Returned for Amendment',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13.5,
-                        color: AppColors.error,
+                    Expanded(
+                      child: Text(
+                        'Agreement Returned for Amendment',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13.5,
+                          color: AppColors.error,
+                        ),
                       ),
                     ),
                   ],
@@ -1808,12 +1950,14 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
                   children: [
                     Icon(Icons.cancel_rounded, color: AppColors.error, size: 20),
                     SizedBox(width: 8),
-                    Text(
-                      'Agreement Cancelled / Declined',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13.5,
-                        color: AppColors.error,
+                    Expanded(
+                      child: Text(
+                        'Agreement Cancelled / Declined',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13.5,
+                          color: AppColors.error,
+                        ),
                       ),
                     ),
                   ],
@@ -1834,49 +1978,22 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
         // Confirm Button (only enabled once Contractor has uploaded & sent the Agreement PDF)
         if (!agreement.isOwnerConfirmed &&
             agreement.status != AgreementStatus.returnedForAmendment &&
-            agreement.status != AgreementStatus.cancelled) ...[
-          if (agreement.hasUploadedDocument) ...[
-            BuildZyncButton(
-              onPressed: () => _showConfirmationDialog(
-                context,
-                agreement,
-                agreementNotifier,
-              ),
-              text: isStale
-                  ? 'Re-Confirm Revised Agreement as Owner'
-                  : (agreement.isContractorConfirmed
-                      ? 'Confirm & Activate Project'
-                      : 'Confirm Agreement as Owner'),
-              icon: Icons.check_circle_outline,
+            agreement.status != AgreementStatus.cancelled &&
+            agreement.hasUploadedDocument) ...[
+          BuildZyncButton(
+            onPressed: () => _showConfirmationDialog(
+              context,
+              agreement,
+              agreementNotifier,
             ),
-            const SizedBox(height: 12),
-          ] else ...[
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.cardBorder),
-              ),
-              child: const Row(
-                children: [
-                  Icon(Icons.info_outline_rounded, size: 18, color: AppColors.textMuted),
-                  SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Agreement confirmation unlocks once the contractor uploads and sends the Agreement PDF for you to review and download.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textSecondary,
-                        height: 1.35,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-          ],
+            text: isStale
+                ? 'Re-Confirm Revised Agreement as Owner'
+                : (agreement.isContractorConfirmed
+                    ? 'Confirm & Activate Project'
+                    : 'Confirm Agreement as Owner'),
+            icon: Icons.check_circle_outline,
+          ),
+          const SizedBox(height: 12),
         ],
 
         // Awaiting Contractor Counter-Signature Banner
@@ -2111,14 +2228,16 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
         confirmedRevision != currentRevision;
 
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(12),
+        color: isConfirmed ? const Color(0xFFF0FDF4) : const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: isConfirmed
-              ? AppColors.success.withValues(alpha: 0.35)
-              : AppColors.cardBorder,
+              ? const Color(0xFFBBF7D0)
+              : isStale
+                  ? const Color(0xFFFECACA)
+                  : AppColors.cardBorder,
         ),
       ),
       child: Row(
@@ -2184,30 +2303,34 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
               ],
             ),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: isConfirmed
-                  ? AppColors.successLight
-                  : isStale
-                      ? AppColors.errorLight
-                      : const Color(0xFFF1F5F9),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Text(
-              isConfirmed
-                  ? 'Confirmed'
-                  : isStale
-                      ? 'Stale v$confirmedRevision'
-                      : 'Pending',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
+          const SizedBox(width: 8),
+          Flexible(
+            flex: 0,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
                 color: isConfirmed
-                    ? AppColors.success
+                    ? AppColors.successLight
                     : isStale
-                        ? AppColors.error
-                        : AppColors.textMuted,
+                        ? AppColors.errorLight
+                        : const Color(0xFFF1F5F9),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                isConfirmed
+                    ? 'Confirmed'
+                    : isStale
+                        ? 'Stale v$confirmedRevision'
+                        : 'Pending',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: isConfirmed
+                      ? AppColors.success
+                      : isStale
+                          ? AppColors.error
+                          : AppColors.textMuted,
+                ),
               ),
             ),
           ),
@@ -2219,46 +2342,78 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
   // --- Stepper Navigation Components ---
   Widget _buildStepperItem(
     int stepNumber,
-    String label,
-    bool isActive, {
+    String label, {
+    required bool isCompleted,
+    required bool isCurrent,
     VoidCallback? onTap,
   }) {
+    final circleBg = isCompleted
+        ? AppColors.success
+        : isCurrent
+            ? AppColors.primary
+            : const Color(0xFFF1F5F9);
+    final circleBorder = isCompleted
+        ? AppColors.success
+        : isCurrent
+            ? AppColors.primary
+            : AppColors.cardBorder;
+
     return Flexible(
       flex: 2,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(10),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 24,
-                height: 24,
+                width: 26,
+                height: 26,
                 decoration: BoxDecoration(
-                  color: isActive ? AppColors.primary : const Color(0xFFE2E8F0),
+                  color: circleBg,
                   shape: BoxShape.circle,
+                  border: Border.all(color: circleBorder),
+                  boxShadow: isCurrent
+                      ? [
+                          BoxShadow(
+                            color: AppColors.primary.withValues(alpha: 0.22),
+                            blurRadius: 6,
+                            spreadRadius: 1,
+                          ),
+                        ]
+                      : null,
                 ),
                 alignment: Alignment.center,
-                child: Text(
-                  '$stepNumber',
-                  style: TextStyle(
-                    color: isActive ? Colors.white : AppColors.textSecondary,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+                child: isCompleted
+                    ? const Icon(
+                        Icons.check_rounded,
+                        size: 15,
+                        color: Colors.white,
+                      )
+                    : Text(
+                        '$stepNumber',
+                        style: TextStyle(
+                          color: isCurrent
+                              ? Colors.white
+                              : AppColors.textSecondary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 5),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
                   label,
                   maxLines: 1,
                   style: TextStyle(
-                    color: isActive ? AppColors.navy : AppColors.textMuted,
-                    fontWeight: isActive ? FontWeight.w800 : FontWeight.w500,
+                    color: isCurrent || isCompleted
+                        ? AppColors.navy
+                        : AppColors.textMuted,
+                    fontWeight: isCurrent ? FontWeight.w800 : FontWeight.w600,
                     fontSize: 12,
                   ),
                 ),
@@ -2274,8 +2429,11 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
     return Expanded(
       child: Container(
         height: 2,
-        margin: const EdgeInsets.only(bottom: 16, left: 2, right: 2),
-        color: isPassed ? AppColors.primary : const Color(0xFFE2E8F0),
+        margin: const EdgeInsets.only(bottom: 18, left: 2, right: 2),
+        decoration: BoxDecoration(
+          color: isPassed ? AppColors.success : const Color(0xFFE2E8F0),
+          borderRadius: BorderRadius.circular(2),
+        ),
       ),
     );
   }

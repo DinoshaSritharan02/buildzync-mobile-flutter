@@ -10,9 +10,11 @@ import '../../../core/localization/locale_provider.dart';
 import '../../../core/update/app_update_dialog.dart';
 import '../../../core/update/app_update_service.dart';
 import '../../../shared/theme/app_colors.dart';
+import '../../../shared/theme/app_tokens.dart';
 import '../../../shared/theme/app_typography.dart';
 import '../../../shared/widgets/app_background.dart';
 import '../../../shared/widgets/buildzync_button.dart';
+import '../../../shared/widgets/owner_ui_kit.dart';
 import '../../auth/presentation/owner_onboarding_screen.dart';
 import '../../auth/presentation/providers/auth_providers.dart';
 import '../domain/user_profile.dart';
@@ -39,8 +41,9 @@ class OwnerProfileScreen extends ConsumerWidget {
       child: Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppBar(
-          backgroundColor: AppColors.navy,
+          backgroundColor: AppTokens.navyPrimary,
           elevation: 0,
+          scrolledUnderElevation: 0,
           shape: const RoundedRectangleBorder(
             borderRadius: BorderRadius.vertical(bottom: Radius.circular(22)),
           ),
@@ -142,12 +145,11 @@ class OwnerProfileScreen extends ConsumerWidget {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
         ),
-        title: const Text(
-          'Sign Out',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: AppColors.navy,
-          ),
+        title: const BzDialogHeader(
+          title: 'Sign Out',
+          icon: Icons.logout_rounded,
+          iconColor: AppTokens.dangerRed,
+          badgeColor: AppTokens.dangerRedLight,
         ),
         content: const Text(
           'Are you sure you want to sign out of BuildZync?',
@@ -341,9 +343,12 @@ class _AuthenticatedProfileContentState
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppTokens.sheetRadius),
+        ),
       ),
       builder: (sheetContext) {
         return StatefulBuilder(
@@ -352,7 +357,7 @@ class _AuthenticatedProfileContentState
               padding: EdgeInsets.only(
                 left: 20,
                 right: 20,
-                top: 24,
+                top: 12,
                 bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
               ),
               child: Form(
@@ -361,19 +366,36 @@ class _AuthenticatedProfileContentState
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    Center(
+                      child: Container(
+                        width: 42,
+                        height: 4,
+                        margin: const EdgeInsets.only(bottom: 14),
+                        decoration: BoxDecoration(
+                          color: AppTokens.borderMedium,
+                          borderRadius:
+                              BorderRadius.circular(AppTokens.radiusFull),
+                        ),
+                      ),
+                    ),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'Edit Profile Details',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.navy,
+                        const Expanded(
+                          child: Text(
+                            'Edit Profile Details',
+                            style: TextStyle(
+                              fontFamily: AppTypography.fontFamily,
+                              fontFamilyFallback:
+                                  AppTypography.fontFamilyFallback,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                              color: AppTokens.navyDark,
+                            ),
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.close, size: 20),
+                          icon: const Icon(Icons.close_rounded, size: 22),
                           onPressed: () => Navigator.of(ctx).pop(),
                         ),
                       ],
@@ -791,7 +813,7 @@ class _AuthenticatedProfileContentState
           ),
           const SizedBox(height: 14),
 
-          // 3b. Account Security & Lifecycle Card (Change Password / Delete Account)
+          // 3b. Account Security & Lifecycle Card (Change Password / Deactivate Account)
           Container(
             decoration: BoxDecoration(
               color: Colors.white,
@@ -805,8 +827,12 @@ class _AuthenticatedProfileContentState
                 ),
               ],
             ),
-            child: Column(
-              children: [
+            child: Material(
+              type: MaterialType.transparency,
+              borderRadius: BorderRadius.circular(18),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
                 ListTile(
                   key: const Key('btn_profile_change_password'),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -843,7 +869,7 @@ class _AuthenticatedProfileContentState
                 ),
                 const Divider(height: 1, indent: 72, endIndent: 16),
                 ListTile(
-                  key: const Key('btn_profile_delete_account'),
+                  key: const Key('btn_profile_deactivate_account'),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                   leading: Container(
                     width: 42,
@@ -853,13 +879,13 @@ class _AuthenticatedProfileContentState
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
-                      Icons.delete_forever_rounded,
+                      Icons.person_off_rounded,
                       color: AppColors.error,
                       size: 20,
                     ),
                   ),
                   title: const Text(
-                    'Delete Account',
+                    'Deactivate Account',
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
@@ -867,16 +893,17 @@ class _AuthenticatedProfileContentState
                     ),
                   ),
                   subtitle: const Text(
-                    'Permanent deletion (accounts inactive 6 months auto-delete)',
+                    'Deactivate account when no active project is in progress',
                     style: TextStyle(
                       fontSize: 12.5,
                       color: AppColors.textSecondary,
                     ),
                   ),
                   trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.error),
-                  onTap: () => _showDeleteAccountSheet(context),
+                  onTap: () => _showDeactivateAccountSheet(context),
                 ),
-              ],
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 14),
@@ -1023,31 +1050,40 @@ class _AuthenticatedProfileContentState
                               children: [
                                 Row(
                                   children: [
-                                    const Text(
-                                      'App Updates',
-                                      style: TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w800,
-                                        color: AppColors.navy,
+                                    const Flexible(
+                                      child: Text(
+                                        'App Updates',
+                                        style: TextStyle(
+                                          fontFamily: AppTypography.fontFamily,
+                                          fontFamilyFallback:
+                                              AppTypography.fontFamilyFallback,
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w800,
+                                          color: AppTokens.navyDark,
+                                        ),
                                       ),
                                     ),
                                     if (hasUpdate) ...[
                                       const SizedBox(width: 8),
                                       Container(
                                         padding: const EdgeInsets.symmetric(
-                                          horizontal: 7,
+                                          horizontal: 8,
                                           vertical: 2,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: AppColors.primary,
+                                          color: AppTokens.accentOrange,
                                           borderRadius:
                                               BorderRadius.circular(8),
                                         ),
                                         child: const Text(
                                           'NEW',
                                           style: TextStyle(
+                                            fontFamily:
+                                                AppTypography.fontFamily,
+                                            fontFamilyFallback: AppTypography
+                                                .fontFamilyFallback,
                                             color: Colors.white,
-                                            fontSize: 10,
+                                            fontSize: 12,
                                             fontWeight: FontWeight.w800,
                                           ),
                                         ),
@@ -1254,7 +1290,7 @@ class _AuthenticatedProfileContentState
     );
   }
 
-  void _showDeleteAccountSheet(BuildContext context) {
+  void _showDeactivateAccountSheet(BuildContext context) {
     final passwordController = TextEditingController();
     final confirmTextController = TextEditingController();
     bool busy = false;
@@ -1280,7 +1316,7 @@ class _AuthenticatedProfileContentState
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Text(
-                      'Delete Account',
+                      'Deactivate Account',
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
@@ -1295,7 +1331,7 @@ class _AuthenticatedProfileContentState
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'This permanently deactivates and anonymizes your account (also happens automatically after 6 months of inactivity). Deletion is blocked if you have an active project in progress.',
+                  'Deactivating your account signs you out across all devices and blocks sign-in while preserving project records. Deactivation is blocked if you have an active project in progress.',
                   style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary, height: 1.4),
                 ),
                 const SizedBox(height: 14),
@@ -1329,8 +1365,8 @@ class _AuthenticatedProfileContentState
                   controller: confirmTextController,
                   enabled: !busy,
                   decoration: const InputDecoration(
-                    labelText: 'Or type DELETE (for Google-only accounts)',
-                    hintText: 'DELETE',
+                    labelText: 'Or type DEACTIVATE (for Google-only accounts)',
+                    hintText: 'DEACTIVATE',
                     prefixIcon: Icon(Icons.warning_amber_rounded),
                   ),
                 ),
@@ -1351,10 +1387,10 @@ class _AuthenticatedProfileContentState
                         : () async {
                             final pw = passwordController.text;
                             final txt = confirmTextController.text.trim();
-                            if (pw.isEmpty && txt.toUpperCase() != 'DELETE') {
+                            if (pw.isEmpty && txt.toUpperCase() != 'DEACTIVATE') {
                               setSheetState(() {
                                 sheetError =
-                                    'Enter your password (or type DELETE if you signed in with Google).';
+                                    'Enter your password (or type DEACTIVATE if you signed in with Google).';
                               });
                               return;
                             }
@@ -1366,7 +1402,7 @@ class _AuthenticatedProfileContentState
                             final router = GoRouter.maybeOf(context);
                             final err = await ref
                                 .read(profileNotifierProvider.notifier)
-                                .deleteAccount(
+                                .deactivateAccount(
                                   currentPassword: pw,
                                   confirmationText: txt,
                                 );
@@ -1385,7 +1421,7 @@ class _AuthenticatedProfileContentState
                             }
                           },
                     child: Text(
-                      busy ? 'Deleting Account...' : 'Permanently Delete Account',
+                      busy ? 'Deactivating Account...' : 'Deactivate Account',
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
@@ -1401,29 +1437,47 @@ class _AuthenticatedProfileContentState
   void _showSupportSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
+      useSafeArea: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppTokens.sheetRadius),
+        ),
       ),
       builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Center(
+              child: Container(
+                width: 42,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 14),
+                decoration: BoxDecoration(
+                  color: AppTokens.borderMedium,
+                  borderRadius: BorderRadius.circular(AppTokens.radiusFull),
+                ),
+              ),
+            ),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Help & Customer Support',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.navy,
+                const Expanded(
+                  child: Text(
+                    'Help & Customer Support',
+                    style: TextStyle(
+                      fontFamily: AppTypography.fontFamily,
+                      fontFamilyFallback: AppTypography.fontFamilyFallback,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: AppTokens.navyDark,
+                    ),
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close, size: 20),
+                  icon: const Icon(Icons.close_rounded, size: 22),
                   onPressed: () => Navigator.of(ctx).pop(),
                 ),
               ],

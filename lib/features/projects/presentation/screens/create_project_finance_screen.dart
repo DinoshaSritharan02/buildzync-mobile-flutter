@@ -7,8 +7,11 @@ import 'package:intl/intl.dart';
 import '../../../../app/routes/route_paths.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/theme/app_colors.dart';
+import '../../../../shared/theme/app_tokens.dart';
+import '../../../../shared/theme/app_typography.dart';
 import '../../../../shared/widgets/app_background.dart';
 import '../../../../shared/widgets/buildzync_button.dart';
+import '../../../../shared/widgets/owner_ui_kit.dart';
 import '../../domain/models/project_draft.dart';
 import '../providers/project_draft_providers.dart';
 import '../widgets/draft_step_indicator.dart';
@@ -163,6 +166,22 @@ class _CreateProjectFinanceScreenState
     context.push(target);
   }
 
+  static const TextStyle _formLabelStyle = TextStyle(
+    fontFamily: AppTypography.fontFamily,
+    fontFamilyFallback: AppTypography.fontFamilyFallback,
+    fontSize: AppTypography.fontSizeFormLabel,
+    fontWeight: FontWeight.w700,
+    color: AppTokens.navyDark,
+  );
+
+  static const TextStyle _helperTextStyle = TextStyle(
+    fontFamily: AppTypography.fontFamily,
+    fontFamilyFallback: AppTypography.fontFamilyFallback,
+    fontSize: AppTypography.fontSizeCaption,
+    height: 1.4,
+    color: AppTokens.textSecondary,
+  );
+
   void _message(String value) =>
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(value)));
@@ -201,41 +220,23 @@ class _CreateProjectFinanceScreenState
                     children: [
                       const DraftStepIndicator(currentStep: 2),
                       const SizedBox(height: 14),
-                      Container(
-                        padding: const EdgeInsets.all(15),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          border: Border.all(color: AppColors.cardBorder),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
+                      BzSurfaceCard(
+                        padding: const EdgeInsets.all(18),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'Budget & Construction Schedule',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.navy,
-                              ),
+                            const BzSectionHeader(
+                              title: 'Budget & Construction Schedule',
+                              subtitle:
+                                  'Define your overall financial ceiling and targeted site mobilization date.',
+                              icon: Icons.account_balance_wallet_outlined,
                             ),
-                            const SizedBox(height: 3),
-                            const Text(
-                              'Define your overall financial ceiling and targeted site mobilization date.',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                            const SizedBox(height: 14),
+                            const SizedBox(height: 16),
                             const Text(
                               'Owner Target Budget (LKR) *',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                              ),
+                              style: _formLabelStyle,
                             ),
-                            const SizedBox(height: 5),
+                            const SizedBox(height: 6),
                             TextFormField(
                               controller: _budget,
                               keyboardType: TextInputType.number,
@@ -249,25 +250,26 @@ class _CreateProjectFinanceScreenState
                                   : null,
                               onChanged: _budgetChanged,
                             ),
-                            const SizedBox(height: 5),
+                            const SizedBox(height: 6),
                             Text(
                               'Formatted: ${Formatters.formatLkr(_budgetMinorUnits)}',
                               style: const TextStyle(
-                                fontSize: 12,
-                                color: AppColors.primary,
+                                fontFamily: AppTypography.fontFamily,
+                                fontFamilyFallback:
+                                    AppTypography.fontFamilyFallback,
+                                fontSize: AppTypography.fontSizeCaption,
+                                color: AppTokens.accentOrange,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                            const SizedBox(height: 15),
+                            const SizedBox(height: 16),
                             const Text(
                               'Target Ground-Breaking Date *',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                              ),
+                              style: _formLabelStyle,
                             ),
-                            const SizedBox(height: 5),
+                            const SizedBox(height: 6),
                             InkWell(
+                              borderRadius: BorderRadius.circular(AppTokens.innerRadius),
                               onTap: _chooseDate,
                               child: InputDecorator(
                                 decoration: _inputDecoration(
@@ -276,16 +278,25 @@ class _CreateProjectFinanceScreenState
                                 ),
                                 child: Row(
                                   children: [
-                                    Text(
-                                      DateFormat('dd MMM yyyy')
-                                          .format(_targetStart),
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
+                                    Expanded(
+                                      child: Text(
+                                        DateFormat('dd MMM yyyy')
+                                            .format(_targetStart),
+                                        style: const TextStyle(
+                                          fontFamily: AppTypography.fontFamily,
+                                          fontFamilyFallback:
+                                              AppTypography.fontFamilyFallback,
+                                          fontSize: AppTypography.fontSizePrimaryBody,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppTokens.navyDark,
+                                        ),
                                       ),
                                     ),
-                                    const Spacer(),
-                                    const Icon(Icons.arrow_drop_down, size: 16),
+                                    const Icon(
+                                      Icons.arrow_drop_down_rounded,
+                                      size: 20,
+                                      color: AppTokens.textSecondary,
+                                    ),
                                   ],
                                 ),
                               ),
@@ -293,18 +304,12 @@ class _CreateProjectFinanceScreenState
                             const SizedBox(height: 16),
                             const Text(
                               'Requested Handover Duration (Months) *',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                              ),
+                              style: _formLabelStyle,
                             ),
-                            const SizedBox(height: 3),
+                            const SizedBox(height: 4),
                             const Text(
                               'Specify how many months from start you expect project handover (minimum 3 months, no maximum limit).',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textSecondary,
-                              ),
+                              style: _helperTextStyle,
                             ),
                             const SizedBox(height: 8),
                             Wrap(
@@ -318,7 +323,10 @@ class _CreateProjectFinanceScreenState
                                     showCheckmark: false,
                                     selectedColor: const Color(0xFFFFE9D2),
                                     labelStyle: TextStyle(
-                                      fontSize: 12,
+                                      fontFamily: AppTypography.fontFamily,
+                                      fontFamilyFallback:
+                                          AppTypography.fontFamilyFallback,
+                                      fontSize: AppTypography.fontSizeCaption,
                                       fontWeight: FontWeight.w700,
                                       color: _durationMonths == months
                                           ? AppColors.primary
@@ -370,9 +378,12 @@ class _CreateProjectFinanceScreenState
                                     ).copyWith(
                                       suffixText: 'months',
                                       suffixStyle: const TextStyle(
-                                        fontSize: 12,
+                                        fontFamily: AppTypography.fontFamily,
+                                        fontFamilyFallback:
+                                            AppTypography.fontFamilyFallback,
+                                        fontSize: AppTypography.fontSizeCaption,
                                         fontWeight: FontWeight.w600,
-                                        color: AppColors.textSecondary,
+                                        color: AppTokens.textSecondary,
                                       ),
                                     ),
                                     validator: (value) {
@@ -421,7 +432,10 @@ class _CreateProjectFinanceScreenState
                               child: Text(
                                 'Target Handover: ${DateFormat('dd MMM yyyy').format(targetHandover)} ($_durationMonths months)',
                                 style: const TextStyle(
-                                  fontSize: 12,
+                                  fontFamily: AppTypography.fontFamily,
+                                  fontFamilyFallback:
+                                      AppTypography.fontFamilyFallback,
+                                  fontSize: AppTypography.fontSizeCaption,
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.primary,
                                 ),
@@ -437,17 +451,12 @@ class _CreateProjectFinanceScreenState
                                     children: [
                                       Text(
                                         'Disclose budget to bidders?',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w700,
-                                        ),
+                                        style: _formLabelStyle,
                                       ),
+                                      SizedBox(height: 3),
                                       Text(
                                         'Blind tender: Contractors submit independent quotations without seeing your budget.',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: AppColors.textSecondary,
-                                        ),
+                                        style: _helperTextStyle,
                                       ),
                                     ],
                                   ),
@@ -494,14 +503,22 @@ class _CreateProjectFinanceScreenState
     String? prefix,
   }) => InputDecoration(
     hintText: hint,
-    prefixIcon: Icon(icon, size: 17, color: AppColors.primary),
+    prefixIcon: Icon(icon, size: 18, color: AppTokens.accentOrange),
     prefixText: prefix,
     filled: true,
-    fillColor: const Color(0xFFFAFAFA),
-    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    fillColor: AppTokens.backgroundLight,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
     border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(9),
-      borderSide: const BorderSide(color: AppColors.cardBorder),
+      borderRadius: BorderRadius.circular(AppTokens.innerRadius),
+      borderSide: const BorderSide(color: AppTokens.borderLight),
+    ),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppTokens.innerRadius),
+      borderSide: const BorderSide(color: AppTokens.borderLight),
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppTokens.innerRadius),
+      borderSide: const BorderSide(color: AppTokens.navyPrimary, width: 1.5),
     ),
   );
 }

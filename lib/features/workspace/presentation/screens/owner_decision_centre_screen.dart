@@ -246,52 +246,49 @@ class OwnerDecisionCentreScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Top Category & Status Header
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              // Top Category & Status Header (Wrap prevents overflow on 360dp / TA / SI)
+              Wrap(
+                spacing: AppTokens.space8,
+                runSpacing: AppTokens.space6,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppTokens.space8,
-                          vertical: AppTokens.space4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppTokens.navyPrimary.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(AppTokens.radius8),
-                        ),
-                        child: Text(
-                          decision.category.toUpperCase(),
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: AppTokens.navyPrimary,
-                          ),
-                        ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppTokens.space8,
+                      vertical: AppTokens.space4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTokens.navyPrimary.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(AppTokens.radius8),
+                    ),
+                    child: Text(
+                      decision.category.toUpperCase(),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: AppTokens.navyPrimary,
                       ),
-                      const SizedBox(width: AppTokens.space8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppTokens.space8,
-                          vertical: AppTokens.space4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isCurated
-                              ? AppTokens.infoBlue.withValues(alpha: 0.08)
-                              : AppTokens.slateNeutral.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(AppTokens.radius8),
-                        ),
-                        child: Text(
-                          isCurated ? 'Curated Finish' : 'Standard Spec',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: isCurated ? AppTokens.infoBlue : AppTokens.textSecondary,
-                          ),
-                        ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppTokens.space8,
+                      vertical: AppTokens.space4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isCurated
+                          ? AppTokens.infoBlue.withValues(alpha: 0.08)
+                          : AppTokens.slateNeutral.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(AppTokens.radius8),
+                    ),
+                    child: Text(
+                      isCurated ? 'Curated Finish' : 'Standard Spec',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: isCurated ? AppTokens.infoBlue : AppTokens.textSecondary,
                       ),
-                    ],
+                    ),
                   ),
                   _buildStatusPill(decision.status),
                 ],
@@ -369,44 +366,53 @@ class OwnerDecisionCentreScreen extends ConsumerWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.calendar_today_outlined,
-                        size: 14,
-                        color: isOverdue ? AppTokens.dangerRed : AppTokens.textSecondary,
-                      ),
-                      const SizedBox(width: AppTokens.space4),
-                      Text(
-                        isOverdue
-                            ? 'Overdue ($daysUntilDue days)'
-                            : (decision.status.isPending
-                                ? 'Due in $daysUntilDue days'
-                                : 'Resolved'),
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: isOverdue ? FontWeight.bold : FontWeight.normal,
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.calendar_today_outlined,
+                          size: 14,
                           color: isOverdue ? AppTokens.dangerRed : AppTokens.textSecondary,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: AppTokens.space4),
+                        Expanded(
+                          child: Text(
+                            isOverdue
+                                ? 'Overdue ($daysUntilDue days)'
+                                : (decision.status.isPending
+                                    ? 'Due in $daysUntilDue days'
+                                    : 'Resolved'),
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: isOverdue ? FontWeight.bold : FontWeight.normal,
+                              color: isOverdue ? AppTokens.dangerRed : AppTokens.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  const Row(
-                    children: [
-                      Text(
-                        'Review Details',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
+                  const SizedBox(width: AppTokens.space8),
+                  const Flexible(
+                    flex: 0,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Review Details',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: AppTokens.constructionOrange,
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right,
+                          size: 16,
                           color: AppTokens.constructionOrange,
                         ),
-                      ),
-                      Icon(
-                        Icons.chevron_right,
-                        size: 16,
-                        color: AppTokens.constructionOrange,
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ],
               ),

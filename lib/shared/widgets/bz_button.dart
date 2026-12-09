@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_tokens.dart';
+import '../theme/app_typography.dart';
 
 enum BzButtonVariant {
   primary,
@@ -74,13 +75,20 @@ class BzButton extends StatelessWidget {
                 Icon(icon, size: 18, color: foregroundColor),
                 const SizedBox(width: AppTokens.space8),
               ],
-              Text(
-                label,
-                style: TextStyle(
-                  color: foregroundColor,
-                  fontSize: AppTokens.fontSizeButton,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.2,
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 2,
+                  textAlign: TextAlign.center,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: AppTypography.fontFamily,
+                    fontFamilyFallback: AppTypography.fontFamilyFallback,
+                    color: foregroundColor,
+                    fontSize: AppTokens.fontSizeButton,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.2,
+                  ),
                 ),
               ),
             ],
@@ -91,14 +99,14 @@ class BzButton extends StatelessWidget {
       height: height,
       child: Material(
         color: isEnabled ? backgroundColor : AppTokens.borderLight,
-        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        borderRadius: BorderRadius.circular(AppTokens.innerRadius),
         child: InkWell(
           onTap: isEnabled ? onPressed : null,
-          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+          borderRadius: BorderRadius.circular(AppTokens.innerRadius),
           child: Container(
             decoration: BoxDecoration(
               border: borderSide != null ? Border.fromBorderSide(borderSide) : null,
-              borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+              borderRadius: BorderRadius.circular(AppTokens.innerRadius),
             ),
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: AppTokens.space16),

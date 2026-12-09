@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/utils/formatters.dart';
 import '../domain/models/active_project_models.dart';
 import '../../../../shared/theme/app_tokens.dart';
+import '../../../../shared/widgets/owner_ui_kit.dart';
 import 'providers/workspace_providers.dart';
 import 'screens/project_messages_screen.dart';
 import 'widgets/ai_visual_milestone_card.dart';
@@ -65,12 +66,11 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Row(
-          children: [
-            Icon(Icons.check_circle_outline, color: AppTokens.emeraldDark, size: 22),
-            SizedBox(width: AppTokens.space8),
-            Text('Accept Task Work'),
-          ],
+        title: const BzDialogHeader(
+          title: 'Accept Task Work',
+          icon: Icons.check_circle_outline_rounded,
+          iconColor: AppTokens.emeraldDark,
+          badgeColor: AppTokens.emeraldLight,
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -134,15 +134,16 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppTokens.radiusXl)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppTokens.sheetRadius)),
       ),
       builder: (ctx) => Padding(
         padding: EdgeInsets.only(
           left: AppTokens.space20,
           right: AppTokens.space20,
-          top: AppTokens.space24,
+          top: AppTokens.space12,
           bottom: MediaQuery.of(ctx).viewInsets.bottom + AppTokens.space24,
         ),
         child: Form(
@@ -279,12 +280,11 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Row(
-          children: [
-            Icon(Icons.check_circle_outline, color: AppTokens.emeraldDark, size: 22),
-            SizedBox(width: AppTokens.space8),
-            Text('Accept Reinspection'),
-          ],
+        title: const BzDialogHeader(
+          title: 'Accept Reinspection',
+          icon: Icons.check_circle_outline_rounded,
+          iconColor: AppTokens.emeraldDark,
+          badgeColor: AppTokens.emeraldLight,
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -350,15 +350,16 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppTokens.radiusXl)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppTokens.sheetRadius)),
       ),
       builder: (ctx) => Padding(
         padding: EdgeInsets.only(
           left: AppTokens.space20,
           right: AppTokens.space20,
-          top: AppTokens.space24,
+          top: AppTokens.space12,
           bottom: MediaQuery.of(ctx).viewInsets.bottom + AppTokens.space24,
         ),
         child: Form(
@@ -487,12 +488,11 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Row(
-          children: [
-            Icon(Icons.verified, color: AppTokens.emeraldDark, size: 22),
-            SizedBox(width: AppTokens.space8),
-            Text('Sign Off Milestone Quality'),
-          ],
+        title: const BzDialogHeader(
+          title: 'Sign Off Milestone Quality',
+          icon: Icons.verified_rounded,
+          iconColor: AppTokens.emeraldDark,
+          badgeColor: AppTokens.emeraldLight,
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -558,13 +558,19 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
       appBar: AppBar(
         backgroundColor: AppTokens.navyPrimary,
         elevation: 0,
+        scrolledUnderElevation: 0,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(22)),
+        ),
         title: milestoneAsync.when(
           data: (ms) => Text(
             ms.title,
-            style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700),
           ),
-          loading: () => const Text('Loading Milestone...', style: TextStyle(color: Colors.white)),
-          error: (_, _) => const Text('Milestone Inspection', style: TextStyle(color: Colors.white)),
+          loading: () => const Text('Loading Milestone...', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
+          error: (_, _) => const Text('Milestone Inspection', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
         ),
         leading: IconButton(
           tooltip: 'Back',
@@ -758,37 +764,43 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Milestone Stage: $phaseLabel',
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: AppTokens.textSecondary,
+              Expanded(
+                child: Text(
+                  'Milestone Stage: $phaseLabel',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppTokens.textSecondary,
+                  ),
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppTokens.space8,
-                  vertical: AppTokens.space4,
-                ),
-                decoration: BoxDecoration(
-                  color: badgeBg,
-                  borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(statusIcon, size: 12, color: badgeColor),
-                    const SizedBox(width: AppTokens.space4),
-                    Text(
-                      statusTitle,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: badgeColor,
+              const SizedBox(width: AppTokens.space8),
+              Flexible(
+                flex: 0,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppTokens.space8,
+                    vertical: AppTokens.space4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: badgeBg,
+                    borderRadius: BorderRadius.circular(AppTokens.radiusFull),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(statusIcon, size: 12, color: badgeColor),
+                      const SizedBox(width: AppTokens.space4),
+                      Text(
+                        statusTitle,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: badgeColor,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -803,27 +815,38 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
             ),
           ),
           const SizedBox(height: AppTokens.space8),
-          Row(
+          Wrap(
+            spacing: AppTokens.space12,
+            runSpacing: AppTokens.space6,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              const Icon(Icons.calendar_today_outlined, size: 13, color: AppTokens.textMuted),
-              const SizedBox(width: AppTokens.space6),
-              Text(
-                'Planned Target: $targetDateStr',
-                style: const TextStyle(fontSize: 12, color: AppTokens.textSecondary),
-              ),
-              if (ms.acceptedDate != null) ...[
-                const SizedBox(width: AppTokens.space12),
-                const Icon(Icons.verified_rounded, size: 13, color: AppTokens.emeraldDark),
-                const SizedBox(width: AppTokens.space4),
-                Text(
-                  'Accepted: ${Formatters.formatDateShort(ms.acceptedDate!)}',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppTokens.emeraldDark,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.calendar_today_outlined, size: 13, color: AppTokens.textMuted),
+                  const SizedBox(width: AppTokens.space6),
+                  Text(
+                    'Planned Target: $targetDateStr',
+                    style: const TextStyle(fontSize: 12, color: AppTokens.textSecondary),
                   ),
+                ],
+              ),
+              if (ms.acceptedDate != null)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.verified_rounded, size: 13, color: AppTokens.emeraldDark),
+                    const SizedBox(width: AppTokens.space4),
+                    Text(
+                      'Accepted: ${Formatters.formatDateShort(ms.acceptedDate!)}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppTokens.emeraldDark,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
             ],
           ),
         ],
@@ -839,29 +862,35 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        const Text(
-          'Tasks & Site Evidence Inspection',
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.bold,
-            color: AppTokens.navyPrimary,
-          ),
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppTokens.space8,
-            vertical: AppTokens.space2,
-          ),
-          decoration: BoxDecoration(
-            color: AppTokens.surfaceSecondary,
-            borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-          ),
+        const Expanded(
           child: Text(
-            '$acceptedCount / $publishedCount Accepted',
-            style: const TextStyle(
-              fontSize: 12,
+            'Tasks & Site Evidence Inspection',
+            style: TextStyle(
+              fontSize: 15,
               fontWeight: FontWeight.bold,
               color: AppTokens.navyPrimary,
+            ),
+          ),
+        ),
+        const SizedBox(width: AppTokens.space8),
+        Flexible(
+          flex: 0,
+          child: Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppTokens.space8,
+              vertical: AppTokens.space4,
+            ),
+            decoration: BoxDecoration(
+              color: AppTokens.surfaceSecondary,
+              borderRadius: BorderRadius.circular(AppTokens.radiusFull),
+            ),
+            child: Text(
+              '$acceptedCount / $publishedCount Accepted',
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: AppTokens.navyPrimary,
+              ),
             ),
           ),
         ),
@@ -1094,20 +1123,26 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'Site Verification Photos (${task.verificationPhotos.length})',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: AppTokens.navyPrimary,
+                Expanded(
+                  child: Text(
+                    'Site Verification Photos (${task.verificationPhotos.length})',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: AppTokens.navyPrimary,
+                    ),
                   ),
                 ),
-                const Text(
-                  'Tap photo to inspect 🔍',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppTokens.constructionOrange,
+                const SizedBox(width: AppTokens.space8),
+                const Flexible(
+                  flex: 0,
+                  child: Text(
+                    'Tap photo to inspect 🔍',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppTokens.constructionOrange,
+                    ),
                   ),
                 ),
               ],
@@ -1273,23 +1308,26 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
                   ),
                 ),
                 const SizedBox(width: AppTokens.space8),
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppTokens.amberDark,
-                    side: const BorderSide(color: AppTokens.amberDark),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppTokens.space12,
-                      vertical: 10.0,
+                Flexible(
+                  flex: 0,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppTokens.amberDark,
+                      side: const BorderSide(color: AppTokens.amberDark),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppTokens.space12,
+                        vertical: 10.0,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                      ),
                     ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                    onPressed: () => _openFlagIssueModal(task),
+                    icon: const Icon(Icons.report_problem_outlined, size: 16),
+                    label: const Text(
+                      'Flag Issue',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                     ),
-                  ),
-                  onPressed: () => _openFlagIssueModal(task),
-                  icon: const Icon(Icons.report_problem_outlined, size: 16),
-                  label: const Text(
-                    'Flag Issue',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                   ),
                 ),
               ],

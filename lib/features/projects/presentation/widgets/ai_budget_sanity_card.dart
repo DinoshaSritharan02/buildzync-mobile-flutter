@@ -252,60 +252,77 @@ class AiBudgetSanityCard extends ConsumerWidget {
         ),
         const SizedBox(height: 12),
 
-        // Benchmark range numbers
+        // Benchmark range numbers (overflow-safe across 360dp and TA/SI)
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: const Color(0xFFF8FAFC),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(color: const Color(0xFFE2E8F0)),
           ),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n?.projectAiBudgetSanityRegionalBenchmark ?? 'Regional Benchmark',
-                    style: const TextStyle(
-                      fontSize: AppTypography.fontSizeMicro,
-                      color: AppColors.textMuted,
-                      fontWeight: FontWeight.w500,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n?.projectAiBudgetSanityRegionalBenchmark ??
+                          'Regional Benchmark',
+                      style: const TextStyle(
+                        fontFamily: AppTypography.fontFamily,
+                        fontFamilyFallback: AppTypography.fontFamilyFallback,
+                        fontSize: AppTypography.fontSizeMicro,
+                        color: AppColors.textMuted,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'LKR ${sanity.benchmarkMinPerSqFtLkr.toStringAsFixed(0)}–${sanity.benchmarkMaxPerSqFtLkr.toStringAsFixed(0)} / sq ft',
-                    style: const TextStyle(
-                      fontSize: AppTypography.fontSizeCaption,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.navy,
+                    const SizedBox(height: 3),
+                    Text(
+                      'LKR ${sanity.benchmarkMinPerSqFtLkr.toStringAsFixed(0)}–${sanity.benchmarkMaxPerSqFtLkr.toStringAsFixed(0)} / sq ft',
+                      style: const TextStyle(
+                        fontFamily: AppTypography.fontFamily,
+                        fontFamilyFallback: AppTypography.fontFamilyFallback,
+                        fontSize: AppTypography.fontSizeCaption,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.navy,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    l10n?.projectAiBudgetSanityExpectedRange ?? 'Expected Range',
-                    style: const TextStyle(
-                      fontSize: AppTypography.fontSizeMicro,
-                      color: AppColors.textMuted,
-                      fontWeight: FontWeight.w500,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      l10n?.projectAiBudgetSanityExpectedRange ??
+                          'Expected Range',
+                      textAlign: TextAlign.end,
+                      style: const TextStyle(
+                        fontFamily: AppTypography.fontFamily,
+                        fontFamilyFallback: AppTypography.fontFamilyFallback,
+                        fontSize: AppTypography.fontSizeMicro,
+                        color: AppColors.textMuted,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${Formatters.formatLkr(sanity.calculatedMinBudgetMinorUnits)} – ${Formatters.formatLkr(sanity.calculatedMaxBudgetMinorUnits)}',
-                    style: const TextStyle(
-                      fontSize: AppTypography.fontSizeCaption,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.navy,
+                    const SizedBox(height: 3),
+                    Text(
+                      '${Formatters.formatLkr(sanity.calculatedMinBudgetMinorUnits)} – ${Formatters.formatLkr(sanity.calculatedMaxBudgetMinorUnits)}',
+                      textAlign: TextAlign.end,
+                      style: const TextStyle(
+                        fontFamily: AppTypography.fontFamily,
+                        fontFamilyFallback: AppTypography.fontFamilyFallback,
+                        fontSize: AppTypography.fontSizeCaption,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.navy,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),
