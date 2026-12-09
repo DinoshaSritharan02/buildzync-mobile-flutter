@@ -66,6 +66,7 @@ class ProjectClaim {
   final String? extraCostReason;
   final bool isOwnerEligibleToDecide;
   final String contractorName;
+  final String claimType;
 
   const ProjectClaim({
     required this.id,
@@ -88,6 +89,7 @@ class ProjectClaim {
     this.extraCostReason,
     this.isOwnerEligibleToDecide = true,
     this.contractorName = 'Contractor',
+    this.claimType = 'MilestoneProgress',
   });
 
   int get plannedAmountCents => plannedBaseCostCents ?? claimAmountCents;
@@ -168,6 +170,7 @@ class ProjectClaim {
       'extraCostReason': extraCostReason,
       'isOwnerEligibleToDecide': isOwnerEligibleToDecide,
       'contractorName': contractorName,
+      'claimType': claimType,
     };
   }
 
@@ -205,6 +208,7 @@ class ProjectClaim {
           json['isOwnerEligibleToDecide'] as bool? ?? true,
       contractorName:
           json['contractorName'] as String? ?? 'Contractor',
+      claimType: json['claimType'] as String? ?? 'MilestoneProgress',
     );
   }
 }

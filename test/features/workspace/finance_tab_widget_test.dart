@@ -73,6 +73,11 @@ void main() {
       expect(find.text('Approved Scope Variations'), findsOneWidget);
       expect(find.text('Unforeseen / Site Extra Costs'), findsOneWidget);
       expect(find.text('Total Cumulative Extra Costs Tracked:'), findsOneWidget);
+
+      // Milestone-level breakdown (Base Plan vs Separate Extra Costs)
+      expect(find.text('Milestone Budget & Extra Cost Tracking'), findsOneWidget);
+      expect(find.text('Included Inside Milestone Base Plan'), findsWidgets);
+      expect(find.text('Separate Extra Costs (Owner-Accepted)'), findsWidgets);
     });
 
     testWidgets('renders Claims Queue, filter chips, and filters on chip tap', (tester) async {
