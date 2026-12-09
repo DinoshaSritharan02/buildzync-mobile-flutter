@@ -841,19 +841,31 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
         contractorBankVerified: d['contractorBankVerified'] == true,
         contractorReceiptNumber: d['contractorReceiptNumber']?.toString(),
         options: opts
-            .map((o) => DecisionOption(
-                  id: o['id']?.toString() ?? '',
-                  name: o['optionName']?.toString() ?? '',
-                  brand: o['brand']?.toString() ?? '',
-                  details: o['description']?.toString() ?? '',
-                  unitPriceCents: (o['unitPriceMinorUnits'] as num?)?.toInt() ??
-                      (o['allowanceMinorUnits'] as num?)?.toInt() ??
-                      (o['unitCostImpactMinorUnits'] as num?)?.toInt() ??
-                      0,
-                  costVarianceCents: (o['unitCostImpactMinorUnits'] as num?)?.toInt() ?? 0,
-                  isRecommended: o['isRecommended'] == true,
-                  imageUrl: o['imageUrl']?.toString(),
-                ))
+            .map((o) {
+              final supplier = o['supplierName']?.toString().trim() ?? '';
+              final desc = o['description']?.toString().trim() ?? '';
+              final combinedDetails = supplier.isNotEmpty
+                  ? (desc.isNotEmpty ? 'Supplier: $supplier · $desc' : 'Supplier: $supplier')
+                  : desc;
+              final rawImg = o['imageUrl']?.toString().trim() ?? '';
+              final cleanImg = (rawImg.isNotEmpty &&
+                      rawImg != '/assets/images/material-sample.jpg')
+                  ? rawImg
+                  : null;
+              return DecisionOption(
+                id: o['id']?.toString() ?? '',
+                name: o['optionName']?.toString() ?? '',
+                brand: o['brand']?.toString() ?? '',
+                details: combinedDetails,
+                unitPriceCents: (o['unitPriceMinorUnits'] as num?)?.toInt() ??
+                    (o['allowanceMinorUnits'] as num?)?.toInt() ??
+                    (o['unitCostImpactMinorUnits'] as num?)?.toInt() ??
+                    0,
+                costVarianceCents: (o['unitCostImpactMinorUnits'] as num?)?.toInt() ?? 0,
+                isRecommended: o['isRecommended'] == true,
+                imageUrl: cleanImg,
+              );
+            })
             .toList(),
       );
     }).toList();
