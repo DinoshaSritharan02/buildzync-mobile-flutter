@@ -1216,6 +1216,25 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
     final fallbackReported = tasks.isEmpty ? 0.0 : tasks.map((t) => t.reportedProgress).reduce((a, b) => a + b) / tasks.length;
     final fallbackAccepted = tasks.isEmpty ? 0.0 : tasks.map((t) => t.acceptedProgress).reduce((a, b) => a + b) / tasks.length;
 
+    final fbRaw = m['financeBreakdown'] ?? m['finance_breakdown'];
+    MilestoneFinanceBreakdown? financeBreakdown;
+    if (fbRaw is Map) {
+      final fb = Map<String, dynamic>.from(fbRaw);
+      financeBreakdown = MilestoneFinanceBreakdown(
+        plannedBaseMinorUnits: (fb['plannedBaseMinorUnits'] as num?)?.toInt() ?? 0,
+        baseSalaryMinorUnits: (fb['baseSalaryMinorUnits'] as num?)?.toInt() ?? 0,
+        baseMaterialMinorUnits: (fb['baseMaterialMinorUnits'] as num?)?.toInt() ?? 0,
+        acceptedClaimsBaseMinorUnits: (fb['acceptedClaimsBaseMinorUnits'] as num?)?.toInt() ?? 0,
+        extraVariationMinorUnits: (fb['extraVariationMinorUnits'] as num?)?.toInt() ?? 0,
+        extraUnforeseenMinorUnits: (fb['extraUnforeseenMinorUnits'] as num?)?.toInt() ?? 0,
+        extraSalaryMinorUnits: (fb['extraSalaryMinorUnits'] as num?)?.toInt() ?? 0,
+        extraMaterialMinorUnits: (fb['extraMaterialMinorUnits'] as num?)?.toInt() ?? 0,
+        totalExtraMinorUnits: (fb['totalExtraMinorUnits'] as num?)?.toInt() ?? 0,
+        acceptedClaimsTotalMinorUnits: (fb['acceptedClaimsTotalMinorUnits'] as num?)?.toInt() ?? 0,
+        pendingExtraMinorUnits: (fb['pendingExtraMinorUnits'] as num?)?.toInt() ?? 0,
+      );
+    }
+
     return ActiveMilestoneModel(
       id: m['id']?.toString() ?? '',
       title: m['title']?.toString() ?? '',
@@ -1227,6 +1246,7 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
       targetDate: DateTime.tryParse(m['targetDate']?.toString() ?? ''),
       acceptedDate: DateTime.tryParse(m['acceptedDate']?.toString() ?? ''),
       aiCheck: aiCheck,
+      financeBreakdown: financeBreakdown,
       tasks: tasks,
     );
   }
@@ -1287,6 +1307,7 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
       unforeseenExtraCostCents: (c['unforeseenAmountMinorUnits'] as num?)?.toInt(),
       isOwnerEligibleToDecide: status == ClaimStatus.submitted,
       contractorName: 'Awarded Contractor',
+      claimType: c['claimType']?.toString() ?? 'MilestoneProgress',
     );
   }
 

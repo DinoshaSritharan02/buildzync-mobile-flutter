@@ -102,6 +102,34 @@ class ActiveProjectModel {
   }
 }
 
+class MilestoneFinanceBreakdown {
+  final int plannedBaseMinorUnits;
+  final int baseSalaryMinorUnits;
+  final int baseMaterialMinorUnits;
+  final int acceptedClaimsBaseMinorUnits;
+  final int extraVariationMinorUnits;
+  final int extraUnforeseenMinorUnits;
+  final int extraSalaryMinorUnits;
+  final int extraMaterialMinorUnits;
+  final int totalExtraMinorUnits;
+  final int acceptedClaimsTotalMinorUnits;
+  final int pendingExtraMinorUnits;
+
+  const MilestoneFinanceBreakdown({
+    this.plannedBaseMinorUnits = 0,
+    this.baseSalaryMinorUnits = 0,
+    this.baseMaterialMinorUnits = 0,
+    this.acceptedClaimsBaseMinorUnits = 0,
+    this.extraVariationMinorUnits = 0,
+    this.extraUnforeseenMinorUnits = 0,
+    this.extraSalaryMinorUnits = 0,
+    this.extraMaterialMinorUnits = 0,
+    this.totalExtraMinorUnits = 0,
+    this.acceptedClaimsTotalMinorUnits = 0,
+    this.pendingExtraMinorUnits = 0,
+  });
+}
+
 class ActiveMilestoneModel {
   final String id;
   final String title;
@@ -118,6 +146,7 @@ class ActiveMilestoneModel {
   final DateTime? reportedDate;
   final DateTime? acceptedDate;
   final AiPhotoCheckModel? aiCheck;
+  final MilestoneFinanceBreakdown? financeBreakdown;
 
   const ActiveMilestoneModel({
     required this.id,
@@ -135,6 +164,7 @@ class ActiveMilestoneModel {
     this.reportedDate,
     this.acceptedDate,
     this.aiCheck,
+    this.financeBreakdown,
   });
 
   int get flaggedTasksCount =>
@@ -175,6 +205,7 @@ class ActiveMilestoneModel {
     DateTime? reportedDate,
     DateTime? acceptedDate,
     AiPhotoCheckModel? aiCheck,
+    MilestoneFinanceBreakdown? financeBreakdown,
   }) {
     return ActiveMilestoneModel(
       id: id ?? this.id,
@@ -192,6 +223,7 @@ class ActiveMilestoneModel {
       reportedDate: reportedDate ?? this.reportedDate,
       acceptedDate: acceptedDate ?? this.acceptedDate,
       aiCheck: aiCheck ?? this.aiCheck,
+      financeBreakdown: financeBreakdown ?? this.financeBreakdown,
     );
   }
 }

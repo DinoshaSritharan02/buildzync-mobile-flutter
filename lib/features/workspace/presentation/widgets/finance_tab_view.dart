@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/theme/app_tokens.dart';
+import '../../domain/models/active_project_models.dart';
 import '../../domain/models/external_payment_record.dart';
 import '../../domain/models/project_claim.dart';
 import '../../domain/utils/financial_utils.dart';
@@ -34,6 +35,9 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
     final paymentsAsync = ref.watch(
       workspacePaymentHistoryProvider(widget.projectId),
     );
+    final milestonesAsync = ref.watch(
+      workspaceMilestonesProvider(widget.projectId),
+    );
     final selectedFilter = ref.watch(workspaceClaimFilterProvider);
 
     return summaryAsync.when(
@@ -59,6 +63,7 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
           ),
           data: (claims) {
             final payments = paymentsAsync.asData?.value ?? [];
+            final milestones = milestonesAsync.asData?.value ?? const <ActiveMilestoneModel>[];
 
             // 3-Category Cost Classification Aggregations
             final totalPlannedBaseCents = claims.fold<int>(
@@ -161,6 +166,12 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
                     ),
                     const SizedBox(height: AppTokens.space16),
 
+                    // 2b. Milestone-Wise Budget, Salary, Material & Separate Extra Tracking
+                    if (milestones.isNotEmpty) ...[
+                      _buildMilestoneCostSection(milestones, claims),
+                      const SizedBox(height: AppTokens.space16),
+                    ],
+
                     // 3. Milestone Claims History Header & Filters
                     Row(
                       children: [
@@ -256,6 +267,331 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
           },
         );
       },
+    );
+  }
+
+  Widget _buildMilestoneCostSection(
+    List<ActiveMilestoneModel> milestones,
+    List<ProjectClaim> claims,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Milestone Budget & Extra Cost Tracking',
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.navy,
+                  letterSpacing: -0.2,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        const Text(
+          'Planned salary & materials stay inside Milestone Base Plan. Extra salary, extra materials, variations & unforeseen costs are tracked separately once Owner-accepted.',
+          style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+        ),
+        const SizedBox(height: 12),
+        ...milestones.map((ms) {
+          final fb = ms.financeBreakdown;
+          final msClaims = claims.where((c) => c.milestoneId == ms.id).toList();
+          final acceptedClaims = msClaims
+              .where(
+                (c) =>
+                    c.status == ClaimStatus.approved ||
+                    c.status == ClaimStatus.paidSent ||
+                    c.status == ClaimStatus.paidAcknowledged,
+              )
+              .toList();
+          final pendingClaims = msClaims.where((c) => c.status.isPending).toList();
+
+          final int plannedBase =
+              (fb != null && fb.plannedBaseMinorUnits > 0)
+                  ? fb.plannedBaseMinorUnits
+                  : ms.targetAmountMinorUnits;
+          final int baseSalary = fb != null
+              ? fb.baseSalaryMinorUnits
+              : acceptedClaims
+                    .where((c) => c.claimType.toLowerCase() == 'labourdraw')
+                    .fold<int>(0, (s, c) => s + c.plannedAmountCents);
+          final int baseMaterial = fb != null
+              ? fb.baseMaterialMinorUnits
+              : acceptedClaims
+                    .where((c) => c.claimType.toLowerCase() == 'materialadvance')
+                    .fold<int>(0, (s, c) => s + c.plannedAmountCents);
+
+          final int extraSalary = fb != null
+              ? fb.extraSalaryMinorUnits
+              : acceptedClaims
+                    .where((c) => c.claimType.toLowerCase() == 'labourdraw')
+                    .fold<int>(0, (s, c) => s + c.extraAmountCents);
+          final int extraMaterial = fb != null
+              ? fb.extraMaterialMinorUnits
+              : acceptedClaims
+                    .where((c) => c.claimType.toLowerCase() == 'materialadvance')
+                    .fold<int>(0, (s, c) => s + c.extraAmountCents);
+          final int extraVariation = fb != null
+              ? fb.extraVariationMinorUnits
+              : acceptedClaims
+                    .where(
+                      (c) =>
+                          c.claimType.toLowerCase() != 'labourdraw' &&
+                          c.claimType.toLowerCase() != 'materialadvance',
+                    )
+                    .fold<int>(0, (s, c) => s + c.variationAmountCents);
+          final int extraUnforeseen = fb != null
+              ? fb.extraUnforeseenMinorUnits
+              : acceptedClaims
+                    .where(
+                      (c) =>
+                          c.claimType.toLowerCase() != 'labourdraw' &&
+                          c.claimType.toLowerCase() != 'materialadvance',
+                    )
+                    .fold<int>(0, (s, c) => s + c.unforeseenAmountCents);
+
+          final int totalExtras = fb != null
+              ? fb.totalExtraMinorUnits
+              : extraVariation + extraUnforeseen + extraSalary + extraMaterial;
+          final int acceptedTotal = fb != null
+              ? fb.acceptedClaimsTotalMinorUnits
+              : acceptedClaims.fold<int>(0, (s, c) => s + c.claimAmountCents);
+          final int pendingExtras = fb != null
+              ? fb.pendingExtraMinorUnits
+              : pendingClaims.fold<int>(0, (s, c) => s + c.extraAmountCents);
+
+          return Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.cardBorder, width: 1.1),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            ms.title,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.navy,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Accepted & Paid Claims: ${FinancialUtils.formatLkr(acceptedTotal)}',
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              color: Color(0xFF047857),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEFF6FF),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: const Color(0xFFBFDBFE)),
+                      ),
+                      child: Text(
+                        'Base Plan: ${FinancialUtils.formatLkr(plannedBase)}',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF1D4ED8),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Included Inside Milestone Base Plan',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Salary / Labour (Plan)',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: AppColors.textMuted,
+                                  ),
+                                ),
+                                Text(
+                                  FinancialUtils.formatLkr(baseSalary),
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.navy,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Materials (Plan)',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: AppColors.textMuted,
+                                  ),
+                                ),
+                                Text(
+                                  FinancialUtils.formatLkr(baseMaterial),
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.navy,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: totalExtras > 0
+                        ? const Color(0xFFFFFBEB)
+                        : const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: totalExtras > 0
+                          ? const Color(0xFFFDE68A)
+                          : const Color(0xFFE2E8F0),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'Separate Extra Costs (Owner-Accepted)',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF92400E),
+                              ),
+                            ),
+                          ),
+                          Text(
+                            '+ ${FinancialUtils.formatLkr(totalExtras)}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFFD97706),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 4,
+                        children: [
+                          Text(
+                            'Variations: ${FinancialUtils.formatLkr(extraVariation)}',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: Color(0xFF78350F),
+                            ),
+                          ),
+                          Text(
+                            'Unexpected: ${FinancialUtils.formatLkr(extraUnforeseen)}',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: Color(0xFF6B21A8),
+                            ),
+                          ),
+                          if (extraSalary > 0)
+                            Text(
+                              'Extra Salary: ${FinancialUtils.formatLkr(extraSalary)}',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: Color(0xFFB45309),
+                              ),
+                            ),
+                          if (extraMaterial > 0)
+                            Text(
+                              'Extra Material: ${FinancialUtils.formatLkr(extraMaterial)}',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: Color(0xFFB45309),
+                              ),
+                            ),
+                        ],
+                      ),
+                      if (pendingExtras > 0) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          'Pending Owner approval: + ${FinancialUtils.formatLkr(pendingExtras)}',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontStyle: FontStyle.italic,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+        }),
+      ],
     );
   }
 
