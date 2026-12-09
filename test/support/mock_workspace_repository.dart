@@ -2649,8 +2649,12 @@ class MockWorkspaceRepository implements IWorkspaceRepository {
     required int amountSentCents,
     required String paymentMethod,
     required String referenceNumber,
+    String? bankName,
+    DateTime? paymentDate,
     String? receiptDocumentName,
     String? receiptAssetPath,
+    String? slipFileAssetId,
+    String? receiptMimeType,
   }) async {
     await _wait();
     if (amountSentCents <= 0) {
@@ -2658,8 +2662,10 @@ class MockWorkspaceRepository implements IWorkspaceRepository {
     }
 
     final cleanRef = referenceNumber.trim();
-    if (cleanRef.isEmpty) {
-      throw ArgumentError('Bank transfer reference number is required.');
+    final hasReceipt = (slipFileAssetId != null && slipFileAssetId.trim().isNotEmpty) ||
+        (receiptAssetPath != null && receiptAssetPath.trim().isNotEmpty);
+    if (cleanRef.isEmpty && !hasReceipt) {
+      throw ArgumentError('Bank transfer reference number or receipt upload is required.');
     }
 
     final claim = await getClaimDetail(projectId, claimId);
@@ -2676,13 +2682,15 @@ class MockWorkspaceRepository implements IWorkspaceRepository {
     );
 
     // Idempotency / duplicate reference guard
-    final isDuplicate = payments.any(
-      (p) => p.referenceNumber.trim().toLowerCase() == cleanRef.toLowerCase(),
-    );
-    if (isDuplicate) {
-      throw ConflictException(
-        'A payment record with reference "$cleanRef" has already been logged for this project.',
+    if (cleanRef.isNotEmpty) {
+      final isDuplicate = payments.any(
+        (p) => p.referenceNumber.trim().toLowerCase() == cleanRef.toLowerCase(),
       );
+      if (isDuplicate) {
+        throw ConflictException(
+          'A payment record with reference "$cleanRef" has already been logged for this project.',
+        );
+      }
     }
 
     final newRecord = ExternalPaymentRecord(
@@ -2691,11 +2699,14 @@ class MockWorkspaceRepository implements IWorkspaceRepository {
       claimId: claimId,
       claimTitle: claim.milestoneTitle,
       amountSentCents: amountSentCents,
-      dateSent: DateTime.now(),
+      dateSent: paymentDate ?? DateTime.now(),
       paymentMethod: paymentMethod,
+      bankName: bankName,
       referenceNumber: cleanRef,
       receiptDocumentName: receiptDocumentName,
       receiptAssetPath: receiptAssetPath,
+      slipFileAssetId: slipFileAssetId,
+      receiptMimeType: receiptMimeType,
       contractorAcknowledged: false, // Invariant: proof upload is NOT verified paid!
     );
 

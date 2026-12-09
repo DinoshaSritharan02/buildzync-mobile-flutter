@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../shared/theme/app_tokens.dart';
+import '../../../../shared/utils/image_cache_helper.dart';
 
 /// Unified image renderer for construction site evidence photos across Flutter.
 /// Supports local Flutter asset paths, `data:image/...;base64,...` URIs,
@@ -48,6 +49,9 @@ class SitePhotoImage extends StatelessWidget {
       return _defaultFallback();
     }
 
+    final cacheW = resolveImageCacheDimension(context, width);
+    final cacheH = cacheW == null ? resolveImageCacheDimension(context, height) : null;
+
     if (trimmed.startsWith('data:image/')) {
       final commaIdx = trimmed.indexOf(',');
       if (commaIdx != -1) {
@@ -58,6 +62,8 @@ class SitePhotoImage extends StatelessWidget {
             fit: fit,
             width: width,
             height: height,
+            cacheWidth: cacheW,
+            cacheHeight: cacheH,
             errorBuilder: (_, _, _) => _defaultFallback(),
           );
         } catch (_) {
@@ -72,6 +78,8 @@ class SitePhotoImage extends StatelessWidget {
         fit: fit,
         width: width,
         height: height,
+        cacheWidth: cacheW,
+        cacheHeight: cacheH,
         errorBuilder: (_, _, _) => _defaultFallback(),
       );
     }
@@ -92,6 +100,8 @@ class SitePhotoImage extends StatelessWidget {
         fit: fit,
         width: width,
         height: height,
+        cacheWidth: cacheW,
+        cacheHeight: cacheH,
         errorBuilder: (_, _, _) => _defaultFallback(),
       );
     }
@@ -101,6 +111,8 @@ class SitePhotoImage extends StatelessWidget {
       fit: fit,
       width: width,
       height: height,
+      cacheWidth: cacheW,
+      cacheHeight: cacheH,
       errorBuilder: (_, _, _) => _defaultFallback(),
     );
   }

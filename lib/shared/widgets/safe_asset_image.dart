@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:typed_data';
 import '../../core/constants/api_endpoints.dart';
 import '../theme/app_colors.dart';
+import '../utils/image_cache_helper.dart';
 
 /// Safe asset image widget with bounded sizing and graceful fallback placeholder.
 class SafeAssetImage extends StatelessWidget {
@@ -46,6 +47,9 @@ class SafeAssetImage extends StatelessWidget {
       return _buildFallback();
     }
 
+    final cacheW = resolveImageCacheDimension(context, width);
+    final cacheH = cacheW == null ? resolveImageCacheDimension(context, height) : null;
+
     final path = assetPath!.trim();
     if (path.startsWith('data:image/')) {
       try {
@@ -54,6 +58,8 @@ class SafeAssetImage extends StatelessWidget {
           Uint8List.fromList(bytes),
           width: width,
           height: height,
+          cacheWidth: cacheW,
+          cacheHeight: cacheH,
           fit: fit,
           alignment: alignment,
           errorBuilder: (context, error, stackTrace) => _buildFallback(),
@@ -71,6 +77,8 @@ class SafeAssetImage extends StatelessWidget {
             resolvedUrl,
             width: width,
             height: height,
+            cacheWidth: cacheW,
+            cacheHeight: cacheH,
             fit: fit,
             alignment: alignment,
             errorBuilder: (context, error, stackTrace) => _buildFallback(),
@@ -79,6 +87,8 @@ class SafeAssetImage extends StatelessWidget {
             resolvedUrl,
             width: width,
             height: height,
+            cacheWidth: cacheW,
+            cacheHeight: cacheH,
             fit: fit,
             alignment: alignment,
             errorBuilder: (context, error, stackTrace) => _buildFallback(),

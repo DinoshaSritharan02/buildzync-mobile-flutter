@@ -341,7 +341,9 @@ class OwnerDecisionCentreScreen extends ConsumerWidget {
                         ),
                       ),
                     ),
-                    if (decision.requiresAdvancePayment)
+                    if (decision.requiresAdvancePayment ||
+                        (decision.linkedClaimId != null &&
+                            decision.linkedClaimId!.isNotEmpty))
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
@@ -349,7 +351,7 @@ class OwnerDecisionCentreScreen extends ConsumerWidget {
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: const Text(
-                          'Advance Required',
+                          'Full Payment Required',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,

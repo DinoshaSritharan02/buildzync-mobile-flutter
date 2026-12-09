@@ -20,6 +20,9 @@ class ActiveProjectModel {
   final DateTime targetCompletionDate;
   final List<ActiveMilestoneModel> milestones;
   final List<ActiveProjectNotice> notices;
+  final int? totalMilestonesCount;
+  final int? completedMilestonesCount;
+  final bool? allMilestonesAccepted;
 
   const ActiveProjectModel({
     required this.id,
@@ -40,7 +43,28 @@ class ActiveProjectModel {
     required this.targetCompletionDate,
     required this.milestones,
     this.notices = const [],
+    this.totalMilestonesCount,
+    this.completedMilestonesCount,
+    this.allMilestonesAccepted,
   });
+
+  int get resolvedTotalMilestonesCount =>
+      totalMilestonesCount ?? milestones.length;
+
+  int get resolvedCompletedMilestonesCount =>
+      completedMilestonesCount ??
+      milestones
+          .where((m) =>
+              m.status == 'Accepted' ||
+              (m.displayTotalTasksCount > 0 &&
+                  m.displayAcceptedTasksCount >= m.displayTotalTasksCount) ||
+              m.acceptedProgress >= 1.0)
+          .length;
+
+  bool get isAllMilestonesCompleted =>
+      allMilestonesAccepted ??
+      (resolvedTotalMilestonesCount > 0 &&
+          resolvedCompletedMilestonesCount == resolvedTotalMilestonesCount);
 
   ActiveMilestoneModel? get currentActiveMilestone {
     for (final ms in milestones) {
@@ -78,6 +102,9 @@ class ActiveProjectModel {
     DateTime? targetCompletionDate,
     List<ActiveMilestoneModel>? milestones,
     List<ActiveProjectNotice>? notices,
+    int? totalMilestonesCount,
+    int? completedMilestonesCount,
+    bool? allMilestonesAccepted,
   }) {
     return ActiveProjectModel(
       id: id ?? this.id,
@@ -98,8 +125,40 @@ class ActiveProjectModel {
       targetCompletionDate: targetCompletionDate ?? this.targetCompletionDate,
       milestones: milestones ?? this.milestones,
       notices: notices ?? this.notices,
+      totalMilestonesCount: totalMilestonesCount ?? this.totalMilestonesCount,
+      completedMilestonesCount: completedMilestonesCount ?? this.completedMilestonesCount,
+      allMilestonesAccepted: allMilestonesAccepted ?? this.allMilestonesAccepted,
     );
   }
+}
+
+class WbsTaskStatusItem {
+  final String id;
+  final String title;
+  final String status; // Pending, InProgress, PendingPMVerification, Published, ReinspectionRequired, FlaggedIssue, Accepted
+  final int completionPct;
+  final String assigneeName;
+  final bool publishedToOwner;
+  final bool ownerAccepted;
+  final String? ownerIssueStatus;
+  final int photoCount;
+
+  const WbsTaskStatusItem({
+    required this.id,
+    required this.title,
+    required this.status,
+    this.completionPct = 0,
+    this.assigneeName = 'Site Team',
+    this.publishedToOwner = false,
+    this.ownerAccepted = false,
+    this.ownerIssueStatus,
+    this.photoCount = 0,
+  });
+
+  bool get hasOpenIssue =>
+      status == 'FlaggedIssue' ||
+      ownerIssueStatus == 'Open' ||
+      ownerIssueStatus == 'Flagged';
 }
 
 class MilestoneFinanceBreakdown {
@@ -147,6 +206,10 @@ class ActiveMilestoneModel {
   final DateTime? acceptedDate;
   final AiPhotoCheckModel? aiCheck;
   final MilestoneFinanceBreakdown? financeBreakdown;
+  final List<WbsTaskStatusItem> wbsTasks;
+  final int? serverTotalTasksCount;
+  final int? serverAcceptedTasksCount;
+  final int? serverPublishedTasksCount;
 
   const ActiveMilestoneModel({
     required this.id,
@@ -157,6 +220,10 @@ class ActiveMilestoneModel {
     required this.status,
     required this.targetAmountMinorUnits,
     this.tasks = const [],
+    this.wbsTasks = const [],
+    this.serverTotalTasksCount,
+    this.serverAcceptedTasksCount,
+    this.serverPublishedTasksCount,
     this.targetDate,
     this.phase,
     this.description,
@@ -166,6 +233,46 @@ class ActiveMilestoneModel {
     this.aiCheck,
     this.financeBreakdown,
   });
+
+  int get displayTotalTasksCount =>
+      serverTotalTasksCount ?? (wbsTasks.isNotEmpty ? wbsTasks.length : tasks.length);
+
+  int get displayAcceptedTasksCount =>
+      serverAcceptedTasksCount ??
+      (wbsTasks.isNotEmpty
+          ? wbsTasks.where((t) => t.ownerAccepted || t.status == 'Accepted').length
+          : acceptedTasksCount);
+
+  int get displayPublishedTasksCount =>
+      serverPublishedTasksCount ??
+      (wbsTasks.isNotEmpty
+          ? wbsTasks.where((t) => t.publishedToOwner).length
+          : publishedTasksCount);
+
+  List<WbsTaskStatusItem> get displayAllTasks {
+    if (wbsTasks.isNotEmpty) return wbsTasks;
+    return tasks
+        .map((t) => WbsTaskStatusItem(
+              id: t.id,
+              title: t.title,
+              status: t.ownerAccepted
+                  ? 'Accepted'
+                  : t.hasOpenIssue
+                      ? 'FlaggedIssue'
+                      : (t.status == 'ReinspectionRequired' || t.ownerIssueStatus == 'Rectified')
+                          ? 'ReinspectionRequired'
+                          : t.publishedToOwner
+                              ? 'Published'
+                              : (t.isCompletedOnSite ? 'PendingPMVerification' : 'Pending'),
+              completionPct: (t.reportedProgress * 100).round(),
+              assigneeName: t.assigneeName,
+              publishedToOwner: t.publishedToOwner,
+              ownerAccepted: t.ownerAccepted,
+              ownerIssueStatus: t.ownerIssueStatus,
+              photoCount: t.verificationPhotos.length,
+            ))
+        .toList();
+  }
 
   int get flaggedTasksCount =>
       tasks.where((t) => t.hasOpenIssue).length;
@@ -186,7 +293,12 @@ class ActiveMilestoneModel {
   bool get isEligibleForQualitySignOff {
     final published = tasks.where((t) => t.publishedToOwner).toList();
     if (published.isEmpty) return false;
-    return published.every((t) => t.isCompletedOnSite && t.ownerAccepted && !t.hasOpenIssue);
+    final allPublishedAccepted = published.every((t) => t.isCompletedOnSite && t.ownerAccepted && !t.hasOpenIssue);
+    if (!allPublishedAccepted) return false;
+    if (displayTotalTasksCount > 0 && displayAcceptedTasksCount < displayTotalTasksCount) {
+      return false;
+    }
+    return true;
   }
 
   ActiveMilestoneModel copyWith({
@@ -198,6 +310,10 @@ class ActiveMilestoneModel {
     String? status,
     int? targetAmountMinorUnits,
     List<ActiveTaskModel>? tasks,
+    List<WbsTaskStatusItem>? wbsTasks,
+    int? serverTotalTasksCount,
+    int? serverAcceptedTasksCount,
+    int? serverPublishedTasksCount,
     DateTime? targetDate,
     String? phase,
     String? description,
@@ -216,6 +332,10 @@ class ActiveMilestoneModel {
       status: status ?? this.status,
       targetAmountMinorUnits: targetAmountMinorUnits ?? this.targetAmountMinorUnits,
       tasks: tasks ?? this.tasks,
+      wbsTasks: wbsTasks ?? this.wbsTasks,
+      serverTotalTasksCount: serverTotalTasksCount ?? this.serverTotalTasksCount,
+      serverAcceptedTasksCount: serverAcceptedTasksCount ?? this.serverAcceptedTasksCount,
+      serverPublishedTasksCount: serverPublishedTasksCount ?? this.serverPublishedTasksCount,
       targetDate: targetDate ?? this.targetDate,
       phase: phase ?? this.phase,
       description: description ?? this.description,
@@ -226,6 +346,20 @@ class ActiveMilestoneModel {
       financeBreakdown: financeBreakdown ?? this.financeBreakdown,
     );
   }
+}
+
+class TaskEvidenceDocumentModel {
+  final String url;
+  final String fileName;
+  final String mimeType;
+  final String? fileAssetId;
+
+  const TaskEvidenceDocumentModel({
+    required this.url,
+    required this.fileName,
+    required this.mimeType,
+    this.fileAssetId,
+  });
 }
 
 class ActiveTaskModel {
@@ -246,6 +380,7 @@ class ActiveTaskModel {
   final DateTime? completedAt;
   final String? completionNote;
   final List<String> verificationPhotos;
+  final List<TaskEvidenceDocumentModel> evidenceDocuments;
   final int version;
   final String? parentTaskId;
   final bool isEligibleForDecision;
@@ -268,6 +403,7 @@ class ActiveTaskModel {
     this.completedAt,
     this.completionNote,
     this.verificationPhotos = const [],
+    this.evidenceDocuments = const [],
     this.version = 1,
     this.parentTaskId,
     this.isEligibleForDecision = true,
@@ -296,6 +432,7 @@ class ActiveTaskModel {
     DateTime? completedAt,
     String? completionNote,
     List<String>? verificationPhotos,
+    List<TaskEvidenceDocumentModel>? evidenceDocuments,
     int? version,
     String? parentTaskId,
     bool? isEligibleForDecision,
@@ -318,6 +455,7 @@ class ActiveTaskModel {
       completedAt: completedAt ?? this.completedAt,
       completionNote: completionNote ?? this.completionNote,
       verificationPhotos: verificationPhotos ?? this.verificationPhotos,
+      evidenceDocuments: evidenceDocuments ?? this.evidenceDocuments,
       version: version ?? this.version,
       parentTaskId: parentTaskId ?? this.parentTaskId,
       isEligibleForDecision: isEligibleForDecision ?? this.isEligibleForDecision,

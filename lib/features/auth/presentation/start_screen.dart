@@ -23,6 +23,7 @@ class StartScreen extends StatelessWidget {
             Positioned.fill(
               child: Image.asset(
                 'assets/images/landing_aesthetic_v3.jpg',
+                cacheWidth: 1080,
                 fit: BoxFit.cover,
                 alignment: Alignment.center,
               ),
@@ -107,6 +108,7 @@ class StartScreen extends StatelessWidget {
                                   Image.asset(
                                     'assets/brand/buildzync_logo.png',
                                     height: 96,
+                                    cacheHeight: 288,
                                     fit: BoxFit.contain,
                                     errorBuilder:
                                         (context, error, stackTrace) =>

@@ -131,7 +131,10 @@ class OwnerDecisionItem {
   final String? productReference;
   final String? technicalComplianceNotes;
 
-  // Material advance payment fields (when requiresAdvancePayment == true)
+  // Material payment fields (linked full payment claim or legacy decision remittance)
+  final String? linkedClaimId;
+  final String? linkedClaimStatus;
+  final int? linkedClaimAmountCents;
   final bool requiresAdvancePayment;
   final int advanceAmountCents;
   final String? advanceReferenceNumber;
@@ -160,6 +163,9 @@ class OwnerDecisionItem {
     this.standardSpecDescription,
     this.productReference,
     this.technicalComplianceNotes,
+    this.linkedClaimId,
+    this.linkedClaimStatus,
+    this.linkedClaimAmountCents,
     this.requiresAdvancePayment = false,
     this.advanceAmountCents = 0,
     this.advanceReferenceNumber,
@@ -204,6 +210,9 @@ class OwnerDecisionItem {
     String? standardSpecDescription,
     String? productReference,
     String? technicalComplianceNotes,
+    String? linkedClaimId,
+    String? linkedClaimStatus,
+    int? linkedClaimAmountCents,
     bool? requiresAdvancePayment,
     int? advanceAmountCents,
     String? advanceReferenceNumber,
@@ -236,6 +245,10 @@ class OwnerDecisionItem {
       productReference: productReference ?? this.productReference,
       technicalComplianceNotes:
           technicalComplianceNotes ?? this.technicalComplianceNotes,
+      linkedClaimId: linkedClaimId ?? this.linkedClaimId,
+      linkedClaimStatus: linkedClaimStatus ?? this.linkedClaimStatus,
+      linkedClaimAmountCents:
+          linkedClaimAmountCents ?? this.linkedClaimAmountCents,
       requiresAdvancePayment:
           requiresAdvancePayment ?? this.requiresAdvancePayment,
       advanceAmountCents: advanceAmountCents ?? this.advanceAmountCents,

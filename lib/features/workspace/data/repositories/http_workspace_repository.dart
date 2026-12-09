@@ -800,8 +800,12 @@ class HttpWorkspaceRepository implements IWorkspaceRepository {
     required int amountSentCents,
     required String paymentMethod,
     required String referenceNumber,
+    String? bankName,
+    DateTime? paymentDate,
     String? receiptDocumentName,
     String? receiptAssetPath,
+    String? slipFileAssetId,
+    String? receiptMimeType,
   }) {
     final fallback = fallbackRepository;
     if (fallback != null) {
@@ -811,8 +815,12 @@ class HttpWorkspaceRepository implements IWorkspaceRepository {
         amountSentCents: amountSentCents,
         paymentMethod: paymentMethod,
         referenceNumber: referenceNumber,
+        bankName: bankName,
+        paymentDate: paymentDate,
         receiptDocumentName: receiptDocumentName,
         receiptAssetPath: receiptAssetPath,
+        slipFileAssetId: slipFileAssetId,
+        receiptMimeType: receiptMimeType,
       );
     }
     throw UnimplementedError('recordExternalPaymentSent not available in standalone HTTP mode');

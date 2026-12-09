@@ -117,6 +117,7 @@ class LanguageSelectionScreen extends ConsumerWidget {
                         Image.asset(
                           'assets/brand/buildzync_logo.png',
                           height: 30,
+                          cacheHeight: 90,
                           fit: BoxFit.contain,
                           errorBuilder: (context, error, stackTrace) =>
                               const Text(

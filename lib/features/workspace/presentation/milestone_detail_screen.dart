@@ -1,15 +1,20 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/storage/file_storage_repository.dart';
 import '../../../../core/utils/formatters.dart';
 import '../domain/models/active_project_models.dart';
 import '../../../../shared/theme/app_tokens.dart';
 import '../../../../shared/widgets/owner_ui_kit.dart';
 import 'providers/workspace_providers.dart';
 import 'screens/project_messages_screen.dart';
-import 'widgets/ai_visual_milestone_card.dart';
 import 'widgets/evidence_revision_comparison_modal.dart';
+import 'widgets/modern_document_viewer_modal.dart';
 import 'widgets/modern_photo_viewer_modal.dart';
 import 'widgets/rectification_timeline_widget.dart';
 import 'widgets/reinspection_action_panel.dart';
@@ -59,6 +64,68 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
       title: '$taskTitle · Photo #${initialIndex + 1}',
       subtitle: subtitle,
       date: date != null ? Formatters.formatDateShort(date) : null,
+    );
+  }
+
+  void _openEvidenceDocument(ActiveTaskModel task, TaskEvidenceDocumentModel doc) {
+    final lowerMime = doc.mimeType.toLowerCase();
+    final lowerName = doc.fileName.toLowerCase();
+    final isPdf = lowerMime.contains('pdf') || lowerName.endsWith('.pdf');
+    final isImage = lowerMime.startsWith('image/') ||
+        lowerName.endsWith('.png') ||
+        lowerName.endsWith('.jpg') ||
+        lowerName.endsWith('.jpeg') ||
+        lowerName.endsWith('.webp');
+    final assetId = (doc.fileAssetId ?? '').trim().isNotEmpty
+        ? doc.fileAssetId!.trim()
+        : RegExp(r'/v1/files/([^/?#]+)/download-url', caseSensitive: false)
+            .firstMatch(doc.url)
+            ?.group(1);
+
+    Future<String> downloadDoc() async {
+      final safeName = doc.fileName.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+      final directory = Directory('${Directory.systemTemp.path}/BuildZync/task_evidence');
+      await directory.create(recursive: true);
+      final outFile = File('${directory.path}/${task.id}_$safeName');
+
+      if (doc.url.startsWith('data:')) {
+        final commaIdx = doc.url.indexOf(',');
+        if (commaIdx != -1) {
+          final bytes = base64Decode(doc.url.substring(commaIdx + 1));
+          await outFile.writeAsBytes(bytes);
+          return outFile.path;
+        }
+      }
+
+      if (assetId != null && assetId.isNotEmpty) {
+        final storage = ref.read(fileStorageRepositoryProvider);
+        final grant = await storage.getDownloadUrl(Uri.decodeComponent(assetId), inline: false);
+        final bytes = await storage.downloadBytesFromUrl(grant.downloadUrl);
+        await outFile.writeAsBytes(bytes);
+        return outFile.path;
+      }
+
+      if (doc.url.startsWith('http://') || doc.url.startsWith('https://')) {
+        await Dio().download(doc.url, outFile.path);
+        return outFile.path;
+      }
+
+      throw StateError('Download URL is unavailable for this document.');
+    }
+
+    ModernDocumentViewerModal.show(
+      context,
+      title: doc.fileName,
+      documentType: isPdf
+          ? 'Supporting Document (PDF)'
+          : (isImage ? 'Supporting Image' : 'Supporting Document'),
+      subtitle: 'Task evidence · ${task.title}',
+      authorOrIssuer: task.assigneeName,
+      publishedAt: task.completedAt,
+      fileSize: doc.mimeType,
+      isVerified: true,
+      previewType: isImage ? 'image' : (isPdf ? 'pdf' : 'document'),
+      onDownload: downloadDoc,
     );
   }
 
@@ -617,8 +684,13 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
 
   Widget _buildContent(ActiveMilestoneModel ms) {
     final publishedTasks = ms.tasks.where((t) => t.publishedToOwner).toList();
-    final acceptedCount = publishedTasks.where((t) => t.ownerAccepted).length;
-    final isMilestoneAccepted = ms.status == 'Accepted';
+    final publishedIds = publishedTasks.map((t) => t.id).toSet();
+    final scheduleOnlyTasks =
+        ms.wbsTasks.where((t) => !t.publishedToOwner && !publishedIds.contains(t.id)).toList();
+    final acceptedCount = ms.displayAcceptedTasksCount;
+    final totalTasksCount = ms.displayTotalTasksCount;
+    final isMilestoneAccepted = ms.status == 'Accepted' ||
+        (totalTasksCount > 0 && acceptedCount >= totalTasksCount);
     final isEligibleForSignOff = ms.isEligibleForQualitySignOff;
 
     return RefreshIndicator(
@@ -684,19 +756,21 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
           _buildTasksSectionHeader(
             acceptedCount: acceptedCount,
             publishedCount: publishedTasks.length,
-            totalCount: ms.tasks.length,
+            totalCount: totalTasksCount,
           ),
           const SizedBox(height: AppTokens.space12),
 
-          if (publishedTasks.isEmpty)
+          if (publishedTasks.isEmpty && scheduleOnlyTasks.isEmpty)
             _buildEmptyTasksCard()
-          else
-            ...publishedTasks.map((task) => _buildTaskCard(task, ms)),
+          else ...[
+            if (publishedTasks.isNotEmpty)
+              ...publishedTasks.map((task) => _buildTaskCard(task, ms)),
+            if (scheduleOnlyTasks.isNotEmpty) ...[
+              const SizedBox(height: AppTokens.space8),
+              _buildScheduleTasksCard(scheduleOnlyTasks),
+            ],
+          ],
 
-          const SizedBox(height: AppTokens.space16),
-
-          // 3. AI Visual Milestone Pre-Check Card
-          _buildAiVisualCheckSection(ms, acceptedCount),
           const SizedBox(height: AppTokens.space20),
 
           // 4. Milestone Quality Acceptance Action Section
@@ -705,7 +779,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
             isMilestoneAccepted: isMilestoneAccepted,
             isEligible: isEligibleForSignOff,
             acceptedCount: acceptedCount,
-            totalCount: publishedTasks.length,
+            totalCount: totalTasksCount,
           ),
           const SizedBox(height: AppTokens.space32),
         ],
@@ -885,7 +959,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
               borderRadius: BorderRadius.circular(AppTokens.radiusFull),
             ),
             child: Text(
-              '$acceptedCount / $publishedCount Accepted',
+              '$acceptedCount / $totalCount Accepted',
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -895,6 +969,106 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildScheduleTasksCard(List<WbsTaskStatusItem> pendingTasks) {
+    return Container(
+      padding: const EdgeInsets.all(14.0),
+      decoration: BoxDecoration(
+        color: AppTokens.surfaceWhite,
+        borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+        border: Border.all(color: AppTokens.borderLight),
+        boxShadow: AppTokens.shadowSm,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.playlist_add_check_rounded, size: 17, color: AppTokens.navyPrimary),
+              SizedBox(width: AppTokens.space6),
+              Expanded(
+                child: Text(
+                  'Work-in-Progress & Upcoming Tasks',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.bold,
+                    color: AppTokens.navyPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Tasks below become inspectable here once site completion evidence is verified by Contractor PM.',
+            style: TextStyle(fontSize: 11.5, color: AppTokens.textSecondary),
+          ),
+          const SizedBox(height: 10.0),
+          ...pendingTasks.map((t) {
+            final (label, bg, fg, icon) = switch (t.status) {
+              'PendingPMVerification' => (
+                  'PM Verifying',
+                  const Color(0xFFE0E7FF),
+                  const Color(0xFF3730A3),
+                  Icons.fact_check_outlined,
+                ),
+              'InProgress' => (
+                  'In Progress',
+                  const Color(0xFFFEF3C7),
+                  AppTokens.amberDark,
+                  Icons.engineering_outlined,
+                ),
+              _ => (
+                  'Pending',
+                  AppTokens.surfaceSecondary,
+                  AppTokens.textSecondary,
+                  Icons.schedule_rounded,
+                ),
+            };
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8.0),
+              child: Row(
+                children: [
+                  Icon(icon, size: 15, color: fg),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          t.title,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppTokens.navyPrimary,
+                          ),
+                        ),
+                        Text(
+                          t.assigneeName,
+                          style: const TextStyle(fontSize: 11, color: AppTokens.textMuted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: bg,
+                      borderRadius: BorderRadius.circular(AppTokens.radiusFull),
+                    ),
+                    child: Text(
+                      label,
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: fg),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+        ],
+      ),
     );
   }
 
@@ -917,128 +1091,6 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildAiVisualCheckSection(ActiveMilestoneModel ms, int acceptedCount) {
-    final actionState = ref.watch(workspaceInspectionNotifierProvider);
-    final isRunningAi = actionState is InspectionActionLoading &&
-        actionState.actionType.contains('AI Visual');
-
-    Future<void> triggerAiCheck() async {
-      final photoIds = ms.tasks
-          .where((t) => t.publishedToOwner)
-          .expand((t) => t.verificationPhotos)
-          .toList();
-      final ok = await ref
-          .read(workspaceInspectionNotifierProvider.notifier)
-          .runVisualPrecheck(
-            projectId: widget.projectId,
-            milestoneId: ms.id,
-            stageHint: ms.phase ?? ms.title,
-            photoAssetIds: photoIds.isEmpty ? null : photoIds,
-          );
-      if (mounted && !ok) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('AI Visual Pre-Check is currently unavailable. You can still inspect photos manually.'),
-            backgroundColor: AppTokens.amberDark,
-          ),
-        );
-      }
-    }
-
-    if (ms.aiCheck != null) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AiVisualMilestoneCard(
-            milestone: ms,
-            photoCount: ms.totalPhotosCount,
-            approvedTasksCount: acceptedCount,
-            totalTasksCount: ms.tasks.length,
-          ),
-          const SizedBox(height: AppTokens.space8),
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton.icon(
-              onPressed: isRunningAi ? null : triggerAiCheck,
-              icon: isRunningAi
-                  ? const SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.auto_awesome_rounded, size: 15),
-              label: Text(
-                isRunningAi ? 'Analyzing Site Photos...' : 'Re-run AI Visual Check',
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-              ),
-            ),
-          ),
-        ],
-      );
-    }
-
-    if (ms.totalPhotosCount == 0) {
-      return const SizedBox.shrink();
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(AppTokens.space16),
-      decoration: BoxDecoration(
-        color: AppTokens.surfaceWhite,
-        borderRadius: BorderRadius.circular(AppTokens.radiusLg),
-        border: Border.all(color: AppTokens.infoBlueLight),
-        boxShadow: AppTokens.shadowSm,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Row(
-            children: [
-              Icon(Icons.auto_awesome_rounded, size: 18, color: AppTokens.infoBlue),
-              SizedBox(width: AppTokens.space8),
-              Text(
-                'AI Visual Photo Pre-Check',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                  color: AppTokens.navyPrimary,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppTokens.space8),
-          Text(
-            'Run an advisory visual analysis across ${ms.totalPhotosCount} published site photos before making your final acceptance decision.',
-            style: const TextStyle(fontSize: 12, color: AppTokens.textSecondary, height: 1.35),
-          ),
-          const SizedBox(height: AppTokens.space12),
-          ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTokens.infoBlue,
-              foregroundColor: Colors.white,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-              ),
-            ),
-            onPressed: isRunningAi ? null : triggerAiCheck,
-            icon: isRunningAi
-                ? const SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                  )
-                : const Icon(Icons.auto_awesome_rounded, size: 16),
-            label: Text(
-              isRunningAi ? 'Analyzing Site Photos...' : 'Run AI Visual Photo Check',
-              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -1212,6 +1264,88 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
                     ),
                   );
                 },
+              ),
+            ),
+          ],
+
+          // Supporting Documents Attached Alongside Verification Photos
+          if (task.evidenceDocuments.isNotEmpty) ...[
+            const SizedBox(height: AppTokens.space12),
+            Text(
+              'Supporting Documents (${task.evidenceDocuments.length})',
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: AppTokens.navyPrimary,
+              ),
+            ),
+            const SizedBox(height: AppTokens.space8),
+            ...task.evidenceDocuments.map(
+              (doc) => Padding(
+                padding: const EdgeInsets.only(bottom: AppTokens.space6),
+                child: Material(
+                  color: AppTokens.surfaceSecondary,
+                  borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                    onTap: () => _openEvidenceDocument(task, doc),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppTokens.space12,
+                        vertical: AppTokens.space8,
+                      ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+                        border: Border.all(color: AppTokens.borderLight),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.description_outlined,
+                            size: 18,
+                            color: AppTokens.navyPrimary,
+                          ),
+                          const SizedBox(width: AppTokens.space8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  doc.fileName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppTokens.navyPrimary,
+                                  ),
+                                ),
+                                Text(
+                                  doc.mimeType,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: AppTokens.textMuted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: AppTokens.space8),
+                          const Text(
+                            'View',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: AppTokens.constructionOrange,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
           ],
@@ -1510,7 +1644,7 @@ class _MilestoneDetailScreenState extends ConsumerState<MilestoneDetailScreen> {
                 const SizedBox(width: AppTokens.space8),
                 Expanded(
                   child: Text(
-                    'All published tasks in this milestone must be inspected and accepted ($acceptedCount/$totalCount completed) before formal stage quality sign-off.',
+                    'All tasks in this milestone must be completed by the site team, verified by PM, and accepted by you ($acceptedCount/$totalCount completed) before formal stage quality sign-off.',
                     style: const TextStyle(fontSize: 12, color: AppTokens.textPrimary),
                   ),
                 ),

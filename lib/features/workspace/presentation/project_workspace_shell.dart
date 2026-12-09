@@ -476,6 +476,9 @@ class ActionsTabView extends ConsumerWidget {
     final handoverBadge = ref.watch(
       workspaceHandoverStatusBadgeProvider(project.id),
     );
+    final allMilestonesDone = project.isAllMilestonesCompleted;
+    final doneMs = project.resolvedCompletedMilestonesCount;
+    final totalMs = project.resolvedTotalMilestonesCount;
 
     final pendingDecisionsCount = pendingDecisionsAsync.asData?.value ?? 0;
     final chatThread = chatThreadAsync.asData?.value;
@@ -483,11 +486,26 @@ class ActionsTabView extends ConsumerWidget {
     final pendingVariationsCount = variations
         .where((v) => v.status.isPendingDecision || v.status.isInReview)
         .length;
+    final bool hasActiveHandoverDossier = handoverBadge == 'Ready for Review' ||
+        handoverBadge == 'Returned for Correction' ||
+        handoverBadge == 'Acknowledged' ||
+        handoverBadge == 'Completed';
+    final bool isHandoverUnlocked =
+        allMilestonesDone || totalMs == 0 || hasActiveHandoverDossier;
+    final String effectiveHandoverBadge = !isHandoverUnlocked
+        ? 'Locked · $doneMs/$totalMs Milestones'
+        : handoverBadge;
     final Color handoverBadgeColor;
-    if (handoverBadge == 'Review Required' || handoverBadge == 'Returned') {
+    if (!isHandoverUnlocked) {
       handoverBadgeColor = AppTokens.amberDark;
-    } else if (handoverBadge == 'Acknowledged' ||
-        handoverBadge == 'Project Completed') {
+    } else if (effectiveHandoverBadge == 'Review Required' ||
+        effectiveHandoverBadge == 'Ready for Review' ||
+        effectiveHandoverBadge == 'Returned' ||
+        effectiveHandoverBadge == 'Returned for Correction') {
+      handoverBadgeColor = AppTokens.amberDark;
+    } else if (effectiveHandoverBadge == 'Acknowledged' ||
+        effectiveHandoverBadge == 'Completed' ||
+        effectiveHandoverBadge == 'Project Completed') {
       handoverBadgeColor = AppTokens.successGreen;
     } else {
       handoverBadgeColor = AppTokens.textSecondary;
@@ -582,11 +600,19 @@ class ActionsTabView extends ConsumerWidget {
         _buildActionMenuCard(
           context: context,
           title: 'Digital Handover Review',
-          subtitle: 'Review drawings, warranties and closeout',
-          icon: Icons.verified_user_outlined,
-          iconColor: AppTokens.successGreen,
-          iconBg: const Color(0xFFD1FAE5),
-          badge: handoverBadge,
+          subtitle: isHandoverUnlocked
+              ? 'Review drawings, warranties and closeout'
+              : 'Unlocks when all milestones reach 100% acceptance',
+          icon: isHandoverUnlocked
+              ? Icons.verified_user_outlined
+              : Icons.lock_outline_rounded,
+          iconColor: isHandoverUnlocked
+              ? AppTokens.successGreen
+              : AppTokens.amberDark,
+          iconBg: isHandoverUnlocked
+              ? const Color(0xFFD1FAE5)
+              : const Color(0xFFFEF3C7),
+          badge: effectiveHandoverBadge,
           badgeColor: handoverBadgeColor,
           onTap: () {
             context.push('/project/${project.id}/actions/handover');
