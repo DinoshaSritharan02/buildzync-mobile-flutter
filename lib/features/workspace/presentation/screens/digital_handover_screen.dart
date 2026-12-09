@@ -86,6 +86,9 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
               currentProjectId: widget.projectId,
             );
           }
+          if (err is NotFoundException) {
+            return _buildHandoverAwaitingPublishView();
+          }
           return WorkspaceErrorView(
             title: 'Unable to Load Handover Package',
             message: err,
@@ -180,6 +183,80 @@ class _DigitalHandoverScreenState extends ConsumerState<DigitalHandoverScreen> {
             ),
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildHandoverAwaitingPublishView() {
+    final projectAsync = ref.watch(workspaceProjectProvider(widget.projectId));
+    final project = projectAsync.asData?.value;
+    final totalMs = project?.resolvedTotalMilestonesCount ?? 0;
+    final doneMs = project?.resolvedCompletedMilestonesCount ?? 0;
+    final allDone = project?.isAllMilestonesCompleted ?? false;
+    final acceptedPct = ((project?.acceptedProgress ?? 0.0) * 100).round();
+
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppTokens.space24),
+        child: Container(
+          padding: const EdgeInsets.all(AppTokens.space20),
+          decoration: BoxDecoration(
+            color: AppTokens.surfaceWhite,
+            borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+            border: Border.all(color: AppTokens.borderLight),
+            boxShadow: AppTokens.shadowSm,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: allDone ? const Color(0xFFDCFCE7) : const Color(0xFFFEF3C7),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  allDone ? Icons.hourglass_top_rounded : Icons.lock_outline_rounded,
+                  size: 32,
+                  color: allDone ? AppTokens.emeraldDark : AppTokens.amberDark,
+                ),
+              ),
+              const SizedBox(height: AppTokens.space16),
+              Text(
+                allDone
+                    ? 'All Milestones 100% Completed'
+                    : 'Digital Handover Locked ($acceptedPct% Accepted)',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: AppTokens.navyPrimary,
+                ),
+              ),
+              const SizedBox(height: AppTokens.space8),
+              Text(
+                allDone
+                    ? 'Every milestone ($doneMs/$totalMs) is 100% accepted. Waiting for Contractor PM to upload Warranties, Completion Certificates, and As-Built Drawings for your final handover review.'
+                    : 'Digital Handover unlocks after every construction milestone ($doneMs/$totalMs completed) and all tasks reach 100% Owner acceptance.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: AppTokens.textSecondary,
+                  height: 1.45,
+                ),
+              ),
+              const SizedBox(height: AppTokens.space16),
+              OutlinedButton.icon(
+                onPressed: () {
+                  ref.invalidate(workspaceHandoverProvider(widget.projectId));
+                  ref.invalidate(workspaceProjectProvider(widget.projectId));
+                },
+                icon: const Icon(Icons.refresh_rounded, size: 18),
+                label: const Text('Refresh Handover Status'),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

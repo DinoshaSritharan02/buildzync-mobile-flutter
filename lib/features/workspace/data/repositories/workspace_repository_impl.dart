@@ -1277,6 +1277,9 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
       startDate: DateTime.tryParse(p['startDate']?.toString() ?? '') ?? DateTime.now(),
       targetCompletionDate: DateTime.tryParse(p['targetCompletionDate']?.toString() ?? '') ?? DateTime.now().add(const Duration(days: 180)),
       milestones: const [],
+      totalMilestonesCount: (p['totalMilestonesCount'] as num?)?.toInt(),
+      completedMilestonesCount: (p['completedMilestonesCount'] as num?)?.toInt(),
+      allMilestonesAccepted: p['allMilestonesAccepted'] is bool ? p['allMilestonesAccepted'] as bool : null,
     );
   }
 
@@ -1329,10 +1332,23 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
         })
         .toList();
 
-    final aiRaw = m['aiCheck'] ?? m['ai_check'] ?? m['aiPhotoCheck'];
-    final aiCheck = aiRaw is Map<String, dynamic>
-        ? _mapAiCheck(aiRaw)
-        : (aiRaw is Map ? _mapAiCheck(Map<String, dynamic>.from(aiRaw)) : null);
+    final wbsTasks = (m['wbsTasks'] as List? ?? const [])
+        .whereType<Map>()
+        .map((wt) {
+          final w = Map<String, dynamic>.from(wt);
+          return WbsTaskStatusItem(
+            id: w['id']?.toString() ?? '',
+            title: w['title']?.toString() ?? '',
+            status: w['status']?.toString() ?? 'Pending',
+            completionPct: (w['completionPct'] as num?)?.toInt() ?? 0,
+            assigneeName: w['assigneeName']?.toString() ?? 'Site Team',
+            publishedToOwner: w['publishedToOwner'] == true,
+            ownerAccepted: w['ownerAccepted'] == true,
+            ownerIssueStatus: w['ownerIssueStatus']?.toString(),
+            photoCount: (w['photoCount'] as num?)?.toInt() ?? 0,
+          );
+        })
+        .toList();
 
     final msReportedFrac = (m['reportedProgressFraction'] as num?)?.toDouble();
     final msAcceptedFrac = (m['acceptedProgressFraction'] as num?)?.toDouble();
@@ -1368,9 +1384,13 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
       targetAmountMinorUnits: (m['plannedAmountMinorUnits'] as num?)?.toInt() ?? 0,
       targetDate: DateTime.tryParse(m['targetDate']?.toString() ?? ''),
       acceptedDate: DateTime.tryParse(m['acceptedDate']?.toString() ?? ''),
-      aiCheck: aiCheck,
+      aiCheck: null,
       financeBreakdown: financeBreakdown,
       tasks: tasks,
+      wbsTasks: wbsTasks,
+      serverTotalTasksCount: (m['totalTasksCount'] as num?)?.toInt(),
+      serverAcceptedTasksCount: (m['acceptedTasksCount'] as num?)?.toInt(),
+      serverPublishedTasksCount: (m['publishedTasksCount'] as num?)?.toInt(),
     );
   }
 

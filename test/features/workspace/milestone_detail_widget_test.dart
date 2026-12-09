@@ -239,7 +239,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.textContaining('All published tasks in this milestone must be inspected and accepted'),
+        find.textContaining('All tasks in this milestone must be completed'),
         findsOneWidget,
       );
       final disabledButton = tester.widget<ElevatedButton>(
