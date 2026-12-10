@@ -4177,5 +4177,44 @@ class MockWorkspaceRepository implements IWorkspaceRepository {
       ),
     );
   }
+
+  final List<OwnerProjectInviteModel> _mockInvites = [];
+
+  void seedMockProjectInvite(OwnerProjectInviteModel invite) {
+    _mockInvites.add(invite);
+  }
+
+  @override
+  Future<List<OwnerProjectInviteModel>> getOwnerProjectInvites() async {
+    await _wait();
+    return List.unmodifiable(_mockInvites.where((i) => i.status != 'Accepted' && i.status != 'Declined'));
+  }
+
+  @override
+  Future<String> acceptOwnerProjectInvite(String inviteId) async {
+    await _wait();
+    final idx = _mockInvites.indexWhere((i) => i.id == inviteId);
+    if (idx < 0) throw NotFoundException('Invite not found');
+    final inv = _mockInvites[idx];
+    _mockInvites.removeAt(idx);
+    return inv.projectId;
+  }
+
+  @override
+  Future<String> claimOwnerProjectByCode(String inviteCode) async {
+    await _wait();
+    final code = inviteCode.trim().toUpperCase();
+    final idx = _mockInvites.indexWhere((i) => i.inviteCode.toUpperCase() == code);
+    if (idx < 0) throw NotFoundException('Invalid join code.');
+    final inv = _mockInvites[idx];
+    _mockInvites.removeAt(idx);
+    return inv.projectId;
+  }
+
+  @override
+  Future<void> declineOwnerProjectInvite(String inviteId, {String? reason}) async {
+    await _wait();
+    _mockInvites.removeWhere((i) => i.id == inviteId);
+  }
 }
 

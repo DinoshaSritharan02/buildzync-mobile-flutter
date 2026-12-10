@@ -358,8 +358,22 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
     ref.listen<AuthState>(authNotifierProvider, (previous, next) {
       if (next is AuthAuthenticated) {
+        String? intendedRoute;
+        try {
+          intendedRoute = GoRouterState.of(context)
+              .uri
+              .queryParameters['intendedRoute'];
+        } catch (_) {}
+
+        final destination =
+            (intendedRoute != null &&
+                intendedRoute.isNotEmpty &&
+                intendedRoute.startsWith('/'))
+            ? intendedRoute
+            : RoutePaths.home;
+
         if (context.mounted) {
-          GoRouter.maybeOf(context)?.go(RoutePaths.home);
+          GoRouter.maybeOf(context)?.go(destination);
         }
       } else if (next is AuthOnboardingRequired) {
         if (context.mounted) {

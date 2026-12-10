@@ -51,6 +51,7 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
     // Project statuses can change while another page is open (for example,
     // when a tender is awarded). Always fetch the latest list on entry.
     ref.invalidate(ownerProjectsProvider);
+    ref.invalidate(ownerProjectInvitesProvider);
     // Live polling every 30 seconds with in-flight guard so Direct Requests, Tendering, and submitted Quotations update automatically
     _liveSyncTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       _silentSyncAll();
@@ -75,6 +76,7 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
       await Future.wait([
         ref.read(ownerTendersListProvider.notifier).refresh(silent: true),
         _refreshOwnerProjectsSilently(),
+        _refreshOwnerInvitesSilently(),
       ]);
     } finally {
       _isSyncing = false;
@@ -89,11 +91,20 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
     }
   }
 
+  Future<void> _refreshOwnerInvitesSilently() async {
+    try {
+      final _ = await ref.refresh(ownerProjectInvitesProvider.future);
+    } catch (_) {
+      // Silent background sync swallows transient errors.
+    }
+  }
+
   Future<void> _manualRefreshAll() async {
     await Future.wait([
       ref.read(ownerTendersListProvider.notifier).refresh(),
       ref.read(ownerDraftsListProvider.notifier).refresh(),
       ref.refresh(ownerProjectsProvider.future),
+      ref.refresh(ownerProjectInvitesProvider.future),
     ]);
   }
 
@@ -253,6 +264,9 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
     }
 
     final ownerProjectsAsync = ref.watch(ownerProjectsProvider);
+    final ownerInvitesAsync = ref.watch(ownerProjectInvitesProvider);
+    final pendingInvites =
+        ownerInvitesAsync.value ?? const <OwnerProjectInviteModel>[];
     final allProjects = ownerProjectsAsync.value ?? const <ActiveProjectModel>[];
     final activeList = allProjects.where((p) {
       final st = p.status.toUpperCase();
@@ -346,7 +360,7 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                       ),
                       const SizedBox(width: 10),
                       ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 164),
+                        constraints: const BoxConstraints(maxWidth: 185),
                         child: BuildZyncButton(
                           text: l10n?.myProjectsNewProjectButton ?? 'New Project',
                           icon: Icons.add,
@@ -356,6 +370,55 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 10),
+                  InkWell(
+                    onTap: () => _openClaimJoinCodeDialog(context),
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF7ED),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFFED7AA)),
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(
+                            Icons.vpn_key_outlined,
+                            size: 16,
+                            color: AppTokens.accentOrangeDark,
+                          ),
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Have a Contractor Join Code?',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: AppTokens.navyDark,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          Text(
+                            'Connect',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
+                              color: AppTokens.accentOrangeDark,
+                            ),
+                          ),
+                          SizedBox(width: 4),
+                          Icon(
+                            Icons.arrow_forward_ios_rounded,
+                            size: 11,
+                            color: AppTokens.accentOrangeDark,
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 12),
                   // Segmented Tabs with Pill Indicator
@@ -426,29 +489,37 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                             onAction: () =>
                                 ref.invalidate(ownerProjectsProvider),
                           )
-                        : activeList.isEmpty
+                        : (activeList.isEmpty && pendingInvites.isEmpty)
                         ? _buildEmptyStateView(
                             icon: Icons.home_work_outlined,
                             title:
                                 l10n?.myProjectsActiveEmptyTitle ??
                                 'No Active Projects',
                             description:
-                                l10n?.myProjectsActiveEmptyDescription ?? 'Projects move here once a quotation agreement is activated.',
+                                l10n?.myProjectsActiveEmptyDescription ?? 'Projects move here once a quotation agreement is activated, or connect via a Contractor Join Code.',
                             actionLabel:
                                 l10n?.myProjectsStartDraftButton ??
                                 'Start Draft',
                             onAction: () => _createNewDraft(context),
                           )
-                        : ListView.separated(
+                        : ListView(
                             padding: const EdgeInsets.fromLTRB(16, 16, 16, 104),
-                            itemCount: activeList.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(height: 12),
-                            itemBuilder: (context, index) =>
+                            children: [
+                              if (pendingInvites.isNotEmpty) ...[
+                                _buildContractorInvitesSection(
+                                  context,
+                                  pendingInvites,
+                                ),
+                                const SizedBox(height: 16),
+                              ],
+                              for (var i = 0; i < activeList.length; i++) ...[
+                                if (i > 0) const SizedBox(height: 12),
                                 _buildActiveProjectCard(
                                   context,
-                                  activeList[index],
+                                  activeList[i],
                                 ),
+                              ],
+                            ],
                           ),
                   ),
                   // Tab 2: Direct Requests
@@ -1488,6 +1559,296 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildContractorInvitesSection(
+    BuildContext context,
+    List<OwnerProjectInviteModel> invites,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            const Icon(Icons.link_rounded, size: 17, color: AppColors.primary),
+            const SizedBox(width: 6),
+            Text(
+              'Contractor Project Invitations (${invites.length})',
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                color: AppColors.navy,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        for (final inv in invites) ...[
+          Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.primary.withValues(alpha: 0.45)),
+              boxShadow: AppTokens.shadowSm,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: AppTokens.accentOrangeLight,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        '${inv.contractorName} · ${inv.contractorGrade}',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppTokens.accentOrangeDark,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      inv.inviteCode,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  inv.title,
+                  style: const TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.navy,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '${inv.location}, ${inv.district} · ${inv.milestonesCount} Milestones',
+                  style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    BzBadgePill(
+                      label: Formatters.formatLkr(inv.approvedContractMinorUnits),
+                      backgroundColor: AppTokens.infoBlueLight,
+                      foregroundColor: AppTokens.infoBlue,
+                      borderColor: Colors.transparent,
+                    ),
+                    BzBadgePill(
+                      label: '${inv.retentionPct.toStringAsFixed(1)}% Retention · ${inv.defectLiabilityMonths}M DLP',
+                      backgroundColor: AppTokens.surfaceSecondary,
+                      foregroundColor: AppTokens.navyDark,
+                      borderColor: AppTokens.borderLight,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    OutlinedButton(
+                      onPressed: () => _handleDeclineInvite(inv),
+                      child: const Text('Decline'),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.white,
+                        ),
+                        onPressed: () => _handleAcceptInvite(inv),
+                        icon: const Icon(Icons.check_circle_outline, size: 17),
+                        label: const Text('Accept & Connect'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Future<void> _handleAcceptInvite(OwnerProjectInviteModel inv) async {
+    try {
+      final repo = ref.read(workspaceRepositoryProvider);
+      final projectId = await repo.acceptOwnerProjectInvite(inv.id);
+      ref.invalidate(ownerProjectsProvider);
+      ref.invalidate(ownerProjectInvitesProvider);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Connected to ${inv.title}'),
+          backgroundColor: AppColors.success,
+        ),
+      );
+      if (projectId.isNotEmpty) {
+        context.push(RoutePaths.workspace.replaceFirst(':projectId', projectId));
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(formatBuildZyncErrorMessage(e, fallback: 'Unable to accept invitation.')),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    }
+  }
+
+  Future<void> _handleDeclineInvite(OwnerProjectInviteModel inv) async {
+    try {
+      await ref.read(workspaceRepositoryProvider).declineOwnerProjectInvite(inv.id);
+      ref.invalidate(ownerProjectInvitesProvider);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Project invitation declined.')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(formatBuildZyncErrorMessage(e, fallback: 'Unable to decline invitation.')),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    }
+  }
+
+  Future<void> _openClaimJoinCodeDialog(BuildContext context) async {
+    final claimedProjectId = await showDialog<String>(
+      context: context,
+      builder: (_) => _ClaimJoinCodeDialog(
+        onSubmitCode: (code) async {
+          final projectId = await ref
+              .read(workspaceRepositoryProvider)
+              .claimOwnerProjectByCode(code);
+          ref.invalidate(ownerProjectsProvider);
+          ref.invalidate(ownerProjectInvitesProvider);
+          return projectId;
+        },
+      ),
+    );
+
+    if (!mounted || claimedProjectId == null || claimedProjectId.isEmpty) {
+      return;
+    }
+
+    ScaffoldMessenger.of(this.context).showSnackBar(
+      const SnackBar(
+        content: Text('Project linked successfully!'),
+        backgroundColor: AppColors.success,
+      ),
+    );
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      this.context.push(
+        RoutePaths.workspace.replaceFirst(':projectId', claimedProjectId),
+      );
+    });
+  }
+}
+
+class _ClaimJoinCodeDialog extends StatefulWidget {
+  const _ClaimJoinCodeDialog({required this.onSubmitCode});
+
+  final Future<String> Function(String code) onSubmitCode;
+
+  @override
+  State<_ClaimJoinCodeDialog> createState() => _ClaimJoinCodeDialogState();
+}
+
+class _ClaimJoinCodeDialogState extends State<_ClaimJoinCodeDialog> {
+  final TextEditingController _ctrl = TextEditingController();
+  bool _isSubmitting = false;
+  String? _errorText;
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final code = _ctrl.text.trim();
+    if (code.isEmpty || _isSubmitting) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _isSubmitting = true;
+      _errorText = null;
+    });
+    try {
+      final projectId = await widget.onSubmitCode(code);
+      if (!mounted) return;
+      Navigator.of(context).pop(projectId);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isSubmitting = false;
+        _errorText = formatBuildZyncErrorMessage(
+          e,
+          fallback: 'Invalid or expired join code.',
+        );
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Connect Contractor Project'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Enter the Join Code shared by your Contractor PM (e.g. BZ-7K9P2M).',
+            style: TextStyle(fontSize: 13),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _ctrl,
+            enabled: !_isSubmitting,
+            textCapitalization: TextCapitalization.characters,
+            decoration: InputDecoration(
+              labelText: 'Project Join Code',
+              hintText: 'BZ-XXXXXX',
+              border: const OutlineInputBorder(),
+              errorText: _errorText,
+            ),
+            onSubmitted: (_) => _submit(),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: _isSubmitting ? null : _submit,
+          child: Text(_isSubmitting ? 'Connecting...' : 'Connect'),
+        ),
+      ],
     );
   }
 }
