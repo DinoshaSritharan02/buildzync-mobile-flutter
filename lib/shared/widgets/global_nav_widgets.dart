@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/routes/route_paths.dart';
 import '../../features/auth/presentation/providers/auth_providers.dart';
+import '../../features/workspace/presentation/providers/workspace_providers.dart';
 import '../theme/app_tokens.dart';
 import '../theme/app_typography.dart';
 
@@ -220,21 +221,67 @@ class GlobalAppHeader extends ConsumerWidget implements PreferredSizeWidget {
         ],
       ),
       actions: [
-        IconButton(
-          icon: Container(
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.08),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.notifications_none_rounded,
-              color: Colors.white,
-              size: 20,
-            ),
-          ),
-          tooltip: 'Notifications',
-          onPressed: () => context.push('/notifications'),
+        Consumer(
+          builder: (context, ref, _) {
+            final authState = ref.watch(authNotifierProvider);
+            final unreadCount = authState.isGuest
+                ? 0
+                : (ref.watch(unreadAppNotificationsCountProvider(null)).value ?? 0);
+            return IconButton(
+              icon: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.08),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.notifications_none_rounded,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                  ),
+                  if (unreadCount > 0)
+                    Positioned(
+                      right: -2,
+                      top: -2,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 1.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppTokens.constructionOrange,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: AppTokens.navyDark,
+                            width: 1.2,
+                          ),
+                        ),
+                        constraints: const BoxConstraints(minWidth: 17),
+                        child: Text(
+                          unreadCount > 99 ? '99+' : '$unreadCount',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            height: 1.1,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              tooltip: 'Notifications',
+              onPressed: () {
+                ref.invalidate(appNotificationsProvider(null));
+                context.push('/notifications');
+              },
+            );
+          },
         ),
         Center(
           child: Container(

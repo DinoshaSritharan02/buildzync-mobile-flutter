@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:google_identity_services_web/id.dart' as gis;
 import 'package:web/web.dart' as web;
 
-import '../../../../shared/theme/app_colors.dart';
+import '../../../../shared/widgets/google_sign_in_button.dart';
 
 @JS('google.accounts.id')
 external JSAny? get _gisAccountsIdGlobal;
@@ -90,6 +90,9 @@ class _WebGoogleSignInButtonState extends State<WebGoogleSignInButton> {
     host.style.alignItems = 'center';
     host.style.width = '100%';
     host.style.height = '100%';
+    host.style.opacity = '0.01';
+    host.style.cursor = 'pointer';
+    host.style.overflow = 'hidden';
     host.innerHTML = ''.toJS;
 
     gis.id.initialize(
@@ -117,7 +120,8 @@ class _WebGoogleSignInButtonState extends State<WebGoogleSignInButton> {
         size: gis.ButtonSize.large,
         text: gis.ButtonText.continue_with,
         shape: gis.ButtonShape.rectangular,
-        width: 312,
+        locale: 'en',
+        width: 400,
       ),
     );
   }
@@ -125,35 +129,39 @@ class _WebGoogleSignInButtonState extends State<WebGoogleSignInButton> {
   @override
   Widget build(BuildContext context) {
     if (!_sdkReady) {
-      return Container(
-        height: 48,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.cardBorder),
-        ),
-        child: const SizedBox(
-          width: 20,
-          height: 20,
-          child: CircularProgressIndicator(
-            strokeWidth: 2,
-            color: AppColors.navy,
-          ),
-        ),
+      return GoogleSignInButton(
+        text: 'Continue with Google',
+        isLoading: true,
+        onPressed: () {},
       );
     }
 
     return SizedBox(
-      height: 50,
+      height: 52,
       width: double.infinity,
-      child: HtmlElementView.fromTagName(
-        tagName: 'div',
-        onElementCreated: (Object element) {
-          final div = element as web.HTMLDivElement;
-          _hostElement = div;
-          _mountGisIntoHost(div);
-        },
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          IgnorePointer(
+            child: GoogleSignInButton(
+              text: 'Continue with Google',
+              onPressed: () {},
+            ),
+          ),
+          Positioned.fill(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: HtmlElementView.fromTagName(
+                tagName: 'div',
+                onElementCreated: (Object element) {
+                  final div = element as web.HTMLDivElement;
+                  _hostElement = div;
+                  _mountGisIntoHost(div);
+                },
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

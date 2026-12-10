@@ -305,12 +305,18 @@ class NotificationCentreScreen extends ConsumerWidget {
     AppNotificationItem item,
   ) async {
     final currentProjId = projectId ?? item.projectId;
-    final result = await ref
-        .read(workspaceNotificationActionNotifierProvider.notifier)
-        .resolveDeepLink(
-          currentProjectId: currentProjId,
-          notification: item,
-        );
+    final notifier = ref.read(
+      workspaceNotificationActionNotifierProvider.notifier,
+    );
+    if (!item.isRead) {
+      await notifier.markRead(item.id, projectId: projectId);
+      ref.invalidate(appNotificationsProvider(null));
+      ref.invalidate(unreadAppNotificationsCountProvider(null));
+    }
+    final result = await notifier.resolveDeepLink(
+      currentProjectId: currentProjId,
+      notification: item,
+    );
 
     if (!context.mounted) return;
 

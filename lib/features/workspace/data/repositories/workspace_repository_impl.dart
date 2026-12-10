@@ -1076,8 +1076,11 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
   @override
   Future<DeepLinkResolutionResult> validateAndResolveDeepLink({required String currentProjectId, required AppNotificationItem notification}) async {
     try {
+      final useGlobalResolver = currentProjectId.trim().isEmpty ||
+          notification.targetRoute.trim() == '/projects' ||
+          notification.targetRoute.trim().startsWith('/projects/');
       final res = await _dio.get(
-        ApiEndpoints.ownerDeepLinkResolve(currentProjectId),
+        ApiEndpoints.ownerDeepLinkResolve(useGlobalResolver ? null : currentProjectId),
         queryParameters: {'route': notification.targetRoute},
       );
       final data = Map<String, dynamic>.from(res.data as Map);
@@ -1655,11 +1658,38 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
   }
 
   AppNotificationItem _mapAppNotification(Map<String, dynamic> n) {
-    final rawCategory = (n['category']?.toString() ?? 'general').toLowerCase();
-    final category = NotificationCategory.values.firstWhere(
-      (c) => c.name.toLowerCase() == rawCategory,
-      orElse: () => NotificationCategory.general,
-    );
+    final rawCategory = (n['category']?.toString() ?? 'general').trim().toLowerCase();
+    final NotificationCategory category;
+    if (rawCategory == 'finance' ||
+        rawCategory.contains('payment') ||
+        rawCategory.contains('claim') ||
+        rawCategory.contains('salary') ||
+        rawCategory.contains('remittance')) {
+      category = NotificationCategory.finance;
+    } else if (rawCategory == 'approvals' ||
+        rawCategory.contains('decision') ||
+        rawCategory.contains('variation') ||
+        rawCategory.contains('approval') ||
+        rawCategory.contains('handover') ||
+        rawCategory.contains('progress') ||
+        rawCategory.contains('task') ||
+        rawCategory.contains('quality')) {
+      category = NotificationCategory.approvals;
+    } else if (rawCategory == 'tender' ||
+        rawCategory.contains('tender') ||
+        rawCategory.contains('quotation') ||
+        rawCategory.contains('quote') ||
+        rawCategory.contains('agreement') ||
+        rawCategory.contains('invite')) {
+      category = NotificationCategory.tender;
+    } else if (rawCategory == 'chat' || rawCategory.contains('message')) {
+      category = NotificationCategory.chat;
+    } else {
+      category = NotificationCategory.values.firstWhere(
+        (c) => c.name.toLowerCase() == rawCategory,
+        orElse: () => NotificationCategory.general,
+      );
+    }
     final rawTargetType = (n['targetType'] ?? n['sourceEntityType'] ?? 'taskEvidence').toString().toLowerCase();
     final targetType = NotificationTargetType.values.firstWhere(
       (t) => t.name.toLowerCase() == rawTargetType,

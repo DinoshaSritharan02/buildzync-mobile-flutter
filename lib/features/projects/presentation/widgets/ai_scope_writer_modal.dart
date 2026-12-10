@@ -51,7 +51,6 @@ class _AiScopeWriterModalState extends ConsumerState<AiScopeWriterModal> {
   late final TextEditingController _promptController;
   String _selectedLocale = 'en'; // 'en', 'ta', 'si'
   late String _selectedTier;
-  bool _isListening = false;
   AiScopeDraft? _generatedDraft;
 
   @override
@@ -67,24 +66,18 @@ class _AiScopeWriterModalState extends ConsumerState<AiScopeWriterModal> {
     super.dispose();
   }
 
-  void _simulateVoiceDictation() {
-    setState(() => _isListening = true);
-
-    Future.delayed(const Duration(milliseconds: 900), () {
-      if (!mounted) return;
-      setState(() {
-        _isListening = false;
-        if (_selectedLocale == 'ta') {
-          _promptController.text =
-              '2 அடுக்கு மாடி வீடு, 4 படுக்கையறைகள், நவீன சமையலறை, தேக்கு மர வேலைப்பாடுகள் மற்றும் சோலார் வசதி.';
-        } else if (_selectedLocale == 'si') {
-          _promptController.text =
-              'කාමර 4ක් සහිත දෙමහල් නිවසක්, ටයිල් ඇල්ලීම, තේක්ක ලී දොර ජනෙල් සහ සූර්ය බලශක්ති පද්ධතිය.';
-        } else {
-          _promptController.text =
-              '2-storey contemporary residential villa with 4 bedrooms, open plan kitchen, titanium cement floors, and solar provision.';
-        }
-      });
+  void _insertQuickPromptTemplate() {
+    setState(() {
+      if (_selectedLocale == 'ta') {
+        _promptController.text =
+            '2 அடுக்கு மாடி வீடு, 4 படுக்கையறைகள், நவீன சமையலறை, தேக்கு மர வேலைப்பாடுகள் மற்றும் சோலார் வசதி.';
+      } else if (_selectedLocale == 'si') {
+        _promptController.text =
+            'කාමර 4ක් සහිත දෙමහල් නිවසක්, ටයිල් ඇල්ලීම, තේක්ක ලී දොර ජනෙල් සහ සූර්ය බලශක්ති පද්ධතිය.';
+      } else {
+        _promptController.text =
+            '2-storey contemporary residential villa with 4 bedrooms, open plan kitchen, titanium cement floors, and solar provision.';
+      }
     });
   }
 
@@ -276,31 +269,23 @@ class _AiScopeWriterModalState extends ConsumerState<AiScopeWriterModal> {
                       ),
                       const SizedBox(width: 8),
                       GestureDetector(
-                        onTap: _simulateVoiceDictation,
+                        onTap: _insertQuickPromptTemplate,
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(
-                              _isListening ? Icons.mic : Icons.mic_none,
+                            const Icon(
+                              Icons.lightbulb_outline_rounded,
                               size: 16,
-                              color: _isListening
-                                  ? AppColors.error
-                                  : AppColors.primary,
+                              color: AppColors.primary,
                             ),
                             const SizedBox(width: 4),
                             Text(
-                              _isListening
-                                  ? (l10n?.projectAiScopeListening ??
-                                      'Listening...')
-                                  : (l10n?.projectAiScopeVoiceDictate ??
-                                      'Voice Dictate'),
+                              'Use Sample Prompt',
                               style: TextStyle(
                                 fontFamily: AppTypography.fontFamily,
                                 fontSize: AppTypography.fontSizeCaption,
                                 fontWeight: FontWeight.w600,
-                                color: _isListening
-                                    ? AppColors.error
-                                    : AppColors.primary,
+                                color: AppColors.primary,
                               ),
                             ),
                           ],
@@ -350,6 +335,39 @@ class _AiScopeWriterModalState extends ConsumerState<AiScopeWriterModal> {
                     isLoading: isLoading,
                     onPressed: isLoading ? null : _handleGenerate,
                   ),
+
+                  if (aiState.hasError) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFEF2F2),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFFECACA)),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(
+                            Icons.error_outline_rounded,
+                            color: AppColors.error,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              aiState.error.toString().replaceFirst('Exception: ', ''),
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                color: Color(0xFF991B1B),
+                                height: 1.35,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
 
                   // Generated Draft Preview
                   if (_generatedDraft != null) ...[
