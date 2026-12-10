@@ -74,6 +74,12 @@ abstract interface class AuthRepository {
   /// Initiates password recovery by sending a 6-digit OTP to the account email.
   Future<ProblemDetails?> startPasswordRecovery({required String email});
 
+  /// Verifies the recovery OTP without consuming it (unlocks password step).
+  Future<ProblemDetails?> verifyPasswordRecovery({
+    required String email,
+    required String code,
+  });
+
   /// Completes password recovery with the 6-digit OTP and new password.
   Future<ProblemDetails?> completePasswordRecovery({
     required String email,

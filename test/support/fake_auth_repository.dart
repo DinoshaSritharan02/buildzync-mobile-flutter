@@ -241,6 +241,15 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<ProblemDetails?> verifyPasswordRecovery({
+    required String email,
+    required String code,
+  }) async {
+    await Future<void>.value();
+    return null;
+  }
+
+  @override
   Future<ProblemDetails?> completePasswordRecovery({
     required String email,
     required String code,

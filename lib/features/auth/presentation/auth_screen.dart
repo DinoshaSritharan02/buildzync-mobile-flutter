@@ -52,8 +52,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   String? _infoMessage;
   String? _localError;
   bool _recoveryCodeSent = false;
+  bool _recoveryOtpVerified = false;
   bool _actionBusy = false;
   bool _obscurePassword = true;
+  bool _obscureNewPassword = true;
+  bool _obscureConfirmPassword = true;
   String _lastSignInMethod = 'email';
   GoogleWebAttempt? _webGoogleAttempt;
   String? _webGoogleInitError;
@@ -192,6 +195,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       } else {
         setState(() {
           _recoveryCodeSent = true;
+          _recoveryOtpVerified = false;
           _recoveryCodeController.clear();
           _newPasswordController.clear();
           _confirmPasswordController.clear();
@@ -204,7 +208,44 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     }
   }
 
+  Future<void> _onVerifyRecoveryCode() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    final targetEmail = _recoveryEmailController.text.trim().toLowerCase();
+    setState(() {
+      _actionBusy = true;
+      _localError = null;
+      _infoMessage = null;
+    });
+    try {
+      final err = await ref
+          .read(authNotifierProvider.notifier)
+          .verifyPasswordRecovery(
+            email: targetEmail,
+            code: _recoveryCodeController.text.trim(),
+          );
+      if (!mounted) return;
+      if (err != null) {
+        setState(() => _localError = err.detail ?? err.title);
+      } else {
+        setState(() {
+          _recoveryOtpVerified = true;
+          _infoMessage =
+              'Recovery code verified. Set a new password different from your current one.';
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _actionBusy = false);
+    }
+  }
+
   Future<void> _onCompleteRecovery() async {
+    if (!_recoveryOtpVerified) {
+      setState(
+        () => _localError =
+            'Verify your 6-digit recovery code before setting a new password.',
+      );
+      return;
+    }
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final targetEmail = _recoveryEmailController.text.trim().toLowerCase();
     setState(() {
@@ -229,6 +270,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           _emailController.text = targetEmail;
           _passwordController.clear();
           _recoveryCodeSent = false;
+          _recoveryOtpVerified = false;
           _infoMessage =
               'Password updated successfully. Sign in with your new password.';
         });
@@ -780,6 +822,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                     controller: _recoveryCodeController,
                                     keyboardType: TextInputType.number,
                                     maxLength: 6,
+                                    readOnly: _recoveryOtpVerified,
                                     inputFormatters: [
                                       FilteringTextInputFormatter.digitsOnly,
                                     ],
@@ -804,100 +847,113 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                       return null;
                                     },
                                   ),
-                                  const SizedBox(height: 12),
-                                  TextFormField(
-                                    key: const Key(
-                                      'input_recovery_new_password',
-                                    ),
-                                    controller: _newPasswordController,
-                                    obscureText: _obscurePassword,
-                                    decoration: InputDecoration(
-                                      labelText: 'New Password',
-                                      prefixIcon: const Icon(
-                                        Icons.lock_outline_rounded,
-                                        color: AppColors.textMuted,
-                                        size: 20,
+                                  if (_recoveryOtpVerified) ...[
+                                    const SizedBox(height: 12),
+                                    TextFormField(
+                                      key: const Key(
+                                        'input_recovery_new_password',
                                       ),
-                                      suffixIcon: IconButton(
-                                        icon: Icon(
-                                          _obscurePassword
-                                              ? Icons.visibility_outlined
-                                              : Icons.visibility_off_outlined,
+                                      controller: _newPasswordController,
+                                      obscureText: _obscureNewPassword,
+                                      decoration: InputDecoration(
+                                        labelText: 'New Password',
+                                        prefixIcon: const Icon(
+                                          Icons.lock_outline_rounded,
                                           color: AppColors.textMuted,
                                           size: 20,
                                         ),
-                                        onPressed: () => setState(() {
-                                          _obscurePassword = !_obscurePassword;
-                                        }),
+                                        suffixIcon: IconButton(
+                                          icon: Icon(
+                                            _obscureNewPassword
+                                                ? Icons.visibility_outlined
+                                                : Icons.visibility_off_outlined,
+                                            color: AppColors.textMuted,
+                                            size: 20,
+                                          ),
+                                          onPressed: () => setState(() {
+                                            _obscureNewPassword =
+                                                !_obscureNewPassword;
+                                          }),
+                                        ),
+                                        filled: true,
+                                        fillColor: const Color(0xFFFAFAFA),
+                                        border: OutlineInputBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                        ),
                                       ),
-                                      filled: true,
-                                      fillColor: const Color(0xFFFAFAFA),
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
+                                      validator: (val) {
+                                        if (val == null ||
+                                            val.trim().length < 8) {
+                                          return 'Password must be at least 8 characters';
+                                        }
+                                        return null;
+                                      },
                                     ),
-                                    validator: (val) {
-                                      if (val == null ||
-                                          val.trim().length < 8) {
-                                        return 'Password must be at least 8 characters';
-                                      }
-                                      return null;
-                                    },
-                                  ),
-                                  const SizedBox(height: 12),
-                                  TextFormField(
-                                    controller: _confirmPasswordController,
-                                    obscureText: _obscurePassword,
-                                    decoration: InputDecoration(
-                                      labelText: 'Confirm New Password',
-                                      prefixIcon: const Icon(
-                                        Icons.lock_outline_rounded,
-                                        color: AppColors.textMuted,
-                                        size: 20,
-                                      ),
-                                      suffixIcon: IconButton(
-                                        icon: Icon(
-                                          _obscurePassword
-                                              ? Icons.visibility_outlined
-                                              : Icons.visibility_off_outlined,
+                                    const SizedBox(height: 12),
+                                    TextFormField(
+                                      controller: _confirmPasswordController,
+                                      obscureText: _obscureConfirmPassword,
+                                      decoration: InputDecoration(
+                                        labelText: 'Confirm New Password',
+                                        prefixIcon: const Icon(
+                                          Icons.lock_outline_rounded,
                                           color: AppColors.textMuted,
                                           size: 20,
                                         ),
-                                        onPressed: () => setState(() {
-                                          _obscurePassword = !_obscurePassword;
-                                        }),
+                                        suffixIcon: IconButton(
+                                          icon: Icon(
+                                            _obscureConfirmPassword
+                                                ? Icons.visibility_outlined
+                                                : Icons.visibility_off_outlined,
+                                            color: AppColors.textMuted,
+                                            size: 20,
+                                          ),
+                                          onPressed: () => setState(() {
+                                            _obscureConfirmPassword =
+                                                !_obscureConfirmPassword;
+                                          }),
+                                        ),
+                                        filled: true,
+                                        fillColor: const Color(0xFFFAFAFA),
+                                        border: OutlineInputBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                        ),
                                       ),
-                                      filled: true,
-                                      fillColor: const Color(0xFFFAFAFA),
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
+                                      validator: (val) {
+                                        if (val !=
+                                            _newPasswordController.text) {
+                                          return 'Passwords do not match';
+                                        }
+                                        return null;
+                                      },
                                     ),
-                                    validator: (val) {
-                                      if (val != _newPasswordController.text) {
-                                        return 'Passwords do not match';
-                                      }
-                                      return null;
-                                    },
-                                  ),
+                                  ],
                                 ],
                                 const SizedBox(height: 16),
                                 BuildZyncButton(
                                   key: Key(
-                                    _recoveryCodeSent
-                                        ? 'btn_complete_recovery'
-                                        : 'btn_send_recovery_code',
+                                    !_recoveryCodeSent
+                                        ? 'btn_send_recovery_code'
+                                        : (_recoveryOtpVerified
+                                              ? 'btn_complete_recovery'
+                                              : 'btn_verify_recovery_code'),
                                   ),
-                                  text: _recoveryCodeSent
-                                      ? 'Reset Password'
-                                      : 'Send Verification Code',
+                                  text: !_recoveryCodeSent
+                                      ? 'Send Verification Code'
+                                      : (_recoveryOtpVerified
+                                            ? 'Reset Password'
+                                            : 'Verify Recovery Code'),
                                   icon: Icons.mark_email_read_outlined,
                                   isLoading: isLoading,
                                   onPressed: isLoading
                                       ? null
-                                      : (_recoveryCodeSent
-                                            ? _onCompleteRecovery
-                                            : _onSendRecoveryCode),
+                                      : (!_recoveryCodeSent
+                                            ? _onSendRecoveryCode
+                                            : (_recoveryOtpVerified
+                                                  ? _onCompleteRecovery
+                                                  : _onVerifyRecoveryCode)),
                                 ),
                                 const SizedBox(height: 10),
                                 Wrap(
@@ -918,6 +974,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                           : () => setState(() {
                                               _currentMode = 'login';
                                               _recoveryCodeSent = false;
+                                              _recoveryOtpVerified = false;
                                               _localError = null;
                                             }),
                                       child: const Text('Back to Sign In'),
