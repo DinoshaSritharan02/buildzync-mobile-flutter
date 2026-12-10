@@ -546,4 +546,16 @@ abstract class IWorkspaceRepository {
     required String projectId,
     required String packageId,
   });
+
+  /// Lists pending contractor-originated project invitations addressed to this Owner.
+  Future<List<OwnerProjectInviteModel>> getOwnerProjectInvites();
+
+  /// Accepts a contractor-originated project invitation and connects it to the Owner workspace.
+  Future<String> acceptOwnerProjectInvite(String inviteId);
+
+  /// Claims a contractor-originated project using its Join Code (e.g. BZ-XXXXXX).
+  Future<String> claimOwnerProjectByCode(String inviteCode);
+
+  /// Declines a pending contractor-originated project invitation.
+  Future<void> declineOwnerProjectInvite(String inviteId, {String? reason});
 }

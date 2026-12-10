@@ -507,3 +507,61 @@ class ActiveProjectNotice {
     this.severity = 'info',
   });
 }
+
+class OwnerProjectInviteMilestonePreview {
+  final String title;
+  final int plannedAmountMinorUnits;
+  final String targetDate;
+
+  const OwnerProjectInviteMilestonePreview({
+    required this.title,
+    required this.plannedAmountMinorUnits,
+    required this.targetDate,
+  });
+}
+
+class OwnerProjectInviteModel {
+  final String id;
+  final String projectId;
+  final String projectCode;
+  final String title;
+  final String projectType;
+  final String location;
+  final String district;
+  final String contractorName;
+  final String contractorGrade;
+  final String inviteCode;
+  final String? invitedOwnerEmail;
+  final int approvedContractMinorUnits;
+  final double retentionPct;
+  final int defectLiabilityMonths;
+  final String? paymentTermsText;
+  final String startDate;
+  final String expectedCompletionDate;
+  final int milestonesCount;
+  final List<OwnerProjectInviteMilestonePreview> milestonesPreview;
+  final String status;
+
+  const OwnerProjectInviteModel({
+    required this.id,
+    required this.projectId,
+    required this.projectCode,
+    required this.title,
+    required this.projectType,
+    required this.location,
+    required this.district,
+    required this.contractorName,
+    required this.contractorGrade,
+    required this.inviteCode,
+    this.invitedOwnerEmail,
+    required this.approvedContractMinorUnits,
+    required this.retentionPct,
+    required this.defectLiabilityMonths,
+    this.paymentTermsText,
+    required this.startDate,
+    required this.expectedCompletionDate,
+    required this.milestonesCount,
+    this.milestonesPreview = const [],
+    required this.status,
+  });
+}

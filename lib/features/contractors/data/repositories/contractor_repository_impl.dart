@@ -136,6 +136,11 @@ class ContractorRepositoryImpl implements IContractorRepository {
       );
     }
 
+    final verState = (json['verificationState'] ?? 'Verified').toString();
+    final verTier = (json['verificationTier'] ?? 'None').toString();
+    final isCidaActive = json['isCidaActive'] as bool? ?? (verTier == 'CidaVerified');
+    final rawGrade = (json['cidaGrade'] ?? '').toString().trim();
+
     return Contractor(
       id: id,
       companyName: (json['tradingName'] ?? json['legalName'] ?? '').toString(),
@@ -144,10 +149,20 @@ class ContractorRepositoryImpl implements IContractorRepository {
               : json['coverImageUrl'] ?? '')
           .toString(),
       coverAsset: (json['coverImageUrl'] ?? 'assets/images/phase1/contractor_cover.png').toString(),
-      cidaGrade: (json['cidaGrade'] ?? 'C4').toString(),
-      isVerified: true,
+      cidaGrade: isCidaActive || verTier == 'None' ? rawGrade : '',
+      isVerified: verState == 'Verified' || verTier != 'None',
+      verificationTier: verTier,
+      verifiedScopeLabel: (json['verifiedScopeLabel'] ?? '').toString(),
+      cidaSpecialty: json['cidaSpecialty'] as String?,
+      cidaExpiresAt: json['cidaExpiresAt'] as String?,
+      isCidaActive: isCidaActive,
       yearsInBusiness: (json['experienceYears'] as num?)?.toInt() ?? 0,
       district: (json['locationSummary'] ?? '').toString(),
+      serviceDistricts: (json['serviceDistricts'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .where((e) => e.trim().isNotEmpty)
+              .toList() ??
+          const [],
       province: 'Sri Lanka',
       completedProjectsCount: (json['completedBuildsCount'] as num?)?.toInt() ?? 0,
       rating: (json['ratingAvg'] as num?)?.toDouble() ?? 0,

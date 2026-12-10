@@ -83,6 +83,22 @@ final ownerProjectsProvider = FutureProvider<List<ActiveProjectModel>>((ref) asy
   return repository.listOwnerProjects();
 });
 
+/// Pending contractor-originated project invitations for the authenticated Owner.
+final ownerProjectInvitesProvider = FutureProvider<List<OwnerProjectInviteModel>>(
+  (ref) async {
+    ref.watch(workspaceAuthSessionKeyProvider);
+    final authState = ref.watch(authNotifierProvider);
+    if (authState.isGuest) return const [];
+    final repository = ref.watch(workspaceRepositoryProvider);
+    try {
+      return await repository.getOwnerProjectInvites();
+    } catch (_) {
+      return const [];
+    }
+  },
+  retry: (_, _) => null,
+);
+
 /// FutureProvider that fetches an [ActiveProjectModel] by [projectId].
 /// Handles loading, successful fixture resolution, and missing-data/error states.
 final workspaceProjectProvider =

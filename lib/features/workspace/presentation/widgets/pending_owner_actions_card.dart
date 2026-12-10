@@ -53,9 +53,17 @@ class PendingOwnerActionsCard extends ConsumerWidget {
     final claims = claimsAsync.asData?.value ?? const [];
     for (final c in claims) {
       if (c.status.isPending) {
+        final ct = c.claimType.toLowerCase();
+        final label = ct == 'materialadvance'
+            ? 'Material Payment ${c.claimNumber}'
+            : (ct == 'labourdraw' || ct == 'laboursalary')
+                ? 'Salary Payment ${c.claimNumber}'
+                : (c.variationAmountCents > 0 && c.plannedAmountCents == 0)
+                    ? 'Variation Payment ${c.claimNumber}'
+                    : 'Review Payment ${c.claimNumber}';
         items.add(
           _OwnerPendingActionItem(
-            title: 'Review Payment ${c.claimNumber}',
+            title: label,
             subtitle: '${c.milestoneTitle} · ${_formatWholeLkr(c.claimAmountCents)}',
             icon: Icons.payments_outlined,
             iconColor: const Color(0xFF10B981),

@@ -64,7 +64,11 @@ class _TenderComposerScreenState extends ConsumerState<TenderComposerScreen> {
     _init(draft);
     final composer = ref.watch(tenderComposerProvider);
     final contractors = ref.watch(contractorListProvider);
-    final total = contractors.value?.length ?? 0;
+    final allLoaded = contractors.value ?? const <Contractor>[];
+    final districtEligible = allLoaded
+        .where((c) => c.servesDistrict(draft.district))
+        .toList();
+    final savedEligible = districtEligible.where((c) => c.isSaved).toList();
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -225,39 +229,35 @@ class _TenderComposerScreenState extends ConsumerState<TenderComposerScreen> {
                   scrollDirection: Axis.horizontal,
                   child: Row(
                     children: [
-                      _tab('Location: ${draft.district} ($total)', 0),
-                      _tab('Saved', 1),
-                      _tab('All ($total)', 2),
+                      _tab(
+                        'Serving ${draft.district} (${districtEligible.length})',
+                        0,
+                      ),
+                      _tab('Saved in ${draft.district} (${savedEligible.length})', 1),
                     ],
                   ),
                 ),
                 const SizedBox(height: 10),
                 contractors.when(
                   data: (items) {
-                    var visible = items;
-                    if (_contractorTab == 1) {
-                      visible = items.where((c) => c.isSaved).toList();
-                    } else if (_contractorTab == 0) {
-                      final matches = items
-                          .where(
-                            (c) =>
-                                c.district.toLowerCase().contains(
-                                  draft.district.toLowerCase(),
-                                ) ||
-                                c.province.toLowerCase().contains(
-                                  draft.district.toLowerCase(),
-                                ),
-                          )
-                          .toList();
-                      if (matches.length >= 2) {
-                        visible = matches;
-                      }
-                    }
+                    final eligible = items
+                        .where((c) => c.servesDistrict(draft.district))
+                        .toList();
+                    final visible = _contractorTab == 1
+                        ? eligible.where((c) => c.isSaved).toList()
+                        : eligible;
                     if (visible.isEmpty) {
-                      return const Padding(
-                        padding: EdgeInsets.all(14),
+                      return Padding(
+                        padding: const EdgeInsets.all(14),
                         child: Text(
-                          'No contractors in this filter. Choose All to browse verified firms.',
+                          _contractorTab == 1
+                              ? 'No saved contractors currently operate in ${draft.district}. Switch to "Serving ${draft.district}" to view eligible firms.'
+                              : 'No verified contractors currently operate in ${draft.district}. Only contractors whose service area covers ${draft.district} can be invited to this tender.',
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: AppColors.textSecondary,
+                            height: 1.4,
+                          ),
                         ),
                       );
                     }
