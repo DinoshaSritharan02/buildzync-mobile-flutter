@@ -1133,7 +1133,11 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        if (claim.claimType.toLowerCase() == 'materialadvance')
+                        if (claim.claimType.toLowerCase() == 'materialadvance' ||
+                            claim.claimType.toLowerCase() == 'labourdraw' ||
+                            claim.claimType.toLowerCase() == 'laboursalary' ||
+                            (claim.variationAmountCents > 0 &&
+                                claim.plannedAmountCents == 0))
                           Container(
                             margin: const EdgeInsets.only(top: 5),
                             padding: const EdgeInsets.symmetric(
@@ -1141,16 +1145,49 @@ class _FinanceTabViewState extends ConsumerState<FinanceTabView> {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFFF7ED),
+                              color: claim.claimType.toLowerCase() ==
+                                      'materialadvance'
+                                  ? const Color(0xFFFFF7ED)
+                                  : (claim.claimType.toLowerCase() ==
+                                              'labourdraw' ||
+                                          claim.claimType.toLowerCase() ==
+                                              'laboursalary')
+                                      ? const Color(0xFFEFF6FF)
+                                      : const Color(0xFFF3E8FF),
                               borderRadius: BorderRadius.circular(5),
-                              border: Border.all(color: const Color(0xFFFED7AA)),
+                              border: Border.all(
+                                color: claim.claimType.toLowerCase() ==
+                                        'materialadvance'
+                                    ? const Color(0xFFFED7AA)
+                                    : (claim.claimType.toLowerCase() ==
+                                                'labourdraw' ||
+                                            claim.claimType.toLowerCase() ==
+                                                'laboursalary')
+                                        ? const Color(0xFFBFDBFE)
+                                        : const Color(0xFFE9D5FF),
+                              ),
                             ),
-                            child: const Text(
-                              'Material Full Payment',
+                            child: Text(
+                              claim.claimType.toLowerCase() == 'materialadvance'
+                                  ? 'Material Full Payment'
+                                  : (claim.claimType.toLowerCase() ==
+                                              'labourdraw' ||
+                                          claim.claimType.toLowerCase() ==
+                                              'laboursalary')
+                                      ? 'Milestone Salary Claim'
+                                      : 'Variation Extra Claim',
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFFC2410C),
+                                color: claim.claimType.toLowerCase() ==
+                                        'materialadvance'
+                                    ? const Color(0xFFC2410C)
+                                    : (claim.claimType.toLowerCase() ==
+                                                'labourdraw' ||
+                                            claim.claimType.toLowerCase() ==
+                                                'laboursalary')
+                                        ? const Color(0xFF1D4ED8)
+                                        : const Color(0xFF7C3AED),
                               ),
                             ),
                           ),

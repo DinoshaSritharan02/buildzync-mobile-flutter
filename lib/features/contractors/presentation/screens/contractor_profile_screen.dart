@@ -214,9 +214,29 @@ class _ContractorProfileScreenState
   }
 
   Widget _buildProfileContent(BuildContext context, Contractor contractor) {
-    final cidaLabel = contractor.cidaGrade.toUpperCase().startsWith('CIDA')
-        ? contractor.cidaGrade
-        : 'CIDA ${contractor.cidaGrade}';
+    final tier = contractor.effectiveTrustTier;
+    final isCida = tier == 'CidaVerified';
+    final isBusiness = tier == 'BusinessVerified';
+    final cidaLabel = contractor.cidaGrade.trim().isEmpty
+        ? ''
+        : (contractor.cidaGrade.toUpperCase().startsWith('CIDA')
+            ? contractor.cidaGrade
+            : 'CIDA ${contractor.cidaGrade}');
+    final badgeBg = isCida
+        ? const Color(0xFFFEF3C7)
+        : isBusiness
+            ? const Color(0xFFCCFBF1)
+            : const Color(0xFFDBEAFE);
+    final badgeFg = isCida
+        ? const Color(0xFF1E3A8A)
+        : isBusiness
+            ? const Color(0xFF0F766E)
+            : const Color(0xFF1E40AF);
+    final badgeIconColor = isCida
+        ? const Color(0xFFD97706)
+        : isBusiness
+            ? const Color(0xFF0D9488)
+            : const Color(0xFF2563EB);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -267,53 +287,57 @@ class _ContractorProfileScreenState
                               vertical: 5,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF059669),
+                              color: badgeBg,
                               borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: badgeIconColor.withValues(alpha: 0.45),
+                              ),
                             ),
-                            child: const Row(
+                            child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
                                   Icons.verified_rounded,
-                                  color: Colors.white,
+                                  color: badgeIconColor,
                                   size: 13,
                                 ),
-                                SizedBox(width: 4),
+                                const SizedBox(width: 4),
                                 Text(
-                                  'CIDA REGISTERED',
+                                  contractor.trustBadgeLabel,
                                   style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 12,
+                                    color: badgeFg,
+                                    fontSize: 11.5,
                                     fontWeight: FontWeight.w800,
-                                    letterSpacing: 0.5,
+                                    letterSpacing: 0.2,
                                   ),
                                 ),
                               ],
                             ),
                           ),
                         ),
-                      Positioned(
-                        bottom: 12,
-                        left: 12,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.navy.withValues(alpha: 0.88),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            cidaLabel,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
+                      if (isCida && cidaLabel.isNotEmpty)
+                        Positioned(
+                          bottom: 12,
+                          left: 12,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.navy.withValues(alpha: 0.88),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              cidaLabel,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ),
-                      ),
                     ],
                   ),
                 ),
@@ -423,24 +447,24 @@ class _ContractorProfileScreenState
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFECFDF5),
+                              color: badgeBg,
                               borderRadius: BorderRadius.circular(8),
                             ),
-                            child: const Row(
+                            child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
                                   Icons.verified_rounded,
                                   size: 13,
-                                  color: Color(0xFF059669),
+                                  color: badgeIconColor,
                                 ),
-                                SizedBox(width: 4),
+                                const SizedBox(width: 4),
                                 Text(
-                                  'Verified Scope',
+                                  contractor.trustBadgeLabel,
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
-                                    color: Color(0xFF059669),
+                                    color: badgeFg,
                                   ),
                                 ),
                               ],

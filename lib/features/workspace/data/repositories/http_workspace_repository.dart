@@ -1479,4 +1479,40 @@ class HttpWorkspaceRepository implements IWorkspaceRepository {
     }
     return Future.value();
   }
+
+  @override
+  Future<List<OwnerProjectInviteModel>> getOwnerProjectInvites() {
+    final fallback = fallbackRepository;
+    if (fallback != null) {
+      return fallback.getOwnerProjectInvites();
+    }
+    return Future.value(const []);
+  }
+
+  @override
+  Future<String> acceptOwnerProjectInvite(String inviteId) {
+    final fallback = fallbackRepository;
+    if (fallback != null) {
+      return fallback.acceptOwnerProjectInvite(inviteId);
+    }
+    throw UnsupportedError('Missing fallback repository.');
+  }
+
+  @override
+  Future<String> claimOwnerProjectByCode(String inviteCode) {
+    final fallback = fallbackRepository;
+    if (fallback != null) {
+      return fallback.claimOwnerProjectByCode(inviteCode);
+    }
+    throw UnsupportedError('Missing fallback repository.');
+  }
+
+  @override
+  Future<void> declineOwnerProjectInvite(String inviteId, {String? reason}) {
+    final fallback = fallbackRepository;
+    if (fallback != null) {
+      return fallback.declineOwnerProjectInvite(inviteId, reason: reason);
+    }
+    return Future.value();
+  }
 }

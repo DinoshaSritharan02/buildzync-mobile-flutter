@@ -277,15 +277,19 @@ class _MilestoneClaimDetailScreenState
               ),
             ),
             child: Text(
-              claim.claimType == 'MaterialAdvance'
+              claim.claimType.toLowerCase() == 'materialadvance'
                   ? 'Material Full Payment · 100% Direct Settlement (No Advance Split)'
-                  : claim.claimType == 'LabourSalary'
-                      ? 'Labour Salary Settlement Claim'
-                      : 'Milestone Progress Valuation',
+                  : (claim.claimType.toLowerCase() == 'labourdraw' ||
+                          claim.claimType.toLowerCase() == 'laboursalary')
+                      ? 'Milestone Workforce Salary Claim'
+                      : (claim.variationAmountCents > 0 &&
+                              claim.plannedAmountCents == 0)
+                          ? 'Approved Variation Extra Payment Claim'
+                          : 'Milestone Progress Valuation',
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w700,
-                color: claim.claimType == 'MaterialAdvance'
+                color: claim.claimType.toLowerCase() == 'materialadvance'
                     ? const Color(0xFFC2410C)
                     : AppColors.navy,
               ),

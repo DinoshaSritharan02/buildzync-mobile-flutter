@@ -1250,6 +1250,94 @@ class WorkspaceRepositoryImpl implements IWorkspaceRepository {
   Future<void> simulateBackendCompleteProject({required String projectId, required String packageId}) =>
       throw UnsupportedError('Simulation methods are disabled outside test doubles.');
 
+  @override
+  Future<List<OwnerProjectInviteModel>> getOwnerProjectInvites() async {
+    try {
+      final res = await _dio.get('${ApiEndpoints.apiVersion}/owner/project-invites');
+      final data = res.data as Map<String, dynamic>? ?? const {};
+      final items = (data['items'] as List? ?? const []).whereType<Map>();
+      return items.map((raw) {
+        final m = Map<String, dynamic>.from(raw);
+        final rawMs = (m['milestonesPreview'] as List? ?? const []).whereType<Map>();
+        return OwnerProjectInviteModel(
+          id: m['id']?.toString() ?? '',
+          projectId: m['projectId']?.toString() ?? '',
+          projectCode: m['projectCode']?.toString() ?? '',
+          title: m['title']?.toString() ?? 'BuildZync Project',
+          projectType: m['projectType']?.toString() ?? 'Residential',
+          location: m['location']?.toString() ?? '',
+          district: m['district']?.toString() ?? '',
+          contractorName: m['contractorName']?.toString() ?? 'Verified Contractor',
+          contractorGrade: m['contractorGrade']?.toString() ?? 'Verified',
+          inviteCode: m['inviteCode']?.toString() ?? '',
+          invitedOwnerEmail: m['invitedOwnerEmail']?.toString(),
+          approvedContractMinorUnits: (m['approvedContractMinorUnits'] as num?)?.toInt() ?? 0,
+          retentionPct: (m['retentionPct'] as num?)?.toDouble() ?? 5.0,
+          defectLiabilityMonths: (m['defectLiabilityMonths'] as num?)?.toInt() ?? 12,
+          paymentTermsText: m['paymentTermsText']?.toString(),
+          startDate: m['startDate']?.toString() ?? '',
+          expectedCompletionDate: m['expectedCompletionDate']?.toString() ?? '',
+          milestonesCount: (m['milestonesCount'] as num?)?.toInt() ?? 0,
+          milestonesPreview: rawMs.map((ms) {
+            final mm = Map<String, dynamic>.from(ms);
+            return OwnerProjectInviteMilestonePreview(
+              title: mm['title']?.toString() ?? '',
+              plannedAmountMinorUnits: (mm['plannedAmountMinorUnits'] as num?)?.toInt() ?? 0,
+              targetDate: mm['targetDate']?.toString() ?? '',
+            );
+          }).toList(),
+          status: m['status']?.toString() ?? 'PendingOwnerLink',
+        );
+      }).toList();
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
+
+  @override
+  Future<String> acceptOwnerProjectInvite(String inviteId) async {
+    try {
+      final res = await _dio.post(
+        '${ApiEndpoints.apiVersion}/owner/project-invites/${Uri.encodeComponent(inviteId)}/accept',
+        data: const <String, dynamic>{},
+      );
+      final data = res.data as Map<String, dynamic>? ?? const {};
+      final projectId = data['projectId']?.toString() ?? '';
+      _snapshotCache.remove(projectId);
+      return projectId;
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
+
+  @override
+  Future<String> claimOwnerProjectByCode(String inviteCode) async {
+    try {
+      final res = await _dio.post(
+        '${ApiEndpoints.apiVersion}/owner/project-invites/claim',
+        data: {'inviteCode': inviteCode.trim().toUpperCase()},
+      );
+      final data = res.data as Map<String, dynamic>? ?? const {};
+      final projectId = data['projectId']?.toString() ?? '';
+      _snapshotCache.remove(projectId);
+      return projectId;
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
+
+  @override
+  Future<void> declineOwnerProjectInvite(String inviteId, {String? reason}) async {
+    try {
+      await _dio.post(
+        '${ApiEndpoints.apiVersion}/owner/project-invites/${Uri.encodeComponent(inviteId)}/decline',
+        data: {'reason': reason},
+      );
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
+
   ActiveProjectModel _mapProjectSummary(Map<String, dynamic> p) {
     final reportedFraction = (p['reportedProgressFraction'] as num?)?.toDouble();
     final acceptedFraction = (p['acceptedProgressFraction'] as num?)?.toDouble();

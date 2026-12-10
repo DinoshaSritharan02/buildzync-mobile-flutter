@@ -95,10 +95,16 @@ class Contractor {
   final String companyName;
   final String logoAsset;
   final String coverAsset;
-  final String cidaGrade; // e.g. 'CIDA C1', 'CIDA C2', 'CIDA C3'
+  final String cidaGrade; // e.g. 'C1', 'C4', 'C6', or '' for Tier 1/2
   final bool isVerified;
+  final String verificationTier; // 'IdentityVerified' | 'BusinessVerified' | 'CidaVerified' | 'None'
+  final String verifiedScopeLabel;
+  final String? cidaSpecialty;
+  final String? cidaExpiresAt;
+  final bool isCidaActive;
   final int yearsInBusiness;
   final String district;
+  final List<String> serviceDistricts;
   final String province;
   final int completedProjectsCount;
   final double rating;
@@ -116,8 +122,14 @@ class Contractor {
     required this.coverAsset,
     required this.cidaGrade,
     this.isVerified = true,
+    this.verificationTier = 'None',
+    this.verifiedScopeLabel = '',
+    this.cidaSpecialty,
+    this.cidaExpiresAt,
+    this.isCidaActive = false,
     required this.yearsInBusiness,
     required this.district,
+    this.serviceDistricts = const [],
     required this.province,
     required this.completedProjectsCount,
     required this.rating,
@@ -136,8 +148,14 @@ class Contractor {
     String? coverAsset,
     String? cidaGrade,
     bool? isVerified,
+    String? verificationTier,
+    String? verifiedScopeLabel,
+    String? cidaSpecialty,
+    String? cidaExpiresAt,
+    bool? isCidaActive,
     int? yearsInBusiness,
     String? district,
+    List<String>? serviceDistricts,
     String? province,
     int? completedProjectsCount,
     double? rating,
@@ -155,8 +173,14 @@ class Contractor {
       coverAsset: coverAsset ?? this.coverAsset,
       cidaGrade: cidaGrade ?? this.cidaGrade,
       isVerified: isVerified ?? this.isVerified,
+      verificationTier: verificationTier ?? this.verificationTier,
+      verifiedScopeLabel: verifiedScopeLabel ?? this.verifiedScopeLabel,
+      cidaSpecialty: cidaSpecialty ?? this.cidaSpecialty,
+      cidaExpiresAt: cidaExpiresAt ?? this.cidaExpiresAt,
+      isCidaActive: isCidaActive ?? this.isCidaActive,
       yearsInBusiness: yearsInBusiness ?? this.yearsInBusiness,
       district: district ?? this.district,
+      serviceDistricts: serviceDistricts ?? this.serviceDistricts,
       province: province ?? this.province,
       completedProjectsCount:
           completedProjectsCount ?? this.completedProjectsCount,
@@ -177,8 +201,14 @@ class Contractor {
         'coverAsset': coverAsset,
         'cidaGrade': cidaGrade,
         'isVerified': isVerified,
+        'verificationTier': verificationTier,
+        'verifiedScopeLabel': verifiedScopeLabel,
+        'cidaSpecialty': cidaSpecialty,
+        'cidaExpiresAt': cidaExpiresAt,
+        'isCidaActive': isCidaActive,
         'yearsInBusiness': yearsInBusiness,
         'district': district,
+        'serviceDistricts': serviceDistricts,
         'province': province,
         'completedProjectsCount': completedProjectsCount,
         'rating': rating,
@@ -196,10 +226,19 @@ class Contractor {
       companyName: json['companyName'] as String,
       logoAsset: json['logoAsset'] as String,
       coverAsset: json['coverAsset'] as String,
-      cidaGrade: json['cidaGrade'] as String,
+      cidaGrade: json['cidaGrade'] as String? ?? '',
       isVerified: json['isVerified'] as bool? ?? true,
+      verificationTier: json['verificationTier'] as String? ?? 'None',
+      verifiedScopeLabel: json['verifiedScopeLabel'] as String? ?? '',
+      cidaSpecialty: json['cidaSpecialty'] as String?,
+      cidaExpiresAt: json['cidaExpiresAt'] as String?,
+      isCidaActive: json['isCidaActive'] as bool? ?? false,
       yearsInBusiness: json['yearsInBusiness'] as int? ?? 5,
       district: json['district'] as String,
+      serviceDistricts: (json['serviceDistricts'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          const [],
       province: json['province'] as String? ?? 'Western Province',
       completedProjectsCount: json['completedProjectsCount'] as int? ?? 10,
       rating: (json['rating'] as num?)?.toDouble() ?? 4.8,
@@ -219,6 +258,87 @@ class Contractor {
               .toList() ??
           const [],
     );
+  }
+
+  /// Returns true if this contractor's operating regions cover [targetDistrict].
+  bool servesDistrict(String targetDistrict) {
+    final target = targetDistrict.trim().toLowerCase();
+    if (target.isEmpty) return true;
+    if (serviceDistricts.isNotEmpty) {
+      for (final d in serviceDistricts) {
+        final norm = d.trim().toLowerCase();
+        if (norm == 'all island' || norm == target || norm.contains(target) || target.contains(norm)) {
+          return true;
+        }
+      }
+      return false;
+    }
+    final summary = district.trim().toLowerCase();
+    if (summary == 'all island') return true;
+    return summary.contains(target) || target.contains(summary);
+  }
+
+  /// Resolves the positive 3-tier trust badge level.
+  String get effectiveTrustTier {
+    if (verificationTier == 'CidaVerified' ||
+        verificationTier == 'BusinessVerified' ||
+        verificationTier == 'IdentityVerified') {
+      return verificationTier;
+    }
+    if (isVerified) {
+      final cleanGrade = cidaGrade.trim();
+      if (cleanGrade.isNotEmpty && cleanGrade.toLowerCase() != 'pending') {
+        return 'CidaVerified';
+      }
+      return 'BusinessVerified';
+    }
+    return 'None';
+  }
+
+  String get trustBadgeLabel {
+    switch (effectiveTrustTier) {
+      case 'CidaVerified':
+        final g = cidaGrade.trim();
+        if (g.isNotEmpty && g.toLowerCase() != 'pending') {
+          return g.toUpperCase().startsWith('CIDA')
+              ? 'CIDA Verified • $g'
+              : 'CIDA Verified • Grade $g';
+        }
+        return 'CIDA Verified';
+      case 'BusinessVerified':
+        return 'Business Verified';
+      case 'IdentityVerified':
+        return 'Identity Verified';
+      default:
+        return 'Profile Submitted';
+    }
+  }
+
+  String get trustBadgeShortTag {
+    switch (effectiveTrustTier) {
+      case 'CidaVerified':
+        final g = cidaGrade.trim();
+        return g.isNotEmpty ? (g.toUpperCase().startsWith('CIDA') ? g : 'CIDA $g') : 'CIDA';
+      case 'BusinessVerified':
+        return 'Business';
+      case 'IdentityVerified':
+        return 'Identity';
+      default:
+        return 'Builder';
+    }
+  }
+
+  String get trustBadgeOwnerSummary {
+    switch (effectiveTrustTier) {
+      case 'CidaVerified':
+        return 'Active CIDA certificate, grade & expiry verified by BuildZync Admin. Ideal for large homes & bank loan projects.';
+      case 'BusinessVerified':
+        return 'Legally registered Sri Lankan business (BR verified). Trusted for private homes & renovations.';
+      case 'IdentityVerified':
+        return 'Personal NIC, address & phone verified by BuildZync Admin. Ideal for small works & budget builds.';
+      default:
+        return 'Verification review in progress by BuildZync Admin.';
+    }
   }
 }
 

@@ -328,7 +328,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 intendedRoute.isNotEmpty &&
                 intendedRoute.startsWith('/'))
             ? intendedRoute
-            : RoutePaths.myProjects;
+            : RoutePaths.home;
 
         if (context.mounted) {
           GoRouter.maybeOf(context)?.go(destination);

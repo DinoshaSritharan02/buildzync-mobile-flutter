@@ -475,7 +475,7 @@ class _ContractorDirectoryScreenState
                                   ),
                                 ),
                                 child: Text(
-                                  contractor.cidaGrade,
+                                  contractor.trustBadgeShortTag,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
@@ -636,28 +636,36 @@ class _ContractorDirectoryScreenState
                   child: Row(
                     children: [
                       if (contractor.isVerified) ...[
-                        const Icon(
+                        Icon(
                           Icons.verified_rounded,
                           size: 16,
-                          color: Color(0xFF059669),
+                          color: contractor.effectiveTrustTier == 'CidaVerified'
+                              ? const Color(0xFFD97706)
+                              : contractor.effectiveTrustTier == 'BusinessVerified'
+                                  ? const Color(0xFF0F766E)
+                                  : const Color(0xFF2563EB),
                         ),
                         const SizedBox(width: 6),
-                        const Expanded(
+                        Expanded(
                           child: Text(
-                            'Verified Scope',
+                            contractor.trustBadgeLabel,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 13,
-                              color: AppColors.navy,
-                              fontWeight: FontWeight.w700,
+                              fontSize: 12.5,
+                              color: contractor.effectiveTrustTier == 'CidaVerified'
+                                  ? const Color(0xFF1E3A8A)
+                                  : contractor.effectiveTrustTier == 'BusinessVerified'
+                                      ? const Color(0xFF0F766E)
+                                      : const Color(0xFF1E40AF),
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
                         ),
                       ] else
                         const Expanded(
                           child: Text(
-                            'Declared Details',
+                            'Profile Submitted',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
