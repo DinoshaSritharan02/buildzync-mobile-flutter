@@ -111,7 +111,7 @@ class _OwnerOnboardingScreenState extends ConsumerState<OwnerOnboardingScreen> {
     final authState = ref.watch(authNotifierProvider);
     final isLoading = authState.isAuthenticating;
 
-    String email = 'user@example.com';
+    String email = '';
     if (authState is AuthOnboardingRequired) {
       email = authState.ticket.email;
     }

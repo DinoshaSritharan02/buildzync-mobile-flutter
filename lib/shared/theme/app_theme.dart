@@ -12,6 +12,9 @@ abstract final class AppTheme {
         statusBarColor: AppTokens.statusBarBackground,
         statusBarIconBrightness: Brightness.light,
         statusBarBrightness: Brightness.dark,
+        systemNavigationBarColor: AppTokens.backgroundLight,
+        systemNavigationBarIconBrightness: Brightness.dark,
+        systemNavigationBarDividerColor: Colors.transparent,
       );
 
   static ThemeData get light {
