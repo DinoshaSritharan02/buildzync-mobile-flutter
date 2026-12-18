@@ -235,16 +235,13 @@ class _CreateProjectBasicScreenState
 
   Future<void> _continue() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
-    // Keep the same draft in memory for the finance step. It is persisted when
-    // the owner saves or dispatches the tender.
-    _sync();
-    if (_pendingCoverAsset != null || _pendingDocAssets.isNotEmpty) {
-      final ok = await _save();
-      if (!mounted) return;
-      if (!ok) {
-        _message('Could not attach uploaded files to project draft.');
-        return;
-      }
+    // Always persist the Step 1 draft to the server before advancing to Step 2
+    // so form data is never lost if the user leaves or the OS kills the app.
+    final ok = await _save();
+    if (!mounted) return;
+    if (!ok) {
+      _message('Could not save this project draft. Please try again.');
+      return;
     }
     final latestId = ref
         .read(currentDraftNotifierProvider(widget.projectId))

@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/routes/route_paths.dart';
 import '../../../core/errors/exceptions.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/network/realtime_sync_service.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/theme/app_colors.dart';
 import '../../../shared/theme/app_tokens.dart';
@@ -40,6 +41,7 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late TabController _tabController;
   Timer? _liveSyncTimer;
+  StreamSubscription<RealtimeSyncEvent>? _sseSub;
   final Set<String> _deletingDraftIds = <String>{};
   bool _isSyncing = false;
 
@@ -52,9 +54,21 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
     // when a tender is awarded). Always fetch the latest list on entry.
     ref.invalidate(ownerProjectsProvider);
     ref.invalidate(ownerProjectInvitesProvider);
-    // Live polling every 30 seconds with in-flight guard so Direct Requests, Tendering, and submitted Quotations update automatically
-    _liveSyncTimer = Timer.periodic(const Duration(seconds: 30), (_) {
-      _silentSyncAll();
+    final realtime = ref.read(realtimeSyncServiceProvider);
+    _sseSub = realtime.events.listen((evt) {
+      if (!mounted) return;
+      if (evt.topic == 'tenders' ||
+          evt.topic == 'quotes' ||
+          evt.topic == 'agreements' ||
+          evt.topic == 'workspace') {
+        _silentSyncAll();
+      }
+    });
+    // Gentle fallback poll only when SSE is disconnected
+    _liveSyncTimer = Timer.periodic(const Duration(seconds: 20), (_) {
+      if (!realtime.isConnected) {
+        _silentSyncAll();
+      }
     });
   }
 
@@ -110,6 +124,7 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
 
   @override
   void dispose() {
+    _sseSub?.cancel();
     _liveSyncTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _tabController.dispose();
@@ -333,14 +348,6 @@ class _MyProjectsScreenState extends ConsumerState<MyProjectsScreen>
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            BzBadgePill(
-                              label: l10n?.myProjectsEyebrow ??
-                                  'PORTFOLIO DASHBOARD',
-                              backgroundColor: AppTokens.accentOrangeLight,
-                              foregroundColor: AppTokens.accentOrangeDark,
-                              borderColor: Colors.transparent,
-                            ),
-                            const SizedBox(height: 6),
                             Text(
                               l10n?.myProjectsTitle ?? 'My Projects',
                               style: const TextStyle(

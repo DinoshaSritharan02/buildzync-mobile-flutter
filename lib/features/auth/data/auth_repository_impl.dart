@@ -545,9 +545,12 @@ class AuthRepositoryImpl implements AuthRepository {
           accessToken: session.accessToken,
         );
       } catch (_) {
-        // Backend unreachable: fail closed to Guest mode instead of showing an
-        // "ACTIVE OWNER SESSION" screen that cannot load any protected data.
-        return const AuthUnauthenticated();
+        // Transient network / cold-start timeout: preserve the valid unexpired
+        // stored session instead of unexpectedly logging the user out.
+        if (generation != _sessionGeneration) {
+          return const AuthUnauthenticated();
+        }
+        return AuthAuthenticated(session);
       }
 
       if (!isAcceptedByServer) {
@@ -559,8 +562,20 @@ class AuthRepositoryImpl implements AuthRepository {
       }
 
       return AuthAuthenticated(session);
-    } catch (_) {
+    } on UnauthorizedException {
       await _storageService.delete(_sessionStorageKey);
+      return const AuthUnauthenticated();
+    } on ApiException catch (e) {
+      final status = e.problemDetails.status;
+      if (status == 401 || status == 403) {
+        await _storageService.delete(_sessionStorageKey);
+        return const AuthUnauthenticated();
+      }
+      // Transient 5xx / server cold-start error: preserve stored credentials so
+      // the user is not forced to re-enter their password once the server recovers.
+      return const AuthUnauthenticated();
+    } catch (_) {
+      // Transient network / timeout failure: do NOT wipe stored refresh token.
       return const AuthUnauthenticated();
     }
   }
@@ -588,8 +603,20 @@ class AuthRepositoryImpl implements AuthRepository {
       final session = _requireSession(json, requireFutureExpiry: false);
 
       return await _executeRefresh(session, expectedGeneration: generation);
-    } catch (_) {
+    } on UnauthorizedException {
       await _storageService.delete(_sessionStorageKey);
+      return const AuthUnauthenticated();
+    } on ApiException catch (e) {
+      final status = e.problemDetails.status;
+      if (status == 401 || status == 403) {
+        await _storageService.delete(_sessionStorageKey);
+        return const AuthUnauthenticated();
+      }
+      // Transient 5xx / server cold-start error: preserve stored credentials so
+      // the user is not forced to re-enter their password once the server recovers.
+      return const AuthUnauthenticated();
+    } catch (_) {
+      // Transient network / timeout failure: do NOT wipe stored refresh token.
       return const AuthUnauthenticated();
     }
   }
@@ -660,8 +687,20 @@ class AuthRepositoryImpl implements AuthRepository {
       final newSession = _requireSession(merged);
       await _persistSession(newSession);
       return AuthAuthenticated(newSession);
-    } catch (_) {
+    } on UnauthorizedException {
       await _storageService.delete(_sessionStorageKey);
+      return const AuthUnauthenticated();
+    } on ApiException catch (e) {
+      final status = e.problemDetails.status;
+      if (status == 401 || status == 403) {
+        await _storageService.delete(_sessionStorageKey);
+        return const AuthUnauthenticated();
+      }
+      // Transient 5xx / server cold-start error: preserve stored credentials so
+      // the user is not forced to re-enter their password once the server recovers.
+      return const AuthUnauthenticated();
+    } catch (_) {
+      // Transient network / timeout failure: do NOT wipe stored refresh token.
       return const AuthUnauthenticated();
     }
   }

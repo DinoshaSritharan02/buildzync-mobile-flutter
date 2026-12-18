@@ -1,5 +1,7 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:speech_to_text/speech_to_text.dart' as stt;
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/theme/app_typography.dart';
@@ -48,10 +50,15 @@ class AiScopeWriterModal extends ConsumerStatefulWidget {
 }
 
 class _AiScopeWriterModalState extends ConsumerState<AiScopeWriterModal> {
+  final stt.SpeechToText _speech = stt.SpeechToText();
   late final TextEditingController _promptController;
   String _selectedLocale = 'en'; // 'en', 'ta', 'si'
   late String _selectedTier;
   AiScopeDraft? _generatedDraft;
+  bool _speechInitialized = false;
+  bool _isListening = false;
+  String _textBeforeVoice = '';
+  String? _voiceMessage;
 
   @override
   void initState() {
@@ -62,30 +69,153 @@ class _AiScopeWriterModalState extends ConsumerState<AiScopeWriterModal> {
 
   @override
   void dispose() {
+    _speech.cancel();
     _promptController.dispose();
     super.dispose();
   }
 
-  void _insertQuickPromptTemplate() {
-    setState(() {
-      if (_selectedLocale == 'ta') {
-        _promptController.text =
-            '2 அடுக்கு மாடி வீடு, 4 படுக்கையறைகள், நவீன சமையலறை, தேக்கு மர வேலைப்பாடுகள் மற்றும் சோலார் வசதி.';
-      } else if (_selectedLocale == 'si') {
-        _promptController.text =
-            'කාමර 4ක් සහිත දෙමහල් නිවසක්, ටයිල් ඇල්ලීම, තේක්ක ලී දොර ජනෙල් සහ සූර්ය බලශක්ති පද්ධතිය.';
-      } else {
-        _promptController.text =
-            '2-storey contemporary residential villa with 4 bedrooms, open plan kitchen, titanium cement floors, and solar provision.';
+  String _resolveSpeechLocaleId(List<stt.LocaleName> locales) {
+    final normalized = locales
+        .map((l) => (id: l.localeId, norm: l.localeId.toLowerCase().replaceAll('-', '_')))
+        .toList();
+
+    List<String> preferred;
+    String fallback;
+    switch (_selectedLocale) {
+      case 'ta':
+        preferred = ['ta_lk', 'ta_in', 'ta'];
+        fallback = 'ta_LK';
+        break;
+      case 'si':
+        preferred = ['si_lk', 'si'];
+        fallback = 'si_LK';
+        break;
+      default:
+        preferred = ['en_lk', 'en_gb', 'en_us', 'en'];
+        fallback = 'en_US';
+        break;
+    }
+
+    for (final target in preferred) {
+      for (final entry in normalized) {
+        if (entry.norm == target || entry.norm.startsWith('${target}_')) {
+          return entry.id;
+        }
       }
-    });
+    }
+    return fallback;
+  }
+
+  Future<void> _stopVoiceIfListening() async {
+    if (!_isListening) return;
+    await _speech.stop();
+    if (mounted) {
+      setState(() => _isListening = false);
+    }
+  }
+
+  Future<void> _toggleVoiceDictation() async {
+    if (_isListening) {
+      await _stopVoiceIfListening();
+      return;
+    }
+
+    setState(() => _voiceMessage = null);
+
+    try {
+      if (!_speechInitialized) {
+        _speechInitialized = await _speech.initialize(
+          onStatus: (status) {
+            if (!mounted) return;
+            final active = status == 'listening';
+            if (_isListening != active) {
+              setState(() => _isListening = active);
+            }
+          },
+          onError: (error) {
+            if (!mounted) return;
+            setState(() {
+              _isListening = false;
+              _voiceMessage =
+                  'Voice dictation paused (${error.errorMsg}). Tap Speak to continue or edit the text.';
+            });
+          },
+        );
+      }
+
+      if (!_speechInitialized) {
+        if (mounted) {
+          setState(() {
+            _voiceMessage =
+                'Microphone is unavailable. Please allow microphone permission in Settings or type your requirements.';
+          });
+        }
+        return;
+      }
+
+      final locales = await _speech.locales();
+      final localeId = _resolveSpeechLocaleId(locales);
+      _textBeforeVoice = _promptController.text.trim();
+
+      if (mounted) {
+        setState(() => _isListening = true);
+      }
+
+      await _speech.listen(
+        listenOptions: stt.SpeechListenOptions(
+          localeId: localeId,
+          listenFor: const Duration(minutes: 2),
+          pauseFor: const Duration(seconds: 6),
+          partialResults: true,
+          cancelOnError: false,
+          listenMode: stt.ListenMode.dictation,
+        ),
+        onResult: (result) {
+          if (!mounted) return;
+          final spoken = result.recognizedWords.trim();
+          if (spoken.isEmpty) return;
+          final combined =
+              _textBeforeVoice.isEmpty ? spoken : '$_textBeforeVoice $spoken';
+          _promptController.value = TextEditingValue(
+            text: combined,
+            selection: TextSelection.collapsed(offset: combined.length),
+          );
+          if (result.finalResult) {
+            _textBeforeVoice = combined;
+          }
+          setState(() {});
+        },
+      );
+
+      if (mounted && !_speech.isListening) {
+        setState(() => _isListening = false);
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _isListening = false;
+          _voiceMessage =
+              'Could not start voice dictation. Please check microphone permission or type your requirements.';
+        });
+      }
+    }
   }
 
   Future<void> _handleGenerate() async {
+    await _stopVoiceIfListening();
     final prompt = _promptController.text.trim();
+    if (prompt.isEmpty) {
+      setState(() {
+        _voiceMessage =
+            'Please speak or type your house requirements before generating the scope.';
+      });
+      return;
+    }
+
+    setState(() => _voiceMessage = null);
     final draft =
         await ref.read(aiScopeGeneratorProvider.notifier).generateScope(
-              prompt: prompt.isEmpty ? 'Turnkey residential house' : prompt,
+              prompt: prompt,
               locale: _selectedLocale,
               finishTier: _selectedTier,
               buildingType: widget.buildingType,
@@ -123,14 +253,20 @@ class _AiScopeWriterModalState extends ConsumerState<AiScopeWriterModal> {
     final aiState = ref.watch(aiScopeGeneratorProvider);
     final isLoading = aiState.isLoading;
 
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.90,
-      ),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+
+    return AnimatedPadding(
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOut,
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: Container(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.90,
+        ),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -201,6 +337,7 @@ class _AiScopeWriterModalState extends ConsumerState<AiScopeWriterModal> {
           // Modal content
           Flexible(
             child: SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -268,35 +405,118 @@ class _AiScopeWriterModalState extends ConsumerState<AiScopeWriterModal> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      GestureDetector(
-                        onTap: _insertQuickPromptTemplate,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.lightbulb_outline_rounded,
-                              size: 16,
-                              color: AppColors.primary,
+                      Material(
+                        color: _isListening
+                            ? const Color(0xFFFEF2F2)
+                            : AppColors.primaryLight,
+                        borderRadius: BorderRadius.circular(20),
+                        child: InkWell(
+                          onTap: isLoading ? null : _toggleVoiceDictation,
+                          borderRadius: BorderRadius.circular(20),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
                             ),
-                            const SizedBox(width: 4),
-                            Text(
-                              'Use Sample Prompt',
-                              style: TextStyle(
-                                fontFamily: AppTypography.fontFamily,
-                                fontSize: AppTypography.fontSizeCaption,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.primary,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: _isListening
+                                    ? AppColors.error
+                                    : AppColors.primary,
                               ),
                             ),
-                          ],
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  _isListening
+                                      ? Icons.stop_circle_rounded
+                                      : Icons.mic_rounded,
+                                  size: 16,
+                                  color: _isListening
+                                      ? AppColors.error
+                                      : AppColors.primary,
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  _isListening ? 'Stop' : 'Speak',
+                                  style: TextStyle(
+                                    fontFamily: AppTypography.fontFamily,
+                                    fontSize: AppTypography.fontSizeCaption,
+                                    fontWeight: FontWeight.w700,
+                                    color: _isListening
+                                        ? AppColors.error
+                                        : AppColors.primary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     ],
                   ),
+                  if (_isListening) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFEF2F2),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFFECACA)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.graphic_eq_rounded,
+                            size: 18,
+                            color: AppColors.error,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              _selectedLocale == 'ta'
+                                  ? 'தமிழில் கேட்கிறது... உங்கள் வீட்டின் தேவைகளைப் பேசுங்கள்'
+                                  : _selectedLocale == 'si'
+                                      ? 'සිංහලෙන් සවන් දෙමින්... ඔබේ අවශ්‍යතා කතා කරන්න'
+                                      : 'Listening live... Speak your project requirements',
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF991B1B),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  if (_voiceMessage != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      _voiceMessage!,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: Color(0xFFB91C1C),
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 8),
                   TextField(
                     controller: _promptController,
                     maxLines: 4,
+                    onChanged: (_) {
+                      if (_voiceMessage != null) {
+                        setState(() => _voiceMessage = null);
+                      }
+                    },
+                    scrollPadding: const EdgeInsets.only(bottom: 120),
                     decoration: InputDecoration(
                       hintText: _getHintText(),
                       hintStyle: const TextStyle(
@@ -356,7 +576,7 @@ class _AiScopeWriterModalState extends ConsumerState<AiScopeWriterModal> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              aiState.error.toString().replaceFirst('Exception: ', ''),
+                              _formatAiError(aiState.error),
                               style: const TextStyle(
                                 fontSize: 12.5,
                                 color: Color(0xFF991B1B),
@@ -458,6 +678,7 @@ class _AiScopeWriterModalState extends ConsumerState<AiScopeWriterModal> {
           ),
         ],
       ),
+      ),
     );
   }
 
@@ -467,8 +688,12 @@ class _AiScopeWriterModalState extends ConsumerState<AiScopeWriterModal> {
       label: Text(label),
       selected: isSelected,
       onSelected: (selected) {
-        if (selected) {
-          setState(() => _selectedLocale = code);
+        if (selected && _selectedLocale != code) {
+          _stopVoiceIfListening();
+          setState(() {
+            _selectedLocale = code;
+            _voiceMessage = null;
+          });
         }
       },
       selectedColor: AppColors.primaryLight,
@@ -507,6 +732,49 @@ class _AiScopeWriterModalState extends ConsumerState<AiScopeWriterModal> {
         color: isSelected ? AppColors.navy : Colors.grey.shade300,
       ),
     );
+  }
+
+  String _formatAiError(Object? error) {
+    if (error is DioException) {
+      final status = error.response?.statusCode;
+      if (status == 503 || status == 429 || status == 502 || status == 504) {
+        return 'AI service is temporarily busy due to high demand. Please try again in a few seconds.';
+      }
+      if (error.type == DioExceptionType.connectionTimeout ||
+          error.type == DioExceptionType.receiveTimeout ||
+          error.type == DioExceptionType.sendTimeout) {
+        return 'AI request timed out. Please try again.';
+      }
+      if (error.type == DioExceptionType.connectionError) {
+        return 'Unable to connect. Please check your internet connection and try again.';
+      }
+      if (status == 401 || status == 403) {
+        return 'Your session has expired. Please sign in again.';
+      }
+      final data = error.response?.data;
+      if (data is Map<String, dynamic>) {
+        final code = data['error']?.toString().toLowerCase() ?? '';
+        final msg = data['message']?.toString().trim() ?? '';
+        if (code == 'ai-provider-failed' || code == 'ai-unavailable') {
+          return 'AI service is temporarily unavailable. Please try again in a few seconds.';
+        }
+        if (msg.isNotEmpty && msg.length <= 160) {
+          return msg;
+        }
+      }
+      return 'Unable to generate scope right now. Please try again.';
+    }
+
+    final raw = error?.toString().replaceFirst('Exception: ', '').trim() ?? '';
+    if (raw.contains('503') ||
+        raw.contains('ai-provider-failed') ||
+        raw.contains('high demand')) {
+      return 'AI service is temporarily busy due to high demand. Please try again in a few seconds.';
+    }
+    if (raw.isEmpty || raw.contains('DioException')) {
+      return 'Unable to generate scope right now. Please try again.';
+    }
+    return raw;
   }
 
   String _getHintText() {

@@ -200,7 +200,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: RoutePaths.contractorProfile,
         builder: (context, state) {
           final contractorId =
-              state.pathParameters['contractorId'] ?? 'c1_harborline';
+              state.pathParameters['contractorId'] ?? '';
           return ContractorProfileScreen(contractorId: contractorId);
         },
       ),
@@ -208,7 +208,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: RoutePaths.contractorProfileAlias,
         builder: (context, state) {
           final contractorId =
-              state.pathParameters['contractorId'] ?? 'c1_harborline';
+              state.pathParameters['contractorId'] ?? '';
           return ContractorProfileScreen(contractorId: contractorId);
         },
       ),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../app/routes/route_paths.dart';
+import '../../../../core/network/realtime_sync_service.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/theme/app_colors.dart';
@@ -34,6 +35,7 @@ class TenderTrackingScreen extends ConsumerStatefulWidget {
 class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
     with WidgetsBindingObserver {
   Timer? _livePollTimer;
+  StreamSubscription<RealtimeSyncEvent>? _sseSub;
   bool _isSyncing = false;
   bool _redirectedToAgreement = false;
 
@@ -43,9 +45,19 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    // Live polling every 25 seconds with in-flight guard so contractor acceptance & Quotation v1 submissions appear reliably
-    _livePollTimer = Timer.periodic(const Duration(seconds: 25), (_) {
-      _silentRefresh();
+    final realtime = ref.read(realtimeSyncServiceProvider);
+    _sseSub = realtime.events.listen((evt) {
+      if (!mounted) return;
+      if ((evt.topic == 'tenders' || evt.topic == 'quotes' || evt.topic == 'agreements') &&
+          (evt.projectId == null || evt.projectId == projectId)) {
+        _silentRefresh();
+      }
+    });
+    // Gentle fallback poll only when SSE is disconnected
+    _livePollTimer = Timer.periodic(const Duration(seconds: 20), (_) {
+      if (!realtime.isConnected) {
+        _silentRefresh();
+      }
     });
   }
 
@@ -74,6 +86,7 @@ class _TenderTrackingScreenState extends ConsumerState<TenderTrackingScreen>
 
   @override
   void dispose() {
+    _sseSub?.cancel();
     _livePollTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
