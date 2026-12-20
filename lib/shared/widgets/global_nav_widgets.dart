@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/routes/route_paths.dart';
 import '../../features/auth/presentation/providers/auth_providers.dart';
+import '../../features/profile/presentation/providers/profile_providers.dart';
 import '../../features/workspace/presentation/providers/workspace_providers.dart';
 import '../theme/app_tokens.dart';
 import '../theme/app_typography.dart';
@@ -174,6 +175,15 @@ class GlobalAppHeader extends ConsumerWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final authState = ref.watch(authNotifierProvider);
+    final avatarUrl = authState.isGuest
+        ? null
+        : ref
+              .watch(profileNotifierProvider)
+              .asData
+              ?.value
+              .avatarUrl
+              ?.trim();
+    final hasAvatar = avatarUrl != null && avatarUrl.isNotEmpty;
 
     return AppBar(
       backgroundColor: AppTokens.navyPrimary,
@@ -292,18 +302,47 @@ class GlobalAppHeader extends ConsumerWidget implements PreferredSizeWidget {
           ),
         ),
         IconButton(
-          icon: Container(
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.08),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.account_circle_outlined,
-              color: Colors.white,
-              size: 20,
-            ),
-          ),
+          icon: hasAvatar
+              ? Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.75),
+                      width: 1.5,
+                    ),
+                  ),
+                  child: ClipOval(
+                    child: Image.network(
+                      avatarUrl,
+                      width: 32,
+                      height: 32,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => Container(
+                        color: Colors.white.withValues(alpha: 0.08),
+                        alignment: Alignment.center,
+                        child: const Icon(
+                          Icons.account_circle_outlined,
+                          color: Colors.white,
+                          size: 20,
+                        ),
+                      ),
+                    ),
+                  ),
+                )
+              : Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.08),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.account_circle_outlined,
+                    color: Colors.white,
+                    size: 20,
+                  ),
+                ),
           tooltip: 'Profile & Settings',
           onPressed: () {
             if (authState.isGuest) {

@@ -323,39 +323,70 @@ class _TenderComposerScreenState extends ConsumerState<TenderComposerScreen> {
                 ],
               ),
             ],
-            if (composer.errorMessage != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Text(
-                  composer.errorMessage!,
-                  style: const TextStyle(color: AppColors.error, fontSize: 12),
-                ),
-              ),
-            if (composer.validationWarning != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Text(
-                  composer.validationWarning!,
-                  style: const TextStyle(
-                    color: AppColors.warning,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-            const SizedBox(height: 14),
-            BuildZyncButton(
-              text: composer.isSubmitting
-                  ? 'Sending invitations...'
-                  : composer.canSendTender
-                      ? 'Send Tender Invitations (${composer.selectedContractorsCount}/3)'
-                      : 'Select at least 2 Contractors (${composer.selectedContractorsCount}/3)',
-              icon: Icons.send_outlined,
-              isLoading: composer.isSubmitting,
-              onPressed: composer.canSendTender && !composer.isSubmitting
-                  ? () => _send(draft)
-                  : null,
+          ],
+        ),
+      ),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: const Border(
+            top: BorderSide(color: AppColors.cardBorder, width: 1),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.06),
+              blurRadius: 12,
+              offset: const Offset(0, -3),
             ),
           ],
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (composer.errorMessage != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      composer.errorMessage!,
+                      style: const TextStyle(
+                        color: AppColors.error,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                if (composer.validationWarning != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      composer.validationWarning!,
+                      style: const TextStyle(
+                        color: AppColors.warning,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                BuildZyncButton(
+                  text: composer.isSubmitting
+                      ? 'Sending invitations...'
+                      : composer.canSendTender
+                          ? 'Send Tender Invitations (${composer.selectedContractorsCount}/3)'
+                          : 'Select at least 2 Contractors (${composer.selectedContractorsCount}/3)',
+                  icon: Icons.send_outlined,
+                  isLoading: composer.isSubmitting,
+                  onPressed: composer.canSendTender && !composer.isSubmitting
+                      ? () => _send(draft)
+                      : null,
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

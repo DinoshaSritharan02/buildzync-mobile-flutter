@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/errors/exceptions.dart';
+import '../../../../core/network/realtime_sync_service.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/theme/app_colors.dart';
@@ -41,21 +42,39 @@ class _QuotationInboxScreenState extends ConsumerState<QuotationInboxScreen> {
         ref.read(quotationInboxProvider(widget.projectId).notifier).refresh();
       }
     });
-    _livePollTimer = Timer.periodic(const Duration(seconds: 25), (_) async {
+    final realtime = ref.read(realtimeSyncServiceProvider);
+    _sseSub = realtime.events.listen((evt) async {
       if (!mounted || _isPollingQuotes) return;
+      final route = ModalRoute.of(context);
+      if (route != null && !route.isCurrent) return;
+      if ((evt.topic == 'quotes' || evt.topic == 'tenders' || evt.topic == 'agreements') &&
+          (evt.projectId == null || evt.projectId == widget.projectId)) {
+        _isPollingQuotes = true;
+        try {
+          await ref.read(quotationInboxProvider(widget.projectId).notifier).refresh(silent: true);
+        } finally {
+          _isPollingQuotes = false;
+        }
+      }
+    });
+    _livePollTimer = Timer.periodic(const Duration(seconds: 20), (_) async {
+      if (!mounted || _isPollingQuotes || realtime.isConnected) return;
       final route = ModalRoute.of(context);
       if (route != null && !route.isCurrent) return;
       _isPollingQuotes = true;
       try {
-        await ref.read(quotationInboxProvider(widget.projectId).notifier).refresh();
+        await ref.read(quotationInboxProvider(widget.projectId).notifier).refresh(silent: true);
       } finally {
         _isPollingQuotes = false;
       }
     });
   }
 
+  StreamSubscription<RealtimeSyncEvent>? _sseSub;
+
   @override
   void dispose() {
+    _sseSub?.cancel();
     _livePollTimer?.cancel();
     super.dispose();
   }

@@ -36,12 +36,12 @@ class CreateProjectFinanceScreen extends ConsumerStatefulWidget {
 class _CreateProjectFinanceScreenState
     extends ConsumerState<CreateProjectFinanceScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _budget = TextEditingController(text: '18500000');
+  final _budget = TextEditingController();
   final _durationController = TextEditingController(text: '12');
   bool _initialized = false;
   bool _discloseBudget = false;
   int _durationMonths = 12;
-  int _budgetMinorUnits = 1850000000;
+  int _budgetMinorUnits = 0;
   DateTime _targetStart = DateTime.now().add(const Duration(days: 30));
 
   @override
@@ -54,8 +54,10 @@ class _CreateProjectFinanceScreenState
   void _load(ProjectDraft draft) {
     if (_initialized) return;
     _initialized = true;
-    _budgetMinorUnits = draft.budgetMinorUnits ?? _budgetMinorUnits;
-    _budget.text = (_budgetMinorUnits ~/ 100).toString();
+    _budgetMinorUnits = draft.budgetMinorUnits ?? 0;
+    _budget.text = _budgetMinorUnits > 0
+        ? (_budgetMinorUnits ~/ 100).toString()
+        : '';
     _durationMonths = draft.durationMonths < kMinDurationMonths
         ? kMinDurationMonths
         : draft.durationMonths;
@@ -152,12 +154,37 @@ class _CreateProjectFinanceScreenState
     }
   }
 
-  void _review() {
+  Future<void> _review() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     _sync();
+    final saved = await ref
+        .read(currentDraftNotifierProvider(widget.projectId).notifier)
+        .saveDraft();
+    if (!mounted) return;
+    if (!saved) {
+      final err = ref
+          .read(currentDraftNotifierProvider(widget.projectId))
+          .errorMessage;
+      _message(
+        (err != null && err.trim().isNotEmpty)
+            ? err
+            : 'Could not save this draft. Please try again.',
+      );
+      return;
+    }
+    final latestId = ref
+        .read(currentDraftNotifierProvider(widget.projectId))
+        .draft
+        .id;
+    final routeProjectId = (latestId.isNotEmpty &&
+            latestId != 'new' &&
+            !latestId.startsWith('draft_') &&
+            !latestId.startsWith('direct_'))
+        ? latestId
+        : widget.projectId;
     final readinessPath = RoutePaths.projectDraftReadiness.replaceFirst(
       ':projectId',
-      widget.projectId,
+      routeProjectId,
     );
     final directId = widget.directContractorId;
     final target = (directId != null && directId.isNotEmpty)
@@ -250,18 +277,20 @@ class _CreateProjectFinanceScreenState
                                   : null,
                               onChanged: _budgetChanged,
                             ),
-                            const SizedBox(height: 6),
-                            Text(
-                              'Formatted: ${Formatters.formatLkr(_budgetMinorUnits)}',
-                              style: const TextStyle(
-                                fontFamily: AppTypography.fontFamily,
-                                fontFamilyFallback:
-                                    AppTypography.fontFamilyFallback,
-                                fontSize: AppTypography.fontSizeCaption,
-                                color: AppTokens.accentOrange,
-                                fontWeight: FontWeight.w700,
+                            if (_budgetMinorUnits > 0) ...[
+                              const SizedBox(height: 6),
+                              Text(
+                                'Formatted: ${Formatters.formatLkr(_budgetMinorUnits)}',
+                                style: const TextStyle(
+                                  fontFamily: AppTypography.fontFamily,
+                                  fontFamilyFallback:
+                                      AppTypography.fontFamilyFallback,
+                                  fontSize: AppTypography.fontSizeCaption,
+                                  color: AppTokens.accentOrange,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
-                            ),
+                            ],
                             const SizedBox(height: 16),
                             const Text(
                               'Target Ground-Breaking Date *',

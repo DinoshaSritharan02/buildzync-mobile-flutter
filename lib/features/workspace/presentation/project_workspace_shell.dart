@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/routes/route_paths.dart';
+import '../../../core/errors/exceptions.dart';
+import '../../../core/network/realtime_sync_service.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/models/active_project_models.dart';
 import '../../../shared/theme/app_tokens.dart';
@@ -40,6 +44,9 @@ class ProjectWorkspaceShell extends ConsumerStatefulWidget {
 class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final TabController _tabController;
+  Timer? _liveSyncTimer;
+  StreamSubscription<RealtimeSyncEvent>? _sseSub;
+  bool _isRetryingProject = false;
 
   @override
   void initState() {
@@ -50,6 +57,22 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
       vsync: this,
       initialIndex: widget.initialTabIndex.clamp(0, 4),
     );
+    final realtime = ref.read(realtimeSyncServiceProvider);
+    _sseSub = realtime.events.listen((evt) {
+      if (!mounted) return;
+      final route = ModalRoute.of(context);
+      if (route != null && !route.isCurrent) return;
+      if ((evt.topic == 'workspace' || evt.topic == 'agreements' || evt.topic == 'notifications') &&
+          (evt.projectId == null || evt.projectId == widget.projectId)) {
+        _refreshWorkspace();
+      }
+    });
+    _liveSyncTimer = Timer.periodic(const Duration(seconds: 20), (_) {
+      if (!mounted || realtime.isConnected) return;
+      final route = ModalRoute.of(context);
+      if (route != null && !route.isCurrent) return;
+      _refreshWorkspace();
+    });
   }
 
   @override
@@ -85,9 +108,56 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
 
   @override
   void dispose() {
+    _sseSub?.cancel();
+    _liveSyncTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _tabController.dispose();
     super.dispose();
+  }
+
+  String _resolveWorkspaceErrorTitle(Object err, AppLocalizations? l10n) {
+    final unwrapped = unwrapBuildZyncError(err);
+    if (unwrapped is NotFoundException) {
+      return l10n?.workspaceProjectNotAvailable ?? 'Project Not Available';
+    }
+    if (unwrapped is UnauthorizedException) {
+      return 'Session Expired';
+    }
+    if (unwrapped is ForbiddenException) {
+      return 'Access Restricted';
+    }
+    return 'Unable to Load Workspace';
+  }
+
+  Future<void> _handleProjectRetry() async {
+    if (_isRetryingProject) return;
+    setState(() => _isRetryingProject = true);
+    try {
+      ref.invalidate(workspaceProjectProvider(widget.projectId));
+      await ref.read(workspaceProjectProvider(widget.projectId).future);
+    } catch (err) {
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      if (messenger != null) {
+        final detail = formatBuildZyncErrorMessage(
+          err,
+          fallback: 'Still unable to load workspace. Please try again.',
+        );
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(detail),
+              behavior: SnackBarBehavior.floating,
+              duration: const Duration(seconds: 3),
+            ),
+          );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isRetryingProject = false);
+      }
+    }
   }
 
   @override
@@ -96,6 +166,7 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
     final projectAsync = ref.watch(workspaceProjectProvider(widget.projectId));
 
     return projectAsync.when(
+      skipLoadingOnRefresh: false,
       loading: () => Scaffold(
         appBar: BzAppBar(
           title: l10n?.workspaceActiveTitle ?? 'Active Workspace',
@@ -105,10 +176,10 @@ class _ProjectWorkspaceShellState extends ConsumerState<ProjectWorkspaceShell>
       error: (err, stack) => Scaffold(
         appBar: BzAppBar(title: l10n?.workspaceErrorTitle ?? 'Workspace Error'),
         body: WorkspaceErrorView(
-          title: l10n?.workspaceProjectNotAvailable ?? 'Project Not Available',
+          title: _resolveWorkspaceErrorTitle(err, l10n),
           message: err,
-          onRetry: () =>
-              ref.invalidate(workspaceProjectProvider(widget.projectId)),
+          isRetrying: _isRetryingProject || projectAsync.isRefreshing,
+          onRetry: _handleProjectRetry,
           onBack: () {
             if (context.canPop()) {
               context.pop();

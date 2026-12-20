@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/routes/route_paths.dart';
 import '../../../../core/errors/exceptions.dart';
+import '../../../../core/network/realtime_sync_service.dart';
 import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/theme/app_tokens.dart';
 import '../../../../shared/theme/app_typography.dart';
@@ -24,25 +26,36 @@ class ContractorDirectoryScreen extends ConsumerStatefulWidget {
 }
 
 class _ContractorDirectoryScreenState
-    extends ConsumerState<ContractorDirectoryScreen> {
+    extends ConsumerState<ContractorDirectoryScreen>
+    with WidgetsBindingObserver {
   late final TextEditingController _searchController;
-
-  final List<String> _categories = const [
-    'All',
-    'Residential',
-    'Eco Villas',
-    'Commercial',
-    'Renovations',
-  ];
+  StreamSubscription<RealtimeSyncEvent>? _sseSub;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _searchController = TextEditingController();
+    final realtime = ref.read(realtimeSyncServiceProvider);
+    _sseSub = realtime.events.listen((evt) {
+      if (!mounted) return;
+      if (evt.topic == 'contractors' || evt.topic == 'verification') {
+        ref.read(contractorListProvider.notifier).refresh(silent: true);
+      }
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      ref.read(contractorListProvider.notifier).refresh(silent: true);
+    }
   }
 
   @override
   void dispose() {
+    _sseSub?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     _searchController.dispose();
     super.dispose();
   }
@@ -89,6 +102,7 @@ class _ContractorDirectoryScreenState
   Widget build(BuildContext context) {
     final contractorsAsync = ref.watch(contractorListProvider);
     final filterState = ref.watch(contractorFilterProvider);
+    final directoryMeta = ref.watch(contractorDirectoryMetaProvider);
     final isGuest = ref.watch(authNotifierProvider).isGuest;
 
     return Scaffold(
@@ -105,45 +119,6 @@ class _ContractorDirectoryScreenState
               104,
             ),
             children: [
-              // Directory heading matching prototype screenshot (Wrap avoids 360dp overflow)
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                runSpacing: 6,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryLight,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: const Text(
-                      'PROJECT OWNER · DIRECTORY',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.6,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    '${contractorsAsync.value?.length ?? 0} Verified Firms',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
               const Text(
                 'Explore Contractors',
                 style: TextStyle(
@@ -209,12 +184,99 @@ class _ContractorDirectoryScreenState
               ),
               const SizedBox(height: 12),
 
-              // Filter Chips Row (matches prototype pill style)
+              // Dynamic Filter Chips Row:
+              // - Always shows 'All'
+              // - Shows 'Saved' only when signed in AND >= 1 contractor is saved
+              // - Shows only specialization categories that have >= 1 contractor
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
-                    ..._categories.map((cat) {
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: const Text('All'),
+                        selected:
+                            !filterState.savedOnly &&
+                            filterState.specialization == 'All',
+                        showCheckmark: false,
+                        onSelected: (_) {
+                          ref
+                              .read(contractorFilterProvider.notifier)
+                              .selectAll();
+                        },
+                        selectedColor: AppColors.primary,
+                        backgroundColor: const Color(0xFFF1F5F9),
+                        labelPadding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 1,
+                        ),
+                        labelStyle: TextStyle(
+                          color:
+                              (!filterState.savedOnly &&
+                                  filterState.specialization == 'All')
+                              ? Colors.white
+                              : AppColors.navy,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(22),
+                          side: BorderSide(
+                            color:
+                                (!filterState.savedOnly &&
+                                    filterState.specialization == 'All')
+                                ? AppColors.primary
+                                : Colors.transparent,
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (!isGuest && directoryMeta.hasSavedContractors)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          avatar: Icon(
+                            Icons.bookmark_rounded,
+                            size: 16,
+                            color: filterState.savedOnly
+                                ? Colors.white
+                                : AppColors.primary,
+                          ),
+                          label: Text('Saved (${directoryMeta.savedCount})'),
+                          selected: filterState.savedOnly,
+                          showCheckmark: false,
+                          onSelected: (_) {
+                            ref
+                                .read(contractorFilterProvider.notifier)
+                                .toggleSavedOnly();
+                          },
+                          selectedColor: AppColors.primary,
+                          backgroundColor: const Color(0xFFF1F5F9),
+                          labelPadding: const EdgeInsets.only(
+                            left: 2,
+                            right: 8,
+                            top: 1,
+                            bottom: 1,
+                          ),
+                          labelStyle: TextStyle(
+                            color: filterState.savedOnly
+                                ? Colors.white
+                                : AppColors.navy,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(22),
+                            side: BorderSide(
+                              color: filterState.savedOnly
+                                  ? AppColors.primary
+                                  : Colors.transparent,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ...directoryMeta.availableCategories.map((cat) {
                       final isSelected = filterState.specialization == cat;
                       return Padding(
                         padding: const EdgeInsets.only(right: 8),

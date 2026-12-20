@@ -42,21 +42,43 @@ class QuotationInboxNotifier
     return const AsyncValue.loading();
   }
 
-  Future<void> _loadQuotations() async {
+  String _quotesFingerprint(List<OwnerQuotation> list) {
+    final parts = list
+        .map(
+          (q) =>
+              '${q.id}|${q.version}|${q.status.name}|${q.totalAmountMinorUnits}|${q.hasAgreement}|${q.clarificationMessages.length}',
+        )
+        .toList()
+      ..sort();
+    return parts.join(';');
+  }
+
+  Future<void> _loadQuotations({bool silent = false}) async {
     final repository = ref.read(quotationRepositoryProvider);
     try {
       final quotes = await repository.getQuotationsForProject(projectId);
       if (!ref.mounted) return;
+      final existing = state.value;
+      if (silent &&
+          existing != null &&
+          _quotesFingerprint(existing) == _quotesFingerprint(quotes)) {
+        // Data unchanged: skip state emit so AI Bid Intelligence never resets or flickers.
+        return;
+      }
       state = AsyncValue.data(quotes);
     } catch (e, st) {
       if (!ref.mounted) return;
-      state = AsyncValue.error(e, st);
+      if (!silent) {
+        state = AsyncValue.error(e, st);
+      }
     }
   }
 
-  Future<void> refresh() async {
-    state = const AsyncValue.loading();
-    await _loadQuotations();
+  Future<void> refresh({bool silent = false}) async {
+    if (!silent) {
+      state = const AsyncValue.loading();
+    }
+    await _loadQuotations(silent: silent);
   }
 }
 

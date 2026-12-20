@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/routes/route_paths.dart';
 import '../../../../core/errors/exceptions.dart';
 import '../../../../core/storage/file_storage_repository.dart';
+import '../../../../core/network/realtime_sync_service.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/widgets/app_background.dart';
@@ -39,6 +40,7 @@ class AgreementReviewScreen extends ConsumerStatefulWidget {
 class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
     with WidgetsBindingObserver {
   Timer? _liveSyncTimer;
+  StreamSubscription<RealtimeSyncEvent>? _sseSub;
 
   AgreementDraftParams get _params => AgreementDraftParams(
         projectId: widget.projectId,
@@ -49,9 +51,19 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    // Live polling every 25 seconds so Contractor counter-signature activates workspace reliably
-    _liveSyncTimer = Timer.periodic(const Duration(seconds: 25), (_) {
-      _silentSyncIfPending();
+    final realtime = ref.read(realtimeSyncServiceProvider);
+    _sseSub = realtime.events.listen((evt) {
+      if (!mounted) return;
+      if ((evt.topic == 'agreements' || evt.topic == 'workspace') &&
+          (evt.projectId == null || evt.projectId == widget.projectId)) {
+        _silentSyncIfPending();
+      }
+    });
+    // Gentle fallback poll only when SSE is disconnected
+    _liveSyncTimer = Timer.periodic(const Duration(seconds: 20), (_) {
+      if (!realtime.isConnected) {
+        _silentSyncIfPending();
+      }
     });
   }
 
@@ -343,6 +355,7 @@ class _AgreementReviewScreenState extends ConsumerState<AgreementReviewScreen>
 
   @override
   void dispose() {
+    _sseSub?.cancel();
     _liveSyncTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();

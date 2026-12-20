@@ -2,19 +2,21 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/storage/file_storage_repository.dart';
 import '../../../../shared/theme/app_colors.dart';
 import '../../../workspace/presentation/widgets/modern_document_viewer_modal.dart';
 import '../../domain/models/owner_quotation.dart';
 
 /// Supporting Quotation Attachments Card for OWN-SCR-016.
 /// Allows Project Owners to inspect contractor-submitted PDF schedules and BOQs.
-class QuotationAttachmentsCard extends StatelessWidget {
+class QuotationAttachmentsCard extends ConsumerWidget {
   final OwnerQuotation quotation;
 
   const QuotationAttachmentsCard({super.key, required this.quotation});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final attachments = quotation.attachments;
 
     return Container(
@@ -109,6 +111,16 @@ class QuotationAttachmentsCard extends StatelessWidget {
           else
             ...attachments.map((att) {
               final isImage = att.isImage;
+              final isSpreadsheet = att.isSpreadsheet;
+              final assetId = att.resolvedFileAssetId;
+              final docTypeLabel = isImage
+                  ? 'Quotation Image Attachment'
+                  : isSpreadsheet
+                      ? 'Quotation BOQ Schedule'
+                      : att.isPdf
+                          ? 'Quotation Document (PDF)'
+                          : 'Quotation Document';
+
               return Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Material(
@@ -118,19 +130,20 @@ class QuotationAttachmentsCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                     onTap: () {
                       final downloadUri = Uri.tryParse(att.url ?? '');
-                      final canDownload = downloadUri != null &&
+                      final hasDirectHttpUrl = downloadUri != null &&
                           (downloadUri.scheme == 'https' || downloadUri.scheme == 'http') &&
                           downloadUri.host.isNotEmpty;
+                      final canDownload =
+                          (assetId != null && assetId.isNotEmpty) || hasDirectHttpUrl;
+
                       ModernDocumentViewerModal.show(
                         context,
                         title: att.name,
-                        documentType: isImage
-                            ? 'Quotation Image Attachment'
-                            : 'Quotation Document (PDF)',
+                        documentType: docTypeLabel,
                         subtitle:
                             'Submitted with Quote v${quotation.version} · ${quotation.contractorName}',
                         authorOrIssuer: quotation.contractorName,
-                        publishedAt: quotation.submittedAt,
+                        publishedAt: att.uploadedAt ?? quotation.submittedAt,
                         fileSize: att.formattedSize,
                         isVerified: false,
                         previewType: isImage ? 'image' : 'pdf',
@@ -145,7 +158,21 @@ class QuotationAttachmentsCard extends StatelessWidget {
                                 );
                                 await directory.create(recursive: true);
                                 final file = File('${directory.path}/${att.id}_$safeName');
-                                await Dio().downloadUri(downloadUri, file.path);
+
+                                if (assetId != null && assetId.isNotEmpty) {
+                                  final storage = ref.read(fileStorageRepositoryProvider);
+                                  final grant = await storage.getDownloadUrl(
+                                    assetId,
+                                    inline: false,
+                                  );
+                                  final bytes = await storage.downloadBytesFromUrl(
+                                    grant.downloadUrl,
+                                  );
+                                  await file.writeAsBytes(bytes, flush: true);
+                                  return file.path;
+                                }
+
+                                await Dio().downloadUri(downloadUri!, file.path);
                                 return file.path;
                               }
                             : null,
@@ -168,17 +195,25 @@ class QuotationAttachmentsCard extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: isImage
                                   ? AppColors.blueLight
-                                  : const Color(0xFFFFF7ED),
+                                  : isSpreadsheet
+                                      ? const Color(0xFFECFDF5)
+                                      : const Color(0xFFFFF7ED),
                               borderRadius: BorderRadius.circular(9),
                             ),
                             child: Icon(
                               isImage
                                   ? Icons.image_outlined
-                                  : Icons.picture_as_pdf_rounded,
+                                  : isSpreadsheet
+                                      ? Icons.table_chart_outlined
+                                      : att.isPdf
+                                          ? Icons.picture_as_pdf_rounded
+                                          : Icons.description_outlined,
                               size: 18,
                               color: isImage
                                   ? AppColors.blue
-                                  : AppColors.primary,
+                                  : isSpreadsheet
+                                      ? AppColors.success
+                                      : AppColors.primary,
                             ),
                           ),
                           const SizedBox(width: 10),

@@ -176,7 +176,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify Error view renders without crashing or showing fake mock data
-      expect(find.text('Project Not Available'), findsOneWidget);
+      expect(find.text('Access Restricted'), findsOneWidget);
       expect(find.text('Try Again'), findsOneWidget);
       expect(find.text('Seaside Luxury Villa'), findsNothing);
       expect(find.text('Colombo Villa Renovation'), findsNothing);
@@ -256,7 +256,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Initial load failed -> error view rendered
-      expect(find.text('Project Not Available'), findsOneWidget);
+      expect(find.text('Unable to Load Workspace'), findsOneWidget);
       expect(find.text('Try Again'), findsOneWidget);
       final initialAttempts = attemptCount;
       expect(initialAttempts, greaterThan(0));

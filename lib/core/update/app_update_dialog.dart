@@ -51,16 +51,9 @@ class _AppUpdateCheckerHostState extends ConsumerState<AppUpdateCheckerHost> {
       final update = await service.checkForUpdate();
       if (!mounted) return;
       ref.read(availableAppUpdateProvider.notifier).setUpdate(update);
-      if (update == null) return;
-
-      final navContext = widget.navigatorKey.currentContext;
-      if (navContext == null || !navContext.mounted) return;
-
-      await showDialog<void>(
-        context: navContext,
-        barrierDismissible: !update.mandatory,
-        builder: (_) => AppUpdateDialog(info: update, service: service),
-      );
+      // Silent background check only — do not interrupt app startup with an update popup.
+      // Users can still check/install updates manually from Profile > App Version.
+      return;
     } catch (_) {
       // Non-fatal: app continues normally when offline or server is unreachable.
     }

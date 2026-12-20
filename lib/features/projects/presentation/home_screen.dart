@@ -14,8 +14,8 @@ import '../../../shared/widgets/status_badge.dart';
 import '../../auth/presentation/providers/auth_providers.dart';
 import '../../contractors/domain/models/contractor.dart' as api_contractor;
 import '../../contractors/presentation/providers/contractor_providers.dart';
-import '../../discovery/domain/models/contractor.dart';
 import '../../workspace/presentation/providers/workspace_providers.dart';
+import 'widgets/home_hero_usp_carousel.dart';
 
 /// OWN-SCR-002: Main Home Page (HomeScreen / /home)
 /// 100% UI, typography, color, and user journey parity with the official Owner Prototype:
@@ -84,106 +84,84 @@ class HomeScreen extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Executive Welcome Back Card
-        Container(
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Colors.white, Color(0xFFFBFBFD)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+        // Hero Carousel: Slide 1 = Executive Welcome Back Card, Slides 2..5 = USP Banners (3s auto-scroll)
+        HomeHeroUspCarousel(
+          welcomeCard: Container(
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Colors.white, Color(0xFFFBFBFD)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppColors.cardBorder, width: 1.2),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x08000000),
+                  blurRadius: 14,
+                  offset: Offset(0, 4),
+                ),
+              ],
             ),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.cardBorder, width: 1.2),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x08000000),
-                blurRadius: 14,
-                offset: Offset(0, 4),
-              ),
-            ],
-          ),
-          padding: const EdgeInsets.all(18),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: const BoxDecoration(
-                            color: AppColors.success,
-                            shape: BoxShape.circle,
-                          ),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Welcome back,\n$userName',
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.navy,
+                          letterSpacing: -0.2,
+                          height: 1.15,
                         ),
-                        const SizedBox(width: 6),
-                        const Flexible(
-                          child: Text(
-                            'ACTIVE OWNER SESSION',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: AppColors.primary,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.8,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 6),
+                      Container(
+                        width: 36,
+                        height: 3,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          borderRadius: BorderRadius.circular(2),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Welcome back,\n$userName',
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.navy,
-                        letterSpacing: -0.2,
-                        height: 1.15,
                       ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 6),
-                    Container(
-                      width: 36,
-                      height: 3,
-                      decoration: BoxDecoration(
-                        color: AppColors.primary,
-                        borderRadius: BorderRadius.circular(2),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'Oversee construction milestones, review claims & approve architectural variations.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textSecondary,
+                          height: 1.3,
+                        ),
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Oversee construction milestones, review claims & approve architectural variations.',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: AppColors.textSecondary,
-                        height: 1.35,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 14),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: const SafeAssetImage(
-                  assetPath: 'assets/images/hero_team.jpg',
-                  width: 105,
-                  height: 95,
-                  fit: BoxFit.cover,
-                  fallbackIcon: Icons.engineering_rounded,
+                const SizedBox(width: 12),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: const SafeAssetImage(
+                    assetPath: 'assets/images/hero_team.jpg',
+                    width: 102,
+                    height: 94,
+                    fit: BoxFit.cover,
+                    fallbackIcon: Icons.engineering_rounded,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
 
         // Action Tiles Row: Create Project (Orange) & Explore Contractors (White)
         IntrinsicHeight(
@@ -404,8 +382,8 @@ class HomeScreen extends ConsumerWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SafeAssetImage(
-                      assetPath: 'assets/images/phase1/hero_villa.png',
+                    SafeAssetImage(
+                      assetPath: activeProject.coverPhotoUrl,
                       width: 76,
                       height: 76,
                       fit: BoxFit.cover,
@@ -620,107 +598,107 @@ class HomeScreen extends ConsumerWidget {
   // ===========================================================================
   Widget _buildGuestHome(BuildContext context, WidgetRef ref) {
     final contractorsAsync = ref.watch(contractorListProvider);
-    final contractors = (contractorsAsync.value ?? const <api_contractor.Contractor>[])
-        .take(3)
-        .map(
-          (c) => Contractor(
-            id: c.id,
-            name: c.companyName,
-            location: c.district,
-            services: c.specializations,
-            verificationBadge: c.isVerified ? 'CIDA Verified' : 'Pending',
-            thumbnail: c.coverAsset,
-            portfolioPhotos: const [],
-            rating: c.rating,
-            reviewCount: c.reviewCount,
-            experienceYears: '${c.yearsInBusiness} yrs',
-            bio: c.bio,
-            isSaved: c.isSaved,
-            cidaGrade: c.cidaGrade,
-          ),
-        )
-        .toList();
+    final contractors =
+        (contractorsAsync.value ?? const <api_contractor.Contractor>[])
+            .take(3)
+            .toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Welcome Card for Guest Explorer
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: AppColors.cardBorder, width: 1.2),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x06000000),
-                blurRadius: 10,
-                offset: Offset(0, 3),
+        // Hero Carousel for Guest Explorer: Slide 1 = Guest Welcome Card, Slides 2..5 = USP Banners (3s auto-scroll)
+        HomeHeroUspCarousel(
+          welcomeCard: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Colors.white, Color(0xFFFBFBFD)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
-            ],
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryLight,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: const Text(
-                        'GUEST EXPLORER',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.primaryDark,
-                          letterSpacing: 0.8,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppColors.cardBorder, width: 1.2),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x08000000),
+                  blurRadius: 14,
+                  offset: Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryLight,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: const Text(
+                          'GUEST EXPLORER',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primaryDark,
+                            letterSpacing: 0.8,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'Welcome to\nBuildZync',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.navy,
-                        height: 1.15,
+                      const SizedBox(height: 5),
+                      const Text(
+                        'Welcome to\nBuildZync',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.navy,
+                          height: 1.15,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    Container(
-                      width: 36,
-                      height: 3,
-                      color: AppColors.primary,
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Discover verified contractors and explore construction services in Sri Lanka.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textSecondary,
-                        height: 1.3,
+                      const SizedBox(height: 5),
+                      Container(
+                        width: 36,
+                        height: 3,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 6),
+                      const Text(
+                        'Discover verified contractors and explore construction services in Sri Lanka.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textSecondary,
+                          height: 1.3,
+                        ),
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              const ClipRRect(
-                borderRadius: BorderRadius.all(Radius.circular(12)),
-                child: SafeAssetImage(
-                  assetPath: 'assets/images/hero_team.jpg',
-                  width: 110,
-                  height: 100,
-                  fit: BoxFit.cover,
-                  fallbackIcon: Icons.engineering_rounded,
+                const SizedBox(width: 12),
+                const ClipRRect(
+                  borderRadius: BorderRadius.all(Radius.circular(14)),
+                  child: SafeAssetImage(
+                    assetPath: 'assets/images/hero_team.jpg',
+                    width: 102,
+                    height: 94,
+                    fit: BoxFit.cover,
+                    fallbackIcon: Icons.engineering_rounded,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 14),
@@ -1063,10 +1041,41 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildFeaturedContractorCard(BuildContext context, Contractor c) {
-    final isVerified =
-        c.verificationBadge.toLowerCase().contains('verified') ||
-        c.verificationBadge.toLowerCase().contains('cida');
+  Widget _buildFeaturedContractorCard(
+    BuildContext context,
+    api_contractor.Contractor c,
+  ) {
+    final tier = c.effectiveTrustTier;
+    final hasPositiveTrust = tier != 'None';
+    final Color badgeBg;
+    final Color badgeIconColor;
+    final Color badgeTextColor;
+    switch (tier) {
+      case 'CidaVerified':
+        badgeBg = const Color(0xFFFEF3C7);
+        badgeIconColor = const Color(0xFFD97706);
+        badgeTextColor = const Color(0xFF1E3A8A);
+        break;
+      case 'BusinessVerified':
+        badgeBg = const Color(0xFFCCFBF1);
+        badgeIconColor = const Color(0xFF0F766E);
+        badgeTextColor = const Color(0xFF0F766E);
+        break;
+      case 'IdentityVerified':
+        badgeBg = const Color(0xFFDBEAFE);
+        badgeIconColor = const Color(0xFF2563EB);
+        badgeTextColor = const Color(0xFF1E40AF);
+        break;
+      default:
+        badgeBg = const Color(0xFFF1F5F9);
+        badgeIconColor = AppColors.textSecondary;
+        badgeTextColor = AppColors.textSecondary;
+        break;
+    }
+    final thumbnailAsset = c.coverAsset.trim().isNotEmpty
+        ? c.coverAsset
+        : c.logoAsset;
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
@@ -1093,7 +1102,7 @@ class HomeScreen extends ConsumerWidget {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: SafeAssetImage(
-                    assetPath: c.thumbnail,
+                    assetPath: thumbnailAsset,
                     width: 64,
                     height: 64,
                     fit: BoxFit.cover,
@@ -1109,7 +1118,7 @@ class HomeScreen extends ConsumerWidget {
                         children: [
                           Expanded(
                             child: Text(
-                              c.name,
+                              c.companyName,
                               style: const TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w800,
@@ -1138,7 +1147,7 @@ class HomeScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        c.location,
+                        c.district,
                         style: const TextStyle(
                           fontSize: 12.5,
                           color: AppColors.textSecondary,
@@ -1153,28 +1162,30 @@ class HomeScreen extends ConsumerWidget {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: AppTokens.emeraldLight,
+                          color: badgeBg,
                           borderRadius: BorderRadius.circular(AppTokens.radiusFull),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
-                              Icons.verified_rounded,
-                              size: 13,
-                              color: AppTokens.emeraldDark,
-                            ),
-                            const SizedBox(width: 4),
+                            if (hasPositiveTrust) ...[
+                              Icon(
+                                Icons.verified_rounded,
+                                size: 13,
+                                color: badgeIconColor,
+                              ),
+                              const SizedBox(width: 4),
+                            ],
                             Flexible(
                               child: Text(
-                                isVerified ? 'Verified Scope' : 'Declared Details',
-                                style: const TextStyle(
+                                c.trustBadgeLabel,
+                                style: TextStyle(
                                   fontFamily: AppTypography.fontFamily,
                                   fontFamilyFallback:
                                       AppTypography.fontFamilyFallback,
                                   fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppTokens.emeraldDark,
+                                  fontWeight: FontWeight.w800,
+                                  color: badgeTextColor,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
